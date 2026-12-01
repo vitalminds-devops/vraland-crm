@@ -532,14 +532,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                           <look.icon aria-hidden="true" className="size-4" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-[14px] font-semibold tabular-nums">
-                              {peso(payment.amount)}
-                            </p>
-                            <span className="shrink-0 text-[12px] text-muted-foreground">
-                              {calendarDate(payment.paidOn)}
-                            </span>
-                          </div>
+                          <p className="text-[14px] font-semibold tabular-nums">
+                            {peso(payment.amount)}
+                          </p>
                           <p className="text-[12px] break-words text-muted-foreground">
                             {[
                               paymentClassificationLabels[
@@ -558,23 +553,21 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                               {payment.notes}
                             </p>
                           )}
-                          {(payment.transactionSlipDocumentId || bill.canManage) && (
-                            <div className="mt-1 flex items-center gap-3">
-                              {payment.transactionSlipDocumentId && (
-                                <a
-                                  href={`/api/payments/${payment.id}/slip`}
-                                  className="text-[12px] font-medium text-primary hover:underline"
-                                >
-                                  Transaction slip
-                                </a>
-                              )}
-                              {bill.canManage && (
-                                <RemovePaymentButton
-                                  paymentId={payment.id}
-                                  amount={payment.amount}
-                                />
-                              )}
-                            </div>
+                          {payment.transactionSlipDocumentId && (
+                            <a
+                              href={`/api/payments/${payment.id}/slip`}
+                              className="mt-1 inline-block text-[12px] font-medium text-primary hover:underline"
+                            >
+                              Transaction slip
+                            </a>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-[12px] text-muted-foreground">
+                            {calendarDate(payment.paidOn)}
+                          </span>
+                          {bill.canManage && (
+                            <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />
                           )}
                         </div>
                       </li>

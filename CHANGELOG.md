@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- On the bill page, each payment is more compact: its date and delete button sit on the right instead of on a line of their own.
+
 ## [0.13.0] - 2026-12-01
 
 ### Added
