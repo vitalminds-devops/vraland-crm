@@ -87,6 +87,17 @@ it("backs room names with a solid surface at full opacity", () => {
   expect(label.props.children.props.opacity).toBeUndefined();
 });
 
+it("paints a room's size on a second line under its name", () => {
+  const context = canvasContext();
+  const label = PaintedText({ text: "KITCHEN", detail: "2.4 × 2 m", w: 3 });
+  expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(["KITCHEN", "2.4 × 2 m"]);
+  expect(context.roundRect).toHaveBeenCalledWith(4, 4, expect.any(Number), 132, 12);
+  // Taller than a one-line name, so the two lines keep their proportions.
+  expect(label.props.scale[1]).toBeGreaterThan(
+    PaintedText({ text: "KITCHEN", w: 3 }).props.scale[1],
+  );
+});
+
 it("fills a quarter of the unit capsule and keeps the code in its white area", () => {
   const context = canvasContext();
   const chip = UnitChip({ code: "104", status: "deposit_paid", w: 7, h: 8 });

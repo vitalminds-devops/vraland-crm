@@ -9,6 +9,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import {
   footprint,
+  formatRoomSize,
   isDoor,
   type FloorLayout,
   type FloorSpace,
@@ -401,7 +402,11 @@ function DesignedUnit({
             <RoomFloor kind={room.kind} w={room.w} h={room.h} />
             <Room kind={room.kind} w={room.w} h={room.h} />
             {showNames && !isDoor(room.kind) && (
-              <RoomName kind={room.kind} w={Math.min(fw, fh * 2)} />
+              <RoomName
+                kind={room.kind}
+                w={Math.min(fw, fh * 2)}
+                size={formatRoomSize(room.w, room.h)}
+              />
             )}
           </group>
         );

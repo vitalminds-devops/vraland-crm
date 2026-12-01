@@ -133,55 +133,68 @@ export function RoomFloor({ kind, w, h }: { kind: RoomKind; w: number; h: number
 }
 
 /**
- * The room's name painted over it, like a game floor plan. A sprite, so it stays upright
- * however the unit is turned or mirrored, and never catches the pointer.
+ * The room's name painted over it, like a game floor plan, with its size below. A sprite, so it
+ * stays upright however the unit is turned or mirrored, and never catches the pointer.
  */
-export function RoomName({ kind, w }: { kind: RoomKind; w: number }) {
-  return <PaintedText text={roomLabels[kind]} w={w} />;
+export function RoomName({ kind, w, size }: { kind: RoomKind; w: number; size?: string }) {
+  return <PaintedText text={roomLabels[kind]} detail={size} w={w} />;
 }
 
-/** Text painted over the floor, such as a room's name or a parking slot's number. */
 /**
  * Painted names, one per distinct text and kept for the session: a floor repeats the same few
  * names ("Bedroom", "P12"…), so painting each once makes switching floors much lighter.
  * shortcut: never freed, which is fine for a few hundred short labels; evict if that grows.
  */
-const paintedTexts = new Map<string, { texture: CanvasTexture; pixels: number }>();
-function paintText(text: string) {
-  const cached = paintedTexts.get(text);
+const paintedTexts = new Map<string, { texture: CanvasTexture; pixels: number; height: number }>();
+function paintText(text: string, detail?: string) {
+  const key = detail
+    ? `${text}
+${detail}`
+    : text;
+  const cached = paintedTexts.get(key);
   if (cached) return cached;
-  {
-    const canvas = document.createElement("canvas");
-    const c = canvas.getContext("2d")!;
-    const font = '500 56px "Inter", "Segoe UI", sans-serif';
-    c.font = font;
-    canvas.width = Math.ceil(c.measureText(text).width + 40);
-    canvas.height = 88;
-    c.font = font;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillStyle = "#fffdf8";
-    c.beginPath();
-    c.roundRect(4, 4, canvas.width - 8, 80, 12);
-    c.fill();
-    c.fillStyle = "#1f2937";
-    c.fillText(text, canvas.width / 2, 46);
-    const map = new CanvasTexture(canvas);
-    map.colorSpace = SRGBColorSpace;
-    const painted = { texture: map, pixels: canvas.width };
-    paintedTexts.set(text, painted);
-    return painted;
+  const canvas = document.createElement("canvas");
+  const c = canvas.getContext("2d")!;
+  const font = '500 56px "Inter", "Segoe UI", sans-serif';
+  const detailFont = '400 44px "Inter", "Segoe UI", sans-serif';
+  c.font = font;
+  let textWidth = c.measureText(text).width;
+  if (detail) {
+    c.font = detailFont;
+    textWidth = Math.max(textWidth, c.measureText(detail).width);
   }
+  canvas.width = Math.ceil(textWidth + 40);
+  canvas.height = detail ? 140 : 88;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#fffdf8";
+  c.beginPath();
+  c.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 12);
+  c.fill();
+  c.font = font;
+  c.fillStyle = "#1f2937";
+  c.fillText(text, canvas.width / 2, 46);
+  if (detail) {
+    c.font = detailFont;
+    c.fillStyle = "#6b7280";
+    c.fillText(detail, canvas.width / 2, 98);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const painted = { texture: map, pixels: canvas.width, height: canvas.height };
+  paintedTexts.set(key, painted);
+  return painted;
 }
 
-export function PaintedText({ text, w }: { text: string; w: number }) {
-  const { texture, pixels } = paintText(text);
+/** Text painted over the floor, such as a room's name or a parking slot's number. */
+export function PaintedText({ text, detail, w }: { text: string; detail?: string; w: number }) {
+  const { texture, pixels, height } = paintText(text, detail);
   // Quieter than the unit tags: names guide the eye without covering the furniture.
   const width = Math.min(w * 0.85, pixels / 130);
   return (
     <sprite
       position={[0, 2.4, 0]}
-      scale={[width, (width * 88) / pixels, 1]}
+      scale={[width, (width * height) / pixels, 1]}
       renderOrder={998}
       raycast={() => null}
     >
