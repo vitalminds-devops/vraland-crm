@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-01
+
 ### Changed
 - Room names on the property's floor view are a small one-line tag (name and size), so they no longer cover the room.
 
