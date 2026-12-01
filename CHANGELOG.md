@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Added
 - Each room on a unit type's plan shows its size under its name (for example 2.9 × 4.7 m), and a unit's details list every room with its size.
 
