@@ -44,7 +44,6 @@ type ContactsPageClientProps = {
   pageSize: number;
   sort?: string;
   dir?: string;
-  showAdditionalColumns?: boolean;
   hasActiveFilters?: boolean;
 };
 
@@ -61,7 +60,6 @@ export function ContactsPageClient({
   pageSize,
   sort,
   dir,
-  showAdditionalColumns,
   hasActiveFilters,
 }: ContactsPageClientProps) {
   const [showReassignModal, setShowReassignModal] = useState(false);
@@ -83,7 +81,6 @@ export function ContactsPageClient({
           pageSize={pageSize}
           sort={sort}
           dir={dir}
-          showAdditionalColumns={showAdditionalColumns}
           hasActiveFilters={hasActiveFilters}
           canCreate={canCreate}
           canEdit={canEdit}

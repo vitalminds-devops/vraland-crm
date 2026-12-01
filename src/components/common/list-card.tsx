@@ -32,6 +32,7 @@ export function ListCard({
   href,
   label,
   icon: Icon,
+  leading,
   tone = "gray",
   title,
   badge,
@@ -42,7 +43,9 @@ export function ListCard({
   href: string;
   /** What opening the card does, for screen readers: "Open Pavilion". */
   label: string;
-  icon: LucideIcon;
+  /** The tile's icon; or pass `leading`, such as a person's avatar, instead. */
+  icon?: LucideIcon;
+  leading?: ReactNode;
   tone?: ListCardTone;
   title: ReactNode;
   badge?: ReactNode;
@@ -59,12 +62,14 @@ export function ListCard({
         aria-label={label}
         className="absolute inset-0 z-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       />
-      <span
-        aria-hidden="true"
-        className={cn("grid size-10 shrink-0 place-items-center rounded-lg", tileTone[tone])}
-      >
-        <Icon className="size-[18px]" />
-      </span>
+      {leading ?? (
+        <span
+          aria-hidden="true"
+          className={cn("grid size-10 shrink-0 place-items-center rounded-lg", tileTone[tone])}
+        >
+          {Icon && <Icon className="size-[18px]" />}
+        </span>
+      )}
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="min-w-0 text-[15px] leading-6 font-semibold tracking-tight break-words group-hover:text-primary">

@@ -50,7 +50,6 @@ type ContactsPageWrapperProps = {
   pageSize: number;
   sort?: string;
   dir?: string;
-  showAdditionalColumns?: boolean;
 };
 
 export function ContactsPageWrapper({
@@ -70,7 +69,6 @@ export function ContactsPageWrapper({
   pageSize,
   sort,
   dir,
-  showAdditionalColumns,
 }: ContactsPageWrapperProps) {
   const [viewMode, setViewMode] = useState<"table" | "grouped">("table");
 
@@ -102,7 +100,6 @@ export function ContactsPageWrapper({
           pageSize={pageSize}
           sort={sort}
           dir={dir}
-          showAdditionalColumns={showAdditionalColumns}
           hasActiveFilters={Boolean(search || lifecycle || employment || broker)}
         />
       </CardContent>

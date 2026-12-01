@@ -73,24 +73,21 @@ const props = {
   pageSize: 25,
   sort: "contact",
   dir: "asc",
-  showAdditionalColumns: true,
 };
 
 it("shows assigned agents independently of broker assignment", () => {
   const html = renderToStaticMarkup(createElement(ContactsPageWrapper, props));
-  expect(html).toContain(">Agent<");
   expect(html).toContain("Agent: Ana Santos");
   expect(html).toContain("Broker: Mira Lim");
   expect(html).toContain("Agent: Unassigned");
   expect(html).toContain("No broker");
 });
 
-it("passes selected columns, sorting and page size through the page wrappers", () => {
+it("passes sorting and page size through the page wrappers", () => {
   const html = renderToStaticMarkup(createElement(ContactsPageWrapper, props));
-  expect(html).toContain("Employment Type");
-  expect(html).toContain('aria-sort="ascending"');
+  // The sort menu shows the order the URL asked for.
+  expect(html).toMatch(/<option[^>]*value="contact:asc"[^>]*selected=""[^>]*>Name A–Z<\/option>/);
   expect(html).toMatch(/<option[^>]*value="25"[^>]*selected=""[^>]*>25<\/option>/);
-  expect(html).toContain('aria-pressed="true" aria-label="Toggle additional columns"');
 });
 
 it("keeps the filtered empty state actionable", () => {

@@ -53,14 +53,13 @@ it.each([true, false])(
   },
 );
 
-it("keeps an agent without a broker visible in the table and mobile contact details", () => {
+it("shows an agent without a broker on the contact's card", () => {
   const html = renderToStaticMarkup(
     createElement(ContactRow, {
       contact: { ...contact, assignedFirstName: "Ana", assignedLastName: "Santos" },
     }),
   );
   expect(html).toContain("Agent: Ana Santos");
-  expect(html).toMatch(/md:table-cell[^>]*>Ana Santos/);
   expect(html).toContain("No broker");
   expect(html).not.toContain("Unassigned");
 });

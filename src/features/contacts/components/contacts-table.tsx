@@ -1,26 +1,12 @@
 ﻿"use client";
 
-import { cn } from "@/lib/utils/cn";
 import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
 import { ContactRow } from "./contact-row";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TablePagination } from "@/components/ui/table-pagination";
-import {
-  ColumnsToggleButton,
-  SortChevron,
-  sortHeaderClass,
-  tableHeadClass,
-} from "@/components/ui/table-parts";
 
 type Contact = {
   id: string;
@@ -45,7 +31,14 @@ type Contact = {
   createdAt: Date | string;
 };
 
-type SortKey = "contact" | "stage" | "createdAt";
+/** The list's orders, as the sort and dir the server reads. */
+const sortOptions = [
+  { value: "", label: "Newest first" },
+  { value: "createdAt:asc", label: "Oldest first" },
+  { value: "contact:asc", label: "Name A–Z" },
+  { value: "contact:desc", label: "Name Z–A" },
+  { value: "stage:asc", label: "Stage" },
+] as const;
 
 type ContactsTableProps = {
   contacts: Contact[];
@@ -55,7 +48,6 @@ type ContactsTableProps = {
   pageSize: number;
   sort?: string;
   dir?: string;
-  showAdditionalColumns?: boolean;
   isLoading?: boolean;
   hasActiveFilters?: boolean;
   canArchive: boolean;
@@ -68,12 +60,12 @@ type ContactsTableProps = {
 
 export function ContactsTable({
   contacts,
+  total,
   page,
   pages,
   pageSize,
   sort,
   dir,
-  showAdditionalColumns = false,
   isLoading = false,
   hasActiveFilters = false,
   canArchive = false,
@@ -84,8 +76,6 @@ export function ContactsTable({
   onReassignBroker,
 }: ContactsTableProps) {
   const router = useRouter();
-  const activeSort = (sort as SortKey | undefined) ?? null;
-  const activeDir: "asc" | "desc" = dir === "asc" ? "asc" : "desc";
 
   const push = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(window.location.search);
@@ -93,29 +83,18 @@ export function ContactsTable({
     router.push(`/contacts?${params.toString()}`, { scroll: false });
   };
 
-  const handleSort = (column: SortKey) => {
+  const changeSort = (value: string) =>
     push((params) => {
       params.set("page", "1");
-      if (activeSort === column) {
-        if (activeDir === "asc") {
-          params.set("dir", "desc");
-        } else {
-          params.delete("sort");
-          params.delete("dir");
-        }
+      const [nextSort, nextDir] = value.split(":");
+      if (nextSort) {
+        params.set("sort", nextSort);
+        params.set("dir", nextDir ?? "asc");
       } else {
-        params.set("sort", column);
-        params.set("dir", "asc");
+        params.delete("sort");
+        params.delete("dir");
       }
     });
-  };
-
-  const toggleColumns = () => {
-    push((params) => {
-      if (showAdditionalColumns) params.delete("cols");
-      else params.set("cols", "1");
-    });
-  };
 
   const gotoPage = (next: number) =>
     push((params) => {
@@ -130,50 +109,21 @@ export function ContactsTable({
 
   if (isLoading) {
     return (
-      <div className="overflow-x-auto">
-        <Table className="w-full text-left text-sm">
-          <TableHeader className="bg-muted/50 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <TableRow>
-              <TableHead className="sticky left-0 bg-muted/50 px-4 py-3">Contact</TableHead>
-              <TableHead className="hidden px-4 py-3 md:table-cell">Agent</TableHead>
-              <TableHead className="hidden px-4 py-3 lg:table-cell">Broker</TableHead>
-              <TableHead className="hidden px-4 py-3 sm:table-cell">Pipeline stage</TableHead>
-              <TableHead className="hidden px-4 py-3 md:table-cell">Created</TableHead>
-              <TableHead className="w-16 px-4 py-3 text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="divide-y divide-border/40">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <TableRow key={i} className="h-16">
-                <TableCell className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-muted animate-pulse" />
-                    <div className="space-y-1.5">
-                      <div className="h-4 w-32 rounded bg-muted animate-pulse" />
-                      <div className="h-3 w-24 rounded bg-muted animate-pulse" />
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden px-4 py-3 md:table-cell">
-                  <div className="h-4 w-24 rounded bg-muted animate-pulse" />
-                </TableCell>
-                <TableCell className="hidden px-4 py-3 lg:table-cell">
-                  <div className="h-4 w-24 rounded bg-muted animate-pulse" />
-                </TableCell>
-                <TableCell className="hidden px-4 py-3 sm:table-cell">
-                  <div className="h-4 w-16 rounded bg-muted animate-pulse" />
-                </TableCell>
-                <TableCell className="hidden px-4 py-3 md:table-cell">
-                  <div className="h-4 w-20 rounded bg-muted animate-pulse" />
-                </TableCell>
-                <TableCell className="w-16 px-4 py-3">
-                  <div className="ml-auto h-7 w-16 rounded-lg bg-muted animate-pulse" />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <ul aria-busy="true" className="space-y-3 p-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <li
+            key={i}
+            className="flex items-center gap-4 rounded-xl border border-border/60 bg-card px-5 py-4"
+          >
+            <div className="size-9 animate-pulse rounded-full bg-muted" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-64 animate-pulse rounded bg-muted" />
+            </div>
+            <div className="h-8 w-20 animate-pulse rounded-lg bg-muted" />
+          </li>
+        ))}
+      </ul>
     );
   }
 
@@ -199,98 +149,41 @@ export function ContactsTable({
     );
   }
 
-  const sortAria = (column: SortKey): "ascending" | "descending" | "none" =>
-    activeSort === column ? (activeDir === "asc" ? "ascending" : "descending") : "none";
+  const currentSort = sort ? `${sort}:${dir === "desc" ? "desc" : "asc"}` : "";
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <Table className="w-full text-left text-sm">
-          <TableHeader className={cn(tableHeadClass, "max-sm:hidden")}>
-            <TableRow>
-              <TableHead
-                scope="col"
-                className="sticky left-0 z-10 bg-muted/50 px-4 py-3 max-md:bg-transparent"
-                aria-sort={sortAria("contact")}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSort("contact")}
-                  className={sortHeaderClass}
-                >
-                  Contact
-                  <SortChevron active={activeSort === "contact"} dir={activeDir} />
-                </button>
-              </TableHead>
-              <TableHead scope="col" className="hidden px-4 py-3 md:table-cell">
-                Agent
-              </TableHead>
-              <TableHead scope="col" className="hidden px-4 py-3 lg:table-cell">
-                Broker
-              </TableHead>
-              <TableHead
-                scope="col"
-                className="hidden px-4 py-3 sm:table-cell"
-                aria-sort={sortAria("stage")}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSort("stage")}
-                  className={sortHeaderClass}
-                >
-                  Pipeline stage
-                  <SortChevron active={activeSort === "stage"} dir={activeDir} />
-                </button>
-              </TableHead>
-              <TableHead
-                scope="col"
-                className="hidden px-4 py-3 md:table-cell"
-                aria-sort={sortAria("createdAt")}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSort("createdAt")}
-                  className={sortHeaderClass}
-                >
-                  Created
-                  <SortChevron active={activeSort === "createdAt"} dir={activeDir} />
-                </button>
-              </TableHead>
-              {showAdditionalColumns && (
-                <>
-                  <TableHead scope="col" className="hidden px-4 py-3 xl:table-cell">
-                    Employment Type
-                  </TableHead>
-                </>
-              )}
-              <TableHead scope="col" className="w-16 px-4 py-3 text-right">
-                {/* The extra columns only show from xl, so the toggle does nothing below it. */}
-                <span className="hidden xl:inline-flex">
-                  <ColumnsToggleButton pressed={showAdditionalColumns} onToggle={toggleColumns} />
-                </span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="divide-y divide-border/40">
-            {contacts.map((contact) => (
-              <TableRow
-                key={contact.id}
-                className="group h-16 border-b border-border/40 bg-card hover:bg-muted/40 transition-colors"
-              >
-                <ContactRow
-                  contact={contact}
-                  showAdditionalColumns={showAdditionalColumns}
-                  canEdit={canEdit}
-                  canViewDocuments={canViewDocuments}
-                  canArchive={canArchive}
-                  canReassign={canReassign}
-                  onReassignBroker={onReassignBroker}
-                />
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="flex items-center justify-between gap-3 px-3 pt-3">
+        <span className="text-[12.5px] text-muted-foreground tabular-nums">
+          {total} {total === 1 ? "contact" : "contacts"}
+        </span>
+        <NativeSelect
+          aria-label="Sort contacts"
+          value={sortOptions.some((option) => option.value === currentSort) ? currentSort : ""}
+          onChange={(event) => changeSort(event.target.value)}
+          className="h-8 bg-card pr-8 text-[13px] shadow-none"
+          wrapperClassName="w-40 shrink-0"
+        >
+          {sortOptions.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
       </div>
+      <ul className="space-y-3 p-3">
+        {contacts.map((contact) => (
+          <ContactRow
+            key={contact.id}
+            contact={contact}
+            canEdit={canEdit}
+            canViewDocuments={canViewDocuments}
+            canArchive={canArchive}
+            canReassign={canReassign}
+            onReassignBroker={onReassignBroker}
+          />
+        ))}
+      </ul>
 
       <TablePagination
         page={page}

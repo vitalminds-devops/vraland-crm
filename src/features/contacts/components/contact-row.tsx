@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, Archive, FileText, Pencil, Users, AlertTriangle } from "lucide-react";
+import { Eye, Archive, ChevronRight, FileText, Pencil, Users, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogDescription,
@@ -15,7 +14,8 @@ import {
 import { RowActionsMenu, type MenuSection } from "@/components/ui/row-actions-menu";
 import { notify } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { TableCell } from "@/components/ui/table";
+import { ButtonLink } from "@/components/ui/button";
+import { ListCard } from "@/components/common/list-card";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { PipelineStageBadge } from "./pipeline-stage-badge";
 import { formatDate, getRelativeTime, getInitials, formatContactName } from "../lib/helpers";
@@ -47,7 +47,6 @@ export type Contact = {
 
 type ContactRowProps = {
   contact: Contact;
-  showAdditionalColumns?: boolean;
   canEdit?: boolean;
   canViewDocuments?: boolean;
   canArchive?: boolean;
@@ -57,7 +56,6 @@ type ContactRowProps = {
 
 export function ContactRow({
   contact,
-  showAdditionalColumns = false,
   canEdit = false,
   canViewDocuments = false,
   canArchive = false,
@@ -167,80 +165,52 @@ export function ContactRow({
 
   return (
     <>
-      {/* max-w-0 with w-full lets the one-line agent/broker text truncate instead of widening the table. */}
-      <TableCell className="sticky left-0 px-4 py-3 bg-card group-hover:bg-muted/40 max-sm:w-full max-sm:max-w-0">
-        <div className="flex items-center gap-3">
-          <div className="relative shrink-0">
+      <ListCard
+        href={`/contacts/${contact.id}`}
+        label={`Open ${displayName}`}
+        leading={
+          <span className="relative shrink-0">
             <InitialsAvatar initials={initials} />
             {isNew && (
-              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-green-500 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white shadow-sm">
+              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-green-500 px-1.5 py-0.5 text-[9px] leading-none font-bold text-white shadow-sm">
                 NEW
               </span>
             )}
-          </div>
-          <div className="min-w-0">
-            <Link
+          </span>
+        }
+        title={displayName}
+        badge={
+          <PipelineStageBadge
+            stage={contact.pipelineStage}
+            probability={contact.stageProbability}
+          />
+        }
+        meta={[
+          `Agent: ${assignedAgent || "Unassigned"}`,
+          broker ? `Broker: ${broker}` : "No broker",
+          <span key="created" title={getRelativeTime(contact.createdAt)}>
+            Added {formatDate(contact.createdAt)}
+          </span>,
+          contact.employmentType,
+        ]}
+        actions={
+          <>
+            <ButtonLink
               href={`/contacts/${contact.id}`}
-              className="block font-medium break-words text-foreground transition-colors hover:text-primary hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              variant="secondary"
+              size="sm"
+              className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
             >
-              {displayName}
-            </Link>
-            {/* The agent and broker columns are hidden on narrow screens, so they show here. */}
-            <p className="mt-0.5 truncate text-xs text-muted-foreground md:hidden">
-              Agent: {assignedAgent || "Unassigned"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground lg:hidden">
-              {broker ? `Broker: ${broker}` : "No broker"}
-            </p>
-            <div className="mt-1.5 sm:hidden" aria-label="Pipeline stage">
-              <PipelineStageBadge
-                stage={contact.pipelineStage}
-                probability={contact.stageProbability}
-              />
-            </div>
-          </div>
-        </div>
-      </TableCell>
-
-      <TableCell className="hidden px-4 py-3 text-sm text-foreground md:table-cell">
-        {assignedAgent || <span className="text-muted-foreground">Unassigned</span>}
-      </TableCell>
-
-      <TableCell className="hidden px-4 py-3 text-sm text-foreground lg:table-cell">
-        {broker || <span className="text-muted-foreground">No broker</span>}
-      </TableCell>
-
-      <TableCell className="hidden px-4 py-3 sm:table-cell">
-        <PipelineStageBadge stage={contact.pipelineStage} probability={contact.stageProbability} />
-      </TableCell>
-
-      <TableCell
-        className="hidden px-4 py-3 text-sm text-muted-foreground md:table-cell"
-        title={getRelativeTime(contact.createdAt)}
-      >
-        {formatDate(contact.createdAt)}
-      </TableCell>
-
-      {showAdditionalColumns && (
-        <>
-          <TableCell className="hidden px-4 py-3 xl:table-cell">
-            {contact.employmentType ? (
-              <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                {contact.employmentType}
-              </span>
-            ) : (
-              <span className="text-sm text-muted-foreground/70">Not specified</span>
-            )}
-          </TableCell>
-        </>
-      )}
-
-      <TableCell className="w-16 px-4 py-3 text-right">
-        <RowActionsMenu
-          ariaLabel={`Actions for ${displayName}`}
-          sections={buildContactMenuSections()}
-        />
-      </TableCell>
+              Open
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </ButtonLink>
+            <RowActionsMenu
+              ariaLabel={`Actions for ${displayName}`}
+              sections={buildContactMenuSections()}
+            />
+          </>
+        }
+      />
 
       {showArchiveConfirm && (
         <Dialog

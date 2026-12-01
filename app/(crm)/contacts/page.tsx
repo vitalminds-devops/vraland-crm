@@ -25,7 +25,6 @@ export default async function ContactsPage({
     sort?: string;
     dir?: string;
     pageSize?: string;
-    cols?: string;
   }>;
 }) {
   const q = await searchParams;
@@ -33,7 +32,6 @@ export default async function ContactsPage({
   const pageSize = PAGE_SIZES.includes(Number(q.pageSize)) ? Number(q.pageSize) : 20;
   const sort = isContactSortKey(q.sort) ? q.sort : undefined;
   const dir = q.dir === "asc" || q.dir === "desc" ? q.dir : undefined;
-  const showAdditionalColumns = q.cols === "1";
   const context = await requirePagePermission("contacts.view");
   const actions = contactPageActions(context);
   const [data, brokers] = await Promise.all([
@@ -52,7 +50,6 @@ export default async function ContactsPage({
   const preservedParams = new URLSearchParams();
   if (sort) preservedParams.set("sort", sort);
   if (dir) preservedParams.set("dir", dir);
-  if (showAdditionalColumns) preservedParams.set("cols", "1");
   if (pageSize !== 20) preservedParams.set("pageSize", String(pageSize));
   const preservedQuery = preservedParams.toString();
 
@@ -90,7 +87,6 @@ export default async function ContactsPage({
           pageSize={pageSize}
           sort={sort}
           dir={dir}
-          showAdditionalColumns={showAdditionalColumns}
         />
       </Card>
     </PageContainer>
