@@ -77,10 +77,10 @@ it("puts per-unit prices and fees before expandable applicant details on bill cr
   const html = await render();
   expect(html.indexOf("Bill items")).toBeLessThan(html.indexOf("Review applicant details"));
   expect(html.match(/Miscellaneous fee \(₱\)/g)).toHaveLength(5);
-  expect(html).toContain("Quoted prices and fees");
+  expect(html).toContain("Quoted terms");
   expect(html).not.toContain("Parking fee");
-  expect(html).toContain("Monthly amortization");
-  expect(html).toContain("Payments can be recorded after the bill is saved.");
+  expect(html).toContain(">Monthly<");
+  expect(html).toContain("Save the bill first.");
   expect(html).toContain('value="DOE"');
   expect(html).toMatch(/<details[^>]*><summary/);
   expect(html).not.toMatch(/<details[^>]*\bopen/);
@@ -93,7 +93,7 @@ it("shows saved totals, payment history and edit controls without a create form"
   fixture.saved = true;
   const html = await render();
   for (const text of [
-    "Bill summary",
+    "Balance due",
     "Print bill",
     "VRA Land Inc.",
     "Billing statement",
@@ -126,7 +126,7 @@ it("lets billing viewers print the branded statement without editing controls", 
 it("keeps bill creation hidden from viewers", async () => {
   fixture.canManage = false;
   const html = await render();
-  expect(html).toContain("No bill has been created for this opportunity.");
+  expect(html).toContain("No bill yet.");
   expect(html).not.toContain("Save bill");
   expect(html).not.toContain("Create bill");
 });

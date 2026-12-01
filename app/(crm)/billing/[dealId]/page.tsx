@@ -1,14 +1,8 @@
 import {
-  Building2,
   CalendarClock,
-  Calculator,
   CircleCheck,
   ExternalLink,
-  Home,
-  MapPin,
-  Receipt,
   Ticket,
-  User,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +13,8 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
+import { Panel } from "@/components/ui/panel";
+import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
 import { PrintBillButton } from "@/features/billing/components/print-bill-button";
 import {
@@ -38,57 +34,26 @@ import styles from "./print.module.css";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 
-function Row({
+/** One line of a panel's list: a label on the left and its amount or value on the right. */
+function Line({
   label,
   value,
-  strong,
-  muted,
+  total,
 }: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  muted?: boolean;
+  label: React.ReactNode;
+  value: React.ReactNode;
+  total?: boolean;
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-4 py-1.5 ${strong ? "mt-1 border-t pt-2.5 text-base font-semibold" : ""}`}
+      className={cn(
+        "flex items-baseline justify-between gap-4 px-4 py-2.5",
+        total ? "bg-muted/30 text-[14px] font-semibold" : "text-[13px]",
+      )}
     >
-      <dt className={muted ? "text-muted-foreground" : ""}>{label}</dt>
-      <dd className="shrink-0 text-right tabular-nums">{value}</dd>
+      <dt className={cn("min-w-0", !total && "text-muted-foreground")}>{label}</dt>
+      <dd className="shrink-0 text-right whitespace-pre-line tabular-nums">{value}</dd>
     </div>
-  );
-}
-
-function Detail({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string | null | undefined;
-}) {
-  if (!value) return null;
-  return (
-    <div className="flex min-w-0 gap-2.5">
-      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="mt-0.5 break-words whitespace-pre-line">{value}</dd>
-      </div>
-    </div>
-  );
-}
-
-/** A section title with a small tinted icon. */
-function Heading({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
-  return (
-    <h2 className="flex items-center gap-2 text-base font-semibold">
-      <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
-        <Icon aria-hidden="true" className="size-4" />
-      </span>
-      {children}
-    </h2>
   );
 }
 
@@ -157,15 +122,35 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`
     : "No broker";
+  // A lost or cancelled deal takes no payments; reopen it first.
+  const canRecord =
+    bill.canManage &&
+    Boolean(bill.billId) &&
+    balance > 0 &&
+    bill.dealStatus !== "lost" &&
+    bill.dealStatus !== "cancelled";
+  const paidLabel = paidPercent > 0 && paidPercent < 1 ? "<1" : String(Math.round(paidPercent));
 
   return (
     <PageContainer className={`max-w-6xl ${bill.billId ? styles.bill : ""}`}>
       <div className="print:hidden">
         <PageHeader
           title={leadName}
-          description={`${bill.dealCode} · ${bill.stageName} · Broker: ${broker}`}
+          description={`${bill.dealCode} · ${bill.stageName}`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              {canRecord && (
+                <RecordPaymentButton
+                  billId={bill.billId!}
+                  balance={String(balance)}
+                  suggested={paymentSuggestions({
+                    reservationFee: bill.reservationFee,
+                    monthlyAmortization: bill.monthlyAmortization,
+                    balance,
+                    payments: bill.payments,
+                  })}
+                />
+              )}
               {bill.billId && <PrintBillButton />}
               <ButtonLink href={`/deals/${bill.dealId}`} variant="secondary" className="gap-2">
                 <ExternalLink aria-hidden="true" className="size-4" />
@@ -357,274 +342,261 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
         </article>
       )}
 
-      <div className="mt-2 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] print:hidden">
-        <div className="min-w-0 space-y-6">
-          <section className="@container min-w-0 rounded-xl border bg-card p-4 sm:p-5">
-            <header className="flex flex-wrap items-center justify-between gap-2">
-              <Heading icon={Receipt}>
-                {bill.billId ? "Bill summary" : "Opportunity details"}
-              </Heading>
-              <div className="flex items-center gap-2">
-                <DotBadge tone={badge.tone}>{badge.label}</DotBadge>
-                {bill.canManage && bill.billId && (
-                  <EditBillButton
-                    dealId={bill.dealId}
-                    initial={billInitial}
-                    priceLocked={bill.dealStatus === "won"}
-                  />
-                )}
-              </div>
-            </header>
-            {bill.billId && (
-              <div className="mt-5 border-y py-4">
-                <dl className="grid gap-4 @min-[32rem]:grid-cols-3">
-                  {(
-                    [
-                      ["Bill total", bill.total, "text-foreground"],
-                      ["Paid to date", bill.paid, "text-emerald-700 dark:text-emerald-400"],
-                      [
-                        "Remaining balance",
-                        String(balance),
-                        balance > 0 ? "text-foreground" : "text-emerald-700 dark:text-emerald-400",
-                      ],
-                    ] as const
-                  ).map(([label, value, tone]) => (
-                    <div key={label} className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{label}</dt>
-                      <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${tone}`}>
-                        {peso(value)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <div
-                  role="progressbar"
-                  aria-label="Paid"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(paidPercent)}
-                  className="mt-3 h-2 overflow-hidden rounded-full bg-muted"
-                >
-                  <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: `${paidPercent}%` }}
-                  />
+      <div className="mt-2 space-y-4 print:hidden">
+        {bill.billId && (
+          <Panel
+            title="Balance"
+            actions={<DotBadge tone={badge.tone}>{badge.label}</DotBadge>}
+            flush
+          >
+            <dl className="grid grid-cols-2 divide-border/40 sm:grid-cols-4 sm:divide-x">
+              {(
+                [
+                  [
+                    "Balance due",
+                    peso(balance),
+                    balance > 0 ? "" : "text-emerald-700 dark:text-emerald-400",
+                  ],
+                  ["Paid", peso(bill.paid), "text-emerald-700 dark:text-emerald-400"],
+                  ["Bill total", peso(bill.total), ""],
+                  [
+                    "Monthly amortization",
+                    bill.monthlyAmortization ? peso(bill.monthlyAmortization) : "—",
+                    "",
+                  ],
+                ] as const
+              ).map(([label, value, tone]) => (
+                <div key={label} className="min-w-0 px-4 py-3">
+                  <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
+                  <dd
+                    className={cn("mt-0.5 truncate text-[18px] font-semibold tabular-nums", tone)}
+                  >
+                    {value}
+                  </dd>
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {paidPercent > 0 && paidPercent < 1 ? "<1" : Math.round(paidPercent)}% paid
-                </p>
-              </div>
-            )}
-            <dl className="mt-5 grid gap-x-6 gap-y-4 text-sm @min-[30rem]:grid-cols-2">
-              <Detail icon={User} label="Contact" value={leadName} />
-              <Detail icon={Building2} label="Development" value={bill.developmentName} />
-              <Detail
-                icon={Home}
-                label={
-                  Number(bill.parkingAmount) > 0
-                    ? "Units & parking"
-                    : bill.lines.length > 1
-                      ? "Units"
-                      : "Unit"
-                }
-                value={unitLabel}
-              />
-              <div className="col-span-full">
-                <Detail icon={MapPin} label="Address" value={address} />
-              </div>
+              ))}
             </dl>
-            {hasQuote && (
-              <div className="mt-5 border-t pt-4">
-                <h3 className="text-sm font-medium">Quoted prices and fees</h3>
-                <table className="mt-3 w-full text-sm tabular-nums">
-                  <thead>
-                    <tr className="text-xs text-muted-foreground">
-                      <th scope="col" className="pb-1.5 text-left font-normal">
-                        <span className="sr-only">Item</span>
-                      </th>
-                      <th scope="col" className="pb-1.5 text-right font-normal">
-                        Price
-                      </th>
-                      <th scope="col" className="pb-1.5 text-right font-normal">
-                        Reservation fee
-                      </th>
-                      <th scope="col" className="pb-1.5 text-right font-normal">
-                        Monthly amortization
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/40">
-                    {quoted.rows.map((row) => (
-                      <tr
-                        key={row.label}
-                        className={row.label === "Total" ? "font-semibold" : undefined}
-                      >
-                        <th scope="row" className="py-1.5 text-left font-[inherit]">
-                          {row.label}
-                        </th>
-                        <td className="py-1.5 text-right">{row.price ? peso(row.price) : "—"}</td>
-                        <td className="py-1.5 text-right">
-                          {row.reservationFee ? peso(row.reservationFee) : "—"}
-                        </td>
-                        <td className="py-1.5 text-right">
-                          {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {bill.billId && (
-              <div className="mt-6 border-t pt-4 text-sm">
-                <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-                  <Calculator aria-hidden="true" className="size-4 text-muted-foreground" />
-                  Price breakdown
-                </h3>
-                <dl>
-                  {bill.lines.length > 1 ? (
-                    bill.lines.map((line, index) => (
-                      <Row
-                        key={index}
-                        label={shortLabel(line.unitLabel)}
-                        value={peso(line.unitPrice)}
-                        muted
-                      />
-                    ))
-                  ) : (
-                    <Row label="Selling price" value={peso(sellingPrice)} muted />
-                  )}
-                  {discount > 0 && (
-                    <>
-                      <Row label="Reservation discount" value={`−${peso(discount)}`} muted />
-                      <Row label="Net selling price" value={peso(netPrice)} muted />
-                    </>
-                  )}
-                  <Row
-                    label={`Miscellaneous fee${miscPercent === null ? "" : ` (${miscPercent}%)`}`}
-                    value={peso(miscFee)}
-                    muted
-                  />
-                  <Row label="Bill total" value={peso(bill.total)} strong />
-                </dl>
-                {bill.notes && <p className="mt-2 text-muted-foreground">{bill.notes}</p>}
-              </div>
-            )}
-          </section>
-          {!bill.billId && bill.canManage && (
-            <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
-              <Heading icon={Calculator}>Create bill</Heading>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Billed to {broker}. Review each unit’s price and miscellaneous fee, then save the
-                bill.
-              </p>
-              <div className="mt-5">
-                <BillForm dealId={bill.dealId} initial={billInitial} />
-              </div>
-            </section>
-          )}
-          {!bill.billId && !bill.canManage && (
-            <p className="text-sm text-muted-foreground">
-              No bill has been created for this opportunity.
-            </p>
-          )}
-        </div>
-
-        <aside className="min-w-0 rounded-xl border bg-card p-4 sm:p-5 xl:sticky xl:top-4 print:static print:mt-6">
-          <header className="flex flex-wrap items-center justify-between gap-2">
-            <Heading icon={Wallet}>
-              Payments
-              {bill.payments.length > 0 && (
-                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                  {bill.payments.length}
-                </span>
-              )}
-            </Heading>
-            {/* A lost or cancelled deal takes no payments; reopen it first. */}
-            {bill.canManage &&
-              bill.billId &&
-              balance > 0 &&
-              bill.dealStatus !== "lost" &&
-              bill.dealStatus !== "cancelled" && (
-                <RecordPaymentButton
-                  billId={bill.billId}
-                  balance={String(balance)}
-                  suggested={paymentSuggestions({
-                    reservationFee: bill.reservationFee,
-                    monthlyAmortization: bill.monthlyAmortization,
-                    balance,
-                    payments: bill.payments,
-                  })}
+            <div className="flex items-center gap-3 border-t border-border/40 px-4 py-2.5">
+              <div
+                role="progressbar"
+                aria-label="Paid"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(paidPercent)}
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-emerald-500"
+                  style={{ width: `${paidPercent}%` }}
                 />
-              )}
-          </header>
-          {bill.payments.length ? (
-            <ul className="mt-3 divide-y text-sm">
-              {/* Newest first, so the latest payment is on top. */}
-              {[...bill.payments].reverse().map((payment) => (
-                <li key={payment.id} className="flex items-start gap-3 py-3">
-                  {(() => {
+              </div>
+              <span className="text-[12px] text-muted-foreground tabular-nums">
+                {paidLabel}% paid
+              </span>
+            </div>
+          </Panel>
+        )}
+
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">
+            {bill.billId ? (
+              <Panel
+                title="Bill"
+                meta={bill.lines.length > 1 ? `${bill.lines.length} items` : undefined}
+                actions={
+                  bill.canManage && (
+                    <EditBillButton
+                      dealId={bill.dealId}
+                      initial={billInitial}
+                      priceLocked={bill.dealStatus === "won"}
+                    />
+                  )
+                }
+                flush
+              >
+                <dl className="divide-y divide-border/40">
+                  {bill.lines.map((line, index) => (
+                    <Line
+                      key={index}
+                      label={shortLabel(line.unitLabel)}
+                      value={peso(line.unitPrice)}
+                    />
+                  ))}
+                  {discount > 0 && (
+                    <Line label="Reservation discount" value={`−${peso(discount)}`} />
+                  )}
+                  <Line
+                    label={`Miscellaneous fee${miscPercent === null ? "" : ` · ${miscPercent}%`}`}
+                    value={peso(miscFee)}
+                  />
+                  <Line label="Total" value={peso(bill.total)} total />
+                </dl>
+                {bill.notes && (
+                  <p className="border-t border-border/40 px-4 py-2.5 text-[12.5px] text-muted-foreground">
+                    {bill.notes}
+                  </p>
+                )}
+              </Panel>
+            ) : bill.canManage ? (
+              <Panel title="Create bill">
+                <p className="mb-4 text-[12.5px] text-muted-foreground">Billed to {broker}.</p>
+                <BillForm dealId={bill.dealId} initial={billInitial} />
+              </Panel>
+            ) : (
+              <Panel title="Bill">
+                <p className="text-center text-[13px] text-muted-foreground">No bill yet.</p>
+              </Panel>
+            )}
+
+            {hasQuote && (
+              <Panel title="Quoted terms" meta="As agreed" flush>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[26rem] text-[13px] tabular-nums">
+                    <thead>
+                      <tr className="border-b border-border/40 text-[12px] text-muted-foreground">
+                        <th scope="col" className="px-4 py-2 text-left font-normal">
+                          <span className="sr-only">Item</span>
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Price
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Reservation
+                        </th>
+                        <th scope="col" className="px-4 py-2 text-right font-normal">
+                          Monthly
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/40">
+                      {quoted.rows.map((row) => (
+                        <tr
+                          key={row.label}
+                          className={
+                            row.label === "Total" ? "bg-muted/30 font-semibold" : undefined
+                          }
+                        >
+                          <th scope="row" className="px-4 py-2.5 text-left font-[inherit]">
+                            {row.label}
+                          </th>
+                          <td className="px-4 py-2.5 text-right">
+                            {row.price ? peso(row.price) : "—"}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            {row.reservationFee ? peso(row.reservationFee) : "—"}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-4">
+            <Panel
+              title="Payments"
+              meta={bill.payments.length ? String(bill.payments.length) : undefined}
+              flush
+            >
+              {bill.payments.length ? (
+                <ul className="divide-y divide-border/40">
+                  {/* Newest first, so the latest payment is on top. */}
+                  {[...bill.payments].reverse().map((payment) => {
                     const look = paymentLook[payment.classification] ?? {
                       icon: Wallet,
                       tint: "bg-muted text-muted-foreground",
                     };
                     return (
-                      <span
-                        className={`grid size-8 shrink-0 place-items-center rounded-full ${look.tint}`}
-                      >
-                        <look.icon aria-hidden="true" className="size-4" />
-                      </span>
+                      <li key={payment.id} className="flex items-start gap-3 px-4 py-3">
+                        <span
+                          className={`grid size-8 shrink-0 place-items-center rounded-full ${look.tint}`}
+                        >
+                          <look.icon aria-hidden="true" className="size-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <p className="text-[14px] font-semibold tabular-nums">
+                              {peso(payment.amount)}
+                            </p>
+                            <span className="shrink-0 text-[12px] text-muted-foreground">
+                              {calendarDate(payment.paidOn)}
+                            </span>
+                          </div>
+                          <p className="text-[12px] break-words text-muted-foreground">
+                            {[
+                              paymentClassificationLabels[
+                                payment.classification as keyof typeof paymentClassificationLabels
+                              ] ?? payment.classification,
+                              paymentMethodLabels[
+                                payment.method as keyof typeof paymentMethodLabels
+                              ] ?? payment.method,
+                              payment.referenceNo && `Invoice no. ${payment.referenceNo}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          {payment.notes && (
+                            <p className="mt-0.5 text-[12px] text-muted-foreground">
+                              {payment.notes}
+                            </p>
+                          )}
+                          {(payment.transactionSlipDocumentId || bill.canManage) && (
+                            <div className="mt-1 flex items-center gap-3">
+                              {payment.transactionSlipDocumentId && (
+                                <a
+                                  href={`/api/payments/${payment.id}/slip`}
+                                  className="text-[12px] font-medium text-primary hover:underline"
+                                >
+                                  Transaction slip
+                                </a>
+                              )}
+                              {bill.canManage && (
+                                <RemovePaymentButton
+                                  paymentId={payment.id}
+                                  amount={payment.amount}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </li>
                     );
-                  })()}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold tabular-nums">{peso(payment.amount)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {[
-                        paymentClassificationLabels[
-                          payment.classification as keyof typeof paymentClassificationLabels
-                        ] ?? payment.classification,
-                        paymentMethodLabels[payment.method as keyof typeof paymentMethodLabels] ??
-                          payment.method,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    {payment.referenceNo && (
-                      <p className="mt-1 text-xs break-all text-muted-foreground">
-                        Invoice no. {payment.referenceNo}
-                      </p>
-                    )}
-                    {payment.notes && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">{payment.notes}</p>
-                    )}
-                    {payment.transactionSlipDocumentId && (
-                      <a
-                        href={`/api/payments/${payment.id}/slip`}
-                        className="mt-1 inline-block text-xs font-medium text-primary underline underline-offset-4"
-                      >
-                        Download transaction slip
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-xs text-muted-foreground">
-                      {calendarDate(payment.paidOn)}
-                    </span>
-                    {bill.canManage && (
-                      <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {bill.billId
-                ? "No payments recorded yet."
-                : "Payments can be recorded after the bill is saved."}
-            </p>
-          )}
-        </aside>
+                  })}
+                </ul>
+              ) : (
+                <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">
+                  {bill.billId ? "No payments yet." : "Save the bill first."}
+                </p>
+              )}
+            </Panel>
+
+            <Panel title="Details" flush>
+              <dl className="divide-y divide-border/40">
+                <Line label="Contact" value={leadName} />
+                {bill.developmentName && <Line label="Development" value={bill.developmentName} />}
+                {unitLabel && (
+                  <Line
+                    label={
+                      Number(bill.parkingAmount) > 0
+                        ? "Units & parking"
+                        : bill.lines.length > 1
+                          ? "Units"
+                          : "Unit"
+                    }
+                    value={unitLabel}
+                  />
+                )}
+                <Line label="Broker" value={broker} />
+                {address && <Line label="Address" value={address} />}
+              </dl>
+            </Panel>
+          </div>
+        </div>
       </div>
     </PageContainer>
   );

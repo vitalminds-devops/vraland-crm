@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The bill page is simpler to read: the balance due, paid, total and monthly amortization sit in one strip at the top with Record payment as the main button, then the bill's items, payments, quoted terms and details each in their own plain panel. The printed statement is unchanged.
+
 ## [0.12.3] - 2026-12-01
 
 ### Changed
