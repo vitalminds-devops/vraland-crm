@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - The Properties list shows each property as a card: an icon by type, its status, location, type and code, how many units are free with a bar, and Access and Open buttons. Property types are chips with counts beside the search.
 - The Contacts list shows each contact as a card with their stage, agent, broker, date added and employment, an Open button and the actions menu; a Sort menu replaces the column headers, and the extra-columns toggle is gone.
+- The Billing list shows each opportunity as a card: its status, code and stage, units and broker, what is paid of the total with a bar and what is left, and Record payment and Open (or Create bill). The status filters sit beside the search.
 
 ### Changed
 - The bill page is simpler to read: the balance due, paid, total and monthly amortization sit in one strip at the top with Record payment as the main button, then the bill's items, payments, quoted terms and details each in their own plain panel. The printed statement is unchanged.

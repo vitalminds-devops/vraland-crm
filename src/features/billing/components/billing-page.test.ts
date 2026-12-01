@@ -50,22 +50,24 @@ async function render(status?: string) {
   );
 }
 
-it("uses one table with create, record-payment and view actions for each billing state", async () => {
+it("shows each opportunity as a card with create, record-payment and open actions", async () => {
   const html = await render();
-  expect(html.match(/<table/g)).toHaveLength(1);
+  expect(html).not.toContain("<table");
+  expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(4);
   expect(html).not.toContain("Bill a contact");
   expect(html).toContain("Create bill");
   expect(html).toContain('data-bill="bill-unpaid" data-balance="1000"');
   expect(html).toContain('data-bill="bill-partial" data-balance="600"');
   expect(html).not.toContain('data-bill="bill-paid"');
-  expect(html.match(/>View bill</g)).toHaveLength(3);
+  // Each billed card shows what is paid of its total.
+  expect(html).toContain("Fully paid");
 });
 
 it("keeps the selected status when searching and provides a filter for all bills", async () => {
   const html = await render("partial");
   expect(html).toContain('name="status" value="partial"');
-  expect(html).toContain('href="/billing?search=Juan"');
-  expect(html).toContain('aria-current="page"');
+  expect(html).toContain('href="?search=Juan"');
+  expect(html).toContain('aria-current="true"');
 });
 
 it("keeps the workspace read-only for bill viewers", async () => {
@@ -73,10 +75,10 @@ it("keeps the workspace read-only for bill viewers", async () => {
   const html = await render();
   expect(html).not.toContain("Create bill");
   expect(html).not.toContain("Record payment");
-  expect(html.match(/>View bill</g)).toHaveLength(4);
+  expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(4);
 });
 
-it("shows status counts and column headings without the redundant card header", async () => {
+it("shows status counts without the redundant card header", async () => {
   const html = await render("partial");
   const tabs = html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? "";
   for (const [label, count] of [
@@ -88,8 +90,6 @@ it("shows status counts and column headings without the redundant card header", 
   ]) {
     expect(tabs).toMatch(new RegExp(`${label}<span[^>]*>${count}</span>`));
   }
-  expect(html).not.toMatch(/<thead class="[^"]*\bsr-only\b[^"]*">/);
-  expect(html).toContain(">Contact</th>");
   expect(html).not.toContain("Clients &amp; bills");
   expect(html).not.toContain("Unbilled and unpaid opportunities appear first.");
 });

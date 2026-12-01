@@ -1,20 +1,21 @@
-import Link from "next/link";
-import { CircleDollarSign, Download, FileClock, ReceiptText, Search, Wallet } from "lucide-react";
+import {
+  ChevronRight,
+  CircleDollarSign,
+  Download,
+  FileClock,
+  ReceiptText,
+  Search,
+  Wallet,
+} from "lucide-react";
+import { FilterChips } from "@/components/common/filter-chips";
 import { FilterForm } from "@/components/common/filter-form";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { billStatusBadge, peso } from "@/features/billing/lib/format";
 import {
   billStatuses,
@@ -26,6 +27,14 @@ import { RecordPaymentButton } from "@/features/billing/components/payment-dialo
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 const PAGE_SIZE = 25;
+
+/** The icon tile's colour for each bill status. */
+const statusTone: Record<BillStatus, ListCardTone> = {
+  unbilled: "gray",
+  unpaid: "amber",
+  partial: "blue",
+  paid: "green",
+};
 const input = "rounded-md border bg-background px-3 py-2 text-sm";
 
 export default async function BillingPage({
@@ -107,29 +116,8 @@ export default async function BillingPage({
           />
         </div>
 
-        <div className="rounded-xl border bg-card">
-          <nav
-            aria-label="Filter bills by status"
-            className="flex gap-1 overflow-x-auto border-b bg-muted/20 px-4 py-3"
-          >
-            {[
-              { value: "", label: "All bills" },
-              ...billStatuses.map((value) => ({ value, label: billStatusBadge[value].label })),
-            ].map((filter) => (
-              <Link
-                key={filter.value}
-                href={href({ status: filter.value })}
-                aria-current={(status ?? "") === filter.value ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${(status ?? "") === filter.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-              >
-                {filter.label}
-                <span className="rounded-full bg-current/10 px-1.5 py-0.5 text-xs tabular-nums">
-                  {data.counts[(filter.value || "all") as BillStatus | "all"].toLocaleString()}
-                </span>
-              </Link>
-            ))}
-          </nav>
-          <FilterForm className="flex gap-2 border-b p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <FilterForm className="flex min-w-0 flex-1 basis-72 gap-2">
             {status && <input type="hidden" name="status" value={status} />}
             <label className="relative min-w-0 flex-1">
               <Search
@@ -141,157 +129,140 @@ export default async function BillingPage({
                 defaultValue={q.search}
                 placeholder="Search contact, broker, property, unit or code"
                 aria-label="Search billing"
-                className={`${input} pl-9`}
+                className={`${input} bg-card pl-9`}
               />
             </label>
           </FilterForm>
-
-          {data.rows.length ? (
-            <>
-              <div className="overflow-x-auto">
-                {/* Below md each row stacks into a card: one column, labels inline. */}
-                <Table className="w-full text-left text-sm md:min-w-[1100px]">
-                  <TableHeader className="bg-muted/60 text-xs uppercase text-muted-foreground max-md:hidden">
-                    <TableRow>
-                      <TableHead className="px-4 py-3">Contact</TableHead>
-                      <TableHead className="px-4 py-3">Property / unit</TableHead>
-                      <TableHead className="px-4 py-3 text-right">Bill total</TableHead>
-                      <TableHead className="px-4 py-3 text-right">Balance</TableHead>
-                      <TableHead className="px-4 py-3">Status</TableHead>
-                      <TableHead className="px-4 py-3 text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y">
-                    {data.rows.map((row) => {
-                      const badge = billStatusBadge[row.status];
-                      const remaining =
-                        row.total === null
-                          ? null
-                          : Math.max(0, Number(row.total) - Number(row.paid));
-                      return (
-                        <TableRow
-                          key={row.dealId}
-                          className="max-md:flex max-md:flex-col max-md:gap-1.5 max-md:p-4 max-md:[&>td]:p-0 max-md:[&>td]:text-left"
-                        >
-                          <TableCell className="px-4 py-4 md:min-w-52 md:max-w-64">
-                            <span className="font-medium">
-                              {row.contactId
-                                ? formatContactName({
-                                    firstName: row.firstName ?? "",
-                                    lastName: row.lastName ?? "",
-                                  })
-                                : row.title}
-                            </span>
-                            <p className="text-xs text-muted-foreground">
-                              <span className="break-all">{row.dealCode}</span> · {row.stageName}
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              Broker:{" "}
-                              {[row.brokerFirstName, row.brokerLastName]
-                                .filter(Boolean)
-                                .join(" ") || "Unassigned"}
-                            </p>
-                          </TableCell>
-                          {(() => {
-                            const label =
-                              row.unitLabel ??
-                              ([row.unitCode, row.developmentName].filter(Boolean).join(" · ") ||
-                                "—");
-                            // Several units are saved as "A + B"; show the first and a count, full text on hover.
-                            const [first, ...rest] = label.split(" + ");
-                            return (
-                              <TableCell
-                                title={label}
-                                className="max-w-80 truncate px-4 py-4 whitespace-nowrap"
-                              >
-                                {first}
-                                {rest.length > 0 && (
-                                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                                    +{rest.length}
-                                  </span>
-                                )}
-                              </TableCell>
-                            );
-                          })()}
-                          <TableCell className="px-4 py-4 text-right whitespace-nowrap tabular-nums">
-                            <span className="text-muted-foreground md:hidden">Total </span>
-                            {peso(row.total)}
-                            {row.total !== null && (
-                              <p className="mt-1 text-xs text-muted-foreground max-md:mt-0 max-md:ml-2 max-md:inline">
-                                Paid {peso(row.paid)}
-                              </p>
-                            )}
-                          </TableCell>
-                          <TableCell
-                            className={`px-4 py-4 text-right font-semibold whitespace-nowrap tabular-nums ${remaining && remaining > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}
-                          >
-                            <span className="font-normal text-muted-foreground md:hidden">
-                              Balance{" "}
-                            </span>
-                            {peso(remaining)}
-                          </TableCell>
-                          <TableCell className="px-4 py-4 whitespace-nowrap">
-                            <DotBadge tone={badge.tone}>{badge.label}</DotBadge>
-                          </TableCell>
-                          <TableCell className="px-4 py-3 text-right max-md:pt-2!">
-                            <div className="flex items-center gap-2 whitespace-nowrap md:justify-end">
-                              {data.canManage &&
-                                row.billId &&
-                                remaining !== null &&
-                                remaining > 0 && (
-                                  <RecordPaymentButton
-                                    billId={row.billId}
-                                    balance={String(remaining)}
-                                    size="sm"
-                                  />
-                                )}
-                              <ButtonLink
-                                href={`/billing/${row.dealId}`}
-                                variant={
-                                  data.canManage && row.status === "unbilled"
-                                    ? "primary"
-                                    : "secondary"
-                                }
-                                size="sm"
-                              >
-                                {data.canManage && row.status === "unbilled"
-                                  ? "Create bill"
-                                  : "View bill"}
-                              </ButtonLink>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              <footer className="flex flex-wrap items-center justify-between gap-2 border-t p-4 text-sm">
-                <span>
-                  {data.total.toLocaleString()} {data.total === 1 ? "opportunity" : "opportunities"}
-                </span>
-                <div className="flex gap-2">
-                  {page > 1 && (
-                    <ButtonLink href={href({ page: page - 1 })} variant="secondary">
-                      Previous
-                    </ButtonLink>
-                  )}
-                  {page < pages && (
-                    <ButtonLink href={href({ page: page + 1 })} variant="secondary">
-                      Next
-                    </ButtonLink>
-                  )}
-                </div>
-              </footer>
-            </>
-          ) : (
-            <div className="grid min-h-48 place-items-center px-6 text-center text-sm text-muted-foreground">
-              {q.search || status
-                ? "No opportunities match these filters."
-                : "No opportunities yet."}
-            </div>
-          )}
+          <FilterChips
+            name="status"
+            label="Filter bills by status"
+            allLabel="All bills"
+            value={status}
+            options={billStatuses.map((value) => ({
+              value,
+              label: billStatusBadge[value].label,
+              count: data.counts[value],
+            }))}
+            query={{ search: q.search }}
+          />
         </div>
+
+        {data.rows.length ? (
+          <>
+            <ul className="space-y-3">
+              {data.rows.map((row) => {
+                const badge = billStatusBadge[row.status];
+                const total = row.total === null ? null : Number(row.total);
+                const remaining = total === null ? null : Math.max(0, total - Number(row.paid));
+                const name = row.contactId
+                  ? formatContactName({
+                      firstName: row.firstName ?? "",
+                      lastName: row.lastName ?? "",
+                    })
+                  : row.title;
+                const units =
+                  row.unitLabel ??
+                  ([row.unitCode, row.developmentName].filter(Boolean).join(" · ") || null);
+                // Several units are saved as "A + B"; show the first and a count, full text on hover.
+                const [firstUnit, ...moreUnits] = units?.split(" + ") ?? [];
+                const broker =
+                  [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" ") ||
+                  "Unassigned";
+                const creates = data.canManage && row.status === "unbilled";
+                return (
+                  <ListCard
+                    key={row.dealId}
+                    href={`/billing/${row.dealId}`}
+                    label={`Open the bill for ${name}`}
+                    icon={ReceiptText}
+                    tone={statusTone[row.status]}
+                    title={name}
+                    badge={<DotBadge tone={badge.tone}>{badge.label}</DotBadge>}
+                    meta={[
+                      `${row.dealCode} · ${row.stageName}`,
+                      firstUnit && (
+                        <span key="units" title={units ?? undefined}>
+                          {firstUnit}
+                          {moreUnits.length > 0 && ` +${moreUnits.length}`}
+                        </span>
+                      ),
+                      `Broker: ${broker}`,
+                    ]}
+                    figure={
+                      total === null
+                        ? { value: "Not billed yet" }
+                        : {
+                            value: (
+                              <>
+                                <span className="text-[15px] font-semibold text-foreground">
+                                  {peso(row.paid)}
+                                </span>{" "}
+                                of {peso(total)}
+                              </>
+                            ),
+                            progress: total > 0 ? Number(row.paid) / total : 0,
+                            note:
+                              remaining && remaining > 0 ? (
+                                <span className="text-rose-600 dark:text-rose-400">
+                                  {peso(remaining)} left
+                                </span>
+                              ) : (
+                                "Fully paid"
+                              ),
+                          }
+                    }
+                    actions={
+                      <>
+                        {data.canManage && row.billId && remaining !== null && remaining > 0 && (
+                          <RecordPaymentButton
+                            billId={row.billId}
+                            balance={String(remaining)}
+                            size="sm"
+                          />
+                        )}
+                        <ButtonLink
+                          href={`/billing/${row.dealId}`}
+                          variant={creates ? "primary" : "secondary"}
+                          size="sm"
+                          className={
+                            creates
+                              ? undefined
+                              : "gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                          }
+                        >
+                          {creates ? "Create bill" : "Open"}
+                          {!creates && <ChevronRight aria-hidden="true" className="size-3.5" />}
+                        </ButtonLink>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </ul>
+            <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+              <span className="text-muted-foreground">
+                Showing {data.rows.length} of {data.total.toLocaleString()}{" "}
+                {data.total === 1 ? "opportunity" : "opportunities"}
+              </span>
+              <div className="flex gap-2">
+                {page > 1 && (
+                  <ButtonLink href={href({ page: page - 1 })} variant="secondary" size="sm">
+                    Previous
+                  </ButtonLink>
+                )}
+                {page < pages && (
+                  <ButtonLink href={href({ page: page + 1 })} variant="secondary" size="sm">
+                    Next
+                  </ButtonLink>
+                )}
+              </div>
+            </footer>
+          </>
+        ) : (
+          <div className="grid min-h-48 place-items-center rounded-xl border border-border/60 bg-card px-6 text-center text-sm text-muted-foreground">
+            {q.search || status ? "No opportunities match these filters." : "No opportunities yet."}
+          </div>
+        )}
       </div>
     </PageContainer>
   );
