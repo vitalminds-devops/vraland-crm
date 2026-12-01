@@ -1,23 +1,29 @@
-import Link from "next/link";
-import { Columns3, Download, Search } from "lucide-react";
+import { ChevronRight, Columns3, Download, Handshake, Search } from "lucide-react";
 import { FilterForm } from "@/components/common/filter-form";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
+import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { formatDate } from "@/features/contacts/lib/helpers";
 import { listDeals } from "@/features/deals/queries/deal.queries";
-import { dealLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
+import { dealLabel, dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
+import { formatMoney } from "@/lib/utils/money";
+
+/** The icon tile's and badge's colour for each opportunity status. */
+/** Valid for both the tile and the badge. */
+const statusTone: Record<string, ListCardTone & DotBadgeTone> = {
+  open: "blue",
+  won: "green",
+  lost: "red",
+  cancelled: "gray",
+};
+const input = "rounded-md border bg-background px-3 py-2 text-sm";
+
 export default async function DealListPage({
   searchParams,
 }: {
@@ -38,13 +44,13 @@ export default async function DealListPage({
     status: q.status,
     stage: q.stage,
   });
+  const filters = {
+    ...(q.search ? { search: q.search } : {}),
+    ...(q.stage ? { stage: q.stage } : {}),
+    ...(q.status ? { status: q.status } : {}),
+  };
   const pageHref = (target: number) =>
-    `/pipeline/list?${new URLSearchParams({
-      ...(q.search ? { search: q.search } : {}),
-      ...(q.stage ? { stage: q.stage } : {}),
-      ...(q.status ? { status: q.status } : {}),
-      page: String(target),
-    }).toString()}`;
+    `/pipeline/list?${new URLSearchParams({ ...filters, page: String(target) }).toString()}`;
   return (
     <PageContainer>
       <PageHeader
@@ -54,11 +60,7 @@ export default async function DealListPage({
           <div className="flex flex-wrap gap-2">
             {canExport && (
               <a
-                href={`/api/deals/export?${new URLSearchParams({
-                  ...(q.search ? { search: q.search } : {}),
-                  ...(q.stage ? { stage: q.stage } : {}),
-                  ...(q.status ? { status: q.status } : {}),
-                }).toString()}`}
+                href={`/api/deals/export?${new URLSearchParams(filters).toString()}`}
                 className={buttonVariants({ variant: "secondary" })}
               >
                 <Download aria-hidden="true" className="size-4" />
@@ -72,8 +74,8 @@ export default async function DealListPage({
           </div>
         }
       />
-      <div className="mt-6 rounded-xl border bg-card">
-        <FilterForm className="flex flex-col gap-2 border-b p-4 md:flex-row">
+      <div className="mt-6 flex flex-col gap-6">
+        <FilterForm className="flex flex-col gap-2 md:flex-row">
           <label className="relative min-w-0 md:flex-1">
             <Search
               aria-hidden="true"
@@ -84,14 +86,14 @@ export default async function DealListPage({
               defaultValue={q.search}
               placeholder="Search development or code"
               aria-label="Search opportunities"
-              className={`${input} pl-9`}
+              className={`${input} bg-card pl-9`}
             />
           </label>
           <NativeSelect
             name="stage"
             aria-label="Stage"
             defaultValue={q.stage}
-            className={`${input} pr-9`}
+            className={`${input} bg-card pr-9`}
             wrapperClassName="md:w-48 md:shrink-0"
           >
             <NativeSelectOption value="">All stages</NativeSelectOption>
@@ -105,7 +107,7 @@ export default async function DealListPage({
             name="status"
             aria-label="Status"
             defaultValue={q.status}
-            className={`${input} pr-9`}
+            className={`${input} bg-card pr-9`}
             wrapperClassName="md:w-40 md:shrink-0"
           >
             <NativeSelectOption value="">All statuses</NativeSelectOption>
@@ -116,51 +118,67 @@ export default async function DealListPage({
         </FilterForm>
         {data.rows.length ? (
           <>
-            <div className="overflow-x-auto">
-              <Table className="w-full text-left text-sm">
-                <TableHeader className="bg-muted/60 text-xs uppercase text-muted-foreground">
-                  <TableRow>
-                    <TableHead className="px-4 py-3">Opportunity</TableHead>
-                    <TableHead className="px-4 py-3">Stage</TableHead>
-                    <TableHead className="px-4 py-3">Value</TableHead>
-                    <TableHead className="px-4 py-3">Probability</TableHead>
-                    <TableHead className="px-4 py-3">Agent</TableHead>
-                    <TableHead className="px-4 py-3">Expected close</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y">
-                  {data.rows.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="px-4 py-3">
-                        <Link href={`/deals/${d.id}`} className="font-medium hover:underline">
-                          {dealLabel(d)}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {d.code} · {dealTypeLabel(d.dealType)}
-                        </p>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">{d.stageName}</TableCell>
-                      <TableCell className="px-4 py-3">{money(d.amount, d.currency)}</TableCell>
-                      <TableCell className="px-4 py-3">{d.probability}%</TableCell>
-                      <TableCell className="px-4 py-3">
-                        {d.agentFirstName ? `${d.agentFirstName} ${d.agentLastName}` : "Unassigned"}
-                      </TableCell>
-                      <TableCell className="px-4 py-3">{d.expectedCloseDate || "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t p-4 text-sm">
-              <span>{data.total} opportunities</span>
+            <ul className="space-y-3">
+              {data.rows.map((d) => {
+                const label = dealLabel(d);
+                const tone = statusTone[d.status] ?? "gray";
+                const agent = d.agentFirstName
+                  ? `${d.agentFirstName} ${d.agentLastName ?? ""}`.trim()
+                  : "Unassigned";
+                return (
+                  <ListCard
+                    key={d.id}
+                    href={`/deals/${d.id}`}
+                    label={`Open ${label}`}
+                    icon={Handshake}
+                    tone={tone}
+                    title={label}
+                    badge={<DotBadge tone={tone}>{dealStatusLabel(d.status)}</DotBadge>}
+                    meta={[
+                      `${d.code} · ${d.stageName}`,
+                      dealTypeLabel(d.dealType),
+                      `Agent: ${agent}`,
+                    ]}
+                    figure={{
+                      value: (
+                        <span className="text-[15px] font-semibold text-foreground">
+                          {formatMoney(d.amount, d.currency) ?? "No value yet"}
+                        </span>
+                      ),
+                      aside: `${Number(d.probability)}%`,
+                      progress: Number(d.probability) / 100,
+                      note: d.expectedCloseDate
+                        ? `Closes ${formatDate(d.expectedCloseDate)}`
+                        : "No close date",
+                    }}
+                    actions={
+                      <ButtonLink
+                        href={`/deals/${d.id}`}
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                      >
+                        Open
+                        <ChevronRight aria-hidden="true" className="size-3.5" />
+                      </ButtonLink>
+                    }
+                  />
+                );
+              })}
+            </ul>
+            <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+              <span className="text-muted-foreground">
+                Showing {data.rows.length} of {data.total.toLocaleString()}{" "}
+                {data.total === 1 ? "opportunity" : "opportunities"}
+              </span>
               <div className="flex gap-2">
                 {page > 1 && (
-                  <ButtonLink href={pageHref(page - 1)} variant="secondary">
+                  <ButtonLink href={pageHref(page - 1)} variant="secondary" size="sm">
                     Previous
                   </ButtonLink>
                 )}
                 {page < data.pages && (
-                  <ButtonLink href={pageHref(page + 1)} variant="secondary">
+                  <ButtonLink href={pageHref(page + 1)} variant="secondary" size="sm">
                     Next
                   </ButtonLink>
                 )}
@@ -168,14 +186,13 @@ export default async function DealListPage({
             </footer>
           </>
         ) : (
-          <div className="grid min-h-64 place-items-center text-sm text-muted-foreground">
-            No opportunities match these filters.
+          <div className="grid min-h-48 place-items-center rounded-xl border border-border/60 bg-card px-6 text-center text-sm text-muted-foreground">
+            {q.search || q.stage || q.status
+              ? "No opportunities match these filters."
+              : "No opportunities yet."}
           </div>
         )}
       </div>
     </PageContainer>
   );
 }
-const input = "rounded-md border bg-background px-3 py-2 text-sm";
-const money = (v: string | null, c: string) =>
-  v ? new Intl.NumberFormat("en-PH", { style: "currency", currency: c }).format(Number(v)) : "—";

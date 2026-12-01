@@ -41,19 +41,28 @@ function render(task = row) {
   );
 }
 
-it("shows who created the task separately from its assignee", () => {
+it("shows each task as a card, with its creator separate from its assignee", () => {
   const html = render();
-  expect(html).toMatch(/<th[^>]*>Type<\/th>/);
-  expect(html).toMatch(/<th[^>]*>Created by<\/th>/);
-  const cells = html.match(/<td\b[^>]*>[\s\S]*?<\/td>/g) ?? [];
-  expect(cells).toHaveLength(7);
-  expect(cells[1]).toContain("Call");
-  expect(cells[4]).toContain("Assigned Agent");
-  expect(cells[5]).toContain("John Doe");
-  expect(cells[5]).not.toContain("Assigned Agent");
+  expect(html).not.toContain("<table");
+  expect(html.match(/<li\b/g)).toHaveLength(1);
+  expect(html).toContain("Call the client");
+  expect(html).toContain("Medium");
+  expect(html).toContain("No due date");
+  expect(html).toContain("Assignee: Assigned Agent");
   expect(html).toContain("Created by: John Doe");
-  expect(html).toContain("Assigned Agent");
   expect(html).not.toContain("Created by: Assigned Agent");
+  // A task has no page of its own, so the card is not a link.
+  expect(html).not.toContain("absolute inset-0");
+  expect(html).toContain('aria-label="Sort tasks"');
+});
+
+it("marks an overdue task red and a closed one grey", () => {
+  const overdue = render({ ...row, dueAt: new Date("2020-01-01T02:00:00Z") });
+  expect(overdue).toContain("Overdue by");
+  expect(overdue).toContain("text-red-700");
+  const closed = render({ ...row, status: "completed", dueAt: new Date("2020-01-01T02:00:00Z") });
+  expect(closed).not.toContain("Overdue by");
+  expect(closed).toContain("bg-muted/50 text-muted-foreground");
 });
 
 it("keeps the creator visible after reassignment", () => {

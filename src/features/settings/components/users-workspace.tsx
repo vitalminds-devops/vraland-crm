@@ -96,7 +96,6 @@ export function UsersWorkspace({
   const [statusPending, startStatusChange] = useTransition();
   const [handoverTo, setHandoverTo] = useState("");
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [showAdditionalColumns, setShowAdditionalColumns] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -151,14 +150,10 @@ export function UsersWorkspace({
     setRoleId("all");
   };
 
-  const toggleSort = (key: SortKey) => {
+  const changeSort = (key: SortKey, dir: SortDir) => {
     setPage(1);
-    if (sortKey === key) {
-      setSortDir((current) => (current === "asc" ? "desc" : "asc"));
-      return;
-    }
     setSortKey(key);
-    setSortDir("asc");
+    setSortDir(dir);
   };
 
   const refreshAndClose = () => {
@@ -339,15 +334,9 @@ export function UsersWorkspace({
             onCopyEmail={copyEmail}
             onCopyId={copyId}
             onCopyPhone={copyPhone}
-            selectedIds={new Set()}
-            onToggleSelect={() => {}}
-            onToggleSelectAll={() => {}}
             sortKey={sortKey}
             sortDir={sortDir}
-            onSort={toggleSort}
-            showSelection={false}
-            showAdditionalColumns={showAdditionalColumns}
-            onToggleColumns={() => setShowAdditionalColumns((value) => !value)}
+            onSortChange={changeSort}
             page={currentPage}
             pages={pages}
             pageSize={pageSize}

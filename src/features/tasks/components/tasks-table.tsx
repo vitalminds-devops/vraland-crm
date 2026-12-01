@@ -14,17 +14,9 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { InitialsAvatar } from "@/components/ui/initials-avatar";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TablePagination } from "@/components/ui/table-pagination";
-import { SortChevron, sortHeaderClass, tableHeadClass } from "@/components/ui/table-parts";
 import { formatContactName } from "@/features/contacts";
 import { cn } from "@/lib/utils/cn";
 import { manilaDateTime, manilaDaysBetween } from "@/lib/utils/manila-time";
@@ -66,12 +58,18 @@ export type TaskRow = {
   dealTitle: string | null;
 };
 
-/** The columns the table can be ordered by; the query owns the mapping. */
-type SortKey = "task" | "due" | "priority" | "assignee" | "status";
+/** The orders the Sort menu offers; the query owns what each key means. */
+const sortOptions = [
+  { value: "", label: "Open first, by due date" },
+  { value: "due:asc", label: "Due soonest" },
+  { value: "due:desc", label: "Due latest" },
+  { value: "priority:asc", label: "Most urgent first" },
+  { value: "task:asc", label: "Task A–Z" },
+  { value: "assignee:asc", label: "Assignee A–Z" },
+  { value: "status:asc", label: "Status" },
+] as const;
 
-const SORTABLE: readonly SortKey[] = ["task", "due", "priority", "assignee", "status"];
-
-/** Statuses that no longer need action; they recede in the table. */
+/** Statuses that no longer need action; they recede in the list. */
 const CLOSED = ["completed", "cancelled"];
 
 function dueMeta(dueAt: Date | null, closed: boolean) {
@@ -120,6 +118,13 @@ function RecordLink({
   );
 }
 
+/** The tile's colour: closed tasks recede, overdue ones stand out, the rest in the brand colour. */
+function tileTone(closed: boolean, overdue: boolean, dueToday: boolean): ListCardTone {
+  if (closed) return "gray";
+  if (overdue) return "red";
+  return dueToday ? "blue" : "purple";
+}
+
 export function TasksTable({
   rows,
   page,
@@ -151,8 +156,6 @@ export function TasksTable({
   const router = useRouter();
   const pathname = usePathname();
   const editable = canUpdate && options !== undefined;
-  const activeSort = SORTABLE.includes(sort as SortKey) ? (sort as SortKey) : null;
-  const activeDir: "asc" | "desc" = dir === "asc" ? "asc" : "desc";
 
   const push = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(window.location.search);
@@ -160,32 +163,18 @@ export function TasksTable({
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const handleSort = (column: SortKey) =>
+  const changeSort = (value: string) =>
     push((params) => {
       params.set("page", "1");
-      if (activeSort === column) {
-        if (activeDir === "asc") params.set("dir", "desc");
-        else {
-          params.delete("sort");
-          params.delete("dir");
-        }
+      const [nextSort, nextDir] = value.split(":");
+      if (nextSort) {
+        params.set("sort", nextSort);
+        params.set("dir", nextDir ?? "asc");
       } else {
-        params.set("sort", column);
-        params.set("dir", "asc");
+        params.delete("sort");
+        params.delete("dir");
       }
     });
-
-  const sortAria = (column: SortKey): "ascending" | "descending" | "none" =>
-    activeSort === column ? (activeDir === "asc" ? "ascending" : "descending") : "none";
-
-  const sortableHeader = (column: SortKey, label: string, className: string) => (
-    <TableHead scope="col" className={className} aria-sort={sortAria(column)}>
-      <button type="button" onClick={() => handleSort(column)} className={sortHeaderClass}>
-        {label}
-        <SortChevron active={activeSort === column} dir={activeDir} />
-      </button>
-    </TableHead>
-  );
 
   const goToPage = (next: number) =>
     push((params) => params.set("page", String(Math.min(Math.max(1, next), pages))));
@@ -206,207 +195,122 @@ export function TasksTable({
       />
     );
 
+  const currentSort = sort ? `${sort}:${dir === "desc" ? "desc" : "asc"}` : "";
+
   return (
     <>
-      <div className="overflow-x-auto">
-        <Table aria-label="Tasks" className="w-full table-fixed text-left text-sm">
-          <TableHeader className={tableHeadClass}>
-            <TableRow>
-              {sortableHeader("task", "Task", "px-4 py-3")}
-              <TableHead scope="col" className="hidden px-4 py-3 xl:table-cell">
-                Type
-              </TableHead>
-              {sortableHeader("due", "Due", "hidden px-4 py-3 sm:table-cell")}
-              {sortableHeader("priority", "Priority", "hidden px-4 py-3 md:table-cell")}
-              {sortableHeader("assignee", "Assignee", "hidden px-4 py-3 lg:table-cell")}
-              <TableHead scope="col" className="hidden px-4 py-3 xl:table-cell">
-                Created by
-              </TableHead>
-              {sortableHeader(
-                "status",
-                "Status",
-                "py-3 pl-2 pr-0 text-right sm:pl-4 [&>button]:w-32 [&>button]:max-w-full",
-              )}
-              {editable && (
-                <TableHead scope="col" className="w-16 px-3 py-3 text-center">
-                  Actions
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody className="divide-y divide-border/40">
-            {rows.map((row) => {
-              const closed = CLOSED.includes(row.status);
-              const status = TASK_STATUS_TONES[row.status] ?? {
-                label: titleCase(row.status),
-                tone: "muted" as TaskTone,
-              };
-              const due = dueMeta(row.dueAt, closed);
-              const assignee = row.assignedFirstName
-                ? `${row.assignedFirstName} ${row.assignedLastName ?? ""}`.trim()
-                : null;
-              const TypeIcon = TASK_TYPE_ICONS[row.taskType];
-              const creator =
-                [row.creatorFirstName, row.creatorLastName].filter(Boolean).join(" ") ||
-                "Unknown user";
-              const hasRecords = row.contactId || row.propertyId || row.dealId;
-
-              return (
-                <TableRow
-                  key={row.id}
-                  className="border-b border-border/40 bg-card transition-colors hover:bg-muted/40 focus-within:bg-muted/40"
-                >
-                  <TableCell className="px-4 py-3">
-                    <div className="flex min-w-0 flex-col gap-1.5">
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <span
-                          className={cn(
-                            "line-clamp-2 [overflow-wrap:anywhere] font-semibold",
-                            closed ? "text-muted-foreground" : "text-foreground",
-                          )}
-                          title={row.title}
-                        >
-                          {row.title}
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
-                          !hasRecords && !row.description && "xl:hidden",
-                        )}
-                      >
-                        <span className="inline-flex shrink-0 items-center gap-1 xl:hidden">
-                          {TypeIcon && <TypeIcon aria-hidden="true" className="size-3.5" />}
-                          {taskTypeLabel(row.taskType)}
-                        </span>
-                        <span className="min-w-0 break-words xl:hidden">Created by: {creator}</span>
-                        {!hasRecords && row.description && (
-                          <span className="max-w-full truncate" title={row.description}>
-                            {row.description}
-                          </span>
-                        )}
-                        {row.contactId && (
-                          <RecordLink href={`/contacts/${row.contactId}`} icon={User}>
-                            {formatContactName({
-                              firstName: row.contactFirstName,
-                              middleName: row.contactMiddleName,
-                              lastName: row.contactLastName,
-                            })}
-                          </RecordLink>
-                        )}
-                        {row.propertyId && (
-                          <RecordLink href={`/properties/${row.propertyId}`} icon={Building2}>
-                            {row.propertyTitle}
-                          </RecordLink>
-                        )}
-                        {row.dealId && (
-                          <RecordLink href={`/deals/${row.dealId}`} icon={Briefcase}>
-                            {row.dealTitle}
-                          </RecordLink>
-                        )}
-                      </span>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs lg:hidden">
-                        <span
-                          className={cn("inline-flex items-center gap-1.5 sm:hidden", due.tone)}
-                        >
-                          <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
-                          {due.label}
-                        </span>
-                        <TaskBadge
-                          className="md:hidden"
-                          tone={TASK_PRIORITY_TONES[row.priority] ?? "muted"}
-                        >
-                          {titleCase(row.priority)}
-                        </TaskBadge>
-                        <span className="min-w-0 break-words text-muted-foreground">
-                          Assignee: {assignee ?? "Unassigned"}
-                        </span>
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  <TableCell className="hidden px-4 py-3 xl:table-cell">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      {TypeIcon && <TypeIcon aria-hidden="true" className="size-3.5 shrink-0" />}
-                      {taskTypeLabel(row.taskType)}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="hidden px-4 py-3 sm:table-cell">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 text-xs font-medium",
-                        due.tone,
-                      )}
-                    >
-                      <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
-                      {due.label}
-                    </span>
-                    {row.dueAt && !closed && (
-                      <span className="mt-1 block text-xs text-muted-foreground tabular-nums">
-                        {formatDate(row.dueAt)}
-                      </span>
-                    )}
-                    {row.reminderAt && (
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <Bell aria-hidden="true" className="size-3 shrink-0" />
-                        {manilaDateTime(row.reminderAt)}
-                      </span>
-                    )}
-                  </TableCell>
-
-                  <TableCell className="hidden px-4 py-3 md:table-cell">
-                    <TaskBadge tone={TASK_PRIORITY_TONES[row.priority] ?? "muted"}>
-                      {titleCase(row.priority)}
-                    </TaskBadge>
-                  </TableCell>
-
-                  <TableCell className="hidden px-4 py-3 lg:table-cell">
-                    {assignee ? (
-                      <span className="flex min-w-0 items-center gap-2">
-                        <InitialsAvatar
-                          className="size-7 text-[10px]"
-                          initials={`${row.assignedFirstName?.[0] ?? ""}${row.assignedLastName?.[0] ?? ""}`.toUpperCase()}
-                        />
-                        <span
-                          className="text-xs text-foreground [overflow-wrap:anywhere]"
-                          title={assignee}
-                        >
-                          {assignee}
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Unassigned</span>
-                    )}
-                  </TableCell>
-
-                  <TableCell className="hidden px-4 py-3 xl:table-cell">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <User aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="text-xs [overflow-wrap:anywhere]">{creator}</span>
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="py-3 pl-2 pr-0 sm:pl-4">
-                    <div className="flex min-w-0 items-center justify-end">
-                      {canUpdate ? (
-                        <TaskStatus id={row.id} status={row.status} />
-                      ) : (
-                        <TaskBadge tone={status.tone}>{status.label}</TaskBadge>
-                      )}
-                    </div>
-                  </TableCell>
-                  {editable && (
-                    <TableCell className="w-16 px-3 py-3 text-center">
-                      <TaskForm task={row} options={options} canDelete={canDelete} />
-                    </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      <div className="flex justify-end px-3 pt-3">
+        <NativeSelect
+          aria-label="Sort tasks"
+          value={sortOptions.some((option) => option.value === currentSort) ? currentSort : ""}
+          onChange={(event) => changeSort(event.target.value)}
+          className="h-8 bg-card pr-8 text-[13px] shadow-none"
+          wrapperClassName="w-48 shrink-0"
+        >
+          {sortOptions.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
       </div>
+      <ul aria-label="Tasks" className="space-y-3 p-3">
+        {rows.map((row) => {
+          const closed = CLOSED.includes(row.status);
+          const status = TASK_STATUS_TONES[row.status] ?? {
+            label: titleCase(row.status),
+            tone: "muted" as TaskTone,
+          };
+          const due = dueMeta(row.dueAt, closed);
+          const dueToday = !closed && row.dueAt !== null && manilaDaysBetween(row.dueAt) === 0;
+          const assignee = row.assignedFirstName
+            ? `${row.assignedFirstName} ${row.assignedLastName ?? ""}`.trim()
+            : null;
+          const creator =
+            [row.creatorFirstName, row.creatorLastName].filter(Boolean).join(" ") || "Unknown user";
+          return (
+            <ListCard
+              key={row.id}
+              icon={TASK_TYPE_ICONS[row.taskType] ?? ListChecks}
+              tone={tileTone(closed, due.overdue, dueToday)}
+              title={
+                <span
+                  className={cn("line-clamp-2", closed && "text-muted-foreground")}
+                  title={row.title}
+                >
+                  {row.title}
+                </span>
+              }
+              badge={
+                <TaskBadge tone={TASK_PRIORITY_TONES[row.priority] ?? "muted"}>
+                  {titleCase(row.priority)}
+                </TaskBadge>
+              }
+              meta={[
+                taskTypeLabel(row.taskType),
+                <span
+                  key="due"
+                  className={cn("inline-flex items-center gap-1 font-medium", due.tone)}
+                >
+                  <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
+                  {due.label}
+                  {row.dueAt && !closed && (
+                    <span className="font-normal text-muted-foreground tabular-nums">
+                      · {formatDate(row.dueAt)}
+                    </span>
+                  )}
+                </span>,
+                row.reminderAt && (
+                  <span key="reminder" className="inline-flex items-center gap-1">
+                    <Bell aria-hidden="true" className="size-3 shrink-0" />
+                    {manilaDateTime(row.reminderAt)}
+                  </span>
+                ),
+                `Assignee: ${assignee ?? "Unassigned"}`,
+                `Created by: ${creator}`,
+                row.contactId && (
+                  <RecordLink key="contact" href={`/contacts/${row.contactId}`} icon={User}>
+                    {formatContactName({
+                      firstName: row.contactFirstName,
+                      middleName: row.contactMiddleName,
+                      lastName: row.contactLastName,
+                    })}
+                  </RecordLink>
+                ),
+                row.propertyId && (
+                  <RecordLink
+                    key="property"
+                    href={`/properties/${row.propertyId}`}
+                    icon={Building2}
+                  >
+                    {row.propertyTitle}
+                  </RecordLink>
+                ),
+                row.dealId && (
+                  <RecordLink key="deal" href={`/deals/${row.dealId}`} icon={Briefcase}>
+                    {row.dealTitle}
+                  </RecordLink>
+                ),
+                !row.contactId && !row.propertyId && !row.dealId && row.description && (
+                  <span key="description" className="max-w-full truncate" title={row.description}>
+                    {row.description}
+                  </span>
+                ),
+              ]}
+              actions={
+                <>
+                  {canUpdate ? (
+                    <TaskStatus id={row.id} status={row.status} />
+                  ) : (
+                    <TaskBadge tone={status.tone}>{status.label}</TaskBadge>
+                  )}
+                  {editable && <TaskForm task={row} options={options} canDelete={canDelete} />}
+                </>
+              }
+            />
+          );
+        })}
+      </ul>
 
       <TablePagination
         page={page}

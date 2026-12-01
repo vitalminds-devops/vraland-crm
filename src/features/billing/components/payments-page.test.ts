@@ -75,23 +75,25 @@ async function render() {
   return renderToStaticMarkup(await PaymentsPage({ searchParams: Promise.resolve({}) }));
 }
 
-it("keeps payment details and bill links while separating each purchased unit", async () => {
+it("shows each payment as a card with its details, amount, date and bill link", async () => {
   const html = await render();
-  expect(html.match(/scope="col"/g)).toHaveLength(5);
-  expect(html.match(/<li /g)).toHaveLength(3);
+  expect(html).not.toContain("<table");
+  expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(2);
   for (const text of [
-    "Unit 1B · Tower 2 · Fairfield Heights</li>",
-    "Unit 1A · Tower 2 · Fairfield Heights</li>",
+    // Two units: the first, a count, and the full list on hover.
+    'title="Unit 1B · Tower 2 · Fairfield Heights + Unit 1A · Tower 2 · Fairfield Heights"',
+    "Unit 1B · Tower 2 · Fairfield Heights +1</span>",
     'href="/billing/deal"',
     "DEAL-6FC1B03C",
-    "Monthly",
-    "Bank transfer",
+    "Monthly · Bank transfer",
+    "Reservation · Cash",
     "Invoice no. INV-TEST-0001",
     "₱10,000.00",
-    "Nov 16, 2026",
-    "Broker Test",
+    "Paid Nov 16, 2026",
+    "Broker: Broker Test",
     "No broker",
     "No invoice no.",
+    "Showing 2 of 2 payments",
   ]) {
     expect(html).toContain(text);
   }
@@ -102,7 +104,6 @@ it("leads each summary with the amount, the number of payments underneath", asyn
   expect(html).toContain("Reservation");
   expect(html).toContain("₱1,500.00");
   expect(html).toContain("1 payment");
-  expect(html).toContain("Date paid");
   expect(html).not.toContain("Paid on");
 });
 

@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The opportunity list shows each opportunity as a card: status, code and stage, offer type, agent, and its value with a probability bar and close date.
+- List cards use the app's own colours with a quieter tile, and each property type has its own icon (condominium, house, townhouse, lot, farm, store, office, warehouse).
+- The Payments list shows each payment as a card: its kind and method, code, units, broker and invoice no., the amount with the date paid, and Open bill.
+- Tasks and My tasks show each task as a card: its type, priority, due date (overdue in red), reminder, assignee, creator and linked records, with the status and edit buttons; a Sort menu replaces the column headers.
+- Documents and Archived documents show each shared file as a card: its kind and size, who uploaded it and when, with Download and Archive or Restore.
+- My team shows each person as a card: photo, name and status, role, email, phone and last sign-in, and their leads and open opportunities.
+- Settings → Users and Archived users show each user as a card: photo, name, status and roles, email, phone, data access and last sign-in, with Edit (or View profile on your own) and the actions menu; a Sort menu replaces the column headers and the extra-columns toggle.
+- Archived contacts and Archived properties show each record as a card with Restore: a contact with its stage, code, email, agent and archive date (or Expired); a property with its type icon, code, location and archive date.
+
 ## [0.13.1] - 2026-12-01
 
 ### Changed

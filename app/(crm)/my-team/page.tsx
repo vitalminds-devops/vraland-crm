@@ -3,19 +3,11 @@ import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
-import { Card } from "@/components/ui/card";
+import { ListCard } from "@/components/common/list-card";
 import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { manilaDateTime } from "@/lib/utils/manila-time";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { avatarSrc } from "@/features/account/lib/avatar";
 import { listMyTeam } from "@/features/team/queries/team.queries";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
@@ -69,90 +61,70 @@ export default async function MyTeamPage() {
         />
       </div>
 
-      <Card className="mt-6">
-        {team.length ? (
-          <>
-            <div className="flex items-center justify-between gap-3 border-b border-border/40 px-4 py-4 sm:px-6">
-              <h2 className="text-base font-semibold">Team members</h2>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {team.length} {team.length === 1 ? "person" : "people"}
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <Table className="w-full text-left text-sm">
-                <TableHeader className="bg-muted/40 text-[11px] tracking-wide text-muted-foreground uppercase">
-                  <TableRow>
-                    <TableHead className="px-4 py-3 sm:px-6">Name</TableHead>
-                    <TableHead className="hidden px-4 py-3 md:table-cell">Contact</TableHead>
-                    <TableHead className="px-4 py-3 text-right">Leads</TableHead>
-                    <TableHead className="px-4 py-3 text-right">Open opportunities</TableHead>
-                    <TableHead className="hidden px-4 py-3 lg:table-cell">Last sign-in</TableHead>
-                    <TableHead className="px-4 py-3">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-border/40">
-                  {team.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell className="px-4 py-4 sm:px-6">
-                        <div className="flex items-center gap-3">
-                          <InitialsAvatar
-                            initials={`${member.firstName[0] ?? ""}${member.lastName[0] ?? ""}`.toUpperCase()}
-                            src={avatarSrc(member.id, member.avatarUrl)}
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">
-                              {member.firstName} {member.lastName}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {member.roleNames ?? "No role"}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden px-4 py-4 md:table-cell">
-                        <a
-                          href={`mailto:${member.email}`}
-                          className="block truncate text-primary hover:underline"
-                        >
-                          {member.email}
-                        </a>
-                        {member.phone && (
-                          <a
-                            href={`tel:${member.phone}`}
-                            className="block text-xs text-muted-foreground hover:underline"
-                          >
-                            {member.phone}
-                          </a>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right tabular-nums">
-                        {member.leads}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right tabular-nums">
-                        {member.openOpportunities}
-                      </TableCell>
-                      <TableCell className="hidden px-4 py-4 text-muted-foreground lg:table-cell">
-                        {member.lastLoginAt ? manilaDateTime(member.lastLoginAt) : "Never"}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 sm:pr-6">
-                        <DotBadge tone={statusTone[member.status] ?? "gray"}>
-                          {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
-                        </DotBadge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
-        ) : (
+      {team.length ? (
+        <div className="mt-6 flex flex-col gap-3">
+          <p className="px-1 text-[12.5px] text-muted-foreground tabular-nums">
+            {team.length} {team.length === 1 ? "person" : "people"}
+          </p>
+          <ul className="space-y-3">
+            {team.map((member) => (
+              <ListCard
+                key={member.id}
+                leading={
+                  <InitialsAvatar
+                    className="size-10"
+                    initials={`${member.firstName[0] ?? ""}${member.lastName[0] ?? ""}`.toUpperCase()}
+                    src={avatarSrc(member.id, member.avatarUrl)}
+                  />
+                }
+                title={`${member.firstName} ${member.lastName}`}
+                badge={
+                  <DotBadge tone={statusTone[member.status] ?? "gray"}>
+                    {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
+                  </DotBadge>
+                }
+                meta={[
+                  member.roleNames ?? "No role",
+                  <a
+                    key="email"
+                    href={`mailto:${member.email}`}
+                    className="truncate text-primary hover:underline"
+                  >
+                    {member.email}
+                  </a>,
+                  member.phone && (
+                    <a key="phone" href={`tel:${member.phone}`} className="hover:underline">
+                      {member.phone}
+                    </a>
+                  ),
+                  `Last sign-in: ${member.lastLoginAt ? manilaDateTime(member.lastLoginAt) : "Never"}`,
+                ]}
+                figure={{
+                  value: (
+                    <>
+                      <span className="text-[15px] font-semibold text-foreground">
+                        {member.leads.toLocaleString()}
+                      </span>{" "}
+                      {member.leads === 1 ? "lead" : "leads"}
+                    </>
+                  ),
+                  aside: `${member.openOpportunities.toLocaleString()} open ${
+                    member.openOpportunities === 1 ? "opportunity" : "opportunities"
+                  }`,
+                }}
+              />
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="mt-6 rounded-xl border border-border/60 bg-card">
           <EmptyState
             icon={UsersRound}
             title="No team members yet"
             description="No one reports to you."
           />
-        )}
-      </Card>
+        </div>
+      )}
     </PageContainer>
   );
 }

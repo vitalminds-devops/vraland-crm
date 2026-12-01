@@ -8,10 +8,11 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { propertyTypeTile } from "@/features/properties/lib/type-tile";
 import Link from "next/link";
 import { FilterChips } from "@/components/common/filter-chips";
 import { FilterForm } from "@/components/common/filter-form";
-import { ListCard, type ListCardTone } from "@/components/common/list-card";
+import { ListCard } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
@@ -158,8 +159,8 @@ export default async function PropertiesPage({
                 key={row.id}
                 href={`/properties/${row.id}`}
                 label={`Open ${row.title}`}
-                icon={Building2}
-                tone={typeTone(row.type)}
+                icon={propertyTypeTile(row.type).icon}
+                tone={propertyTypeTile(row.type).tone}
                 title={row.title}
                 badge={
                   <DotBadge
@@ -289,13 +290,6 @@ function statusBadgeTone(status: string): DotBadgeTone {
 }
 
 /** The icon tile's colour for each kind of property. */
-function typeTone(type: string): ListCardTone {
-  if (type === "condominium") return "purple";
-  if (type === "commercial") return "amber";
-  if (type === "house_and_lot" || type === "townhouse") return "green";
-  if (type === "lot") return "blue";
-  return "gray";
-}
 
 /** "3 floors" / "1 floor". */
 function floorLabel(count: number): string {

@@ -1,26 +1,24 @@
-import Link from "next/link";
-import { Download, Eye, Search } from "lucide-react";
+import {
+  Download,
+  File,
+  FileImage,
+  FileText,
+  FileType,
+  Search,
+  type LucideIcon,
+} from "lucide-react";
 import { FilterForm } from "@/components/common/filter-form";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   ArchiveButton,
   DocumentUpload,
   RestoreButton,
 } from "@/features/documents/components/document-forms";
 import { listDocuments } from "@/features/documents/queries/document.queries";
-import { formatContactName } from "@/features/contacts/lib/helpers";
-import { documentTypeLabel } from "@/features/contacts/lib/contact-options";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 /** A short, readable file kind instead of the raw MIME type. */
@@ -84,8 +82,8 @@ export default async function DocumentsPage({
           </>
         }
       />
-      <div className="mt-6 overflow-hidden rounded-xl border border-border/70 bg-card">
-        <FilterForm className="flex flex-wrap items-center gap-2 border-b border-border/60 p-4 sm:px-5">
+      <div className="mt-6 flex flex-col gap-6">
+        <FilterForm className="flex flex-wrap items-center gap-2">
           <label className="relative w-full min-w-0 sm:max-w-md">
             <Search
               aria-hidden="true"
@@ -96,7 +94,7 @@ export default async function DocumentsPage({
               defaultValue={q.search}
               placeholder="Search shared files"
               aria-label="Search documents"
-              className={`${input} pl-9`}
+              className={`${input} bg-card pl-9`}
             />
           </label>
           {q.search && (
@@ -105,8 +103,7 @@ export default async function DocumentsPage({
             </ButtonLink>
           )}
         </FilterForm>
-        <DocumentTable
-          shared
+        <DocumentList
           rows={data.rows}
           action={data.canArchive ? "archive" : undefined}
           empty={
@@ -115,163 +112,128 @@ export default async function DocumentsPage({
               : "No shared files yet. An administrator can upload forms and templates here."
           }
         />
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-3 text-xs sm:px-5">
-          <span className="text-muted-foreground">
-            <span className="font-medium tabular-nums text-foreground">{data.total}</span>{" "}
-            {data.total === 1 ? "document" : "documents"}
-          </span>
-          <div>
-            {page > 1 && (
-              <ButtonLink href={pageHref(page - 1)} variant="secondary">
-                Previous
-              </ButtonLink>
-            )}{" "}
-            {page < data.pages && (
-              <ButtonLink href={pageHref(page + 1)} variant="secondary">
-                Next
-              </ButtonLink>
-            )}
-          </div>
-        </footer>
+        <DocumentsFooter
+          shown={data.rows.length}
+          total={data.total}
+          previous={page > 1 ? pageHref(page - 1) : undefined}
+          next={page < data.pages ? pageHref(page + 1) : undefined}
+        />
       </div>
     </PageContainer>
   );
 }
 
-export function DocumentTable({
+/** Each kind of file's tile, in the brand colours. */
+const kindTile: Record<string, { icon: LucideIcon; tone: ListCardTone }> = {
+  PDF: { icon: FileText, tone: "purple" },
+  Image: { icon: FileImage, tone: "blue" },
+  Word: { icon: FileType, tone: "navy" },
+  Text: { icon: FileText, tone: "gray" },
+};
+const otherTile = { icon: File, tone: "gray" as const };
+
+/** Shared files as cards; the main list archives them, the archive restores them. */
+export function DocumentList({
   rows,
   action,
-  shared = false,
   empty = "No documents yet.",
 }: {
   rows: Awaited<ReturnType<typeof listDocuments>>["rows"];
   empty?: string;
-  shared?: boolean;
-  /** The per-row button: archive on the main list, restore on the archive. */
+  /** The per-file button: archive on the main list, restore on the archive. */
   action?: "archive" | "restore";
 }) {
-  return rows.length ? (
-    <div className="overflow-x-auto">
-      <Table className="w-full text-left text-sm">
-        <TableHeader className="bg-muted/30 [&_th]:text-xs">
-          <TableRow>
-            <TableHead className="px-4 py-3 sm:px-5">Document</TableHead>
-            {!shared && <TableHead>Type</TableHead>}
-            <TableHead className={shared ? "hidden md:table-cell" : undefined}>
-              {shared ? "Uploaded by" : "Contact"}
-            </TableHead>
-            <TableHead className={shared ? "hidden md:table-cell" : undefined}>Created</TableHead>
-            {shared && <TableHead className="px-4 text-right sm:px-5">Actions</TableHead>}
-            {action && !shared && (
-              <TableHead className="px-4">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((v) => (
-            <TableRow key={v.id} className="border-t">
-              <TableCell className="px-4 py-4 sm:px-5">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/documents/${v.id}`}
-                      title={v.name}
-                      className="line-clamp-2 font-medium underline-offset-4 outline-none [overflow-wrap:anywhere] hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {v.name}
-                    </Link>
-                    <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                      {fileKind(v.mimeType)} · {size(v.fileSizeBytes)}
-                    </p>
-                  </div>
-                </div>
-              </TableCell>
-              {!shared && (
-                <TableCell>
-                  <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs">
-                    {documentTypeLabel(v.documentType)}
-                  </span>
-                </TableCell>
-              )}
-              <TableCell className={shared ? "hidden md:table-cell" : undefined}>
-                {shared ? (
-                  [v.creatorFirstName, v.creatorLastName].filter(Boolean).join(" ") ||
-                  "Administrator"
-                ) : v.contactId && v.contactFirstName ? (
-                  <Link href={`/contacts/${v.contactId}`} className="hover:underline">
-                    {formatContactName({
-                      firstName: v.contactFirstName,
-                      middleName: v.contactMiddleName,
-                      lastName: v.contactLastName,
-                    })}
-                  </Link>
-                ) : (
-                  v.dealTitle || v.propertyTitle || <span className="text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell
-                className={`whitespace-nowrap text-muted-foreground ${shared ? "hidden md:table-cell" : ""}`}
-              >
-                {v.createdAt.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  timeZone: "Asia/Manila",
-                })}
-              </TableCell>
-              {shared && (
-                <TableCell className="w-px px-4 py-4 sm:px-5">
-                  <div className="flex flex-col items-end gap-2 whitespace-nowrap sm:flex-row sm:items-center sm:justify-end">
-                    <div className="flex items-center gap-2">
-                      <ButtonLink
-                        href={`/documents/${v.id}`}
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Open ${v.name}`}
-                        className="gap-1.5 border-primary/20 bg-primary/5 px-2 text-primary shadow-none hover:bg-primary/10 hover:text-primary sm:px-3"
-                      >
-                        <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-                        Open
-                      </ButtonLink>
-                      <a
-                        href={`/api/documents/${v.id}/download`}
-                        aria-label={`Download ${v.name}`}
-                        title={`Download ${v.name}`}
-                        className={buttonVariants({
-                          variant: "secondary",
-                          size: "sm",
-                          className: "gap-1.5 px-2 text-muted-foreground shadow-none sm:px-3",
-                        })}
-                      >
-                        <Download aria-hidden="true" className="size-3.5 shrink-0" />
-                        <span className="sr-only sm:not-sr-only">Download</span>
-                      </a>
-                    </div>
-                    {action && (
-                      <span className="border-t border-border/60 pt-1.5 sm:ml-1 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-3">
-                        {action === "archive" ? (
-                          <ArchiveButton id={v.id} />
-                        ) : (
-                          <RestoreButton id={v.id} />
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </TableCell>
-              )}
-              {action && !shared && (
-                <TableCell className="px-4 text-right">
-                  {action === "archive" ? <ArchiveButton id={v.id} /> : <RestoreButton id={v.id} />}
-                </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  ) : (
-    <p className="p-16 text-center text-sm text-muted-foreground">{empty}</p>
+  if (!rows.length)
+    return (
+      <div className="grid min-h-48 place-items-center rounded-xl border border-border/60 bg-card px-6 text-center text-sm text-muted-foreground">
+        {empty}
+      </div>
+    );
+  return (
+    <ul className="space-y-3">
+      {rows.map((v) => {
+        const kind = fileKind(v.mimeType);
+        const tile = kindTile[kind] ?? otherTile;
+        return (
+          <ListCard
+            key={v.id}
+            href={`/documents/${v.id}`}
+            label={`Open ${v.name}`}
+            icon={tile.icon}
+            tone={tile.tone}
+            title={
+              <span className="line-clamp-2 [overflow-wrap:anywhere]" title={v.name}>
+                {v.name}
+              </span>
+            }
+            meta={[
+              `${kind} · ${size(v.fileSizeBytes)}`,
+              `Uploaded by ${
+                [v.creatorFirstName, v.creatorLastName].filter(Boolean).join(" ") || "Administrator"
+              }`,
+              v.createdAt.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                timeZone: "Asia/Manila",
+              }),
+            ]}
+            actions={
+              <>
+                <a
+                  href={`/api/documents/${v.id}/download`}
+                  aria-label={`Download ${v.name}`}
+                  title={`Download ${v.name}`}
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "gap-1.5 bg-primary/10 text-primary shadow-none hover:bg-primary/15",
+                  })}
+                >
+                  <Download aria-hidden="true" className="size-3.5 shrink-0" />
+                  Download
+                </a>
+                {action === "archive" && <ArchiveButton id={v.id} />}
+                {action === "restore" && <RestoreButton id={v.id} />}
+              </>
+            }
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "Showing 12 of 30 documents" with Previous and Next. */
+export function DocumentsFooter({
+  shown,
+  total,
+  previous,
+  next,
+}: {
+  shown: number;
+  total: number;
+  previous?: string;
+  next?: string;
+}) {
+  if (!total) return null;
+  return (
+    <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+      <span className="text-muted-foreground">
+        Showing {shown} of {total.toLocaleString()} {total === 1 ? "document" : "documents"}
+      </span>
+      <div className="flex gap-2">
+        {previous && (
+          <ButtonLink href={previous} variant="secondary" size="sm">
+            Previous
+          </ButtonLink>
+        )}
+        {next && (
+          <ButtonLink href={next} variant="secondary" size="sm">
+            Next
+          </ButtonLink>
+        )}
+      </div>
+    </footer>
   );
 }

@@ -63,15 +63,15 @@ it.each([true, false])("shows the shared library with admin management %s", asyn
     await DocumentsPage({ searchParams: Promise.resolve({ search: "Application" }) }),
   );
   expect(fixture.list).toHaveBeenCalledWith({ page: 1, search: "Application", shared: true });
-  for (const text of ["Application form", "Uploaded by", "Admin User", "Open", "Download"])
+  for (const text of ["Application form", "Uploaded by Admin User", "PDF · 1.2 KB", "Download"])
     expect(html).toContain(text);
   expect(html.includes("Upload file")).toBe(manage);
   expect(html.includes("Archive file")).toBe(manage);
   expect(html).toContain('aria-label="Open Application form"');
   expect(html).toContain('aria-label="Download Application form"');
   expect(html).toContain('href="/api/documents/shared/download"');
-  expect(html).not.toContain("<th>Contact</th>");
-  expect(html.match(/<th\b/g)).toHaveLength(4);
+  expect(html).not.toContain("<table");
+  expect(html).toContain("Showing 1 of 1 document");
 });
 
 it.each([

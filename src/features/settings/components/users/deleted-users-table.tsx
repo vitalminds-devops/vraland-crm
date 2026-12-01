@@ -5,18 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
+import { ListCard } from "@/components/common/list-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
-import { tableHeadClass } from "@/components/ui/table-parts";
 import { notify } from "@/components/ui/toast";
 import { formatDate, getInitials } from "@/features/contacts";
 
@@ -52,63 +43,43 @@ export function DeletedUsersTable({ users }: { users: DeletedUser[] }) {
     });
   };
 
+  if (users.length === 0)
+    return (
+      <div className="mt-6 rounded-xl border border-border/60 bg-card">
+        <EmptyState icon={ArchiveRestore} title="No archived users" />
+      </div>
+    );
   return (
-    <Card className="mt-6">
-      <CardContent className="p-0">
-        {users.length === 0 ? (
-          <EmptyState icon={ArchiveRestore} title="No archived users" />
-        ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-left text-sm">
-              <TableHeader className={tableHeadClass}>
-                <TableRow>
-                  <TableHead scope="col" className="px-4 py-3">
-                    User
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 py-3 sm:table-cell">
-                    Archived
-                  </TableHead>
-                  <TableHead scope="col" className="w-32 px-4 py-3">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/40">
-                {users.map((user) => (
-                  <TableRow key={user.id} className="h-16 bg-card">
-                    <TableCell className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <InitialsAvatar
-                          initials={getInitials(user.firstName, user.lastName ?? "")}
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">{nameOf(user)}</p>
-                          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
-                      {user.deletedAt ? formatDate(user.deletedAt) : "—"}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="gap-2"
-                        disabled={pending}
-                        onClick={() => restore(user)}
-                      >
-                        <ArchiveRestore aria-hidden="true" size={16} />
-                        {restoringId === user.id ? "Restoring…" : "Restore"}
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <ul className="mt-6 space-y-3">
+      {users.map((user) => (
+        <ListCard
+          key={user.id}
+          leading={
+            <InitialsAvatar
+              className="size-10"
+              initials={getInitials(user.firstName, user.lastName ?? "")}
+            />
+          }
+          title={nameOf(user)}
+          meta={[
+            user.email,
+            `Archived ${user.deletedAt ? formatDate(user.deletedAt) : "on an unknown date"}`,
+          ]}
+          actions={
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="gap-1.5"
+              disabled={pending}
+              onClick={() => restore(user)}
+            >
+              <ArchiveRestore aria-hidden="true" className="size-3.5" />
+              {restoringId === user.id ? "Restoring…" : "Restore"}
+            </Button>
+          }
+        />
+      ))}
+    </ul>
   );
 }

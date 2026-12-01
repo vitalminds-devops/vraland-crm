@@ -1,19 +1,13 @@
-import Link from "next/link";
-import { Archive } from "lucide-react";
+import { Archive, Search } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { FilterForm } from "@/components/common/filter-form";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListCard } from "@/components/common/list-card";
+import { ButtonLink } from "@/components/ui/button";
+import { propertyTypeTile } from "@/features/properties/lib/type-tile";
 import { label, RestorePropertyButton } from "@/features/properties";
 import { listArchivedProperties } from "@/features/properties/queries/property.queries";
 import { formatDate } from "@/features/contacts/lib/helpers";
@@ -44,87 +38,70 @@ export default async function ArchivedPropertiesPage({
         description="Restore to bring one back"
         actions={<BackButton fallbackHref="/properties" label="Back to properties" />}
       />
-      <div className="mt-6 rounded-xl border border-border bg-card">
-        <FilterForm className="border-b border-border/40 p-4">
-          <Input
-            name="search"
-            defaultValue={q.search}
-            placeholder="Search archived properties"
-            aria-label="Search archived properties"
-            className="h-9 w-full rounded-lg border border-border/60 bg-background px-3 text-sm"
-          />
+      <div className="mt-6 flex flex-col gap-6">
+        <FilterForm>
+          <label className="relative block min-w-0">
+            <Search
+              aria-hidden="true"
+              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              name="search"
+              defaultValue={q.search}
+              placeholder="Search archived properties"
+              aria-label="Search archived properties"
+              className="h-10 w-full rounded-md border bg-card pr-3 pl-9 text-sm"
+            />
+          </label>
         </FilterForm>
 
         {data.rows.length === 0 ? (
-          <div className="py-16">
+          <div className="rounded-xl border border-border/60 bg-card py-16">
             <EmptyState icon={Archive} title={q.search ? "No matches" : "No archived properties"} />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-left text-sm">
-              <TableHeader className="bg-muted/50 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                <TableRow>
-                  <TableHead className="px-4 py-3">Property</TableHead>
-                  <TableHead className="hidden px-4 py-3 sm:table-cell">Type</TableHead>
-                  <TableHead className="hidden px-4 py-3 md:table-cell">Location</TableHead>
-                  <TableHead className="hidden px-4 py-3 md:table-cell">Archived</TableHead>
-                  <TableHead className="w-40 px-4 py-3 text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/40">
-                {data.rows.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-3">
-                      <p className="font-medium text-foreground">{row.title}</p>
-                      <p className="font-mono text-[11px] text-muted-foreground">{row.code}</p>
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
-                      {label(row.type)}
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-muted-foreground md:table-cell">
-                      {[row.city, row.province].filter(Boolean).join(", ") || "—"}
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-muted-foreground md:table-cell">
-                      {row.archivedAt ? formatDate(row.archivedAt) : "—"}
-                    </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="flex justify-end">
-                        <RestorePropertyButton propertyId={row.id} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <>
+            <ul className="space-y-3">
+              {data.rows.map((row) => {
+                const tile = propertyTypeTile(row.type);
+                const location = [row.city, row.province].filter(Boolean).join(", ");
+                return (
+                  <ListCard
+                    key={row.id}
+                    icon={tile.icon}
+                    tone="gray"
+                    title={row.title}
+                    meta={[
+                      row.code,
+                      label(row.type),
+                      location || "No location",
+                      `Archived ${row.archivedAt ? formatDate(row.archivedAt) : "on an unknown date"}`,
+                    ]}
+                    actions={<RestorePropertyButton propertyId={row.id} />}
+                  />
+                );
+              })}
+            </ul>
+            <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+              <span className="text-muted-foreground">
+                Showing {data.rows.length} of {data.total.toLocaleString()} archived{" "}
+                {data.total === 1 ? "property" : "properties"}
+              </span>
+              <div className="flex gap-2">
+                {page > 1 && (
+                  <ButtonLink href={pageHref(page - 1)} variant="secondary" size="sm">
+                    Previous
+                  </ButtonLink>
+                )}
+                {page < data.pages && (
+                  <ButtonLink href={pageHref(page + 1)} variant="secondary" size="sm">
+                    Next
+                  </ButtonLink>
+                )}
+              </div>
+            </footer>
+          </>
         )}
-
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 p-4 text-sm text-muted-foreground">
-          <span>
-            {data.total} archived {data.total === 1 ? "property" : "properties"}
-          </span>
-          <div className="flex items-center gap-2">
-            {page > 1 && (
-              <Link
-                href={pageHref(page - 1)}
-                className="rounded-md border border-border/60 px-3 py-1.5 hover:bg-muted/60"
-              >
-                Previous
-              </Link>
-            )}
-            <span>
-              Page {page} of {data.pages}
-            </span>
-            {page < data.pages && (
-              <Link
-                href={pageHref(page + 1)}
-                className="rounded-md border border-border/60 px-3 py-1.5 hover:bg-muted/60"
-              >
-                Next
-              </Link>
-            )}
-          </div>
-        </footer>
       </div>
     </PageContainer>
   );
