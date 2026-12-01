@@ -51,7 +51,7 @@ export async function listProperties(input: PropertyListFilters & { page: number
   const context = await requirePermission("properties.view");
   const limit = 18;
   const where = propertyListWhere(context, input);
-  const [rows, total] = await Promise.all([
+  const [rows, total, typeRows] = await Promise.all([
     db
       .select({
         id: properties.id,
@@ -72,6 +72,12 @@ export async function listProperties(input: PropertyListFilters & { page: number
       .limit(limit)
       .offset((input.page - 1) * limit),
     db.select({ value: count() }).from(properties).where(where),
+    // How many each type chip would show: the same filters, any type.
+    db
+      .select({ type: properties.propertyType, value: count() })
+      .from(properties)
+      .where(propertyListWhere(context, { ...input, type: undefined }))
+      .groupBy(properties.propertyType),
   ]);
 
   const filteredIds = (await db.select({ id: properties.id }).from(properties).where(where)).map(
@@ -100,6 +106,7 @@ export async function listProperties(input: PropertyListFilters & { page: number
       unitsAvailable: summary.unitsAvailable,
       needUnits: summary.needUnits,
     },
+    typeCounts: typeRows,
     total: total[0]?.value ?? 0,
     page: input.page,
     pages: Math.max(1, Math.ceil((total[0]?.value ?? 0) / limit)),

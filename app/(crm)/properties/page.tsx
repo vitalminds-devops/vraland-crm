@@ -3,17 +3,17 @@ import {
   Building2,
   ChevronRight,
   Download,
-  KeyRound,
   MapPin,
   Plus,
   Search,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { FilterChips } from "@/components/common/filter-chips";
 import { FilterForm } from "@/components/common/filter-form";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { Card } from "@/components/ui/card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -45,8 +45,6 @@ export default async function PropertiesPage({
   );
   // Same rule as the Access page: granters edit it, "See everyone's property access" views it.
   const canOpenAccess = accessPageMode(context) !== null;
-  // The header's Actions column lines up with the row buttons.
-  const actionsWidth = canOpenAccess ? "lg:w-72" : "lg:w-32";
 
   const query = (next: number) => {
     const params = new URLSearchParams();
@@ -100,9 +98,10 @@ export default async function PropertiesPage({
         }
       />
 
-      <Card className="mt-2 shadow-none">
-        <FilterForm className="grid gap-3 border-b border-border/60 p-4 sm:grid-cols-2 lg:flex lg:items-center">
-          <label className="relative min-w-0 sm:col-span-2 lg:flex-1">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <FilterForm className="flex min-w-0 flex-1 basis-72 items-center gap-2">
+          {type && <input type="hidden" name="type" value={type} />}
+          <label className="relative min-w-0 flex-1">
             <Search
               aria-hidden="true"
               className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -120,7 +119,7 @@ export default async function PropertiesPage({
             aria-label="Status"
             defaultValue={status ?? ""}
             className={cn(fieldClass, "bg-card pr-9 shadow-none")}
-            wrapperClassName="lg:w-44 lg:shrink-0"
+            wrapperClassName="w-36 shrink-0"
           >
             <NativeSelectOption value="">All statuses</NativeSelectOption>
             {propertyStatuses.map((v) => (
@@ -129,178 +128,142 @@ export default async function PropertiesPage({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <NativeSelect
-            name="type"
-            aria-label="Property type"
-            defaultValue={type ?? ""}
-            className={cn(fieldClass, "bg-card pr-9 shadow-none")}
-            wrapperClassName="lg:w-44 lg:shrink-0"
-          >
-            <NativeSelectOption value="">All types</NativeSelectOption>
-            {propertyTypes.map((v) => (
-              <NativeSelectOption key={v} value={v}>
-                {label(v)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
         </FilterForm>
+        <FilterChips
+          name="type"
+          label="Property type"
+          allLabel="All types"
+          value={type}
+          options={propertyTypes.flatMap((v) => {
+            const found = data.typeCounts.find((row) => row.type === v);
+            return found ? [{ value: v, label: label(v), count: found.value }] : [];
+          })}
+          query={{ search, status }}
+        />
+      </div>
 
-        {!data.rows.length ? (
-          <div className="grid place-items-center px-6 py-16 text-center">
-            <Building2 aria-hidden="true" className="size-8 text-muted-foreground/40" />
-            <h2 className="mt-3 text-sm font-medium">No properties found.</h2>
-          </div>
-        ) : (
-          <div>
-            <div
-              aria-hidden="true"
-              className="hidden items-center gap-x-5 border-b border-border/40 bg-muted/20 px-5 py-2.5 text-xs font-medium text-muted-foreground lg:flex"
-            >
-              <span className="flex-1">Property</span>
-              <span className="w-28 text-right">Units available</span>
-              <span className={cn("text-right", actionsWidth)}>Actions</span>
-            </div>
-            <ul className="divide-y divide-border/40">
-              {data.rows.map((row) => {
-                const location = [row.city, row.province].filter(Boolean).join(", ");
-                const rowActions = propertyPageActions(context, writable.has(row.id));
-                return (
-                  <li
-                    key={row.id}
-                    className="group relative flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-4 px-4 py-5 transition-colors hover:bg-muted/30 sm:px-5"
+      {!data.rows.length ? (
+        <div className="mt-3 grid place-items-center rounded-xl border border-border/60 bg-card px-6 py-16 text-center">
+          <Building2 aria-hidden="true" className="size-8 text-muted-foreground/40" />
+          <h2 className="mt-3 text-sm font-medium">No properties found.</h2>
+        </div>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {data.rows.map((row) => {
+            const location = [row.city, row.province].filter(Boolean).join(", ");
+            const rowActions = propertyPageActions(context, writable.has(row.id));
+            const units = row.granted;
+            return (
+              <ListCard
+                key={row.id}
+                href={`/properties/${row.id}`}
+                label={`Open ${row.title}`}
+                icon={Building2}
+                tone={typeTone(row.type)}
+                title={row.title}
+                badge={
+                  <DotBadge
+                    tone={statusBadgeTone(row.status)}
+                    className="px-2 py-0.5 text-[11px] leading-4"
                   >
-                    {/* The whole row opens the property; the button sits above it. */}
+                    {label(row.status)}
+                  </DotBadge>
+                }
+                meta={[
+                  location ? (
+                    <>
+                      <MapPin aria-hidden="true" className="size-3 shrink-0" />
+                      {location}
+                    </>
+                  ) : rowActions.canEdit ? (
                     <Link
-                      href={`/properties/${row.id}`}
-                      aria-label={`Open ${row.title}`}
-                      className="absolute inset-0 z-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                    />
-                    <div className="min-w-0 flex-1 basis-full lg:basis-56">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <h2 className="min-w-0 text-[15px] leading-6 break-words font-semibold tracking-tight group-hover:text-primary">
-                          {row.title}
-                        </h2>
-                        <DotBadge
-                          tone={statusBadgeTone(row.status)}
-                          className="px-2 py-0.5 text-[11px] leading-4"
-                        >
-                          {label(row.status)}
-                        </DotBadge>
-                        <span className="inline-flex items-baseline gap-1.5 text-[11px] whitespace-nowrap text-muted-foreground">
-                          Code <span className="font-mono text-[12px]">{row.code}</span>
-                        </span>
-                      </div>
-                      <p className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-xs leading-5 text-muted-foreground">
-                        {row.developmentName && (
-                          <span className="min-w-0 break-words">
-                            <span className="sr-only">Development </span>
-                            <span className="text-foreground/80">{row.developmentName}</span>
-                          </span>
-                        )}
-                        <span className="min-w-0 break-words">
-                          <span className="sr-only">Type </span>
-                          <span className="text-foreground/80">{label(row.type)}</span>
-                        </span>
-                        {location ? (
-                          <span className="inline-flex min-w-0 items-start gap-1.5">
-                            <MapPin aria-hidden="true" className="mt-1 size-3 shrink-0" />
-                            <span className="min-w-0 break-words">{location}</span>
-                          </span>
-                        ) : rowActions.canEdit ? (
-                          <Link
-                            href={`/properties/${row.id}/edit`}
-                            className="relative z-10 font-medium text-amber-600 hover:underline dark:text-amber-400"
-                          >
-                            Add location
-                          </Link>
-                        ) : (
-                          <span>No location set</span>
-                        )}
-                      </p>
-                    </div>
-                    <div className="shrink-0 lg:w-28 lg:text-right">
-                      <p className="mb-1.5 text-[11px] font-medium text-muted-foreground lg:hidden">
-                        Units available
-                      </p>
-                      {row.granted.visible ? (
-                        <>
-                          <p className="text-xl leading-6 font-semibold tracking-tight tabular-nums">
-                            {row.granted.available}
-                          </p>
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            of {row.granted.visible} {row.granted.visible === 1 ? "unit" : "units"}
-                            {row.granted.floors > 0 && (
-                              <span className="mt-0.5 block">{floorLabel(row.granted.floors)}</span>
-                            )}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">No units yet</p>
-                      )}
-                    </div>
-                    <span
-                      className={cn(
-                        "relative z-10 ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 lg:ml-0",
-                        actionsWidth,
-                      )}
+                      href={`/properties/${row.id}/edit`}
+                      className="font-medium text-amber-600 hover:underline dark:text-amber-400"
                     >
-                      {canOpenAccess && (
-                        <ButtonLink
-                          href={`/properties/${row.id}/access`}
-                          variant="secondary"
-                          size="sm"
-                          className="gap-1.5"
-                          aria-label={`Who can see ${row.title}`}
-                        >
-                          <KeyRound aria-hidden="true" className="size-3.5" />
-                          Who can see this
-                        </ButtonLink>
-                      )}
-                      {row.granted.visible || rowActions.canManageUnits ? (
-                        <RowAction href={`/properties/${row.id}`}>View property</RowAction>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
+                      Add location
+                    </Link>
+                  ) : (
+                    "No location set"
+                  ),
+                  [label(row.type), row.developmentName].filter(Boolean).join(" · "),
+                  <span key="code" className="rounded bg-muted px-1.5 font-mono text-[11px]">
+                    {row.code}
+                  </span>,
+                ]}
+                figure={
+                  units.visible
+                    ? {
+                        value: (
+                          <>
+                            <span className="text-[15px] font-semibold text-foreground">
+                              {units.available}
+                            </span>{" "}
+                            of {units.visible} {units.visible === 1 ? "unit" : "units"} free
+                          </>
+                        ),
+                        aside: units.floors > 0 ? floorLabel(units.floors) : undefined,
+                        progress: units.available / units.visible,
+                      }
+                    : { value: "No units yet" }
+                }
+                actions={
+                  <>
+                    {canOpenAccess && (
+                      <ButtonLink
+                        href={`/properties/${row.id}/access`}
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1.5"
+                        aria-label={`Who can see ${row.title}`}
+                      >
+                        <Users aria-hidden="true" className="size-3.5" />
+                        Access
+                      </ButtonLink>
+                    )}
+                    {(units.visible || rowActions.canManageUnits) && (
+                      <ButtonLink
+                        href={`/properties/${row.id}`}
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+                      >
+                        Open
+                        <ChevronRight aria-hidden="true" className="size-3.5" />
+                      </ButtonLink>
+                    )}
+                  </>
+                }
+              />
+            );
+          })}
+        </ul>
+      )}
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 bg-muted/10 px-4 py-3 text-xs sm:px-5">
-          <span className="text-muted-foreground">
-            {data.total} {data.total === 1 ? "property" : "properties"}
-          </span>
+      <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs">
+        <span className="text-muted-foreground">
+          Showing {data.rows.length} of {data.total} {data.total === 1 ? "property" : "properties"}
+        </span>
+        {data.pages > 1 && (
           <span className="flex items-center gap-3">
             <span className="text-muted-foreground tabular-nums">
               Page {data.page} of {data.pages}
             </span>
             <span className="flex gap-2">
               {page > 1 && (
-                <ButtonLink variant="secondary" href={query(page - 1)}>
+                <ButtonLink variant="secondary" size="sm" href={query(page - 1)}>
                   Previous
                 </ButtonLink>
               )}
               {page < data.pages && (
-                <ButtonLink variant="secondary" href={query(page + 1)}>
+                <ButtonLink variant="secondary" size="sm" href={query(page + 1)}>
                   Next
                 </ButtonLink>
               )}
             </span>
           </span>
-        </footer>
-      </Card>
+        )}
+      </footer>
     </PageContainer>
-  );
-}
-
-/** The row's next step as a button. */
-function RowAction({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <ButtonLink href={href} variant="primary" size="sm" className="gap-1">
-      {children}
-      <ChevronRight aria-hidden="true" className="size-3.5" />
-    </ButtonLink>
   );
 }
 
@@ -322,6 +285,15 @@ function statusBadgeTone(status: string): DotBadgeTone {
   if (status === "active") return "green";
   if (status === "reserved" || status === "pending" || status === "under_contract") return "amber";
   if (status === "sold" || status === "rented") return "blue";
+  return "gray";
+}
+
+/** The icon tile's colour for each kind of property. */
+function typeTone(type: string): ListCardTone {
+  if (type === "condominium") return "purple";
+  if (type === "commercial") return "amber";
+  if (type === "house_and_lot" || type === "townhouse") return "green";
+  if (type === "lot") return "blue";
   return "gray";
 }
 
