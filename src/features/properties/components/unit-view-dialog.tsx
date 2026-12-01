@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/utils/money";
 import type { UnitGroup } from "../lib/sections";
 import {
   formatArea,
-  roomCounts,
+  unitRooms,
   roomLabels,
   type FloorLayout,
   type UnitDesign,
@@ -71,7 +71,7 @@ export function UnitViewDialog({
   onEditPhoto: () => void;
   onClose: () => void;
 }) {
-  const rooms = design ? roomCounts(design) : [];
+  const rooms = design ? unitRooms(design) : [];
   const stage: FloorLayout | null = design && {
     width: design.width + MARGIN * 2,
     depth: design.depth + MARGIN * 2,
@@ -194,13 +194,13 @@ export function UnitViewDialog({
 
       {rooms.length > 0 && (
         <ul aria-label="Rooms" className="flex flex-wrap gap-1.5 px-5 pt-4">
-          {rooms.map(([kind, count]) => (
+          {rooms.map((room) => (
             <li
-              key={kind}
+              key={room.id}
               className="rounded-md bg-muted/60 px-2.5 py-1 text-[12px] leading-4 text-foreground/80"
             >
-              {count > 1 ? `${count} ` : ""}
-              {roomLabels[kind]}
+              {roomLabels[room.kind]}
+              <span className="ml-1.5 text-muted-foreground tabular-nums">{room.size}</span>
             </li>
           ))}
         </ul>

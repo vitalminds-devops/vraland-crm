@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
 import {
+  formatRoomSize,
+  unitRooms,
+  type UnitRoom,
   copiedCode,
   designFacts,
   fitPlacements,
@@ -318,4 +321,30 @@ it("keeps a floor or unit from shrinking through its pieces", () => {
     depth: 7,
   });
   expect(smallestCanvas([])).toEqual({ width: 0, depth: 0 });
+});
+
+it("lists a unit's rooms with their sizes, doors left out, in the palette's order", () => {
+  const room = (id: string, kind: UnitRoom["kind"], w: number, h: number): UnitRoom => ({
+    id,
+    kind,
+    x: 0,
+    y: 0,
+    w,
+    h,
+    rotation: 0,
+  });
+  const rooms = unitRooms({
+    width: 8,
+    depth: 9,
+    rooms: [
+      room("k", "kitchen", 4.6, 3.2),
+      room("d", "door", 0.9, 0.1),
+      room("b", "bedroom", 3.46, 5.7),
+    ],
+  });
+  expect(rooms.map((r) => `${r.kind} ${r.size}`)).toEqual([
+    "bedroom 3.5 × 5.7 m",
+    "kitchen 4.6 × 3.2 m",
+  ]);
+  expect(formatRoomSize(3, 4)).toBe("3 × 4 m");
 });

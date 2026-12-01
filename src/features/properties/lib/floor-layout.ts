@@ -254,11 +254,17 @@ export function designFacts(design: UnitDesign): { floorArea: number; bedrooms: 
 }
 
 /** How many of each room a design has (doors aren't rooms), in the order they first appear. */
-export function roomCounts(design: UnitDesign): [RoomKind, number][] {
-  const counts = new Map<RoomKind, number>();
-  for (const room of design.rooms)
-    if (!isDoor(room.kind)) counts.set(room.kind, (counts.get(room.kind) ?? 0) + 1);
-  return [...counts];
+/** A room's own width and depth: "2.9 × 4.7 m", to a tenth of a metre. */
+export function formatRoomSize(w: number, h: number): string {
+  return `${Number(w.toFixed(1))} × ${Number(h.toFixed(1))} m`;
+}
+
+/** A unit's rooms (doors left out) in the palette's order, each with its size. */
+export function unitRooms(design: UnitDesign): { id: string; kind: RoomKind; size: string }[] {
+  return design.rooms
+    .filter((room) => !isDoor(room.kind))
+    .sort((a, b) => roomKinds.indexOf(a.kind) - roomKinds.indexOf(b.kind))
+    .map((room) => ({ id: room.id, kind: room.kind, size: formatRoomSize(room.w, room.h) }));
 }
 
 /** "303" on level 3 -> "03"; a renamed unit that doesn't start with its level keeps its code. */

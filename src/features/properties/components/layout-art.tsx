@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   designBounds,
   footprint,
+  formatRoomSize,
   roomLabels,
   spaceLabels,
   type LayoutItem,
@@ -358,6 +359,9 @@ export function RoomArt({
 }) {
   const Furniture = furniture[kind];
   if (kind === "door") return <Door w={w} h={h} />;
+  const textSize = Math.min(0.22, w / 10);
+  // The size goes under the name when there is height for a second line.
+  const showSize = h >= 1.4;
   return (
     <g>
       <rect
@@ -382,12 +386,22 @@ export function RoomArt({
         >
           <PlanText
             x={w / 2}
-            y={h - 0.16}
-            size={Math.min(0.22, w / 10)}
+            y={h - 0.16 - (showSize ? textSize * 1.15 : 0)}
+            size={textSize}
             className="fill-muted-foreground font-medium tracking-wide uppercase"
           >
             {roomLabels[kind]}
           </PlanText>
+          {showSize && (
+            <PlanText
+              x={w / 2}
+              y={h - 0.16}
+              size={textSize * 0.85}
+              className="fill-muted-foreground/80 tabular-nums"
+            >
+              {formatRoomSize(w, h)}
+            </PlanText>
+          )}
         </g>
       )}
     </g>
