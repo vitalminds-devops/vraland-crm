@@ -80,22 +80,23 @@ it("widens for long labels and supports missing group and price", () => {
   expect(context.roundRect).toHaveBeenCalled();
 });
 
-it("backs room names with a solid surface at full opacity", () => {
+it("backs room names with a small solid pill at full opacity", () => {
   const context = canvasContext();
   const label = PaintedText({ text: "BEDROOM", w: 3 });
-  expect(context.roundRect).toHaveBeenCalledWith(4, 4, expect.any(Number), 80, 12);
+  expect(context.roundRect).toHaveBeenCalledWith(4, 4, expect.any(Number), 56, 28);
   expect(label.props.children.props.opacity).toBeUndefined();
 });
 
-it("paints a room's size on a second line under its name", () => {
+it("puts a room's size beside its name on one short line, kept small", () => {
   const context = canvasContext();
-  const label = PaintedText({ text: "KITCHEN", detail: "2.4 × 2 m", w: 3 });
-  expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(["KITCHEN", "2.4 × 2 m"]);
-  expect(context.roundRect).toHaveBeenCalledWith(4, 4, expect.any(Number), 132, 12);
-  // Taller than a one-line name, so the two lines keep their proportions.
-  expect(label.props.scale[1]).toBeGreaterThan(
-    PaintedText({ text: "KITCHEN", w: 3 }).props.scale[1],
-  );
+  const label = PaintedText({ text: "Kitchen", detail: "2.4 × 2 m", w: 3 });
+  const [name, size] = context.fillText.mock.calls;
+  expect([name[0], size[0]]).toEqual(["Kitchen", "2.4 × 2 m"]);
+  // Same line, with the size after the name.
+  expect(size[2]).toBe(name[2]);
+  expect(size[1]).toBeGreaterThan(name[1]);
+  // No wider than 80% of the room, so the furniture stays in view.
+  expect(label.props.scale[0]).toBeLessThanOrEqual(3 * 0.8);
 });
 
 it("fills a quarter of the unit capsule and keeps the code in its white area", () => {

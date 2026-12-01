@@ -60,7 +60,14 @@ export function FloorItemDialog({
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogPortal>
         <DialogOverlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
-          <DialogPopup className="relative grid h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] w-full max-w-5xl grid-rows-[minmax(12rem,34dvh)_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-xl md:h-[min(40rem,calc(100dvh-2rem))] md:grid-cols-[minmax(0,1fr)_24rem] md:grid-rows-[minmax(0,1fr)]">
+          <DialogPopup
+            // Focus the window, not its first button: the close button would open with a focus ring.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement | null)?.focus();
+            }}
+            className="relative grid h-[calc(100dvh-2rem)] outline-none max-h-[calc(100dvh-2rem)] w-full max-w-5xl grid-rows-[minmax(12rem,34dvh)_minmax(0,1fr)] overflow-hidden rounded-xl bg-card shadow-xl md:h-[min(40rem,calc(100dvh-2rem))] md:grid-cols-[minmax(0,1fr)_24rem] md:grid-rows-[minmax(0,1fr)]"
+          >
             <DialogClose
               aria-label="Close"
               className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-md bg-card text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-9"

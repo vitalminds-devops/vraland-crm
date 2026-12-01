@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Room names on the property's floor view are a small one-line tag (name and size), so they no longer cover the room.
+
+### Fixed
+- The unit window no longer opens with a focus box around its close button.
+
 ## [0.12.1] - 2026-12-01
 
 ### Fixed
