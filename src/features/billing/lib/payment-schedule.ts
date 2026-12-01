@@ -1,0 +1,76 @@
+import { toAmount, toCents } from "@/lib/utils/money";
+
+/** One due payment on a bill's schedule; dates are `yyyy-MM-dd`. */
+export type ScheduleRow = { label: string; dueOn: string; amount: string };
+export type ScheduleStatus = "paid" | "partial" | "overdue" | "upcoming";
+
+/** Twenty-five years of months, with room for the reservation and a final balance. */
+export const MAX_SCHEDULE_ROWS = 302;
+
+/** The same day `months` later, or that month's last day when it is shorter (Jan 31 → Feb 28). */
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+const amount = (cents: number) => toAmount(cents / 100);
+
+/**
+ * The schedule a bill starts with: the reservation fee on `startOn`, then the monthly amortization
+ * each month after until the total is covered, the last month taking what is left. Without a
+ * monthly amount, or past the row limit, the rest is one Balance row.
+ */
+export function defaultSchedule(input: {
+  total: string | null;
+  reservationFee: string | null;
+  monthlyAmortization: string | null;
+  startOn: string;
+}): ScheduleRow[] {
+  const rows: ScheduleRow[] = [];
+  let left = toCents(input.total) ?? 0;
+  const fee = Math.min(left, toCents(input.reservationFee) ?? 0);
+  if (fee > 0) {
+    rows.push({ label: "Reservation", dueOn: input.startOn, amount: amount(fee) });
+    left -= fee;
+  }
+  const monthly = toCents(input.monthlyAmortization) ?? 0;
+  for (let n = 1; monthly > 0 && left > 0 && rows.length < MAX_SCHEDULE_ROWS - 1; n++) {
+    const cents = Math.min(monthly, left);
+    rows.push({ label: `Month ${n}`, dueOn: addMonths(input.startOn, n), amount: amount(cents) });
+    left -= cents;
+  }
+  if (left > 0) {
+    const months = rows.filter((row) => row.label !== "Reservation").length;
+    rows.push({ label: "Balance", dueOn: addMonths(input.startOn, months + 1), amount: amount(left) });
+  }
+  return rows;
+}
+
+/**
+ * Each row's status, applying what was paid to the earliest rows first. A row not fully covered
+ * is overdue once its due date (before `today`) has passed.
+ */
+export function scheduleStatuses(
+  rows: readonly Pick<ScheduleRow, "dueOn" | "amount">[],
+  paid: string | number,
+  today: string,
+): ScheduleStatus[] {
+  let left = toCents(paid);
+  return rows.map((row) => {
+    const due = toCents(row.amount);
+    const covered = Math.min(left, due);
+    left -= covered;
+    if (covered >= due) return "paid";
+    if (row.dueOn < today) return "overdue";
+    return covered > 0 ? "partial" : "upcoming";
+  });
+}
+
+/** The rows' amounts added up in centavos, to compare with the bill total. */
+export const scheduleCents = (rows: readonly Pick<ScheduleRow, "amount">[]) =>
+  rows.reduce((sum, row) => sum + (toCents(row.amount) ?? 0), 0);

@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Each bill has a payment schedule: the reservation, then the monthly amortization each month until the total is paid, with due dates. Every payment shows Paid, Partly paid, Overdue or Upcoming. Billing managers can change any payment's name, due date or amount, add or remove payments, and save the schedule for that bill; it must add up to the bill total.
+
 ### Changed
 - The Properties list shows each property as a card: an icon by type, its status, location, type and code, how many units are free with a bar, and Access and Open buttons. Property types are chips with counts beside the search.
 - The Contacts list shows each contact as a card with their stage, agent, broker, date added and employment, an Open button and the actions menu; a Sort menu replaces the column headers, and the extra-columns toggle is gone.
@@ -12,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - The bill page is simpler to read: the balance due, paid, total and monthly amortization sit in one strip at the top with Record payment as the main button, then the bill's items, payments, quoted terms and details each in their own plain panel. The printed statement is unchanged.
+
+### Fixed
+- On the bill page, a long address (or other long detail) wraps onto more lines instead of running into its label.
 
 ## [0.12.3] - 2026-12-01
 

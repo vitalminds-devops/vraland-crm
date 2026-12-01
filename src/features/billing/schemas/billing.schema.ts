@@ -19,10 +19,10 @@ export const paymentMethods = [
  */
 export const paymentClassifications = ["reservation", "monthly", "full_payment"] as const;
 
-const MAX_AMOUNT = 9_999_999_999_999;
+export const MAX_AMOUNT = 9_999_999_999_999;
 /** Pesos and centavos only: more decimals would make totals and stored amounts drift apart. */
-const centavos = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
-const CENTAVOS_MESSAGE = "Use at most 2 decimal places.";
+export const centavos = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+export const CENTAVOS_MESSAGE = "Use at most 2 decimal places.";
 const optionalText = (max: number) =>
   z
     .string()

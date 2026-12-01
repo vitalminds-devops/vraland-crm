@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
   billItems,
+  billScheduleRows,
   bills,
   contacts,
   dealContacts,
@@ -25,7 +26,8 @@ import {
   type AuthorizationContext,
 } from "@/lib/permissions/policy";
 import { dealScopeCondition } from "@/lib/permissions/scope";
-import { manilaDate } from "@/lib/utils/manila-time";
+import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
+import { defaultSchedule } from "../lib/payment-schedule";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
 import { isContactsFirstDeal } from "@/features/deals/lib/first-deal";
 import { billApplicantSchema } from "../schemas/bill-applicant.schema";
@@ -488,11 +490,38 @@ export async function getDealBilling(dealId: string) {
         .orderBy(asc(payments.paidOn), asc(payments.createdAt))
     : [];
 
-  const lines = await billLinesFor(context.organizationId, [row]);
+  const [lines, savedSchedule] = await Promise.all([
+    billLinesFor(context.organizationId, [row]),
+    row.billId
+      ? db
+          .select({
+            label: billScheduleRows.label,
+            dueOn: billScheduleRows.dueOn,
+            amount: billScheduleRows.amount,
+          })
+          .from(billScheduleRows)
+          .where(eq(billScheduleRows.billId, row.billId))
+          .orderBy(asc(billScheduleRows.position))
+      : [],
+  ]);
+  // Until staff save one, the schedule is made from the quoted terms, counted from the reservation.
+  const startOn =
+    paymentRows.find((payment) => payment.classification === "reservation")?.paidOn ??
+    paymentRows[0]?.paidOn ??
+    manilaToday();
+  const suggestedSchedule = defaultSchedule({
+    total: row.total,
+    reservationFee: row.reservationFee,
+    monthlyAmortization: row.monthlyAmortization,
+    startOn,
+  });
   return {
     ...row,
     lines: lines.get(row.dealId) ?? [],
     payments: paymentRows,
+    schedule: savedSchedule.length ? savedSchedule : suggestedSchedule,
+    suggestedSchedule,
+    scheduleSaved: savedSchedule.length > 0,
     canManage: canManageBilling(context),
     applicantDetails,
     applicantAsOf: manilaDate(savedRows[0]?.createdAt ?? new Date()),

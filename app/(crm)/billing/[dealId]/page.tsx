@@ -16,6 +16,7 @@ import { DotBadge } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
+import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
 import { PrintBillButton } from "@/features/billing/components/print-bill-button";
 import {
   RecordPaymentButton,
@@ -51,8 +52,8 @@ function Line({
         total ? "bg-muted/30 text-[14px] font-semibold" : "text-[13px]",
       )}
     >
-      <dt className={cn("min-w-0", !total && "text-muted-foreground")}>{label}</dt>
-      <dd className="shrink-0 text-right whitespace-pre-line tabular-nums">{value}</dd>
+      <dt className={cn("shrink-0", !total && "text-muted-foreground")}>{label}</dt>
+      <dd className="min-w-0 text-right break-words whitespace-pre-line tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -446,6 +447,18 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               <Panel title="Bill">
                 <p className="text-center text-[13px] text-muted-foreground">No bill yet.</p>
               </Panel>
+            )}
+
+            {bill.billId && (
+              <PaymentSchedulePanel
+                dealId={bill.dealId}
+                rows={bill.schedule}
+                saved={bill.scheduleSaved}
+                suggested={bill.suggestedSchedule}
+                total={bill.total ?? "0"}
+                paid={bill.paid}
+                canManage={bill.canManage}
+              />
             )}
 
             {hasQuote && (

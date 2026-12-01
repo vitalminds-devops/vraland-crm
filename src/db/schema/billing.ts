@@ -124,3 +124,20 @@ export const payments = pgTable(
     index("payments_org_paid_on_idx").on(t.organizationId, t.paidOn),
   ],
 );
+
+/** A bill's payment schedule: what is due on which date, made from the quoted terms and edited by staff. */
+export const billScheduleRows = pgTable(
+  "bill_schedule_rows",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    billId: uuid("bill_id")
+      .notNull()
+      .references(() => bills.id, { onDelete: "cascade" }),
+    position: integer().default(0).notNull(),
+    label: varchar({ length: 60 }).notNull(),
+    dueOn: date("due_on").notNull(),
+    amount: numeric({ precision: 18, scale: 2 }).notNull(),
+    createdAt,
+  },
+  (t) => [index("bill_schedule_rows_bill_id_idx").on(t.billId, t.position)],
+);

@@ -9,6 +9,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
 vi.mock("@/features/billing/actions/billing.actions", () => ({ saveBill: vi.fn() }));
+vi.mock("@/features/billing/actions/payment-schedule.actions", () => ({
+  savePaymentSchedule: vi.fn(),
+}));
 vi.mock("@/components/common/back-button", () => ({
   BackButton: () => createElement("a", { href: "/billing" }, "Back to billing"),
 }));
@@ -48,6 +51,12 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
       firstName: "JOHN",
       completeAddress: "Liboron, Catigbian, Bohol, 6343, Philippines",
     }),
+    schedule: [
+      { label: "Reservation", dueOn: "2026-11-17", amount: "1250000" },
+      { label: "Month 1", dueOn: "2026-11-30", amount: "8750000" },
+    ],
+    suggestedSchedule: [],
+    scheduleSaved: true,
     payments: fixture.saved
       ? [
           {
@@ -103,6 +112,9 @@ it("shows saved totals, payment history and edit controls without a create form"
     "Edit bill",
     "Record payment",
     "Invoice no. INV-2026-001",
+    "Payment schedule",
+    "Edit schedule",
+    "Overdue",
   ])
     expect(html).toContain(text);
   expect(html).not.toContain("Create bill");
@@ -120,6 +132,7 @@ it("lets billing viewers print the branded statement without editing controls", 
   expect(html).toContain("Billing statement");
   expect(html).toContain("INV-2026-001");
   expect(html).not.toContain("Edit bill");
+  expect(html).not.toContain("Edit schedule");
   expect(html).not.toContain("Record payment");
 });
 
