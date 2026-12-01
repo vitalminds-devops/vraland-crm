@@ -68,6 +68,8 @@ export function ParkingTypeRow({
         <p className="truncate text-xs text-muted-foreground tabular-nums">
           Parking · {type.w} × {type.h} m
           {type.reservationFee && ` · Reservation ${formatMoney(type.reservationFee, currency)}`}
+          {type.monthlyAmortization &&
+            ` · Monthly ${formatMoney(type.monthlyAmortization, currency)}`}
         </p>
         <p className="mt-0.5 text-xs font-medium tabular-nums">
           {type.price ? (

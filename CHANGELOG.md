@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- A bill's quoted prices and fees have a Monthly amortization column, so units, parking and the total each show theirs, on screen and in the printed terms. A parking type's summary shows its monthly amortization too.
+
 ## [0.12.2] - 2026-12-01
 
 ### Changed

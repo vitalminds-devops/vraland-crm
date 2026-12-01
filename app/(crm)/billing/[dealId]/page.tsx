@@ -36,7 +36,7 @@ import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./print.module.css";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
-import { monthlyAmortizationLines, quotedTerms } from "@/features/billing/lib/quoted-terms";
+import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 
 function Row({
   label,
@@ -116,9 +116,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     parkingAmount: bill.parkingAmount,
     reservationFee: bill.reservationFee,
     parkingReservationFee: bill.parkingReservationFee,
+    monthlyAmortization: bill.monthlyAmortization,
+    parkingMonthlyAmortization: bill.parkingMonthlyAmortization,
   });
-  const hasQuote =
-    quoted.rows.some((row) => row.price || row.reservationFee) || Boolean(bill.monthlyAmortization);
+  const hasQuote = quoted.rows.some(
+    (row) => row.price || row.reservationFee || row.monthlyAmortization,
+  );
 
   const applicant = bill.applicantDetails;
   const leadName =
@@ -256,16 +259,15 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                         </dt>
                         <dd>{peso(row.reservationFee)}</dd>
                       </div>,
+                      <div key={`${row.label}-monthly`}>
+                        <dt>
+                          {row.label === "Total"
+                            ? "Total monthly amortization"
+                            : `${row.label === "Units" ? "Unit" : row.label} monthly amortization`}
+                        </dt>
+                        <dd>{peso(row.monthlyAmortization)}</dd>
+                      </div>,
                     ])}
-                    {monthlyAmortizationLines(
-                      bill.monthlyAmortization,
-                      bill.parkingMonthlyAmortization,
-                    ).map(([label, amount]) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{peso(amount)}</dd>
-                      </div>
-                    ))}
                   </dl>
                 </section>
               )}
@@ -446,6 +448,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                       <th scope="col" className="pb-1.5 text-right font-normal">
                         Reservation fee
                       </th>
+                      <th scope="col" className="pb-1.5 text-right font-normal">
+                        Monthly amortization
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40">
@@ -461,21 +466,13 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                         <td className="py-1.5 text-right">
                           {row.reservationFee ? peso(row.reservationFee) : "—"}
                         </td>
+                        <td className="py-1.5 text-right">
+                          {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div className="mt-3 border-t border-border/40 pt-2.5">
-                  {monthlyAmortizationLines(
-                    bill.monthlyAmortization,
-                    bill.parkingMonthlyAmortization,
-                  ).map(([label, amount]) => (
-                    <p key={label} className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="tabular-nums">{amount ? peso(amount) : "—"}</span>
-                    </p>
-                  ))}
-                </div>
               </div>
             )}
             {bill.billId && (

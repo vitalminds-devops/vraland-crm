@@ -1,20 +1,37 @@
 import { expect, it } from "vitest";
 import { monthlyAmortizationLines, quotedTerms, unitsReservationFee } from "./quoted-terms";
 
-it("splits the quoted price and reservation fee into units, parking and total", () => {
+it("splits the quoted price, reservation fee and monthly amortization into units, parking and total", () => {
   expect(
     quotedTerms({
       amount: "12100500",
       parkingAmount: "100500",
       reservationFee: "70000",
       parkingReservationFee: "10000",
+      monthlyAmortization: "26500",
+      parkingMonthlyAmortization: "1500",
     }),
   ).toEqual({
     hasParking: true,
     rows: [
-      { label: "Units", price: "12000000.00", reservationFee: "60000.00" },
-      { label: "Parking", price: "100500.00", reservationFee: "10000.00" },
-      { label: "Total", price: "12100500.00", reservationFee: "70000.00" },
+      {
+        label: "Units",
+        price: "12000000.00",
+        reservationFee: "60000.00",
+        monthlyAmortization: "25000.00",
+      },
+      {
+        label: "Parking",
+        price: "100500.00",
+        reservationFee: "10000.00",
+        monthlyAmortization: "1500.00",
+      },
+      {
+        label: "Total",
+        price: "12100500.00",
+        reservationFee: "70000.00",
+        monthlyAmortization: "26500.00",
+      },
     ],
   });
 });
@@ -26,10 +43,19 @@ it("shows only units when there is no parking, and no fee when none was set", ()
       parkingAmount: null,
       reservationFee: null,
       parkingReservationFee: null,
+      monthlyAmortization: "18000",
+      parkingMonthlyAmortization: null,
     }),
   ).toEqual({
     hasParking: false,
-    rows: [{ label: "Units", price: "3000000.00", reservationFee: null }],
+    rows: [
+      {
+        label: "Units",
+        price: "3000000.00",
+        reservationFee: null,
+        monthlyAmortization: "18000.00",
+      },
+    ],
   });
 });
 
@@ -39,6 +65,8 @@ it("shows no units fee when only parking sets one", () => {
     parkingAmount: "500000",
     reservationFee: "10000",
     parkingReservationFee: "10000",
+    monthlyAmortization: null,
+    parkingMonthlyAmortization: null,
   });
   expect(rows[0]).toMatchObject({ label: "Units", reservationFee: null });
   expect(rows[1]).toMatchObject({ label: "Parking", reservationFee: "10000.00" });
