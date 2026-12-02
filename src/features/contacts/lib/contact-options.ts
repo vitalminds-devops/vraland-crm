@@ -203,9 +203,9 @@ export const requiredDocumentTypes = [
     label: "Client appointment form",
   },
 ] as const;
-/** Requirement types an extra upload can be filed under; the ID and appointment form have their own fields. */
+/** Requirement types an extra upload can be filed under; the ID has its own field. */
 export const extraDocumentTypes = requiredDocumentTypes.filter(
-  (item) => item.documentType !== "valid_id" && item.documentType !== "client_appointment_form",
+  (item) => item.documentType !== "valid_id",
 );
 export const requiredDocumentLabel = (documentType: string) =>
   requiredDocumentTypes.find((item) => item.documentType === documentType)?.label ?? documentType;

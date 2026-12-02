@@ -398,7 +398,7 @@ test("contact creation needs no identity documents but still blocks an incomplet
     ).status(),
   ).toBe(200);
   await page.goto("/contacts/new");
-  // The valid ID and appointment form are now required when the lead moves to Opportunity.
+  // The valid ID is required when the lead moves to Opportunity.
   await expect(page.locator("[name=firstName]")).toBeEnabled();
   const create = page.getByRole("button", { name: "Create contact", exact: true });
   await expect(create).toBeEnabled();

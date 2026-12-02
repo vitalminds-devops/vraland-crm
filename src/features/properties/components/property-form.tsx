@@ -25,7 +25,7 @@ import { notify } from "@/components/ui/toast";
 import { createProperty, updateProperty } from "../actions/property.actions";
 import { propertySchema, type PropertyInput } from "../schemas/property.schema";
 import { label } from "../lib/helpers";
-import { propertyTypes, propertyTransactionTypes } from "../lib/constants";
+import { propertyStatuses, propertyTypes, propertyTransactionTypes } from "../lib/constants";
 import { getUserFacingMessage } from "@/lib/error-handler";
 import {
   allProvinces,
@@ -232,15 +232,12 @@ export function PropertyForm({ propertyId, initial, options }: Props) {
         >
           <FormSelect {...register("status")}>
             {[
-              "draft",
-              "active",
-              "reserved",
-              "pending",
-              "under_contract",
-              "sold",
-              "rented",
-              "withdrawn",
-              "inactive",
+              ...propertyStatuses,
+              // A property still on a retired status keeps it until it is changed.
+              ...(initial?.status &&
+              !(propertyStatuses as readonly string[]).includes(initial.status)
+                ? [initial.status]
+                : []),
             ].map((v) => (
               <option key={v} value={v}>
                 {label(v)}

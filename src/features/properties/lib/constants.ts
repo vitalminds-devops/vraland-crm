@@ -2,19 +2,16 @@
  * Common constants used across the properties feature.
  */
 
-/**
- * Available property statuses.
- */
-export const propertyStatuses = [
-  "draft",
-  "active",
+/** The property statuses to choose from. */
+export const propertyStatuses = ["draft", "active", "sold", "inactive"] as const;
+
+/** No longer offered; a property saved with one keeps it until it is changed. */
+export const retiredPropertyStatuses = [
   "reserved",
   "pending",
   "under_contract",
-  "sold",
   "rented",
   "withdrawn",
-  "inactive",
 ] as const;
 
 /**

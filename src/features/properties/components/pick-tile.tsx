@@ -2,15 +2,15 @@ import { Check } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { formatMoneyShort } from "@/lib/utils/money";
-import { unitStatusLabel } from "../lib/unit-codes";
+import { unitStatusLabel, unitStatusToneFor } from "../lib/unit-codes";
 
 /** The tiles' grid: as many columns as fit, each at least 6.5rem. */
 export const pickTileGrid =
   "grid max-h-56 grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 overflow-y-auto p-0.5";
 
 /**
- * A unit or parking slot to pick: a tick, its code (and section), and its price, or its status
- * once it is no longer for sale. The caller passes the button's role, label and handlers.
+ * A unit or parking slot to pick, tinted its status colour: a tick, its code (and section), and its
+ * price, or its status once it is no longer for sale. The caller passes the button's role, label and handlers.
  */
 export function PickTile({
   code,
@@ -36,7 +36,7 @@ export function PickTile({
         "min-w-0 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
         selected
           ? "border-primary bg-primary/5 ring-1 ring-primary"
-          : "border-border/70 bg-card hover:border-primary/40 hover:bg-primary/5",
+          : [unitStatusToneFor(status), "hover:border-primary/40"],
         className,
       )}
     >
@@ -53,7 +53,7 @@ export function PickTile({
         <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{code}</span>
         {note}
       </span>
-      <span className="mt-1 block truncate text-[12px] text-muted-foreground tabular-nums">
+      <span className="mt-1 block truncate text-[12px] font-medium tabular-nums">
         {status !== "available"
           ? unitStatusLabel(status)
           : price

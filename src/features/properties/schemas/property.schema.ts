@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { propertyTypes, propertyTransactionTypes } from "../lib/constants";
+import {
+  propertyStatuses,
+  propertyTransactionTypes,
+  propertyTypes,
+  retiredPropertyStatuses,
+} from "../lib/constants";
 
 const optionalText = (max = 255) =>
   z
@@ -35,17 +40,7 @@ export const propertySchema = z
     description: optionalText(10_000),
     propertyType: z.enum(propertyTypes),
     listingType: z.enum(propertyTransactionTypes),
-    status: z.enum([
-      "draft",
-      "active",
-      "reserved",
-      "pending",
-      "under_contract",
-      "sold",
-      "rented",
-      "withdrawn",
-      "inactive",
-    ]),
+    status: z.enum([...propertyStatuses, ...retiredPropertyStatuses]),
     currency: z
       .string()
       .trim()

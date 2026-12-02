@@ -531,7 +531,7 @@ it("refuses bills and payments on opportunities outside the user's data access",
 
 const transactionSlip = () => new File(["%PDF-1.7\n"], "transfer.pdf", { type: "application/pdf" });
 
-it.each(["online"])(
+it.each(["online", "bank_transfer"])(
   "requires a transaction slip for %s before saving a payment",
   async (method) => {
     expect(await recordPayment({ ...paymentInput, method })).toMatchObject({
@@ -543,28 +543,25 @@ it.each(["online"])(
   },
 );
 
-it.each([
-  "cash",
-  "bank_financing",
-  "pag_ibig",
-  "in_house_financing",
-  "other",
-  "bank_transfer",
-  "check",
-])("records %s without a transaction slip", async (method) => {
-  mock.reads = fullPaymentReads();
-  expect((await recordPayment({ ...paymentInput, method })).success).toBe(true);
-  expect(
-    mock.writes.find((write) => write.table === payments)?.values.transactionSlipDocumentId,
-  ).toBeNull();
-  expect(mock.put).not.toHaveBeenCalled();
-});
+it.each(["cash", "bank_financing", "pag_ibig", "in_house_financing", "other", "check"])(
+  "records %s without a transaction slip",
+  async (method) => {
+    mock.reads = fullPaymentReads();
+    expect((await recordPayment({ ...paymentInput, method })).success).toBe(true);
+    expect(
+      mock.writes.find((write) => write.table === payments)?.values.transactionSlipDocumentId,
+    ).toBeNull();
+    expect(mock.put).not.toHaveBeenCalled();
+  },
+);
 
 it("rejects an attachment for a payment method other than Online", async () => {
   expect(await recordPayment({ ...paymentInput, method: "cash" }, transactionSlip())).toMatchObject(
     {
       success: false,
-      error: { message: "Transaction slips are only accepted for Online payments." },
+      error: {
+        message: "Transaction slips are only accepted for Online and Bank transfer payments.",
+      },
     },
   );
   expect(mock.transaction).not.toHaveBeenCalled();

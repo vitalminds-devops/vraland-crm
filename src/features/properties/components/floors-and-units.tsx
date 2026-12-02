@@ -23,6 +23,8 @@ import { ParkingSlotDialog } from "./parking-slot-dialog";
 import { deleteParkingSlots, deleteUnits } from "../actions/bulk-remove.actions";
 import type { ParkingLayout } from "../lib/parking-layout";
 import { FloorLayoutView } from "./floor-layout-view";
+import { exportFloorPlan } from "./export-floor-plan";
+import { notify } from "@/components/ui/toast";
 import { FloorDesigner } from "./floor-designer";
 import { formatMoney, formatMoneyShort } from "@/lib/utils/money";
 import {
@@ -40,9 +42,9 @@ import { sectionsOfFloor, type Section, type UnitGroup } from "../lib/sections";
 
 /** The same colours as the status dots on the 3D unit tags. */
 const statusDot: Record<string, string> = {
-  available: "bg-emerald-600",
-  deposit_paid: "bg-amber-500",
-  sold: "bg-rose-600",
+  available: "bg-brand-4",
+  deposit_paid: "bg-orange-500",
+  sold: "bg-emerald-600",
   inactive: "bg-slate-400",
 };
 
@@ -167,6 +169,31 @@ export function FloorsAndUnits({
   const activeLayout = activeFloor?.layout
     ? fitPlacements(activeFloor.layout, designs, parkingTypes)
     : null;
+  // Any designed floor saves as an image from the floor menu, not just the one on screen.
+  const exportFloor = async (floorId: string) => {
+    const floor = floors.find((item) => item.id === floorId);
+    if (!floor?.layout) return;
+    try {
+      await exportFloorPlan({
+        layout: fitPlacements(floor.layout, designs, parkingTypes),
+        label: floor.label,
+        units: (byFloor.get(floor.id) ?? []).map((unit) => ({
+          id: unit.id,
+          code: unit.code,
+          status: unit.status,
+          ...factsOf(unit),
+        })),
+        designs,
+      });
+    } catch {
+      notify("Couldn't export the floor plan.", "error");
+    }
+  };
+  const menuFloors = floors.map((floor) => ({
+    ...floor,
+    sections: sectionsOfFloor(sections, floor.id),
+    designed: Boolean(floor.layout?.units.length || floor.layout?.spaces.length),
+  }));
   const floorSlots = parkingSlots.filter((slot) => slot.floorId === activeFloor?.id);
   const selectedSlot = floorSlots.find((slot) => slot.id === selectedSlotId) ?? null;
   const selectedSpot = activeLayout?.parking?.find((spot) => spot.slotId === selectedSlot?.id);
@@ -517,10 +544,8 @@ export function FloorsAndUnits({
               {/* No key: the 3D canvas stays alive between floors; only its contents change. */}
               <DesignedFloorScene
                 floorKey={activeFloor.id}
-                floors={floors.map((floor) => ({
-                  ...floor,
-                  sections: sectionsOfFloor(sections, floor.id),
-                }))}
+                floors={menuFloors}
+                onExportFloor={exportFloor}
                 onFloorChange={(id) => startFloorSwitch(() => setActiveFloorId(id))}
                 alwaysShowFloorSwitch={immersive}
                 canRenameFloors={canManageUnits && !canDesign}
@@ -601,10 +626,11 @@ export function FloorsAndUnits({
                   <div className="absolute right-3 bottom-3 z-10 max-w-[calc(100%-1.5rem)] rounded-lg border border-border/60 bg-card p-1 shadow-sm">
                     <FloorMenu
                       propertyId={propertyId}
-                      floors={floors}
+                      floors={menuFloors}
                       current={activeFloor.id}
                       onPick={(id) => startFloorSwitch(() => setActiveFloorId(id))}
                       canManage={canManageUnits && !canDesign}
+                      onExport={exportFloor}
                     />
                   </div>
                 )}

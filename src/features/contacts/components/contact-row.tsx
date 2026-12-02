@@ -49,6 +49,7 @@ export type Contact = {
 };
 
 const segmentTone = {
+  lead: "bg-brand-4",
   open: "bg-amber-500",
   won: "bg-emerald-500",
   closed: "bg-red-500/60",

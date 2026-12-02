@@ -1,7 +1,7 @@
 "use client";
 
 import { isHeld } from "../lib/unit-codes";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoundedBox } from "@react-three/drei";
@@ -34,7 +34,6 @@ import {
   UnitPlaque,
   type SceneUnit,
 } from "./floor-scene-kit";
-import type { UnitGroup } from "../lib/sections";
 
 const WALL = "#e4ebf2";
 const CAP = "#3d5468";
@@ -61,6 +60,7 @@ export default function DesignedFloorScene({
   onFloorChange,
   alwaysShowFloorSwitch = false,
   canRenameFloors = false,
+  onExportFloor,
   propertyId = "",
 }: {
   layout: FloorLayout;
@@ -84,12 +84,14 @@ export default function DesignedFloorScene({
   /** The floor shown; switching it refits the camera while the 3D canvas stays alive. */
   floorKey?: string;
   /** Every floor, for the switcher shown in full screen, where the floor list is hidden. */
-  floors?: { id: string; label: string; unitCount?: number; sections?: UnitGroup[] }[];
+  floors?: ComponentProps<typeof FloorMenu>["floors"];
   onFloorChange?: (id: string) => void;
   /** Show the floor switcher outside full screen too, when there is no floor list beside it. */
   alwaysShowFloorSwitch?: boolean;
   /** Show renaming and adding floors in the floor menu. */
   canRenameFloors?: boolean;
+  /** Export in the floor menu. */
+  onExportFloor?: (floorId: string) => void;
   propertyId?: string;
 }) {
   const byId = new Map(units.map((unit) => [unit.id, unit]));
@@ -142,6 +144,7 @@ export default function DesignedFloorScene({
                   current={floorKey}
                   onPick={onFloorChange}
                   canManage={canRenameFloors}
+                  onExport={onExportFloor}
                 />
               </div>
             )}

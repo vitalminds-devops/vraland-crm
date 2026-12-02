@@ -13,6 +13,9 @@ export const paymentMethods = [
   "check",
 ] as const;
 
+/** Methods that need a transaction slip uploaded with the payment. */
+export const slipMethods: readonly string[] = ["online", "bank_transfer"];
+
 /**
  * A Reservation unlocks the Reservation stage; the first Monthly unlocks Won.
  * A Full payment settles the balance, so it counts for both.

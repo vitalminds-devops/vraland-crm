@@ -4,8 +4,8 @@ import { shortDate, stageProgress } from "./contact-list";
 const open = (stage: string, position: number) => ({ stage, kind: "open", position });
 
 it("lights Leads first, then one more segment per stage, all four when won", () => {
-  expect(stageProgress(open("Leads", 1))).toMatchObject({ filled: 1, tone: "open" });
-  expect(stageProgress(open("Opportunity", 2))).toMatchObject({ filled: 2 });
+  expect(stageProgress(open("Leads", 1))).toMatchObject({ filled: 1, tone: "lead" });
+  expect(stageProgress(open("Opportunity", 2))).toMatchObject({ filled: 2, tone: "open" });
   expect(stageProgress(open("Reservation", 3))).toMatchObject({ filled: 3 });
   // A custom open stage further along never lights the Won segment.
   expect(stageProgress(open("Final review", 9))).toMatchObject({ filled: 3 });

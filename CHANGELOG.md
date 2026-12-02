@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each designed floor in the floor menu has a download button that saves its floor plan as a PNG image: every unit with its identifier, size and status colour.
+
+### Changed
+
+- In Contacts, the stage bar of a contact still in Leads is the logo's blue; later stages stay amber.
+- Property, unit and parking statuses use new colours everywhere (lists, tiles, floor plans, the 3D view and the Dashboard): Available is the logo's blue, Reserved orange, and Sold green.
+- Unit and parking tiles in the opportunity form are tinted their status colour.
+- A property's Status offers only Draft, Active, Sold and Inactive. A property already on another status keeps it until it is changed.
+- Bank transfer payments need a transaction slip uploaded, like Online payments.
+- A bill's units read as one table: unit, price, miscellaneous fee and VAT on one row each, with the column names once at the top (stacked on phones).
+- Moving a lead to Opportunity no longer requires the client appointment form. It can be added under Other documents when there is one.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

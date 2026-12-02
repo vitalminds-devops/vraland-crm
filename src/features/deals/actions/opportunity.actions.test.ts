@@ -130,7 +130,7 @@ vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../lib/opportunity-requirements", async (original) => ({
   ...(await original<typeof import("../lib/opportunity-requirements")>()),
-  documentsOnFile: async () => ({ validId: true, appointmentForm: true }),
+  documentsOnFile: async () => ({ validId: true }),
 }));
 vi.mock("@/features/properties/queries/parking.queries", () => ({
   listParkingSlots: async () => inventory.parking,

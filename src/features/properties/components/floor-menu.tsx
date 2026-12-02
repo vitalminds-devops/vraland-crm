@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, PenLine, Plus } from "lucide-react";
+import { Check, ChevronDown, Download, PenLine, Plus } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +25,18 @@ import { addFloor, renameFloor } from "../actions/unit.actions";
 import { parseFloorNames } from "../lib/floor-names";
 import type { UnitGroup } from "../lib/sections";
 
-type Floor = { id: string; label: string; unitCount?: number; sections?: UnitGroup[] };
+type Floor = {
+  id: string;
+  label: string;
+  unitCount?: number;
+  sections?: UnitGroup[];
+  /** Whether the floor has a design to export. */
+  designed?: boolean;
+};
 
 /**
- * The floor switcher over the floor view: every floor with its unit count, a quick Rename on each,
- * and Add floors. Long lists scroll inside the menu.
+ * The floor switcher over the floor view: every floor with its unit count, a quick Export (for
+ * designed floors) and Rename on each, and Add floors. Long lists scroll inside the menu.
  */
 export function FloorMenu({
   propertyId,
@@ -37,17 +44,21 @@ export function FloorMenu({
   current,
   onPick,
   canManage,
+  onExport,
 }: {
   propertyId: string;
   floors: Floor[];
   current: string | undefined;
   onPick: (id: string) => void;
   canManage: boolean;
+  /** Saves a designed floor's plan as an image; left out where there is nothing to export. */
+  onExport?: (floorId: string) => void;
 }) {
   const [renaming, setRenaming] = useState<Floor | null>(null);
   const [adding, setAdding] = useState(false);
-  // A press on a row's pencil renames that floor instead of switching to it.
+  // A press on a row's pencil or download renames or exports that floor instead of switching to it.
   const editPress = useRef<Floor | null>(null);
+  const exportPress = useRef<Floor | null>(null);
   const active = floors.find((floor) => floor.id === current) ?? floors[0];
 
   return (
@@ -73,8 +84,11 @@ export function FloorMenu({
                   key={floor.id}
                   onSelect={() => {
                     const editing = editPress.current;
+                    const exporting = exportPress.current;
                     editPress.current = null;
-                    if (editing) setRenaming(editing);
+                    exportPress.current = null;
+                    if (exporting) onExport?.(exporting.id);
+                    else if (editing) setRenaming(editing);
                     else onPick(floor.id);
                   }}
                   className={cn("group min-h-9 pr-1", isActive && "font-medium")}
@@ -96,6 +110,19 @@ export function FloorMenu({
                   {floor.unitCount !== undefined && (
                     <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums">
                       {floor.unitCount} {floor.unitCount === 1 ? "unit" : "units"}
+                    </span>
+                  )}
+                  {onExport && floor.designed && (
+                    // A pointer shortcut on each designed floor's row.
+                    <span
+                      aria-hidden="true"
+                      title="Export as image"
+                      onPointerDown={() => {
+                        exportPress.current = floor;
+                      }}
+                      className="grid size-7 place-items-center rounded-md text-muted-foreground opacity-60 hover:bg-background hover:text-foreground hover:opacity-100 group-focus:opacity-100"
+                    >
+                      <Download aria-hidden="true" className="size-3.5" />
                     </span>
                   )}
                   {canManage && (

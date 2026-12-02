@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils/cn";
 import { unitStatusLabel } from "../lib/unit-codes";
 
 const statusDot: Record<string, string> = {
-  available: "bg-emerald-500",
-  deposit_paid: "bg-amber-500",
-  sold: "bg-red-500",
+  available: "bg-brand-4",
+  deposit_paid: "bg-orange-500",
+  sold: "bg-emerald-500",
 };
 
 /** One unit to give or hold back: its tick, code and status, and a photo button when it has one. */

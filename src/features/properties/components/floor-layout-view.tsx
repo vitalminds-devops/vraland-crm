@@ -9,9 +9,9 @@ import { PlacedLabel, SpaceArt, UnitArt, itemTransform } from "./layout-art";
 
 /** Strong enough to read each unit's status at a glance over its furniture. */
 const statusTone: Record<string, string> = {
-  available: "fill-emerald-500/15 stroke-emerald-600",
-  deposit_paid: "fill-amber-400/25 stroke-amber-500",
-  sold: "fill-rose-500/20 stroke-rose-600",
+  available: "fill-brand-4/15 stroke-brand-4",
+  deposit_paid: "fill-orange-400/25 stroke-orange-500",
+  sold: "fill-emerald-500/20 stroke-emerald-600",
   inactive: "fill-muted/70 stroke-border",
 };
 

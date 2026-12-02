@@ -30,9 +30,9 @@ export type SceneUnit = {
   price?: string | null;
 };
 export const statusColor: Record<string, string> = {
-  available: "#3b8b69",
-  deposit_paid: "#b17b35",
-  sold: "#af5960",
+  available: "#2c74b3",
+  deposit_paid: "#dd7a2c",
+  sold: "#3b8b69",
   inactive: "#727e8b",
 };
 

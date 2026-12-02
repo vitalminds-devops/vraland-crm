@@ -49,7 +49,12 @@ import {
   validationFailureFromZod,
   type ActionResult,
 } from "@/lib/types/action-result";
-import { billSchema, paymentSchema, removePaymentSchema } from "../schemas/billing.schema";
+import {
+  billSchema,
+  paymentSchema,
+  removePaymentSchema,
+  slipMethods,
+} from "../schemas/billing.schema";
 
 /** Thrown to roll back a void that would leave the deal past a payment gate it no longer meets. */
 class StageNeedsPayment extends Error {}
@@ -244,13 +249,15 @@ export async function recordPayment(
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
   const value = parsed.data;
-  if (value.method === "online") {
+  if (slipMethods.includes(value.method)) {
     if (!(transactionSlip instanceof File))
       return validationFailure("Upload a transaction slip before recording the payment.");
     const error = await documentFileError(transactionSlip, requirementFileTypes);
     if (error) return validationFailure(error);
   } else if (transactionSlip !== undefined) {
-    return validationFailure("Transaction slips are only accepted for Online payments.");
+    return validationFailure(
+      "Transaction slips are only accepted for Online and Bank transfer payments.",
+    );
   }
   let storedKey: string | undefined;
   let savedPaymentId: string | undefined;

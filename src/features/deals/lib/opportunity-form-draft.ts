@@ -12,21 +12,18 @@ export type OpportunityFormDraft = {
   financing: string;
   nextType: string;
   idFile: File | null;
-  appointmentFile: File | null;
   extras: { file: File; type: string }[];
   fields: Record<string, string>;
 };
 
 // Version 2: the property is propertyId (was buildingId); older drafts are dropped.
 type StoredDraft = { version: 2; expiresAt: number; value: OpportunityFormDraft };
-type DraftFields = Omit<OpportunityFormDraft, "idFile" | "appointmentFile" | "extras">;
+type DraftFields = Omit<OpportunityFormDraft, "idFile" | "extras">;
 const cacheKey = (key: string) => `vraland:opportunity:${key}`;
 
 export function cacheOpportunityFormDraft(key: string, value: OpportunityFormDraft) {
   const fields = Object.fromEntries(
-    Object.entries(value).filter(
-      ([name]) => !["idFile", "appointmentFile", "extras"].includes(name),
-    ),
+    Object.entries(value).filter(([name]) => !["idFile", "extras"].includes(name)),
   );
   sessionStorage.setItem(
     cacheKey(key),
@@ -85,9 +82,7 @@ export async function loadOpportunityFormDraft(key: string): Promise<Opportunity
     return store.get(key);
   });
   const stored = saved?.version === 2 && saved.expiresAt > Date.now() ? saved.value : null;
-  return cached
-    ? { ...(stored ?? { idFile: null, appointmentFile: null, extras: [] }), ...cached.value }
-    : stored;
+  return cached ? { ...(stored ?? { idFile: null, extras: [] }), ...cached.value } : stored;
 }
 
 export async function saveOpportunityFormDraft(key: string, value: OpportunityFormDraft) {

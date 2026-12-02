@@ -18,11 +18,11 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_BAR: Record<string, string> = {
   draft: "bg-muted-foreground/40",
   active: "bg-brand-4",
-  reserved: "bg-brand-3",
-  pending: "bg-brand-3",
-  under_contract: "bg-brand-2",
-  sold: "bg-brand-1",
-  rented: "bg-brand-2",
+  reserved: "bg-orange-500",
+  pending: "bg-orange-400",
+  under_contract: "bg-orange-600",
+  sold: "bg-emerald-500",
+  rented: "bg-emerald-600",
   withdrawn: "bg-muted-foreground/40",
   inactive: "bg-muted-foreground/40",
 };

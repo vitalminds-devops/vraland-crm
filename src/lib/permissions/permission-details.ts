@@ -722,7 +722,7 @@ export const permissionDetails = {
       "Only opportunities in the user's data access",
       "Payment classifications: reservation, monthly amortization or full payment",
       "Payment methods: Cash, Bank transfer, Check or Online",
-      "Online payments require a transaction slip in PDF, JPEG or PNG format, up to 15 MB",
+      "Online and Bank transfer payments require a transaction slip in PDF, JPEG or PNG format, up to 15 MB",
       "No payments on lost or cancelled opportunities",
       "A payment cannot exceed the balance; Full payment must cover the whole balance",
       "Bill total must be above ₱0; discount cannot exceed the price",

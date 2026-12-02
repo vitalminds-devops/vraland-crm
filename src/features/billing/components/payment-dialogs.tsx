@@ -23,7 +23,12 @@ import { notify, notifyLoading } from "@/components/ui/toast";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
 import { recordPayment, removePayment } from "../actions/billing.actions";
-import { paymentClassificationLabels, paymentClassifications } from "../schemas/billing.schema";
+import {
+  paymentClassificationLabels,
+  paymentClassifications,
+  paymentMethodLabels,
+  slipMethods,
+} from "../schemas/billing.schema";
 import { peso } from "../lib/format";
 import { refilledAmount } from "../lib/payment-suggestions";
 import { PaymentMethodSelect } from "./payment-method-select";
@@ -171,11 +176,11 @@ export function RecordPaymentButton({
               try {
                 const file = form.get("transactionSlip");
                 const slip = file instanceof File && file.name ? file : undefined;
-                if (method === "online" && !slip) {
+                if (slipMethods.includes(method) && !slip) {
                   setError("Upload a transaction slip before recording the payment.");
                   notify("Transaction slip required", "error", {
                     id: toastId,
-                    description: "Upload a transaction slip for this Online payment.",
+                    description: `Upload a transaction slip for this ${paymentMethodLabels[method as keyof typeof paymentMethodLabels]} payment.`,
                   });
                   return;
                 }
@@ -304,7 +309,7 @@ export function RecordPaymentButton({
               <Input name="referenceNo" maxLength={120} placeholder="e.g. INV-0001" />
             </label>
           </div>
-          {method === "online" && (
+          {slipMethods.includes(method) && (
             <label className={field}>
               <span className={fieldLabel}>
                 Upload transaction slip
@@ -320,8 +325,7 @@ export function RecordPaymentButton({
                 onInvalid={() =>
                   notify("Transaction slip required", "error", {
                     id: "record-payment",
-                    description:
-                      "Choose a PDF, JPG or PNG file up to 15 MB for this Online payment.",
+                    description: "Choose a PDF, JPG or PNG file up to 15 MB.",
                   })
                 }
                 disabled={pending}

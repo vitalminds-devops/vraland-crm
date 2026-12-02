@@ -122,7 +122,7 @@ function IdPreview({
   return null;
 }
 
-/** Step 1 of Move to Opportunity: TIN, PRC license, the valid ID, the appointment form and extras. */
+/** Step 1 of Move to Opportunity: TIN, PRC license, the valid ID and other documents. */
 export function OpportunityDocumentsStep({
   active,
   draft,
@@ -132,8 +132,6 @@ export function OpportunityDocumentsStep({
   idFile,
   onPickId,
   scanStatus,
-  appointmentFile,
-  onAppointmentFileChange,
   extras,
   onExtrasChange,
   nextType,
@@ -147,8 +145,6 @@ export function OpportunityDocumentsStep({
   idFile: File | null;
   onPickId: (file: File | null) => void;
   scanStatus: IdScanStatus;
-  appointmentFile: File | null;
-  onAppointmentFileChange: (file: File | null) => void;
   extras: ExtraDocument[];
   onExtrasChange: Dispatch<SetStateAction<ExtraDocument[]>>;
   nextType: string;
@@ -221,13 +217,6 @@ export function OpportunityDocumentsStep({
             </div>
           )}
         </div>
-        <FileRow
-          label={requiredDocumentLabel("client_appointment_form")}
-          name="appointmentForm"
-          onFile={draft.onFile.appointmentForm}
-          picked={appointmentFile?.name}
-          onPick={(files) => onAppointmentFileChange(files[0] ?? null)}
-        />
         <div className="grid gap-2 py-2.5">
           <span className="text-sm">
             Other documents

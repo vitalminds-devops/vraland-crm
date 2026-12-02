@@ -50,7 +50,7 @@ import {
   readDealPayments,
   syncBillingInventory,
 } from "@/features/billing/lib/billing-inventory";
-import { APPOINTMENT_TYPE, VALID_ID_TYPE, documentsOnFile } from "../lib/opportunity-requirements";
+import { VALID_ID_TYPE, documentsOnFile } from "../lib/opportunity-requirements";
 import type { DealActionResult } from "./deal.actions";
 import { applyStageChange } from "../lib/apply-stage-change";
 import {
@@ -242,17 +242,16 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
   const onFile = await documentsOnFile(db, contactId);
   const checks = await Promise.all([
     checkFile(formData.get("validId"), requiredDocumentLabel(VALID_ID_TYPE)),
-    checkFile(formData.get("appointmentForm"), requiredDocumentLabel(APPOINTMENT_TYPE)),
     ...formData.getAll("additional").map((entry) => checkFile(entry, "Other document")),
   ]);
   const problem = checks.find((checked) => typeof checked === "string");
   if (problem) return validationFailure(problem);
   const files = checks as (CheckedFile | null)[];
-  const [validId, appointment] = files;
+  const [validId] = files;
   // Each extra file is paired, in order, with the requirement type picked for it.
   const extraTypes = formData.getAll("additionalType").map(String);
   const allowedTypes = new Set<string>(extraDocumentTypes.map((item) => item.documentType));
-  const extras = files.slice(2).map((checked, index) => ({ checked, type: extraTypes[index] }));
+  const extras = files.slice(1).map((checked, index) => ({ checked, type: extraTypes[index] }));
   if (extras.some((extra) => !allowedTypes.has(extra.type)))
     return validationFailure("Choose a type for each other document.");
   const extraFiles = extras.filter(
@@ -260,10 +259,6 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
   );
   if (!validId && !onFile.validId)
     return validationFailure(`Upload the ${requiredDocumentLabel(VALID_ID_TYPE).toLowerCase()}.`);
-  if (!appointment && !onFile.appointmentForm)
-    return validationFailure(
-      `Upload the ${requiredDocumentLabel(APPOINTMENT_TYPE).toLowerCase()}.`,
-    );
   if (extraFiles.length > MAX_EXTRA_FILES)
     return validationFailure(`Attach at most ${MAX_EXTRA_FILES} other documents.`);
 
@@ -286,14 +281,6 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
       category: "id",
       documentType: VALID_ID_TYPE,
       isSensitive: true,
-    },
-    appointment && {
-      checked: appointment,
-      folder: "appointment",
-      name: requiredDocumentLabel(APPOINTMENT_TYPE),
-      category: "contract",
-      documentType: APPOINTMENT_TYPE,
-      isSensitive: false,
     },
     ...extraFiles.map(({ checked, type }) => ({
       checked,

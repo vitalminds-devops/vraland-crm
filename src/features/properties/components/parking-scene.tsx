@@ -599,7 +599,7 @@ export function DrivingIn({ from, children }: { from: [number, number]; children
   );
 }
 
-/** The car on a taken bay is painted its slot's status colour: amber reserved, red sold out. */
+/** The car on a taken bay is painted its slot's status colour: orange reserved, green sold out. */
 export function ParkedCar({ status, reverse }: { status: string; reverse: boolean }) {
   const paint = statusColor[status] ?? statusColor.inactive;
   return (

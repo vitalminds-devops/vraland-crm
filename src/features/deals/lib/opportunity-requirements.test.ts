@@ -4,7 +4,7 @@ import { missingOpportunityDetails } from "./opportunity-requirements";
 vi.mock("@/db", () => ({ db: {} }));
 
 function transaction(tinNumber: string | null, overrides: Record<string, unknown> = {}) {
-  const files = [{ documentType: "valid_id" }, { documentType: "client_appointment_form" }];
+  const files = [{ documentType: "valid_id" }];
   const query = {
     from: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
@@ -37,7 +37,7 @@ function transaction(tinNumber: string | null, overrides: Record<string, unknown
 }
 
 it.each([null, "", "   "])(
-  "blocks a stage change without a TIN (%s), even with both documents",
+  "blocks a stage change without a TIN (%s), even with the valid ID",
   async (tin) => {
     expect(await missingOpportunityDetails(transaction(tin), "deal")).toBe(
       "Add the TIN number first.",

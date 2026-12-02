@@ -16,9 +16,9 @@ export const unitStatusLabel = (status: string): string =>
   unitStatusLabels[status as UnitStatus] ?? status;
 
 export const unitStatusTone: Record<UnitStatus, string> = {
-  available: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  deposit_paid: "border-amber-500/45 bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  sold: "border-destructive/40 bg-destructive/10 text-destructive",
+  available: "border-brand-4/40 bg-brand-4/10 text-brand-4 dark:text-sky-300",
+  deposit_paid: "border-orange-500/45 bg-orange-500/15 text-orange-700 dark:text-orange-300",
+  sold: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   inactive: "border-border/70 bg-muted/60 text-muted-foreground",
 };
 

@@ -18,6 +18,11 @@ import type { BillLine } from "../queries/billing.queries";
 import { billApplicantSchema, type BillApplicant } from "../schemas/bill-applicant.schema";
 import { applicantAge, applicantFields } from "../lib/bill-applicant";
 
+/** Unit, price, fee, VAT and remove, once the form is wide enough for one row per unit. */
+const lineGrid =
+  "@min-[32rem]:grid-cols-3 @min-[44rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_5.5rem_2.25rem]";
+const fieldLabel = "text-sm font-medium @min-[44rem]:sr-only";
+
 const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "", vatRate: "0" };
 
 /** One line per unit; a lead buying two units is billed for both here. */
@@ -100,6 +105,7 @@ export function BillForm({
     setLines((current) =>
       current.map((line, i) => (i === index ? { ...line, [key]: event.target.value } : line)),
     );
+  const removable = lines.length > 1 && !priceLocked;
   const total = lines.reduce(
     (sum, line) =>
       sum +
@@ -148,77 +154,112 @@ export function BillForm({
           is none.
         </p>
       </div>
-      {lines.map((line, index) => (
-        <fieldset
-          key={index}
-          className="grid gap-3 rounded-lg border p-3"
-          aria-label={`Unit ${index + 1}`}
+      <div className="overflow-hidden rounded-lg border border-border/60">
+        {/* Wide forms label the columns once; narrow ones label each field. */}
+        <div
+          aria-hidden="true"
+          className={`${lineGrid} hidden gap-3 border-b border-border/60 bg-muted/40 px-3 py-2 text-[12px] font-medium text-muted-foreground @min-[44rem]:grid`}
         >
-          <div className="flex items-end gap-2">
-            <label className="grid flex-1 gap-1.5">
-              <span className="text-sm font-medium">
-                {lines.length > 1 ? `Unit ${index + 1}` : "Unit"}
-              </span>
-              <Input
-                required
-                maxLength={220}
-                value={line.unitLabel}
-                onChange={setLine(index, "unitLabel")}
-                placeholder="e.g. Unit 205 · Tower 1 · Fairfield Heights"
-              />
-            </label>
-            {lines.length > 1 && !priceLocked && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Remove unit ${index + 1}`}
-                onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+          <span>Unit</span>
+          <span>Unit price (₱)</span>
+          <span>Miscellaneous fee (₱)</span>
+          <span>VAT (%)</span>
+        </div>
+        <div className="divide-y divide-border/40">
+          {lines.map((line, index) => {
+            const vat = lineVat(Number(line.unitPrice) || 0, line.vatRate);
+            return (
+              <fieldset
+                key={index}
+                aria-label={`Unit ${index + 1}`}
+                className={`${lineGrid} grid gap-3 p-3 @min-[44rem]:items-start`}
               >
-                <X className="size-4" />
-              </Button>
-            )}
-          </div>
-          <div className="grid gap-3 @min-[32rem]:grid-cols-2 @min-[44rem]:grid-cols-[1fr_1fr_8rem]">
-            <label className="grid gap-1.5">
-              <span className="text-sm font-medium">Unit price (₱)</span>
-              <MoneyInput
-                required
-                disabled={priceLocked}
-                value={line.unitPrice}
-                onValueChange={(value) => setLine(index, "unitPrice")({ target: { value } })}
-                placeholder="e.g. 2,300,000"
-              />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-sm font-medium">Miscellaneous fee (₱)</span>
-              <MoneyInput
-                value={line.miscellaneousFee}
-                onValueChange={(value) => setLine(index, "miscellaneousFee")({ target: { value } })}
-                placeholder="e.g. 161,000"
-              />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-sm font-medium">VAT (%)</span>
-              <Input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={100}
-                step={0.01}
-                value={line.vatRate ?? "0"}
-                onChange={setLine(index, "vatRate")}
-                placeholder="0"
-              />
-              {Number(line.vatRate) > 0 && Number(line.unitPrice) > 0 && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {peso(lineVat(line.unitPrice, line.vatRate))}
-                </span>
-              )}
-            </label>
-          </div>
-        </fieldset>
-      ))}
+                <div className="flex items-center gap-2 @min-[32rem]:col-span-3 @min-[44rem]:col-span-1">
+                  <label className="grid min-w-0 flex-1 gap-1.5">
+                    <span className={fieldLabel}>
+                      {lines.length > 1 ? `Unit ${index + 1}` : "Unit"}
+                    </span>
+                    <Input
+                      required
+                      maxLength={220}
+                      value={line.unitLabel}
+                      onChange={setLine(index, "unitLabel")}
+                      placeholder="e.g. Unit 205 · Tower 1 · Fairfield Heights"
+                    />
+                  </label>
+                  {removable && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove unit ${index + 1}`}
+                      className="shrink-0 self-end @min-[44rem]:hidden"
+                      onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  )}
+                </div>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className={fieldLabel}>Unit price (₱)</span>
+                  <MoneyInput
+                    required
+                    disabled={priceLocked}
+                    value={line.unitPrice}
+                    onValueChange={(value) => setLine(index, "unitPrice")({ target: { value } })}
+                    placeholder="e.g. 2,300,000"
+                  />
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className={fieldLabel}>Miscellaneous fee (₱)</span>
+                  <MoneyInput
+                    value={line.miscellaneousFee}
+                    onValueChange={(value) =>
+                      setLine(index, "miscellaneousFee")({ target: { value } })
+                    }
+                    placeholder="e.g. 161,000"
+                  />
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className={fieldLabel}>VAT (%)</span>
+                  <Input
+                    inputMode="decimal"
+                    maxLength={6}
+                    value={line.vatRate ?? "0"}
+                    onChange={(event) =>
+                      setLine(
+                        index,
+                        "vatRate",
+                      )({
+                        target: { value: event.target.value.replace(/[^\d.]/g, "") },
+                      })
+                    }
+                    placeholder="0"
+                    className="tabular-nums"
+                  />
+                  {vat > 0 && (
+                    <span className="text-[12px] text-muted-foreground tabular-nums">
+                      {peso(vat)}
+                    </span>
+                  )}
+                </label>
+                {removable && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove unit ${index + 1}`}
+                    className="hidden @min-[44rem]:mt-0.5 @min-[44rem]:inline-flex"
+                    onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                )}
+              </fieldset>
+            );
+          })}
+        </div>
+      </div>
       {priceLocked ? (
         <p className="text-xs text-muted-foreground">Won deal: price and discount are locked.</p>
       ) : (

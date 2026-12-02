@@ -100,7 +100,6 @@ export function OpportunityDialog({
   });
   const [budget, setBudget] = useState("");
   const [idFile, setIdFile] = useState<File | null>(null);
-  const [appointmentFile, setAppointmentFile] = useState<File | null>(null);
   const idScan = useRef<AbortController | null>(null);
   const addressBeforeUpload = useRef<OpportunityAddress | undefined>(undefined);
   /** The scan reads the latest address, not the one it started with. */
@@ -257,7 +256,6 @@ export function OpportunityDialog({
         if (saved) {
           setRestoredFields(saved.fields);
           setIdFile(saved.idFile);
-          setAppointmentFile(saved.appointmentFile);
           setExtras(saved.extras);
           setNextType(saved.nextType);
           setStep(saved.step);
@@ -282,7 +280,6 @@ export function OpportunityDialog({
       financing,
       nextType,
       idFile,
-      appointmentFile,
       extras,
     }),
     [
@@ -297,7 +294,6 @@ export function OpportunityDialog({
       financing,
       nextType,
       idFile,
-      appointmentFile,
       extras,
     ],
   );
@@ -342,7 +338,7 @@ export function OpportunityDialog({
       void saveOpportunityFormDraft(draft.draftKey, latestDraft.current).catch(() =>
         setDraftStatus("unavailable"),
       );
-  }, [draft, idFile, appointmentFile, extras]);
+  }, [draft, idFile, extras]);
   useEffect(() => {
     if (!draft) return;
     const flush = () => {
@@ -404,7 +400,6 @@ export function OpportunityDialog({
     Boolean(draft) &&
     Boolean(tinNumber.trim()) &&
     (draft!.onFile.validId || Boolean(idFile)) &&
-    (draft!.onFile.appointmentForm || Boolean(appointmentFile)) &&
     extras.every((extra) => extra.type);
 
   function showMoveError(title: string, description: string, toastId?: string | number) {
@@ -444,9 +439,7 @@ export function OpportunityDialog({
     form.set("budgetMax", range.budgetMax === null ? "" : String(range.budgetMax));
     // Send the retained files, not empty file inputs from the hidden Documents step.
     form.delete("validId");
-    form.delete("appointmentForm");
     if (idFile) form.set("validId", idFile);
-    if (appointmentFile) form.set("appointmentForm", appointmentFile);
     form.set("dealId", dealId);
     form.set("stageId", stageId);
     form.set("propertyId", propertyId ?? "");
@@ -601,8 +594,6 @@ export function OpportunityDialog({
                   idFile={idFile}
                   onPickId={pickId}
                   scanStatus={scanStatus}
-                  appointmentFile={appointmentFile}
-                  onAppointmentFileChange={setAppointmentFile}
                   extras={extras}
                   onExtrasChange={setExtras}
                   nextType={nextType}
