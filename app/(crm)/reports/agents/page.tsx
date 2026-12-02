@@ -2,15 +2,7 @@ import { Activity, CheckCircle2, CircleDollarSign, Users } from "lucide-react";
 
 import { StatCard } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { tableHeadClass } from "@/components/ui/table-parts";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { getAgentReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
@@ -42,6 +34,8 @@ export default async function AgentReportPage({
     { activeLeads: 0, closedDeals: 0, salesValue: 0, activities: 0 },
   );
 
+  // Each agent's bar is measured against the top seller.
+  const topSales = Math.max(0, ...data.agents.map((agent) => agent.salesValue));
   return (
     <ReportShell
       title="Agent leaderboard"
@@ -83,69 +77,52 @@ export default async function AgentReportPage({
           <p className="mt-1 text-sm text-muted-foreground">
             Ranked by sales value, then won opportunities.
           </p>
-          <p className="mt-2 text-xs text-muted-foreground lg:hidden">
-            Scroll the table horizontally to see all metrics.
-          </p>
         </div>
         {data.agents.length ? (
-          <div className="overflow-x-auto">
-            <Table className="w-full min-w-[760px] text-left text-sm">
-              <TableHeader className={tableHeadClass}>
-                <TableRow>
-                  <TableHead scope="col" className="px-4 py-3 font-medium">
-                    Agent
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Active leads
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Opportunities created
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Won
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Sales value
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Won / leads
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Activities
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/40">
-                {data.agents.map((agent, index) => (
-                  <TableRow key={agent.id} className="transition-colors hover:bg-muted/30">
-                    <TableCell className="px-4 py-4 font-medium">
-                      <span className="mr-3 inline-grid size-7 place-items-center rounded-full bg-muted text-xs tabular-nums">
+          <div className="px-5 pb-3">
+            <RowList>
+              {data.agents.map((agent, index) => (
+                <ListRow
+                  key={agent.id}
+                  title={
+                    <span className="inline-flex items-center gap-3">
+                      <span className="inline-grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs tabular-nums">
                         {index + 1}
                       </span>
                       {agent.name}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right tabular-nums">
-                      {agent.activeLeads.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right tabular-nums">
-                      {agent.deals.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right tabular-nums">
-                      {agent.closedDeals.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right font-medium tabular-nums">
-                      {money(agent.salesValue)}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right tabular-nums">
-                      {agent.conversionRate}%
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-right tabular-nums">
-                      {agent.activities.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </span>
+                  }
+                  meta={[
+                    `${agent.activeLeads.toLocaleString()} active leads`,
+                    `${agent.deals.toLocaleString()} opportunities created`,
+                    `${agent.activities.toLocaleString()} activities`,
+                    `Won / leads ${agent.conversionRate}%`,
+                  ]}
+                  aside={
+                    <>
+                      <span className="text-[14px] font-semibold text-foreground">
+                        {money(agent.salesValue)}
+                      </span>{" "}
+                      · {agent.closedDeals.toLocaleString()} won
+                      {topSales > 0 && (
+                        <div
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round((agent.salesValue / topSales) * 100)}
+                          className="mt-1.5 ml-auto h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+                        >
+                          <div
+                            className="h-full rounded-full bg-brand-1/70"
+                            style={{ width: `${(agent.salesValue / topSales) * 100}%` }}
+                          />
+                        </div>
+                      )}
+                    </>
+                  }
+                />
+              ))}
+            </RowList>
           </div>
         ) : (
           <EmptyState

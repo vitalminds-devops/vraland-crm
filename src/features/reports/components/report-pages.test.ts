@@ -204,3 +204,19 @@ it("no longer exports the removed lead conversion report", async () => {
   );
   expect(response.status).toBe(404);
 });
+
+it("shows report lists as rows, with bars where figures are compared", async () => {
+  for (const kind of ["sales", "forecast", "agents"] as const)
+    expect(await render(kind)).not.toContain("<table");
+  const agents = await render("agents");
+  // Ana sold 8M of the top 8M, Leo 4M: half a bar.
+  expect(agents).toContain('aria-valuenow="100"');
+  expect(agents).toContain('aria-valuenow="50"');
+  expect(agents).toContain("Won / leads 20%");
+  const forecast = await render("forecast");
+  expect(forecast).toContain("8 opportunities");
+  expect(forecast).toContain("Between ₱3,500,000.00 and ₱6,500,000.00");
+  const sales = await render("sales");
+  expect(sales).toContain('href="/deals/deal"');
+  expect(sales).toContain("Agent: Ana Santos");
+});

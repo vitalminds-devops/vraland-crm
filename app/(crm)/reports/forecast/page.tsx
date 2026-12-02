@@ -1,12 +1,5 @@
 import { ArimaForecastChart, ForecastChart } from "@/features/reports/components/report-charts";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { MetricCard, ReportEmpty, ReportShell } from "@/features/reports/components/report-shell";
 import { getForecastReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
@@ -55,34 +48,41 @@ export default async function ForecastReportPage({
         <section className="overflow-hidden rounded-xl border bg-card">
           <h2 className="p-5 font-semibold">Forecast by stage</h2>
           {data.stages.length ? (
-            <div className="overflow-x-auto">
-              <p className="px-4 pb-3 text-xs text-muted-foreground sm:hidden">
-                Scroll the table horizontally to see all values.
-              </p>
-              <Table className="w-full text-left text-sm">
-                <TableHeader className="bg-muted/50 text-xs text-muted-foreground">
-                  <TableRow>
-                    <TableHead className="px-4 py-3">Stage</TableHead>
-                    <TableHead className="text-right">Opportunities</TableHead>
-                    <TableHead className="text-right">Total value</TableHead>
-                    <TableHead className="pr-4 text-right">Weighted value</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y">
-                  {data.stages.map((row) => (
-                    <TableRow key={row.stage}>
-                      <TableCell className="px-4 py-3 font-medium">{row.stage}</TableCell>
-                      <TableCell className="text-right tabular-nums">{row.deals}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">
-                        {money(row.gross)}
-                      </TableCell>
-                      <TableCell className="pr-4 text-right whitespace-nowrap tabular-nums">
-                        {money(row.weighted)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="px-5 pb-3">
+              <RowList>
+                {data.stages.map((row) => (
+                  <ListRow
+                    key={row.stage}
+                    title={row.stage}
+                    meta={[
+                      `${row.deals.toLocaleString()} ${row.deals === 1 ? "opportunity" : "opportunities"}`,
+                      `Total ${money(row.gross)}`,
+                    ]}
+                    aside={
+                      <>
+                        <span className="text-[14px] font-semibold text-foreground">
+                          {money(row.weighted)}
+                        </span>{" "}
+                        weighted
+                        {data.summary.weighted > 0 && (
+                          <div
+                            role="progressbar"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round((row.weighted / data.summary.weighted) * 100)}
+                            className="mt-1.5 ml-auto h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+                          >
+                            <div
+                              className="h-full rounded-full bg-brand-1/70"
+                              style={{ width: `${(row.weighted / data.summary.weighted) * 100}%` }}
+                            />
+                          </div>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+              </RowList>
             </div>
           ) : (
             <ReportEmpty>No open opportunities expected in this period.</ReportEmpty>
@@ -130,38 +130,21 @@ export default async function ForecastReportPage({
                 About ARIMA
               </a>
             </p>
-            <p className="mt-4 text-xs text-muted-foreground sm:hidden">
-              Scroll the table horizontally to see all estimates.
-            </p>
-            <div className="mt-4 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Month</TableHead>
-                    <TableHead className="text-right">Forecast</TableHead>
-                    <TableHead className="text-right">Lower estimate</TableHead>
-                    <TableHead className="text-right">Upper estimate</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.arima.forecast.map((point) => (
-                    <TableRow key={point.month}>
-                      <TableCell className="whitespace-nowrap">
-                        {reportMonth(point.month)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
+            <div className="mt-4">
+              <RowList>
+                {data.arima.forecast.map((point) => (
+                  <ListRow
+                    key={point.month}
+                    title={reportMonth(point.month)}
+                    meta={[`Between ${money(point.lower)} and ${money(point.upper)}`]}
+                    aside={
+                      <span className="text-[14px] font-semibold text-foreground">
                         {money(point.value)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {money(point.lower)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {money(point.upper)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </span>
+                    }
+                  />
+                ))}
+              </RowList>
             </div>
           </>
         ) : (

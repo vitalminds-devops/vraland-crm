@@ -1,17 +1,8 @@
-import Link from "next/link";
 import { CalendarClock, CheckCircle2, CircleDollarSign, Handshake, Layers } from "lucide-react";
 
 import { StatCard } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { tableHeadClass } from "@/components/ui/table-parts";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { SalesTrendChart } from "@/features/reports/components/report-charts";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { monthKeys } from "@/features/reports/lib/report-metrics";
@@ -107,63 +98,27 @@ export default async function SalesReportPage({
           </p>
         </div>
         {data.closedDeals.length ? (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-left text-sm">
-              <TableHeader className={tableHeadClass}>
-                <TableRow>
-                  <TableHead scope="col" className="px-4 py-3 font-medium">
-                    Opportunity
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">
-                    Agent
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">
-                    Property
-                  </TableHead>
-                  <TableHead scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">
-                    Close date
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                    Amount
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-border/40">
-                {data.closedDeals.map((deal) => (
-                  <TableRow key={deal.id} className="transition-colors hover:bg-muted/30">
-                    <TableCell className="px-4 py-3">
-                      <Link
-                        href={`/deals/${deal.id}`}
-                        className="font-medium break-words hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                      >
-                        {deal.title}
-                      </Link>
-                      <p className="mt-1 text-xs text-muted-foreground sm:hidden">
-                        Agent: {deal.agentName}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground lg:hidden">
-                        {deal.propertyTitle ?? "No property"}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground sm:hidden">
-                        Closed: {closeDate(deal.actualCloseDate)}
-                      </p>
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">
-                      {deal.agentName}
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell">
-                      {deal.propertyTitle ?? "No property"}
-                    </TableCell>
-                    <TableCell className="hidden px-4 py-3 text-xs whitespace-nowrap text-muted-foreground sm:table-cell">
-                      {closeDate(deal.actualCloseDate)}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
+          <div className="px-5 pb-3">
+            <RowList>
+              {data.closedDeals.map((deal) => (
+                <ListRow
+                  key={deal.id}
+                  href={`/deals/${deal.id}`}
+                  label={`Open ${deal.title}`}
+                  title={deal.title}
+                  meta={[
+                    `Agent: ${deal.agentName}`,
+                    deal.propertyTitle ?? "No property",
+                    `Closed ${closeDate(deal.actualCloseDate)}`,
+                  ]}
+                  aside={
+                    <span className="text-[14px] font-semibold text-foreground">
                       {money(deal.amount)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </span>
+                  }
+                />
+              ))}
+            </RowList>
           </div>
         ) : (
           <EmptyState icon={Handshake} title="No won sales in this period" />
