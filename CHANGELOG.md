@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-02
+
 ### Added
 
 - Each bill line has a VAT (%), 0 by default. VAT is added on the unit price and shows on the bill and the printed statement. Run `db:migrate` first.
