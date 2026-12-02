@@ -1,21 +1,11 @@
 "use client";
 
-import {
-  Bell,
-  Briefcase,
-  Building2,
-  CalendarClock,
-  ListChecks,
-  User,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, Briefcase, Building2, ListChecks, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListCard, type ListCardTone } from "@/components/common/list-card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { formatContactName } from "@/features/contacts";
 import { cn } from "@/lib/utils/cn";
@@ -25,14 +15,7 @@ import { formatDate } from "@/features/contacts/lib/helpers";
 import { TaskBadge } from "./task-badge";
 import { TaskForm } from "./task-form";
 import { TaskStatus } from "./task-status";
-import {
-  TASK_PRIORITY_TONES,
-  TASK_STATUS_TONES,
-  TASK_TYPE_ICONS,
-  taskTypeLabel,
-  titleCase,
-  type TaskTone,
-} from "../lib/task-options";
+import { TASK_STATUS_TONES, taskTypeLabel, titleCase, type TaskTone } from "../lib/task-options";
 
 export type TaskRow = {
   id: string;
@@ -58,43 +41,49 @@ export type TaskRow = {
   dealTitle: string | null;
 };
 
-/** The orders the Sort menu offers; the query owns what each key means. */
-const sortOptions = [
-  { value: "", label: "Open first, by due date" },
-  { value: "due:asc", label: "Due soonest" },
-  { value: "due:desc", label: "Due latest" },
-  { value: "priority:asc", label: "Most urgent first" },
-  { value: "task:asc", label: "Task A–Z" },
-  { value: "assignee:asc", label: "Assignee A–Z" },
-  { value: "status:asc", label: "Status" },
-] as const;
-
 /** Statuses that no longer need action; they recede in the list. */
 const CLOSED = ["completed", "cancelled"];
 
+/** Task, type, priority, due, assignee, then status and edit; one grid so every row lines up. */
+const tableGrid =
+  "md:grid md:grid-cols-[minmax(0,2.6fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] md:gap-x-6";
+/** A header or row that takes its columns from the table grid. */
+const subgridRow = "md:col-span-full md:grid md:grid-cols-subgrid";
+
 function dueMeta(dueAt: Date | null, closed: boolean) {
-  if (!dueAt) return { label: "No due date", tone: "text-muted-foreground", overdue: false };
+  if (!dueAt) return { label: "No due date", tone: "text-muted-foreground" };
   const days = manilaDaysBetween(dueAt);
-  if (closed)
-    return {
-      label: formatDate(dueAt),
-      tone: "text-muted-foreground",
-      overdue: false,
-    };
+  if (closed) return { label: null, tone: "text-muted-foreground" };
   if (days < 0)
     return {
-      label: days === -1 ? "Overdue by 1 day" : `Overdue by ${-days} days`,
+      label: days === -1 ? "1 day overdue" : `${-days} days overdue`,
       tone: "text-destructive",
-      overdue: true,
     };
-  if (days === 0)
-    return {
-      label: "Due today",
-      tone: "text-brand-3",
-      overdue: false,
-    };
-  if (days === 1) return { label: "Due tomorrow", tone: "text-foreground", overdue: false };
-  return { label: `Due in ${days} days`, tone: "text-foreground", overdue: false };
+  if (days === 0) return { label: "Today", tone: "text-brand-3" };
+  if (days === 1) return { label: "Tomorrow", tone: "text-foreground" };
+  return { label: `In ${days} days`, tone: "text-foreground" };
+}
+
+/** How many of the three signal bars a priority fills; urgent also turns them red. */
+const PRIORITY_LEVEL: Record<string, number> = { low: 1, medium: 2, high: 3, urgent: 3 };
+
+function PriorityBars({ priority }: { priority: string }) {
+  const level = PRIORITY_LEVEL[priority] ?? 0;
+  const fill = priority === "urgent" ? "bg-destructive" : "bg-foreground/80";
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span aria-hidden="true" className="flex h-3.5 items-end gap-0.5">
+        {[0, 1, 2].map((bar) => (
+          <span
+            key={bar}
+            className={cn("w-1 rounded-[1px]", bar < level ? fill : "bg-muted-foreground/30")}
+            style={{ height: `${(bar + 2) * 25}%` }}
+          />
+        ))}
+      </span>
+      {titleCase(priority)}
+    </span>
+  );
 }
 
 /** A linked record, as a muted inline link rather than a second bordered chip. */
@@ -104,34 +93,26 @@ function RecordLink({
   children,
 }: {
   href: string;
-  icon: LucideIcon;
-  children: React.ReactNode;
+  icon?: LucideIcon;
+  children: ReactNode;
 }) {
   return (
     <Link
       href={href}
-      className="inline-flex min-w-0 items-center gap-1 rounded-sm transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-flex min-w-0 items-center gap-1 rounded-sm underline decoration-muted-foreground/40 underline-offset-4 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <Icon aria-hidden="true" className="size-3 shrink-0" />
+      {Icon && <Icon aria-hidden="true" className="size-3 shrink-0" />}
       <span className="truncate">{children}</span>
     </Link>
   );
-}
-
-/** The tile's colour: closed tasks recede, overdue ones stand out, the rest in the brand colour. */
-function tileTone(closed: boolean, overdue: boolean, dueToday: boolean): ListCardTone {
-  if (closed) return "gray";
-  if (overdue) return "red";
-  return dueToday ? "blue" : "purple";
 }
 
 export function TasksTable({
   rows,
   page,
   pages,
+  total,
   pageSize,
-  sort,
-  dir,
   canUpdate,
   canDelete = false,
   options,
@@ -141,9 +122,8 @@ export function TasksTable({
   rows: TaskRow[];
   page: number;
   pages: number;
+  total: number;
   pageSize: number;
-  sort?: string;
-  dir?: string;
   canUpdate: boolean;
   canDelete?: boolean;
   /** Record choices for the edit dialog; rows get an edit button only when given. */
@@ -163,19 +143,6 @@ export function TasksTable({
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const changeSort = (value: string) =>
-    push((params) => {
-      params.set("page", "1");
-      const [nextSort, nextDir] = value.split(":");
-      if (nextSort) {
-        params.set("sort", nextSort);
-        params.set("dir", nextDir ?? "asc");
-      } else {
-        params.delete("sort");
-        params.delete("dir");
-      }
-    });
-
   const goToPage = (next: number) =>
     push((params) => params.set("page", String(Math.min(Math.max(1, next), pages))));
 
@@ -187,132 +154,136 @@ export function TasksTable({
 
   if (!rows.length)
     return (
-      <EmptyState
-        icon={ListChecks}
-        title={hasActiveFilters ? "No tasks match" : "No tasks yet"}
-        description={hasActiveFilters ? "Try other filters." : "Follow-ups you add show up here."}
-        action={emptyAction}
-      />
+      <div className="rounded-xl border border-border/60 bg-card">
+        <EmptyState
+          icon={ListChecks}
+          title={hasActiveFilters ? "No tasks match" : "No tasks yet"}
+          description={hasActiveFilters ? "Try other filters." : "Follow-ups you add show up here."}
+          action={emptyAction}
+        />
+      </div>
     );
-
-  const currentSort = sort ? `${sort}:${dir === "desc" ? "desc" : "asc"}` : "";
 
   return (
     <>
-      <div className="flex justify-end px-3 pt-3">
-        <NativeSelect
-          aria-label="Sort tasks"
-          value={sortOptions.some((option) => option.value === currentSort) ? currentSort : ""}
-          onChange={(event) => changeSort(event.target.value)}
-          className="h-8 bg-card pr-8 text-[13px] shadow-none"
-          wrapperClassName="w-48 shrink-0"
+      <div className={cn("overflow-hidden rounded-xl border border-border bg-card", tableGrid)}>
+        <div
+          aria-hidden="true"
+          className={cn(
+            "hidden border-b border-border bg-muted/30 px-5 py-2.5 text-[12.5px] font-medium text-muted-foreground",
+            subgridRow,
+          )}
         >
-          {sortOptions.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-      <ul aria-label="Tasks" className="space-y-3 p-3">
-        {rows.map((row) => {
-          const closed = CLOSED.includes(row.status);
-          const status = TASK_STATUS_TONES[row.status] ?? {
-            label: titleCase(row.status),
-            tone: "muted" as TaskTone,
-          };
-          const due = dueMeta(row.dueAt, closed);
-          const dueToday = !closed && row.dueAt !== null && manilaDaysBetween(row.dueAt) === 0;
-          const assignee = row.assignedFirstName
-            ? `${row.assignedFirstName} ${row.assignedLastName ?? ""}`.trim()
-            : null;
-          const creator =
-            [row.creatorFirstName, row.creatorLastName].filter(Boolean).join(" ") || "Unknown user";
-          return (
-            <ListCard
-              key={row.id}
-              icon={TASK_TYPE_ICONS[row.taskType] ?? ListChecks}
-              tone={tileTone(closed, due.overdue, dueToday)}
-              title={
-                <span
-                  className={cn("line-clamp-2", closed && "text-muted-foreground")}
-                  title={row.title}
-                >
-                  {row.title}
-                </span>
-              }
-              badge={
-                <TaskBadge tone={TASK_PRIORITY_TONES[row.priority] ?? "muted"}>
-                  {titleCase(row.priority)}
-                </TaskBadge>
-              }
-              meta={[
-                taskTypeLabel(row.taskType),
-                <span
-                  key="due"
-                  className={cn("inline-flex items-center gap-1 font-medium", due.tone)}
-                >
-                  <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
-                  {due.label}
-                  {row.dueAt && !closed && (
-                    <span className="font-normal text-muted-foreground tabular-nums">
-                      · {formatDate(row.dueAt)}
+          <span>Task</span>
+          <span>Type</span>
+          <span>Priority</span>
+          <span>Due</span>
+          <span>Assignee</span>
+          <span>Status</span>
+        </div>
+        <ul aria-label="Tasks" className={cn("divide-y divide-border", subgridRow)}>
+          {rows.map((row) => {
+            const closed = CLOSED.includes(row.status);
+            const status = TASK_STATUS_TONES[row.status] ?? {
+              label: titleCase(row.status),
+              tone: "muted" as TaskTone,
+            };
+            const due = dueMeta(row.dueAt, closed);
+            const assignee = row.assignedFirstName
+              ? `${row.assignedFirstName} ${row.assignedLastName ?? ""}`.trim()
+              : "Unassigned";
+            const creator =
+              [row.creatorFirstName, row.creatorLastName].filter(Boolean).join(" ") ||
+              "Unknown user";
+            return (
+              <li
+                key={row.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-[13px] transition-colors hover:bg-muted/30 md:px-5",
+                  subgridRow,
+                )}
+              >
+                <div className="min-w-0 basis-full md:basis-auto">
+                  <p className="min-w-0 break-words">
+                    <span
+                      className={cn("text-sm font-semibold", closed && "text-muted-foreground")}
+                    >
+                      {row.title}
+                    </span>
+                    {row.contactId && (
+                      <span className="text-muted-foreground">
+                        {" — "}
+                        <RecordLink href={`/contacts/${row.contactId}`}>
+                          {formatContactName({
+                            firstName: row.contactFirstName,
+                            middleName: row.contactMiddleName,
+                            lastName: row.contactLastName,
+                          })}
+                        </RecordLink>
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {row.propertyId && (
+                      <RecordLink href={`/properties/${row.propertyId}`} icon={Building2}>
+                        {row.propertyTitle}
+                      </RecordLink>
+                    )}
+                    {row.dealId && (
+                      <RecordLink href={`/deals/${row.dealId}`} icon={Briefcase}>
+                        {row.dealTitle}
+                      </RecordLink>
+                    )}
+                    {!row.contactId && !row.propertyId && !row.dealId && row.description && (
+                      <span className="max-w-full truncate" title={row.description}>
+                        {row.description}
+                      </span>
+                    )}
+                    {row.reminderAt && (
+                      <span className="inline-flex items-center gap-1">
+                        <Bell aria-hidden="true" className="size-3 shrink-0" />
+                        {manilaDateTime(row.reminderAt)}
+                      </span>
+                    )}
+                    <span>Created by: {creator}</span>
+                  </p>
+                </div>
+                <span className="text-muted-foreground">{taskTypeLabel(row.taskType)}</span>
+                <PriorityBars priority={row.priority} />
+                <span className="flex items-baseline gap-x-1.5 tabular-nums md:block">
+                  {row.dueAt && (
+                    <span className={cn("block font-medium", closed && "text-muted-foreground")}>
+                      {formatDate(row.dueAt)}
                     </span>
                   )}
-                </span>,
-                row.reminderAt && (
-                  <span key="reminder" className="inline-flex items-center gap-1">
-                    <Bell aria-hidden="true" className="size-3 shrink-0" />
-                    {manilaDateTime(row.reminderAt)}
-                  </span>
-                ),
-                `Assignee: ${assignee ?? "Unassigned"}`,
-                `Created by: ${creator}`,
-                row.contactId && (
-                  <RecordLink key="contact" href={`/contacts/${row.contactId}`} icon={User}>
-                    {formatContactName({
-                      firstName: row.contactFirstName,
-                      middleName: row.contactMiddleName,
-                      lastName: row.contactLastName,
-                    })}
-                  </RecordLink>
-                ),
-                row.propertyId && (
-                  <RecordLink
-                    key="property"
-                    href={`/properties/${row.propertyId}`}
-                    icon={Building2}
-                  >
-                    {row.propertyTitle}
-                  </RecordLink>
-                ),
-                row.dealId && (
-                  <RecordLink key="deal" href={`/deals/${row.dealId}`} icon={Briefcase}>
-                    {row.dealTitle}
-                  </RecordLink>
-                ),
-                !row.contactId && !row.propertyId && !row.dealId && row.description && (
-                  <span key="description" className="max-w-full truncate" title={row.description}>
-                    {row.description}
-                  </span>
-                ),
-              ]}
-              actions={
-                <>
+                  {due.label && <span className={cn("block text-xs", due.tone)}>{due.label}</span>}
+                </span>
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <User
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-muted-foreground md:hidden"
+                  />
+                  <span className="sr-only">Assignee: </span>
+                  <span className="truncate">{assignee}</span>
+                </span>
+                <div className="ml-auto flex items-center gap-3 md:ml-0">
                   {canUpdate ? (
-                    <TaskStatus id={row.id} status={row.status} />
+                    <div className="w-32">
+                      <TaskStatus id={row.id} status={row.status} />
+                    </div>
                   ) : (
                     <TaskBadge tone={status.tone}>{status.label}</TaskBadge>
                   )}
                   {editable && <TaskForm task={row} options={options} canDelete={canDelete} />}
-                </>
-              }
-            />
-          );
-        })}
-      </ul>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       <TablePagination
+        total={total}
         page={page}
         pages={pages}
         pageSize={pageSize}

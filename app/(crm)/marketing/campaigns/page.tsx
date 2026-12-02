@@ -3,7 +3,6 @@ import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
@@ -86,19 +85,19 @@ export default async function CampaignsPage({
 
       <MarketingNav current="/marketing/campaigns" />
 
-      <Card>
-        <CardToolbar>
+      <div className="flex flex-col gap-3">
+        <div>
           <CampaignFilters
             search={query.search}
             status={query.status}
             channel={query.channel}
             preservedQuery={preservedQuery}
           />
-        </CardToolbar>
-        <CardContent className="p-0">
+        </div>
+        <div>
           {data.rows.length ? (
             <>
-              <ul className="space-y-3 p-3">
+              <ul className="space-y-3">
                 {data.rows.map((campaign) => {
                   const tile = channelTile[campaign.channel] ?? otherTile;
                   return (
@@ -159,6 +158,7 @@ export default async function CampaignsPage({
                 })}
               </ul>
               <ListPagination
+                total={data.total}
                 page={data.page}
                 pages={data.pages}
                 pageSize={data.pageSize}
@@ -167,30 +167,32 @@ export default async function CampaignsPage({
               />
             </>
           ) : (
-            <EmptyState
-              icon={Megaphone}
-              title={hasFilters ? "No campaigns match" : "No campaigns yet"}
-              description={
-                hasFilters
-                  ? undefined
-                  : "Pick a template and the contacts to send it to. Make a template first if you have none."
-              }
-              action={
-                hasFilters ? (
-                  <ButtonLink href="/marketing/campaigns" variant="secondary">
-                    Clear filters
-                  </ButtonLink>
-                ) : canManage ? (
-                  <ButtonLink href="/marketing/campaigns/new" variant="primary" className="gap-2">
-                    <Plus aria-hidden="true" className="size-4" />
-                    Add campaign
-                  </ButtonLink>
-                ) : undefined
-              }
-            />
+            <div className="rounded-xl border border-border/60 bg-card">
+              <EmptyState
+                icon={Megaphone}
+                title={hasFilters ? "No campaigns match" : "No campaigns yet"}
+                description={
+                  hasFilters
+                    ? undefined
+                    : "Pick a template and the contacts to send it to. Make a template first if you have none."
+                }
+                action={
+                  hasFilters ? (
+                    <ButtonLink href="/marketing/campaigns" variant="secondary">
+                      Clear filters
+                    </ButtonLink>
+                  ) : canManage ? (
+                    <ButtonLink href="/marketing/campaigns/new" variant="primary" className="gap-2">
+                      <Plus aria-hidden="true" className="size-4" />
+                      Add campaign
+                    </ButtonLink>
+                  ) : undefined
+                }
+              />
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </PageContainer>
   );
 }

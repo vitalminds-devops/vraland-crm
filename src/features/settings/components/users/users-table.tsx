@@ -16,8 +16,6 @@ import {
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { ListCard } from "@/components/common/list-card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
 import { avatarSrc } from "@/features/account/lib/avatar";
 import { TablePagination } from "@/components/ui/table-pagination";
@@ -26,10 +24,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { RowActionsMenu, type MenuSection } from "@/components/ui/row-actions-menu";
 
 import { DataAccessCell } from "./data-access-cell";
-import { RoleChips } from "./role-chips";
 import { StatusBadge } from "./status-badge";
 import { displayName, initialsOf, type UserRow } from "./user-types";
 import { formatDate } from "@/features/contacts";
+import { cn } from "@/lib/utils/cn";
+
+/** Name, email, phone, role, can see, last sign-in, then actions; one grid so every row lines up. */
+const tableGrid =
+  "md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] md:gap-x-6";
+/** A header or row that takes its columns from the table grid. */
+const subgridRow = "md:col-span-full md:grid md:grid-cols-subgrid";
+const tableFrame = "overflow-hidden rounded-xl border border-border bg-card";
 
 export type SortKey = "name" | "status";
 export type SortDir = "asc" | "desc";
@@ -51,23 +56,14 @@ export type UsersTableProps = {
   onCopyEmail: (user: UserRow) => void;
   onCopyId: (user: UserRow) => void;
   onCopyPhone: (user: UserRow) => void;
-  sortKey: SortKey | null;
-  sortDir: SortDir;
-  onSortChange: (key: SortKey, dir: SortDir) => void;
   isBusy?: boolean;
   page: number;
   pages: number;
+  total: number;
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 };
-
-/** The orders the Sort menu offers. */
-const sortOptions = [
-  { value: "name:asc", label: "Name A–Z" },
-  { value: "name:desc", label: "Name Z–A" },
-  { value: "status:asc", label: "Status" },
-] as const;
 
 function buildUserMenuSections({
   user,
@@ -194,13 +190,10 @@ function buildUserMenuSections({
 
 function ListSkeleton() {
   return (
-    <ul aria-busy="true" className="space-y-3 p-3">
+    <ul aria-busy="true" className={cn(tableFrame, "divide-y divide-border")}>
       {Array.from({ length: 6 }).map((_, index) => (
-        <li
-          key={index}
-          className="flex items-center gap-4 rounded-xl border border-border/60 bg-card px-5 py-4"
-        >
-          <Skeleton className="size-10 rounded-full" />
+        <li key={index} className="flex items-center gap-4 px-5 py-4">
+          <Skeleton className="size-8 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-3 w-64" />
@@ -222,7 +215,7 @@ function EmptyTable({
   onCreateUser?: () => void;
 }) {
   return (
-    <div className="py-16">
+    <div className="rounded-xl border border-border/60 bg-card py-16">
       <EmptyState
         icon={hasActiveFilters ? Search : UserX}
         title={hasActiveFilters ? "No matches" : "No users yet"}
@@ -257,12 +250,10 @@ export function UsersTable({
   onCopyEmail,
   onCopyId,
   onCopyPhone,
-  sortKey,
-  sortDir,
-  onSortChange,
   isBusy = false,
   page,
   pages,
+  total,
   pageSize,
   onPageChange,
   onPageSizeChange,
@@ -281,63 +272,77 @@ export function UsersTable({
     );
   }
 
-  const currentSort = `${sortKey ?? "name"}:${sortDir}`;
-
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="flex justify-end px-3 pt-3">
-        <NativeSelect
-          aria-label="Sort users"
-          value={
-            sortOptions.some((option) => option.value === currentSort) ? currentSort : "name:asc"
-          }
-          onChange={(event) => {
-            const [key, dir] = event.target.value.split(":") as [SortKey, SortDir];
-            onSortChange(key, dir);
-          }}
-          className="h-8 bg-card pr-8 text-[13px] shadow-none"
-          wrapperClassName="w-40 shrink-0"
+      <div className={cn(tableFrame, tableGrid)}>
+        <div
+          aria-hidden="true"
+          className={cn(
+            "hidden border-b border-border bg-muted/30 px-5 py-2.5 text-[12.5px] font-medium text-muted-foreground",
+            subgridRow,
+          )}
         >
-          {sortOptions.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-      <ul aria-label="Users" className="space-y-3 p-3">
-        {users.map((user) => {
-          const isSelf = user.id === currentUserId;
-          return (
-            <ListCard
-              key={user.id}
-              leading={
-                <InitialsAvatar
-                  className="size-10"
-                  initials={initialsOf(user)}
-                  src={avatarSrc(user.id, user.avatarUrl)}
-                />
-              }
-              title={displayName(user)}
-              badge={
-                <>
-                  <StatusBadge value={user.status} />
-                  <RoleChips roles={user.roles} />
-                </>
-              }
-              meta={[
-                user.email || "No email",
-                user.phone || "No phone",
-                <DataAccessCell key="access" scope={user.dataScope} />,
-                `Last sign-in: ${user.lastLoginAt ? formatDate(user.lastLoginAt) : "Never"}`,
-              ]}
-              actions={
-                <>
+          <span>Name</span>
+          <span>Email</span>
+          <span>Phone</span>
+          <span>Role</span>
+          <span>Can see</span>
+          <span>Last sign-in</span>
+          <span />
+        </div>
+        <ul aria-label="Users" className={cn("divide-y divide-border", subgridRow)}>
+          {users.map((user) => {
+            const isSelf = user.id === currentUserId;
+            const isActive = user.status === "active";
+            const roles = user.roles.map((role) => role.name).join(", ") || "No role";
+            return (
+              <li
+                key={user.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-[13px] transition-colors hover:bg-muted/30 md:px-5",
+                  subgridRow,
+                )}
+              >
+                <div className="flex min-w-0 basis-full items-center gap-3 md:basis-auto">
+                  <InitialsAvatar
+                    className={cn("size-8 shrink-0", !isActive && "opacity-60")}
+                    initials={initialsOf(user)}
+                    src={avatarSrc(user.id, user.avatarUrl)}
+                  />
+                  <div className="min-w-0">
+                    <p
+                      className={cn(
+                        "truncate text-sm font-semibold",
+                        !isActive && "text-muted-foreground",
+                      )}
+                    >
+                      {displayName(user)}
+                    </p>
+                    {!isActive && <StatusBadge value={user.status} className="mt-1" />}
+                  </div>
+                </div>
+                <span className="min-w-0 truncate text-muted-foreground" title={user.email}>
+                  <span className="sr-only">Email: </span>
+                  {user.email || "No email"}
+                </span>
+                <span className="whitespace-nowrap tabular-nums">
+                  <span className="sr-only">Phone: </span>
+                  {user.phone || <span className="text-muted-foreground">No phone</span>}
+                </span>
+                <span className={cn("min-w-0 truncate", !isActive && "text-muted-foreground")}>
+                  <span className="sr-only">Role: </span>
+                  {roles}
+                </span>
+                <DataAccessCell scope={user.dataScope} />
+                <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+                  <span className="sr-only">Last sign-in: </span>
+                  {user.lastLoginAt ? formatDate(user.lastLoginAt) : "Never"}
+                </span>
+                <div className="ml-auto flex items-center gap-2 md:ml-0">
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="bg-primary/10 text-primary hover:bg-primary/15"
                     onClick={() => (isSelf ? onViewProfile(user) : onEdit(user))}
                   >
                     {isSelf ? "View profile" : "Edit"}
@@ -358,14 +363,15 @@ export function UsersTable({
                       isBusy,
                     })}
                   />
-                </>
-              }
-            />
-          );
-        })}
-      </ul>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       <TablePagination
+        total={total}
         page={page}
         pages={pages}
         pageSize={pageSize}

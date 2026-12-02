@@ -4,7 +4,6 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { TaskFilters } from "@/features/tasks/components/task-filters";
 import { TaskForm } from "@/features/tasks/components/task-form";
 import { TasksTable } from "@/features/tasks/components/tasks-table";
@@ -116,8 +115,8 @@ export default async function TasksPage({
         />
       </div>
 
-      <Card className="mt-6">
-        <CardToolbar>
+      <div className="mt-6 flex flex-col gap-3">
+        <div>
           <TaskFilters
             search={q.search}
             status={q.status}
@@ -125,15 +124,14 @@ export default async function TasksPage({
             timing={q.timing}
             preservedQuery={preservedQuery}
           />
-        </CardToolbar>
-        <CardContent className="p-0">
+        </div>
+        <div>
           <TasksTable
+            total={data.total}
             rows={data.rows}
             page={page}
             pages={data.pages}
             pageSize={pageSize}
-            sort={sort}
-            dir={dir}
             canUpdate={data.canUpdate}
             canDelete={data.canDelete}
             options={options}
@@ -148,8 +146,8 @@ export default async function TasksPage({
               ) : undefined
             }
           />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </PageContainer>
   );
 }

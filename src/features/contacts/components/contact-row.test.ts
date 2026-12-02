@@ -53,19 +53,65 @@ it.each([true, false])(
   },
 );
 
-it("shows an agent without a broker on the contact's card", () => {
-  const html = renderToStaticMarkup(
-    createElement(ContactRow, {
-      contact: { ...contact, assignedFirstName: "Ana", assignedLastName: "Santos" },
-    }),
+const text = (html: string) => html.replace(/<[^>]+>/g, "");
+
+it("shows an agent without a broker on the contact's row", () => {
+  const html = text(
+    renderToStaticMarkup(
+      createElement(ContactRow, {
+        contact: { ...contact, assignedFirstName: "Ana", assignedLastName: "Santos" },
+      }),
+    ),
   );
   expect(html).toContain("Agent: Ana Santos");
-  expect(html).toContain("No broker");
+  expect(html).toContain("Broker: None");
   expect(html).not.toContain("Unassigned");
 });
 
 it("distinguishes an unassigned contact from an agent without a broker", () => {
-  const html = renderToStaticMarkup(createElement(ContactRow, { contact }));
+  const html = text(renderToStaticMarkup(createElement(ContactRow, { contact })));
   expect(html).toContain("Agent: Unassigned");
-  expect(html).toContain("No broker");
+  expect(html).toContain("Broker: None");
+  expect(html).toContain("No employment set");
+  expect(html).toContain("No opportunity");
+});
+
+it("shows the stage as a bar with its outcome, and marks a new contact", () => {
+  const won = renderToStaticMarkup(
+    createElement(ContactRow, {
+      contact: {
+        ...contact,
+        createdAt: new Date().toISOString(),
+        opportunities: [
+          { stage: "CTS Signed - Won", kind: "won", position: 4, reached: 4, place: "Fairfield" },
+        ],
+      },
+    }),
+  );
+  expect(won).toContain('aria-valuenow="4"');
+  expect(text(won)).toContain("CTS Signed · Won");
+  // One opportunity needs no development name to tell it apart.
+  expect(text(won)).not.toContain("· Fairfield");
+  expect(won).toContain(">New<");
+  expect(won).not.toContain("before:bg-brand-4");
+});
+
+it("shows every opportunity of a contact, each named by its development", () => {
+  const html = renderToStaticMarkup(
+    createElement(ContactRow, {
+      contact: {
+        ...contact,
+        opportunities: [
+          { stage: "Leads", kind: "open", position: 1, reached: 1, place: "Fairfield" },
+          { stage: "Closed - Lost", kind: "lost", position: 5, reached: 2, place: "Sotera" },
+        ],
+      },
+    }),
+  );
+  expect(html.match(/role="progressbar"/g)).toHaveLength(2);
+  expect(html).toContain('aria-valuenow="1"');
+  expect(html).toContain('aria-valuenow="2"');
+  expect(text(html)).toContain("Leads · Fairfield");
+  expect(text(html)).toContain("Lost · Sotera");
+  expect(html).not.toContain(">New<");
 });

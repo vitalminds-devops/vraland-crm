@@ -36,6 +36,7 @@ import {
   contactStageName,
   contactStagePosition,
   contactStageProbability,
+  contactOpportunities,
 } from "../lib/contact-stage-sql";
 import { scopedAgentCondition, contactScopeCondition } from "@/lib/permissions/scope";
 import { grantedPropertyCondition } from "@/lib/permissions/property-access";
@@ -156,6 +157,7 @@ export async function listContacts(input: {
         lifecycleStage: contacts.lifecycleStage,
         pipelineStage: contactStageName,
         stageProbability: contactStageProbability,
+        opportunities: contactOpportunities,
         assignedFirstName: users.firstName,
         assignedLastName: users.lastName,
         brokerUserId: contacts.brokerUserId,

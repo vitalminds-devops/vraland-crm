@@ -1,10 +1,9 @@
-import { Archive, Search } from "lucide-react";
+import { Archive } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
-import { FilterForm } from "@/components/common/filter-form";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { ListCard } from "@/components/common/list-card";
 import { ButtonLink } from "@/components/ui/button";
 import { propertyTypeTile } from "@/features/properties/lib/type-tile";
@@ -39,21 +38,13 @@ export default async function ArchivedPropertiesPage({
         actions={<BackButton fallbackHref="/properties" label="Back to properties" />}
       />
       <div className="mt-6 flex flex-col gap-6">
-        <FilterForm>
-          <label className="relative block min-w-0">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={q.search}
-              placeholder="Search archived properties"
-              aria-label="Search archived properties"
-              className="h-10 w-full rounded-md border bg-card pr-3 pl-9 text-sm"
-            />
-          </label>
-        </FilterForm>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search archived properties",
+            placeholder: "Search archived properties",
+          }}
+        />
 
         {data.rows.length === 0 ? (
           <div className="rounded-xl border border-border/60 bg-card py-16">

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ContactsPageClient } from "./contacts-page-client";
 import { ContactFilters } from "@/features/contacts";
-import { CardToolbar, CardContent } from "@/components/ui/card";
 
 type ContactsPageWrapperProps = {
   data: {
@@ -48,8 +47,6 @@ type ContactsPageWrapperProps = {
   broker?: string;
   preservedQuery?: string;
   pageSize: number;
-  sort?: string;
-  dir?: string;
 };
 
 export function ContactsPageWrapper({
@@ -67,14 +64,12 @@ export function ContactsPageWrapper({
   broker,
   preservedQuery,
   pageSize,
-  sort,
-  dir,
 }: ContactsPageWrapperProps) {
   const [viewMode, setViewMode] = useState<"table" | "grouped">("table");
 
   return (
     <>
-      <CardToolbar>
+      <div>
         <ContactFilters
           search={search}
           lifecycle={lifecycle}
@@ -85,8 +80,8 @@ export function ContactsPageWrapper({
           onViewModeChange={setViewMode}
           preservedQuery={preservedQuery}
         />
-      </CardToolbar>
-      <CardContent className="p-0">
+      </div>
+      <div>
         <ContactsPageClient
           data={data}
           brokers={brokers}
@@ -98,11 +93,9 @@ export function ContactsPageWrapper({
           isSuperAdmin={isSuperAdmin}
           viewMode={viewMode}
           pageSize={pageSize}
-          sort={sort}
-          dir={dir}
           hasActiveFilters={Boolean(search || lifecycle || employment || broker)}
         />
-      </CardContent>
+      </div>
     </>
   );
 }

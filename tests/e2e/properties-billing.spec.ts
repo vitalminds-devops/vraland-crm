@@ -290,8 +290,8 @@ test("administrator grants and revokes whole-property access for another user", 
   // supported browser outcome, including the preserved selected person.
   await page.goto(`/properties/${property.id}/units?user=${user.id}`);
   await expect(page).toHaveURL(new RegExp(`/properties/${property.id}/access\\?user=${user.id}$`));
-  await expect(page.getByRole("combobox", { name: "Person", exact: true })).toHaveValue(user.id);
-  await page.getByRole("radio", { name: /^The whole property/ }).click();
+  await expect(page.getByRole("heading", { name: "What Access may see" })).toBeVisible();
+  await page.getByRole("radio", { name: "Whole property", exact: true }).click();
   await page.getByRole("button", { name: "Give access", exact: true }).click();
   await expect
     .poll(async () =>
@@ -302,7 +302,8 @@ test("administrator grants and revokes whole-property access for another user", 
     .toEqual([{ property_id: property.id, user_id: user.id }]);
   await page.reload();
   await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Actions for Access Recipient" }).click();
+  await page.getByRole("menuitem", { name: "Remove access" }).click();
   await expect(page.getByText("Access removed.", { exact: true })).toBeVisible();
   expect(
     await query("select id from property_access_grants where property_id=$1", [property.id]),
@@ -372,6 +373,7 @@ test("bulk grant every property includes both existing properties for the chosen
   );
   await signIn(page, identity);
   await page.goto(`/properties/${properties[0].id}/access`);
+  await page.getByRole("button", { name: "Give access", exact: true }).click();
   await page.getByRole("combobox", { name: "Person", exact: true }).selectOption(user.id);
   await page.getByRole("button", { name: "Give every property", exact: true }).click();
   await expect(page.getByText("Every property given to Bulk.", { exact: true })).toBeVisible();

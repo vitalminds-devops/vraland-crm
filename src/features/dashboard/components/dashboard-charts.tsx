@@ -1,32 +1,24 @@
 "use client";
 
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import { formatMoneyShort } from "@/lib/utils/money";
 
 const chartRamp = Array.from({ length: 8 }, (_, index) => `var(--chart-${index + 1})`);
 
-const CLOSED_COLOR = "var(--brand-1)";
-const FORECAST_COLOR = "var(--brand-3)";
+const revenueConfig = {
+  closedSales: { label: "Won sales", color: "var(--brand-1)" },
+  forecast: { label: "Forecast (probability-weighted)", color: "var(--brand-3)" },
+} satisfies ChartConfig;
 
-const axisTick = { fill: "var(--muted-foreground)", fontSize: 11 };
-const tooltipStyle = {
-  borderColor: "var(--border)",
-  borderRadius: 8,
-  background: "var(--card)",
-  color: "var(--foreground)",
-  fontSize: 12,
-};
+const stageConfig = { value: { label: "Opportunities" } } satisfies ChartConfig;
 
 export function RevenueChart({
   data,
@@ -37,83 +29,61 @@ export function RevenueChart({
 }) {
   const hasData = data.some((point) => point.closedSales || point.forecast);
   if (!hasData) return <ChartEmpty message="No sales data yet." />;
+  const money = (value: unknown) => formatMoneyShort(Number(value), currency) ?? "";
   return (
-    <figure
-      className="w-full space-y-4"
+    <ChartContainer
+      config={revenueConfig}
+      className="aspect-auto h-60 w-full sm:h-72"
       aria-label="Won sales and probability-weighted forecast chart"
     >
-      <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="w-5 border-t-2"
-            style={{ borderColor: CLOSED_COLOR }}
-          />
-          Won sales
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="w-5 border-t-2 border-dashed"
-            style={{ borderColor: FORECAST_COLOR }}
-          />
-          Forecast (probability-weighted)
-        </span>
-      </figcaption>
-      <div className="h-52 sm:h-60">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id="closed-sales" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={CLOSED_COLOR} stopOpacity={0.18} />
-                <stop offset="95%" stopColor={CLOSED_COLOR} stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="forecast" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={FORECAST_COLOR} stopOpacity={0.14} />
-                <stop offset="95%" stopColor={FORECAST_COLOR} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tick={axisTick}
-              minTickGap={16}
-              tickMargin={8}
+      <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <defs>
+          {(["closedSales", "forecast"] as const).map((key) => (
+            <linearGradient key={key} id={`fill-${key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor={`var(--color-${key})`} stopOpacity={0.2} />
+              <stop offset="95%" stopColor={`var(--color-${key})`} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey="month" tickLine={false} axisLine={false} minTickGap={16} tickMargin={8} />
+        <YAxis tickFormatter={money} tickLine={false} axisLine={false} width={56} />
+        <ChartTooltip
+          cursor={false}
+          content={
+            <ChartTooltipContent
+              indicator="dot"
+              formatter={(value, name) => (
+                <div className="flex flex-1 items-center justify-between gap-3 leading-none">
+                  <span className="text-muted-foreground">
+                    {revenueConfig[name as keyof typeof revenueConfig]?.label ?? name}
+                  </span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">
+                    {money(value)}
+                  </span>
+                </div>
+              )}
             />
-            <YAxis
-              tickFormatter={(value: number) => formatMoneyShort(value, currency) ?? ""}
-              tickLine={false}
-              axisLine={false}
-              width={56}
-              tick={axisTick}
-            />
-            <Tooltip
-              formatter={(value) => formatMoneyShort(Number(value), currency) ?? ""}
-              contentStyle={tooltipStyle}
-            />
-            <Area
-              type="linear"
-              dataKey="closedSales"
-              name="Won sales"
-              stroke={CLOSED_COLOR}
-              fill="url(#closed-sales)"
-              strokeWidth={2}
-            />
-            <Area
-              type="linear"
-              dataKey="forecast"
-              name="Forecast (probability-weighted)"
-              stroke={FORECAST_COLOR}
-              fill="url(#forecast)"
-              strokeWidth={2}
-              strokeDasharray="5 4"
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </figure>
+          }
+        />
+        <ChartLegend content={<ChartLegendContent />} />
+        <Area
+          type="monotone"
+          dataKey="closedSales"
+          stroke="var(--color-closedSales)"
+          fill="url(#fill-closedSales)"
+          strokeWidth={2}
+        />
+        <Area
+          type="monotone"
+          dataKey="forecast"
+          stroke="var(--color-forecast)"
+          fill="url(#fill-forecast)"
+          strokeWidth={2}
+          strokeDasharray="5 4"
+        />
+      </AreaChart>
+    </ChartContainer>
   );
 }
 
@@ -123,7 +93,7 @@ export function PipelineStageChart({ data }: { data: { name: string; value: numb
   return (
     <div className="flex min-h-64 flex-col items-center justify-center gap-4 @min-[28rem]:flex-row @min-[28rem]:gap-5">
       <div aria-hidden="true" className="relative size-40 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ChartContainer config={stageConfig} className="aspect-square size-full">
           <PieChart>
             <Pie
               data={data}
@@ -138,12 +108,9 @@ export function PipelineStageChart({ data }: { data: { name: string; value: numb
                 <Cell key={entry.name} fill={chartRamp[index % chartRamp.length]} />
               ))}
             </Pie>
-            <Tooltip
-              formatter={(value) => [`${Number(value)} opportunities`, "Opportunities"]}
-              contentStyle={tooltipStyle}
-            />
+            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
           </PieChart>
-        </ResponsiveContainer>
+        </ChartContainer>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-3xl font-semibold tabular-nums tracking-tight">{total}</p>

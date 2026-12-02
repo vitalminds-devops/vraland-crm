@@ -1,12 +1,10 @@
-import { ChevronRight, Columns3, Download, Handshake, Search } from "lucide-react";
-import { FilterForm } from "@/components/common/filter-form";
+import { ChevronRight, Columns3, Download, Handshake } from "lucide-react";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatDate } from "@/features/contacts/lib/helpers";
 import { listDeals } from "@/features/deals/queries/deal.queries";
 import { dealLabel, dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
@@ -22,7 +20,6 @@ const statusTone: Record<string, ListCardTone & DotBadgeTone> = {
   lost: "red",
   cancelled: "gray",
 };
-const input = "rounded-md border bg-background px-3 py-2 text-sm";
 
 export default async function DealListPage({
   searchParams,
@@ -75,47 +72,34 @@ export default async function DealListPage({
         }
       />
       <div className="mt-6 flex flex-col gap-6">
-        <FilterForm className="flex flex-col gap-2 md:flex-row">
-          <label className="relative min-w-0 md:flex-1">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={q.search}
-              placeholder="Search development or code"
-              aria-label="Search opportunities"
-              className={`${input} bg-card pl-9`}
-            />
-          </label>
-          <NativeSelect
-            name="stage"
-            aria-label="Stage"
-            defaultValue={q.stage}
-            className={`${input} bg-card pr-9`}
-            wrapperClassName="md:w-48 md:shrink-0"
-          >
-            <NativeSelectOption value="">All stages</NativeSelectOption>
-            {data.stages.map((v) => (
-              <NativeSelectOption key={v.id} value={v.id}>
-                {v.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            name="status"
-            aria-label="Status"
-            defaultValue={q.status}
-            className={`${input} bg-card pr-9`}
-            wrapperClassName="md:w-40 md:shrink-0"
-          >
-            <NativeSelectOption value="">All statuses</NativeSelectOption>
-            <NativeSelectOption value="open">Open</NativeSelectOption>
-            <NativeSelectOption value="won">Won</NativeSelectOption>
-            <NativeSelectOption value="lost">Lost</NativeSelectOption>
-          </NativeSelect>
-        </FilterForm>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search opportunities",
+            placeholder: "Search development or code",
+          }}
+          selects={[
+            {
+              name: "stage",
+              label: "Stage",
+              value: q.stage,
+              allLabel: "All stages",
+              options: data.stages.map((v) => ({ value: v.id, label: v.name })),
+              width: "w-44",
+            },
+            {
+              name: "status",
+              label: "Status",
+              value: q.status,
+              allLabel: "All statuses",
+              options: [
+                { value: "open", label: "Open" },
+                { value: "won", label: "Won" },
+                { value: "lost", label: "Lost" },
+              ],
+            },
+          ]}
+        />
         {data.rows.length ? (
           <>
             <ul className="space-y-3">

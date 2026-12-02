@@ -44,7 +44,7 @@ export function FilterChips({
               "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
               active
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border/60 bg-card text-foreground hover:bg-muted",
+                : "border-border bg-card text-foreground shadow-xs hover:bg-muted dark:border-input dark:shadow-none",
             )}
           >
             {chip.label}

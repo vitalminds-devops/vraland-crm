@@ -37,32 +37,45 @@ const row: TaskRow = {
 
 function render(task = row) {
   return renderToStaticMarkup(
-    createElement(TasksTable, { rows: [task], page: 1, pages: 1, pageSize: 25, canUpdate: false }),
+    createElement(TasksTable, {
+      rows: [task],
+      page: 1,
+      pages: 1,
+      total: 1,
+      pageSize: 25,
+      canUpdate: false,
+    }),
   );
 }
 
-it("shows each task as a card, with its creator separate from its assignee", () => {
+it("shows each task as a table row, with its creator separate from its assignee", () => {
   const html = render();
   expect(html).not.toContain("<table");
   expect(html.match(/<li\b/g)).toHaveLength(1);
   expect(html).toContain("Call the client");
   expect(html).toContain("Medium");
   expect(html).toContain("No due date");
-  expect(html).toContain("Assignee: Assigned Agent");
+  expect(html).toContain("Assignee: </span><span class=\"truncate\">Assigned Agent");
   expect(html).toContain("Created by: John Doe");
   expect(html).not.toContain("Created by: Assigned Agent");
-  // A task has no page of its own, so the card is not a link.
-  expect(html).not.toContain("absolute inset-0");
-  expect(html).toContain('aria-label="Sort tasks"');
+  for (const heading of ["Task", "Type", "Priority", "Due", "Assignee", "Status"])
+    expect(html).toContain(`<span>${heading}</span>`);
 });
 
 it("marks an overdue task red and a closed one grey", () => {
   const overdue = render({ ...row, dueAt: new Date("2020-01-01T02:00:00Z") });
-  expect(overdue).toContain("Overdue by");
-  expect(overdue).toContain("text-red-700");
+  expect(overdue).toMatch(/\d+ days overdue/);
+  expect(overdue).toContain("text-destructive");
   const closed = render({ ...row, status: "completed", dueAt: new Date("2020-01-01T02:00:00Z") });
-  expect(closed).not.toContain("Overdue by");
-  expect(closed).toContain("bg-muted/50 text-muted-foreground");
+  expect(closed).not.toContain("overdue");
+  expect(closed).toContain("font-semibold text-muted-foreground");
+});
+
+it("fills priority bars by level and turns urgent red", () => {
+  const filled = (html: string) => html.match(/bg-foreground\/80|bg-destructive/g)?.length ?? 0;
+  expect(filled(render({ ...row, priority: "low" }))).toBe(1);
+  expect(filled(render({ ...row, priority: "high" }))).toBe(3);
+  expect(render({ ...row, priority: "urgent" })).toContain("bg-destructive");
 });
 
 it("keeps the creator visible after reassignment", () => {

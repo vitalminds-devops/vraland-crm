@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ActivityList } from "@/features/dashboard/components/activity-list";
 import { ClosingSoon } from "@/features/dashboard/components/closing-soon";
 import { AvailabilityMeter, FactLine } from "@/features/dashboard/components/availability";
@@ -16,8 +17,6 @@ import { formatMoneyShort } from "@/lib/utils/money";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import type { DataScope } from "@/lib/permissions/catalog";
 import { cn } from "@/lib/utils/cn";
-
-const cardClass = "min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5";
 
 /** A list panel, built as data so its position in the row can decide its span. */
 type ListPanel = {
@@ -184,7 +183,7 @@ export default async function DashboardPage() {
       <PageHeader title="Dashboard" description={where.charAt(0).toUpperCase() + where.slice(1)} />
 
       {panelCount === 0 ? (
-        <div className={cn(cardClass, "mt-6 px-6 py-12 text-center")}>
+        <Card className="mt-6 px-6 py-12 text-center">
           <div className="mx-auto grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
             <LayoutDashboard aria-hidden="true" className="size-5" />
           </div>
@@ -192,7 +191,7 @@ export default async function DashboardPage() {
           <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground">
             Ask an Administrator for access.
           </p>
-        </div>
+        </Card>
       ) : (
         <div className="space-y-4 sm:space-y-5">
           <FigureStrip figures={figures} />
@@ -263,27 +262,27 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("@container", cardClass, className)}>
-      <div className="pb-1">
-        <h2 className="text-[15px] leading-snug font-semibold">{title}</h2>
+    <Card className={cn("@container", className)}>
+      <CardHeader className="space-y-1.5 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+        <CardTitle className="text-[15px]">{title}</CardTitle>
         {description && (
-          <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <CardDescription className="max-w-prose leading-relaxed">{description}</CardDescription>
         )}
-      </div>
-      {scrollLabel ? (
-        <div
-          className="mt-4 max-h-96 overflow-auto pr-1 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          role="region"
-          tabIndex={0}
-          aria-label={scrollLabel}
-        >
-          {children}
-        </div>
-      ) : (
-        <div className="mt-4">{children}</div>
-      )}
-    </section>
+      </CardHeader>
+      <CardContent className="p-4 sm:p-5">
+        {scrollLabel ? (
+          <div
+            className="max-h-96 overflow-auto pr-1 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            role="region"
+            tabIndex={0}
+            aria-label={scrollLabel}
+          >
+            {children}
+          </div>
+        ) : (
+          children
+        )}
+      </CardContent>
+    </Card>
   );
 }

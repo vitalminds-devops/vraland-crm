@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 
 import { Paginator } from "@/components/ui/paginator";
 import { cn } from "@/lib/utils/cn";
-import { InventoryUnitCard } from "./inventory-unit-card";
+import { AccessUnitTile } from "./access-unit-tile";
 import { UnitPanoramaViewer } from "./unit-panorama-viewer";
 import type { UnitGroup } from "../lib/sections";
 
@@ -75,7 +75,7 @@ function tickAria(state: TickState): boolean | "mixed" {
   return state === "all" ? true : state === "partial" ? "mixed" : false;
 }
 
-const UNITS_PER_PAGE = 20;
+const UNITS_PER_PAGE = 48;
 
 export function InventoryBrowser({
   buildings,
@@ -416,15 +416,14 @@ export function InventoryBrowser({
               </div>
             ) : (
               <>
-                <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain p-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                <ul className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] content-start gap-2 overflow-y-auto overscroll-contain p-3">
                   {pageUnits.map((unit) => {
                     const granted = isGranted(unit.id);
                     return (
                       <li key={unit.id}>
-                        <InventoryUnitCard
+                        <AccessUnitTile
                           code={unit.code}
                           status={unit.status}
-                          imageUrl={unit.imageUrl}
                           selected={granted}
                           heldBack={isHeldBack(unit.id)}
                           disabled={disabled || !unit.accessible}

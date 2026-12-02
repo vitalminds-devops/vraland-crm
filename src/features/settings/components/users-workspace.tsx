@@ -15,7 +15,6 @@ import { useMemo, useState, useTransition } from "react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify } from "@/components/ui/toast";
 import { agentRoleNames, agentRoleSlugs } from "@/features/contacts/lib/contact-options";
@@ -291,9 +290,12 @@ export function UsersWorkspace({
 
       <SettingsNav permissions={new Set(permissions)} current="/settings/users" />
 
-      <Card className="mt-6">
-        <CardToolbar>
+      <div className="mt-6 flex flex-col gap-3">
+        <div>
           <UsersToolbar
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSortChange={changeSort}
             search={search}
             onSearchChange={(value) => {
               setPage(1);
@@ -317,10 +319,11 @@ export function UsersWorkspace({
             onClearFilters={clearFilters}
             isDirty={false}
           />
-        </CardToolbar>
+        </div>
 
-        <CardContent className="p-0">
+        <div>
           <UsersTable
+            total={sortedUsers.length}
             users={pagedUsers}
             currentUserId={currentUserId}
             hasActiveFilters={hasActiveFilters}
@@ -334,9 +337,6 @@ export function UsersWorkspace({
             onCopyEmail={copyEmail}
             onCopyId={copyId}
             onCopyPhone={copyPhone}
-            sortKey={sortKey}
-            sortDir={sortDir}
-            onSortChange={changeSort}
             page={currentPage}
             pages={pages}
             pageSize={pageSize}
@@ -346,8 +346,8 @@ export function UsersWorkspace({
               setPage(1);
             }}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {viewingUser && (
         <UserProfileDialog

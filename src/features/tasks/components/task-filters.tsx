@@ -7,6 +7,18 @@ import { Button } from "@/components/ui/button";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { Select, ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { Toolbar } from "@/components/ui/toolbar";
+import { UrlSortSelect } from "@/components/common/url-sort-select";
+
+/** The orders the Sort menu offers; the query owns what each key means. */
+const sortOptions = [
+  { value: "", label: "Open first, by due date" },
+  { value: "due:asc", label: "Due soonest" },
+  { value: "due:desc", label: "Due latest" },
+  { value: "priority:asc", label: "Most urgent first" },
+  { value: "task:asc", label: "Task A–Z" },
+  { value: "assignee:asc", label: "Assignee A–Z" },
+  { value: "status:asc", label: "Status" },
+] as const;
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -136,6 +148,7 @@ export function TaskFilters({
           </NativeSelectOption>
         ))}
       </Select>
+      <UrlSortSelect label="Sort tasks" options={sortOptions} />
       {hasActiveFilters && (
         <Button type="button" variant="ghost" onClick={clearAll}>
           Clear filters

@@ -1,25 +1,11 @@
-import {
-  Archive,
-  Building2,
-  ChevronRight,
-  Download,
-  MapPin,
-  Plus,
-  Search,
-  Users,
-} from "lucide-react";
-import { propertyTypeTile } from "@/features/properties/lib/type-tile";
-import Link from "next/link";
+import { Archive, Building2, Download, Plus } from "lucide-react";
 import { FilterChips } from "@/components/common/filter-chips";
-import { FilterForm } from "@/components/common/filter-form";
-import { ListCard } from "@/components/common/list-card";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
-import { label, propertyStatuses, propertyTypes, fieldClass } from "@/features/properties";
+import { label, propertyStatuses, propertyTypes } from "@/features/properties";
+import { PropertyList } from "@/features/properties/components/property-list";
 import { propertyPageActions } from "@/features/properties/lib/property-page-actions";
 import { writablePropertyIds } from "@/features/properties/queries/property-scope.queries";
 import { listProperties } from "@/features/properties/queries/property.queries";
@@ -99,49 +85,37 @@ export default async function PropertiesPage({
         }
       />
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <FilterForm className="flex min-w-0 flex-1 basis-72 items-center gap-2">
-          {type && <input type="hidden" name="type" value={type} />}
-          <label className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              aria-label="Search properties"
-              defaultValue={search}
-              placeholder="Search by name, code or location"
-              className={cn(fieldClass, "bg-card pl-9 shadow-none")}
-            />
-          </label>
-          <NativeSelect
-            name="status"
-            aria-label="Status"
-            defaultValue={status ?? ""}
-            className={cn(fieldClass, "bg-card pr-9 shadow-none")}
-            wrapperClassName="w-36 shrink-0"
-          >
-            <NativeSelectOption value="">All statuses</NativeSelectOption>
-            {propertyStatuses.map((v) => (
-              <NativeSelectOption key={v} value={v}>
-                {label(v)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </FilterForm>
-        <FilterChips
-          name="type"
-          label="Property type"
-          allLabel="All types"
-          value={type}
-          options={propertyTypes.flatMap((v) => {
-            const found = data.typeCounts.find((row) => row.type === v);
-            return found ? [{ value: v, label: label(v), count: found.value }] : [];
-          })}
-          query={{ search, status }}
-        />
-      </div>
+      <ListToolbar
+        className="mt-2"
+        search={{
+          value: search,
+          label: "Search properties",
+          placeholder: "Search by name, code or location",
+        }}
+        keep={{ type }}
+        selects={[
+          {
+            name: "status",
+            label: "Status",
+            value: status,
+            allLabel: "All statuses",
+            options: propertyStatuses.map((v) => ({ value: v, label: label(v) })),
+          },
+        ]}
+        chips={
+          <FilterChips
+            name="type"
+            label="Property type"
+            allLabel="All types"
+            value={type}
+            options={propertyTypes.flatMap((v) => {
+              const found = data.typeCounts.find((row) => row.type === v);
+              return found ? [{ value: v, label: label(v), count: found.value }] : [];
+            })}
+            query={{ search, status }}
+          />
+        }
+      />
 
       {!data.rows.length ? (
         <div className="mt-3 grid place-items-center rounded-xl border border-border/60 bg-card px-6 py-16 text-center">
@@ -149,95 +123,13 @@ export default async function PropertiesPage({
           <h2 className="mt-3 text-sm font-medium">No properties found.</h2>
         </div>
       ) : (
-        <ul className="mt-3 space-y-3">
-          {data.rows.map((row) => {
-            const location = [row.city, row.province].filter(Boolean).join(", ");
-            const rowActions = propertyPageActions(context, writable.has(row.id));
-            const units = row.granted;
-            return (
-              <ListCard
-                key={row.id}
-                href={`/properties/${row.id}`}
-                label={`Open ${row.title}`}
-                icon={propertyTypeTile(row.type).icon}
-                tone={propertyTypeTile(row.type).tone}
-                title={row.title}
-                badge={
-                  <DotBadge
-                    tone={statusBadgeTone(row.status)}
-                    className="px-2 py-0.5 text-[11px] leading-4"
-                  >
-                    {label(row.status)}
-                  </DotBadge>
-                }
-                meta={[
-                  location ? (
-                    <>
-                      <MapPin aria-hidden="true" className="size-3 shrink-0" />
-                      {location}
-                    </>
-                  ) : rowActions.canEdit ? (
-                    <Link
-                      href={`/properties/${row.id}/edit`}
-                      className="font-medium text-amber-600 hover:underline dark:text-amber-400"
-                    >
-                      Add location
-                    </Link>
-                  ) : (
-                    "No location set"
-                  ),
-                  [label(row.type), row.developmentName].filter(Boolean).join(" · "),
-                  <span key="code" className="rounded bg-muted px-1.5 font-mono text-[11px]">
-                    {row.code}
-                  </span>,
-                ]}
-                figure={
-                  units.visible
-                    ? {
-                        value: (
-                          <>
-                            <span className="text-[15px] font-semibold text-foreground">
-                              {units.available}
-                            </span>{" "}
-                            of {units.visible} {units.visible === 1 ? "unit" : "units"} free
-                          </>
-                        ),
-                        aside: units.floors > 0 ? floorLabel(units.floors) : undefined,
-                        progress: units.available / units.visible,
-                      }
-                    : { value: "No units yet" }
-                }
-                actions={
-                  <>
-                    {canOpenAccess && (
-                      <ButtonLink
-                        href={`/properties/${row.id}/access`}
-                        variant="secondary"
-                        size="sm"
-                        className="gap-1.5"
-                        aria-label={`Who can see ${row.title}`}
-                      >
-                        <Users aria-hidden="true" className="size-3.5" />
-                        Access
-                      </ButtonLink>
-                    )}
-                    {(units.visible || rowActions.canManageUnits) && (
-                      <ButtonLink
-                        href={`/properties/${row.id}`}
-                        variant="secondary"
-                        size="sm"
-                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-                      >
-                        Open
-                        <ChevronRight aria-hidden="true" className="size-3.5" />
-                      </ButtonLink>
-                    )}
-                  </>
-                }
-              />
-            );
-          })}
-        </ul>
+        <PropertyList
+          canOpenAccess={canOpenAccess}
+          rows={data.rows.map((row) => ({
+            ...row,
+            ...propertyPageActions(context, writable.has(row.id)),
+          }))}
+        />
       )}
 
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs">
@@ -280,18 +172,4 @@ function HeaderStat({ value, label }: { value: number; label: string }) {
       </dd>
     </div>
   );
-}
-
-function statusBadgeTone(status: string): DotBadgeTone {
-  if (status === "active") return "green";
-  if (status === "reserved" || status === "pending" || status === "under_contract") return "amber";
-  if (status === "sold" || status === "rented") return "blue";
-  return "gray";
-}
-
-/** The icon tile's colour for each kind of property. */
-
-/** "3 floors" / "1 floor". */
-function floorLabel(count: number): string {
-  return `${count} ${count === 1 ? "floor" : "floors"}`;
 }

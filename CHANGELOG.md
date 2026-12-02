@@ -5,20 +5,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-02
+
 ### Changed
+- Contacts shows as a table again: Contact (with a New mark and their employment), Stage (a four-part bar per opportunity, from Leads to Won, with Won or Lost in colour; a lost one lights as far as it got, and a contact with several opportunities shows each, named by its development), Agent, Broker and Added, then Open and the actions menu. On phones each row stacks with its labels.
+- The Dashboard's panels and charts use the shadcn card and chart styles: a legend under the sales chart and cleaner tooltips showing each series' colour and value.
+- Messages (toasts) appear at the bottom right as one solid strip in the app's purple, with the message, a close button and, when there is one, an action button; the icon and the countdown stripe are gone.
+- A property's Access page matches the other lists: the property's name in the header, a search and Give access on one line, and the people with access as a table with Change and Remove access in each row's menu. Giving or changing access opens below the table, with Whole property or Some floors and units side by side, small unit tiles, and a slim Save bar.
+- The Properties list is a table: each property's code, name and location, its type and development, its status, how many units are free with a bar and its floors, and Access and Open.
+- Developments matches the other lists: the one-line search and status header (no Search button), and a table, without the cover photo, with each development's code, name and location, its phase as a four-step bar, its properties, its unit count, Edit and Properties.
+- The VRA Land logo is redrawn sharp from its own woven bars: the sidebar shows the mark alone (no blurred lettering, no white square in dark mode), and the sign-in page shows it as slowly turning 3D blocks that lean toward the pointer (still when reduced motion is on).
 - Lost opportunities shows each breakdown (by reason, agent and month) as ranked rows with a bar for each one's share of all lost opportunities, instead of tables; months read "Nov 2026".
 - Marketing lists show each record as a card: campaigns with their channel, template, schedule and sent progress (failures in red); follow-ups with their trigger, steps and people; email and SMS templates with their subject or text, category and status.
 - The Marketing page's recent campaigns and follow-ups, a campaign's Delivery list, and a follow-up's people and activity show as rows instead of tables: each recipient lists only the steps it reached (sent, delivered, opened, clicked) with any error in red.
 - An opportunity's Stage history and Activity, and a property's history, show as rows: the change (from → to), who made it and the note, with the date on the right.
 - Reports show their lists as rows instead of wide tables: won sales with agent, property and close date; agents ranked with their figures and a bar against the top seller; forecast stages with a bar for their weighted share; and each projected month with its range.
 - Settings → Logs shows each entry as a row: the record and action, who and when, and which fields changed; View opens each change as before → after.
+- The opportunity list's search, stage and status filters sit on one line, like the Properties list. Billing, Payments, Documents, Archived contacts and Archived properties use the same header.
+- Contacts', Tasks', My tasks', Users' and the Marketing lists' headers and lists stand on the page like Properties, with the same white, taller search box and filters; the search and filter fields on Tasks, Users, Marketing and Logs take the same look.
+- Sort sits on the same line as the search and filters on Contacts, Tasks, My tasks and Users, instead of on its own line above the list; on phones the filters share one row under the search box. Logs' header stands on the page too, with the entries in their own card.
+- The paging bar under lists is cleaner: "Rows per page" on the left and one grouped set of page buttons on the right, with no divider line. It now says "Showing 1–10 of 23" on the left, keeps rows per page beside the page buttons, shows no page buttons on a single page, and disappears when the whole list fits at the smallest page size.
+- The search, filter and sort fields above lists, the filter chips and the paging controls stand out from the page: a clearer border and a soft shadow (a stronger border in dark mode).
 - The opportunity list shows each opportunity as a card: status, code and stage, offer type, agent, and its value with a probability bar and close date.
 - List cards use the app's own colours with a quieter tile, and each property type has its own icon (condominium, house, townhouse, lot, farm, store, office, warehouse).
 - The Payments list shows each payment as a card: its kind and method, code, units, broker and invoice no., the amount with the date paid, and Open bill.
-- Tasks and My tasks show each task as a card: its type, priority, due date (overdue in red), reminder, assignee, creator and linked records, with the status and edit buttons; a Sort menu replaces the column headers.
+- Tasks and My tasks show tasks as a table: task with its contact, type, priority as signal bars (urgent in red), due date with "3 days overdue" or "In 2 days", assignee, and the status and edit buttons; reminder, creator and linked records sit under the title. On phones each task wraps into a row without the header; a Sort menu replaces the column headers.
 - Documents and Archived documents show each shared file as a card: its kind and size, who uploaded it and when, with Download and Archive or Restore.
 - My team shows each person as a card: photo, name and status, role, email, phone and last sign-in, and their leads and open opportunities.
-- Settings → Users and Archived users show each user as a card: photo, name, status and roles, email, phone, data access and last sign-in, with Edit (or View profile on your own) and the actions menu; a Sort menu replaces the column headers and the extra-columns toggle.
+- Settings → Users shows users as a table: photo and name, email, phone, role, what they can see (Own records, Own + agents', All records), and last sign-in, with Edit (or View profile on your own) and the actions menu; a deactivated, invited or suspended user is greyed with a status badge under the name. Archived users show each user as a card. A Sort menu replaces the column headers and the extra-columns toggle.
 - Archived contacts and Archived properties show each record as a card with Restore: a contact with its stage, code, email, agent and archive date (or Expired); a property with its type icon, code, location and archive date.
 
 ## [0.13.1] - 2026-12-01
@@ -34,7 +48,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - The Properties list shows each property as a card: an icon by type, its status, location, type and code, how many units are free with a bar, and Access and Open buttons. Property types are chips with counts beside the search.
 - The Contacts list shows each contact as a card with their stage, agent, broker, date added and employment, an Open button and the actions menu; a Sort menu replaces the column headers, and the extra-columns toggle is gone.
-- The Billing list shows each opportunity as a card: its status, code and stage, units and broker, what is paid of the total with a bar and what is left, and Record payment and Open (or Create bill). The status filters sit beside the search.
+- The Billing list shows opportunities as a table: contact with its status (and share paid when partial), code and stage, unit (+ more), paid with a bar, and balance, with Record payment (a cash icon) and Open (or Create bill); a footer totals what is paid and what is left. On phones each bill wraps into a row without the header. The status filters sit beside the search.
 - The bill page is simpler to read: the balance due, paid, total and monthly amortization sit in one strip at the top with Record payment as the main button, then the bill's items, payments, quoted terms and details each in their own plain panel. The printed statement is unchanged.
 
 ### Fixed

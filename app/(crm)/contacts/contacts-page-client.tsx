@@ -42,8 +42,6 @@ type ContactsPageClientProps = {
   isSuperAdmin: boolean;
   viewMode?: "table" | "grouped";
   pageSize: number;
-  sort?: string;
-  dir?: string;
   hasActiveFilters?: boolean;
 };
 
@@ -58,8 +56,6 @@ export function ContactsPageClient({
   isSuperAdmin,
   viewMode = "table",
   pageSize,
-  sort,
-  dir,
   hasActiveFilters,
 }: ContactsPageClientProps) {
   const [showReassignModal, setShowReassignModal] = useState(false);
@@ -74,13 +70,11 @@ export function ContactsPageClient({
     <>
       {viewMode === "table" ? (
         <ContactsTable
-          contacts={data.rows}
           total={data.total}
+          contacts={data.rows}
           page={data.page}
           pages={data.pages}
           pageSize={pageSize}
-          sort={sort}
-          dir={dir}
           hasActiveFilters={hasActiveFilters}
           canCreate={canCreate}
           canEdit={canEdit}

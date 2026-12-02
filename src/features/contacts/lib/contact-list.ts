@@ -1,0 +1,62 @@
+/**
+ * The contacts list's columns, shared by its header and each row (wide screens only). The last
+ * column is fixed, so the header, whose last cell is empty, lines up with the rows' buttons.
+ */
+export const CONTACT_LIST_GRID =
+  "lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_6rem_8.5rem] lg:items-center lg:gap-x-5";
+
+/** The stage bar's segments: Leads, Opportunity, Reservation, then Won. */
+export const STAGE_SEGMENTS = 4;
+
+export type StageProgress = {
+  /** How many segments are lit. */
+  filled: number;
+  tone: "open" | "won" | "closed";
+  /** The stage's name without its outcome ("CTS Signed - Won" → "CTS Signed"). */
+  name: string;
+  outcome: "Won" | "Lost" | "Cancelled" | null;
+};
+
+const clamp = (value: number, max: number) => Math.max(1, Math.min(max, Math.round(value)));
+
+/**
+ * How far an opportunity has come, for the stage bar. Every contact starts in Leads, so Leads
+ * lights the first segment, Opportunity two and Reservation three; Won lights all four. A lost or
+ * cancelled one lights as far as it got before it closed, and names its outcome.
+ */
+export function stageProgress(opportunity: {
+  stage: string;
+  kind: string;
+  position: number;
+  reached?: number | null;
+}): StageProgress {
+  const { stage, kind } = opportunity;
+  const name = stage.replace(/\s*[-–—·]\s*(won|lost|cancelled)\s*$/i, "").trim() || stage;
+  if (kind === "won") return { filled: STAGE_SEGMENTS, tone: "won", name, outcome: "Won" };
+  if (kind === "lost" || kind === "cancelled")
+    return {
+      filled: clamp(Number(opportunity.reached ?? 1), STAGE_SEGMENTS),
+      tone: "closed",
+      name,
+      outcome: kind === "lost" ? "Lost" : "Cancelled",
+    };
+  // Open stages stop short of the Won segment, however many custom stages an organization has.
+  return {
+    filled: clamp(Number(opportunity.position), STAGE_SEGMENTS - 1),
+    tone: "open",
+    name,
+    outcome: null,
+  };
+}
+
+/** "25 Nov 26": short enough for the Added column. */
+export function shortDate(value: Date | string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "2-digit",
+    timeZone: "Asia/Manila",
+  }).format(date);
+}

@@ -16,6 +16,39 @@ export const contactStageName = sql<string | null>`${contactDealStage(sql`ps.nam
 
 export const contactStagePosition = sql<number | null>`${contactDealStage(sql`ps.position`)}`;
 
+/** One of a contact's opportunities, as the contacts list draws its stage bar. */
+export type ContactOpportunity = {
+  stage: string;
+  /** "open", "won", "lost" or "cancelled". */
+  kind: string;
+  position: number;
+  /** The furthest open stage it ever reached, from its stage history; for a lost one. */
+  reached: number | null;
+  /** Its development, to tell two opportunities apart. */
+  place: string | null;
+};
+
+/** Every live opportunity of the contact, the primary one first, then the oldest. */
+export const contactOpportunities = sql<ContactOpportunity[]>`coalesce((
+  select json_agg(json_build_object(
+    'stage', ps.name,
+    'kind', case when ps.is_won_stage then 'won' when ps.is_lost_stage then 'lost'
+      when ps.is_cancelled_stage then 'cancelled' else 'open' end,
+    'position', ps.position,
+    'reached', (
+      select max(hs.position) from deal_stage_history h
+      join pipeline_stages hs on hs.id = h.to_stage_id
+      where h.deal_id = d.id and not hs.is_lost_stage and not hs.is_cancelled_stage
+    ),
+    'place', dv.name
+  ) order by dc.is_primary desc, d.created_at asc)
+  from deal_contacts dc
+  join deals d on d.id = dc.deal_id and d.deleted_at is null
+  join pipeline_stages ps on ps.id = d.stage_id
+  left join developments dv on dv.id = d.development_id
+  where dc.contact_id = ${contacts.id}
+), '[]'::json)`;
+
 export const contactStageProbability = sql<
   number | null
 >`${contactDealStage(sql`ps.default_probability::float`)}`;

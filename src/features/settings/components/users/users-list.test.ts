@@ -29,10 +29,10 @@ const user: UserRow = {
 };
 const noop = () => {};
 
-function render(currentUserId: string) {
+function render(currentUserId: string, users = [user]) {
   return renderToStaticMarkup(
     createElement(UsersTable, {
-      users: [user],
+      users,
       currentUserId,
       onEdit: noop,
       onViewProfile: noop,
@@ -41,11 +41,9 @@ function render(currentUserId: string) {
       onCopyEmail: noop,
       onCopyId: noop,
       onCopyPhone: noop,
-      sortKey: "name",
-      sortDir: "asc",
-      onSortChange: noop,
       page: 1,
       pages: 1,
+      total: 1,
       pageSize: 10,
       onPageChange: noop,
       onPageSizeChange: noop,
@@ -53,16 +51,19 @@ function render(currentUserId: string) {
   );
 }
 
-it("shows each user as a card with status, roles, contact details and access", () => {
+it("shows each user as a table row with contact details, role and access", () => {
   const html = render("someone-else");
   expect(html).not.toContain("<table");
-  for (const text of ["ana@example.com", "No phone", "Agent", "Last sign-in: Never", "Edit"])
+  for (const heading of ["Name", "Email", "Phone", "Role", "Can see", "Last sign-in"])
+    expect(html).toContain(`<span>${heading}</span>`);
+  for (const text of ["ana@example.com", "No phone", "Agent", "Own records", "Never", ">Edit<"])
     expect(html).toContain(text);
+  // Only a user who is not active carries a status badge.
+  expect(html).not.toContain("Active");
   expect(html).toContain('aria-label="Actions for');
-  expect(html).toContain('aria-label="Sort users"');
 });
 
-it("offers View profile instead of Edit on the signed-in user's own card", () => {
+it("offers View profile instead of Edit on the signed-in user's own row", () => {
   const html = render("u1");
   expect(html).toContain("View profile");
   expect(html).not.toContain(">Edit<");
@@ -80,4 +81,8 @@ it("shows archived users as cards with Restore", () => {
   expect(html).toContain("Ben");
   expect(html).toContain("Archived on an unknown date");
   expect(html).toContain("Restore");
+});
+
+it("marks a deactivated user with a status badge", () => {
+  expect(render("someone-else", [{ ...user, status: "inactive" }])).toContain("Deactivated");
 });

@@ -45,26 +45,44 @@ export async function listDevelopments(input: { page: number; search?: string; s
     db.select({ value: count() }).from(developments).where(where),
   ]);
 
-  const names = rows.length
-    ? await db
-        .select({
-          developmentId: properties.developmentId,
-          title: properties.title,
-        })
-        .from(properties)
-        .where(
-          and(
-            eq(properties.organizationId, context.organizationId),
-            isNull(properties.deletedAt),
-            grantedPropertyCondition(context, { propertyId: properties.id }),
-            inArray(
-              properties.developmentId,
-              rows.map((row) => row.id),
+  const ids = rows.map((row) => row.id);
+  const [names, unitCounts] = rows.length
+    ? await Promise.all([
+        db
+          .select({
+            developmentId: properties.developmentId,
+            title: properties.title,
+          })
+          .from(properties)
+          .where(
+            and(
+              eq(properties.organizationId, context.organizationId),
+              isNull(properties.deletedAt),
+              grantedPropertyCondition(context, { propertyId: properties.id }),
+              inArray(properties.developmentId, ids),
             ),
-          ),
-        )
-        .orderBy(asc(properties.title))
-    : [];
+          )
+          .orderBy(asc(properties.title)),
+        // Units the user can see, in properties that are still listed.
+        db
+          .select({ developmentId: properties.developmentId, value: count() })
+          .from(units)
+          .innerJoin(properties, eq(units.propertyId, properties.id))
+          .where(
+            and(
+              eq(properties.organizationId, context.organizationId),
+              isNull(properties.deletedAt),
+              inArray(properties.developmentId, ids),
+              grantedUnitsCondition(context, {
+                propertyId: units.propertyId,
+                floorId: units.floorId,
+                unitId: units.id,
+              }),
+            ),
+          )
+          .groupBy(properties.developmentId),
+      ])
+    : [[], []];
 
   return {
     rows: rows.map((row) => ({
@@ -72,6 +90,7 @@ export async function listDevelopments(input: { page: number; search?: string; s
       propertyNames: names
         .filter((name) => name.developmentId === row.id)
         .map((name) => name.title),
+      unitCount: unitCounts.find((unit) => unit.developmentId === row.id)?.value ?? 0,
     })),
     total: total[0]?.value ?? 0,
     page: input.page,

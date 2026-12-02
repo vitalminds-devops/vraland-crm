@@ -83,7 +83,10 @@ export function ContactsGroupedByBroker({ contacts }: ContactsGroupedByBrokerPro
       {groups.map((group) => {
         const isExpanded = expandedBrokers.has(group.brokerId);
         return (
-          <div key={group.brokerId} className="border border-border/50 rounded-lg overflow-hidden">
+          <div
+            key={group.brokerId}
+            className="overflow-hidden rounded-xl border border-border/60 bg-card"
+          >
             <button
               type="button"
               aria-expanded={isExpanded}

@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { User } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { CONTACT_LIST_GRID } from "../lib/contact-list";
 import { ContactRow } from "./contact-row";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TablePagination } from "@/components/ui/table-pagination";
 
 type Contact = {
@@ -31,23 +32,12 @@ type Contact = {
   createdAt: Date | string;
 };
 
-/** The list's orders, as the sort and dir the server reads. */
-const sortOptions = [
-  { value: "", label: "Newest first" },
-  { value: "createdAt:asc", label: "Oldest first" },
-  { value: "contact:asc", label: "Name A–Z" },
-  { value: "contact:desc", label: "Name Z–A" },
-  { value: "stage:asc", label: "Stage" },
-] as const;
-
 type ContactsTableProps = {
   contacts: Contact[];
-  total: number;
   page: number;
   pages: number;
+  total: number;
   pageSize: number;
-  sort?: string;
-  dir?: string;
   isLoading?: boolean;
   hasActiveFilters?: boolean;
   canArchive: boolean;
@@ -60,12 +50,10 @@ type ContactsTableProps = {
 
 export function ContactsTable({
   contacts,
-  total,
   page,
   pages,
+  total,
   pageSize,
-  sort,
-  dir,
   isLoading = false,
   hasActiveFilters = false,
   canArchive = false,
@@ -83,19 +71,6 @@ export function ContactsTable({
     router.push(`/contacts?${params.toString()}`, { scroll: false });
   };
 
-  const changeSort = (value: string) =>
-    push((params) => {
-      params.set("page", "1");
-      const [nextSort, nextDir] = value.split(":");
-      if (nextSort) {
-        params.set("sort", nextSort);
-        params.set("dir", nextDir ?? "asc");
-      } else {
-        params.delete("sort");
-        params.delete("dir");
-      }
-    });
-
   const gotoPage = (next: number) =>
     push((params) => {
       params.set("page", String(Math.min(Math.max(1, next), pages)));
@@ -109,7 +84,7 @@ export function ContactsTable({
 
   if (isLoading) {
     return (
-      <ul aria-busy="true" className="space-y-3 p-3">
+      <ul aria-busy="true" className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <li
             key={i}
@@ -129,7 +104,7 @@ export function ContactsTable({
 
   if (contacts.length === 0) {
     return (
-      <div className="py-16">
+      <div className="rounded-xl border border-border/60 bg-card py-16">
         <EmptyState
           icon={User}
           title={hasActiveFilters ? "No matches" : "No contacts yet"}
@@ -149,43 +124,40 @@ export function ContactsTable({
     );
   }
 
-  const currentSort = sort ? `${sort}:${dir === "desc" ? "desc" : "asc"}` : "";
-
   return (
     <>
-      <div className="flex items-center justify-between gap-3 px-3 pt-3">
-        <span className="text-[12.5px] text-muted-foreground tabular-nums">
-          {total} {total === 1 ? "contact" : "contacts"}
-        </span>
-        <NativeSelect
-          aria-label="Sort contacts"
-          value={sortOptions.some((option) => option.value === currentSort) ? currentSort : ""}
-          onChange={(event) => changeSort(event.target.value)}
-          className="h-8 bg-card pr-8 text-[13px] shadow-none"
-          wrapperClassName="w-40 shrink-0"
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
+        <div
+          aria-hidden="true"
+          className={cn(
+            "hidden border-b border-border/60 px-5 py-3 text-[13px] text-muted-foreground",
+            CONTACT_LIST_GRID,
+          )}
         >
-          {sortOptions.map((option) => (
-            <NativeSelectOption key={option.value} value={option.value}>
-              {option.label}
-            </NativeSelectOption>
+          <span>Contact</span>
+          <span>Stage</span>
+          <span>Agent</span>
+          <span>Broker</span>
+          <span>Added</span>
+          <span />
+        </div>
+        <ul className="divide-y divide-border/60">
+          {contacts.map((contact) => (
+            <ContactRow
+              key={contact.id}
+              contact={contact}
+              canEdit={canEdit}
+              canViewDocuments={canViewDocuments}
+              canArchive={canArchive}
+              canReassign={canReassign}
+              onReassignBroker={onReassignBroker}
+            />
           ))}
-        </NativeSelect>
+        </ul>
       </div>
-      <ul className="space-y-3 p-3">
-        {contacts.map((contact) => (
-          <ContactRow
-            key={contact.id}
-            contact={contact}
-            canEdit={canEdit}
-            canViewDocuments={canViewDocuments}
-            canArchive={canArchive}
-            canReassign={canReassign}
-            onReassignBroker={onReassignBroker}
-          />
-        ))}
-      </ul>
 
       <TablePagination
+        total={total}
         page={page}
         pages={pages}
         pageSize={pageSize}

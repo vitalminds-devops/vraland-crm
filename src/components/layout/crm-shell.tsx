@@ -22,7 +22,6 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -39,6 +38,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils/cn";
 import type { NavigationItem } from "./navigation";
 import { HeaderSlotContext } from "../common/header-slot";
+import { VraMark } from "../common/vra-mark";
 import { noteVisit } from "../common/route-trail";
 
 const icons: Record<NavigationItem["icon"], ComponentType<{ className?: string }>> = {
@@ -145,14 +145,7 @@ export function CrmShell({ children, navigation, user }: ShellProps) {
           collapsed && !mobileOpen && "justify-center px-0",
         )}
       >
-        <Image
-          src="/images/vra_logo.png"
-          alt="VRA Land Inc. logo"
-          width={36}
-          height={36}
-          priority
-          className="size-9 shrink-0 object-contain dark:rounded-md dark:bg-white dark:p-0.5"
-        />
+        <VraMark className="size-9" title="VRA Land Inc." />
         {(!collapsed || mobileOpen) && (
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">

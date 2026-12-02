@@ -71,22 +71,24 @@ const props = {
   canReassign: false,
   isSuperAdmin: false,
   pageSize: 25,
-  sort: "contact",
-  dir: "asc",
 };
 
 it("shows assigned agents independently of broker assignment", () => {
-  const html = renderToStaticMarkup(createElement(ContactsPageWrapper, props));
+  const html = renderToStaticMarkup(createElement(ContactsPageWrapper, props)).replace(
+    /<[^>]+>/g,
+    "",
+  );
   expect(html).toContain("Agent: Ana Santos");
   expect(html).toContain("Broker: Mira Lim");
   expect(html).toContain("Agent: Unassigned");
-  expect(html).toContain("No broker");
+  expect(html).toContain("Broker: None");
 });
 
-it("passes sorting and page size through the page wrappers", () => {
-  const html = renderToStaticMarkup(createElement(ContactsPageWrapper, props));
-  // The sort menu shows the order the URL asked for.
-  expect(html).toMatch(/<option[^>]*value="contact:asc"[^>]*selected=""[^>]*>Name A–Z<\/option>/);
+it("passes page size through the page wrappers", () => {
+  // A list longer than the smallest page size, so the paging bar shows.
+  const html = renderToStaticMarkup(
+    createElement(ContactsPageWrapper, { ...props, data: { ...props.data, total: 30, pages: 2 } }),
+  );
   expect(html).toMatch(/<option[^>]*value="25"[^>]*selected=""[^>]*>25<\/option>/);
 });
 

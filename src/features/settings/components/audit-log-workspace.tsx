@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/common/list-row";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -135,8 +134,8 @@ export function AuditLogWorkspace({
   };
 
   return (
-    <Card>
-      <CardToolbar>
+    <div className="flex flex-col gap-3">
+      <div>
         <Toolbar>
           <ToolbarSearch
             name="search"
@@ -214,9 +213,9 @@ export function AuditLogWorkspace({
             {isPending ? "Loading activity" : `Showing ${rows.length} of ${total} entries`}
           </span>
         </Toolbar>
-      </CardToolbar>
+      </div>
 
-      <CardContent>
+      <div className="rounded-xl border border-border/60 bg-card px-3">
         {rows.length === 0 ? (
           <EmptyState icon={ScrollText} title={dirty ? "No matches" : "No activity yet"} />
         ) : (
@@ -304,18 +303,19 @@ export function AuditLogWorkspace({
             })}
           </ul>
         )}
-      </CardContent>
 
-      {rows.length > 0 && (
-        <TablePagination
-          page={page}
-          pages={pageCount}
-          pageSize={pageSize}
-          pageSizes={[...pageSizes]}
-          onPageChange={(next) => apply({ page: String(next) }, false)}
-          onPageSizeChange={(size) => apply({ pageSize: String(size), page: "" })}
-        />
-      )}
-    </Card>
+        {rows.length > 0 && (
+          <TablePagination
+            total={total}
+            page={page}
+            pages={pageCount}
+            pageSize={pageSize}
+            pageSizes={[...pageSizes]}
+            onPageChange={(next) => apply({ page: String(next) }, false)}
+            onPageSizeChange={(size) => apply({ pageSize: String(size), page: "" })}
+          />
+        )}
+      </div>
+    </div>
   );
 }

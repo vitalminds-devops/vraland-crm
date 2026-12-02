@@ -1,72 +1,52 @@
+/* In the app's primary colour, like its main buttons: the message, an optional action, and a
+   close button. No icon; the words carry the tone. */
 .toast[data-sonner-toast][data-styled="true"] {
-  --toast-tone: var(--brand-4);
   align-items: center;
-  gap: 10px;
-  padding: 12px 44px 16px 16px;
-  border: 1px solid var(--border);
+  gap: 16px;
+  width: min(440px, calc(100vw - 24px));
+  padding: 14px 48px 14px 18px;
+  border: 0;
   border-radius: 12px;
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
   font-size: 14px;
 }
 
-.toast.success[data-sonner-toast][data-styled="true"] {
-  --toast-tone: #16a34a;
-}
-
-.toast.info[data-sonner-toast][data-styled="true"] {
-  --toast-tone: var(--brand-4);
-}
-
-.toast.warning[data-sonner-toast][data-styled="true"] {
-  --toast-tone: #d97706;
-}
-
-.toast.error[data-sonner-toast][data-styled="true"] {
-  --toast-tone: var(--destructive);
-}
-
-.toast[data-sonner-toast][data-styled="true"] .icon {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--toast-tone);
-  color: #fff;
-}
-
-.toast[data-sonner-toast][data-styled="true"] .icon > svg {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  stroke-width: 2;
-}
-
-.toast[data-sonner-toast][data-styled="true"] .icon > svg > circle {
+/* Only a loading toast keeps its spinner. */
+.toast[data-sonner-toast][data-styled="true"]:not([data-type="loading"]) .icon {
   display: none;
 }
 
 .toast[data-sonner-toast][data-styled="true"] .title {
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .toast[data-sonner-toast][data-styled="true"] .description {
-  margin-top: 3px;
-  color: var(--muted-foreground);
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--primary-foreground) 75%, transparent);
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
+.toast[data-sonner-toast][data-styled="true"] .actionButton[data-button] {
+  height: 34px;
+  margin-left: auto;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--primary-foreground);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .toast[data-sonner-toast][data-styled="true"] .closeButton[data-close-button] {
   top: 50%;
-  right: 8px;
+  right: 10px;
   left: auto;
   width: 28px;
   height: 28px;
@@ -74,57 +54,18 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted-foreground);
+  color: color-mix(in srgb, var(--primary-foreground) 70%, transparent);
 }
 
 .toast[data-sonner-toast][data-styled="true"]:hover .closeButton:hover {
   border: 0;
-  background: var(--muted);
-  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary-foreground) 15%, transparent);
+  color: var(--primary-foreground);
 }
 
-.toast[data-sonner-toast][data-styled="true"] .closeButton:focus-visible {
+.toast[data-sonner-toast][data-styled="true"] .closeButton:focus-visible,
+.toast[data-sonner-toast][data-styled="true"] .actionButton:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   box-shadow: none;
-}
-
-.toast[data-sonner-toast][data-styled="true"]:not([data-type="loading"])::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 5px;
-  border-radius: 0 0 11px 11px;
-  background-image:
-    repeating-linear-gradient(
-      45deg,
-      var(--toast-tone) 0 4px,
-      color-mix(in srgb, var(--toast-tone) 70%, var(--card)) 4px 8px
-    ),
-    linear-gradient(var(--muted), var(--muted));
-  background-size:
-    100% 100%,
-    100% 100%;
-  background-repeat: no-repeat;
-  animation: countdown var(--toast-duration, 2600ms) linear forwards;
-}
-
-:global([data-sonner-toaster]):hover .toast[data-sonner-toast][data-styled="true"]::before,
-:global([data-sonner-toaster]):focus-within .toast[data-sonner-toast][data-styled="true"]::before,
-.paused .toast[data-sonner-toast][data-styled="true"]::before {
-  animation-play-state: paused;
-}
-
-@keyframes countdown {
-  to {
-    background-size:
-      0% 100%,
-      100% 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toast[data-sonner-toast][data-styled="true"]:not([data-type="loading"])::before {
-    animation: none;
-  }
 }

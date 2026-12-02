@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 export const TABLE_PAGE_SIZES = [10, 25, 50, 100];
@@ -17,44 +16,59 @@ function pageWindow(current: number, total: number): (number | "gap")[] {
   return list;
 }
 
-const edgeButtonClass =
-  "inline-flex size-10 items-center sm:size-8 justify-center rounded-lg border border-border/60 text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-40";
+/** A borderless button inside the pager's one bordered group. */
+const stepClass =
+  "inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30 sm:size-8";
 
 type TablePaginationProps = {
   page: number;
   pages: number;
   pageSize: number;
+  /** How many records the list has in all; shown as "Showing 1–10 of 23". */
+  total: number;
   pageSizes?: number[];
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 };
 
 /**
- * Rows-per-page select plus first/prev/numbered/next/last pagination. Phones get one line,
- * "Page 2 of 5" with previous/next, and nothing at all when there is a single page.
+ * "Showing 1–10 of 23" on the left; rows per page and one bordered group of page buttons on the
+ * right. Nothing at all when every record fits at the smallest page size, since there is
+ * nothing to page or resize. Phones get the count or "Page 2 of 5" with previous and next.
  */
 export function TablePagination({
   page,
   pages,
   pageSize,
+  total,
   pageSizes = TABLE_PAGE_SIZES,
   onPageChange,
   onPageSizeChange,
 }: TablePaginationProps) {
+  if (total <= Math.min(...pageSizes)) return null;
+  const several = pages > 1;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
   return (
-    <div
-      className={`flex items-center justify-between gap-3 border-t border-border/50 px-4 py-3 text-sm ${pages <= 1 ? "max-sm:hidden" : ""}`}
-    >
-      <p className="text-muted-foreground tabular-nums sm:hidden">
-        Page {page} of {pages}
+    <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-2 text-[13px]">
+      <p className="text-muted-foreground tabular-nums">
+        <span className={several ? "max-sm:hidden" : undefined}>
+          Showing {from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}
+        </span>
+        {several && (
+          <span className="sm:hidden">
+            Page {page} of {pages}
+          </span>
+        )}
       </p>
-      <div className="flex items-center gap-3 max-sm:hidden">
-        <label className="flex items-center gap-1.5 text-muted-foreground">
-          <span className="sr-only sm:not-sr-only">Rows</span>
+      <div className="flex items-center gap-4">
+        <label className="flex items-center gap-2 text-muted-foreground max-sm:hidden">
+          Rows per page
           <NativeSelect
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-8 cursor-pointer rounded-lg border border-border/60 bg-card pl-2 text-base text-foreground sm:text-sm outline-none transition-colors hover:border-border focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="h-8 cursor-pointer rounded-lg border border-border shadow-xs dark:border-input dark:shadow-none hover:border-foreground/25 bg-card pl-2.5 text-[13px] text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/25"
+            wrapperClassName="w-[4.5rem]"
             aria-label="Rows per page"
           >
             {pageSizes.map((size) => (
@@ -64,83 +78,77 @@ export function TablePagination({
             ))}
           </NativeSelect>
         </label>
-      </div>
-      <nav
-        className="flex items-center gap-1 max-sm:[&>[data-edge]]:hidden"
-        aria-label="Pagination"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onPageChange(1)}
-          disabled={page === 1}
-          className={edgeButtonClass}
-          aria-label="First page"
-          data-edge
-        >
-          <ChevronsLeft className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onPageChange(page - 1)}
-          disabled={page === 1}
-          className={edgeButtonClass}
-          aria-label="Previous page"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        {pageWindow(page, pages).map((item, index) =>
-          item === "gap" ? (
-            <span
-              key={`gap-${index}`}
-              className="px-1 text-muted-foreground max-sm:hidden"
-              aria-hidden="true"
-            >
-              …
-            </span>
-          ) : (
+        {several && (
+          <nav
+            className="flex items-center gap-0.5 rounded-lg border border-border shadow-xs dark:border-input dark:shadow-none bg-card p-0.5 max-sm:[&>[data-edge]]:hidden"
+            aria-label="Pagination"
+          >
             <button
-              key={item}
               type="button"
-              onClick={() => onPageChange(item)}
-              aria-current={item === page ? "page" : undefined}
-              className={`inline-flex h-8 min-w-8 items-center max-sm:hidden justify-center rounded-lg px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 ${
-                item === page
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "border border-border/60 text-foreground hover:bg-muted/60"
-              }`}
+              onClick={() => onPageChange(1)}
+              disabled={page === 1}
+              className={stepClass}
+              aria-label="First page"
+              data-edge
             >
-              {item}
+              <ChevronsLeft className="size-4" aria-hidden="true" />
             </button>
-          ),
+            <button
+              type="button"
+              onClick={() => onPageChange(page - 1)}
+              disabled={page === 1}
+              className={stepClass}
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </button>
+            {pageWindow(page, pages).map((item, index) =>
+              item === "gap" ? (
+                <span
+                  key={`gap-${index}`}
+                  className="px-1 text-muted-foreground max-sm:hidden"
+                  aria-hidden="true"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onPageChange(item)}
+                  aria-current={item === page ? "page" : undefined}
+                  className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none max-sm:hidden ${
+                    item === page
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {item}
+                </button>
+              ),
+            )}
+            <button
+              type="button"
+              onClick={() => onPageChange(page + 1)}
+              disabled={page === pages}
+              className={stepClass}
+              aria-label="Next page"
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onPageChange(pages)}
+              disabled={page === pages}
+              className={stepClass}
+              aria-label="Last page"
+              data-edge
+            >
+              <ChevronsRight className="size-4" aria-hidden="true" />
+            </button>
+          </nav>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page === pages}
-          className={edgeButtonClass}
-          aria-label="Next page"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onPageChange(pages)}
-          disabled={page === pages}
-          className={edgeButtonClass}
-          aria-label="Last page"
-          data-edge
-        >
-          <ChevronsRight className="h-4 w-4" />
-        </Button>
-      </nav>
+      </div>
     </div>
   );
 }

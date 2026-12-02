@@ -15,10 +15,11 @@ import { RowActionsMenu, type MenuSection } from "@/components/ui/row-actions-me
 import { notify } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button";
-import { ListCard } from "@/components/common/list-card";
-import { InitialsAvatar } from "@/components/ui/initials-avatar";
-import { PipelineStageBadge } from "./pipeline-stage-badge";
-import { formatDate, getRelativeTime, getInitials, formatContactName } from "../lib/helpers";
+import Link from "next/link";
+import { cn } from "@/lib/utils/cn";
+import { CONTACT_LIST_GRID, STAGE_SEGMENTS, shortDate, stageProgress } from "../lib/contact-list";
+import type { ContactOpportunity } from "../lib/contact-stage-sql";
+import { formatDate, getRelativeTime, formatContactName } from "../lib/helpers";
 import { getUserFacingMessage } from "@/lib/error-handler";
 
 export type Contact = {
@@ -43,7 +44,83 @@ export type Contact = {
   approvalStatus: string;
   createdAt: Date | string;
   contactCode?: string;
+  /** Every opportunity of the contact, for the stage column. */
+  opportunities?: readonly ContactOpportunity[];
 };
+
+const segmentTone = {
+  open: "bg-amber-500",
+  won: "bg-emerald-500",
+  closed: "bg-red-500/60",
+} as const;
+
+/** One opportunity's stage: a four-part bar and its name, with its outcome in colour. */
+function StageBar({
+  opportunity,
+  labelled,
+}: {
+  opportunity: ContactOpportunity;
+  labelled: boolean;
+}) {
+  const progress = stageProgress(opportunity);
+  return (
+    <div className="min-w-0">
+      <div
+        role="progressbar"
+        aria-label={`Stage progress${opportunity.place ? `, ${opportunity.place}` : ""}`}
+        aria-valuemin={0}
+        aria-valuemax={STAGE_SEGMENTS}
+        aria-valuenow={progress.filled}
+        className="flex w-40 max-w-full gap-1"
+      >
+        {Array.from({ length: STAGE_SEGMENTS }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "h-1.5 flex-1 rounded-full",
+              index < progress.filled ? segmentTone[progress.tone] : "bg-muted-foreground/15",
+            )}
+          />
+        ))}
+      </div>
+      <p className="mt-1 truncate text-[13px] text-muted-foreground">
+        {/* A lost or cancelled stage's name ("Closed") says nothing its outcome doesn't. */}
+        {progress.tone !== "closed" && (
+          <span className="font-medium text-foreground">{progress.name}</span>
+        )}
+        {progress.outcome && (
+          <span
+            className={cn(
+              "font-medium",
+              progress.outcome === "Won"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-red-600 dark:text-red-400",
+            )}
+          >
+            {progress.tone === "won" && " · "}
+            {progress.outcome}
+          </span>
+        )}
+        {labelled && opportunity.place && ` · ${opportunity.place}`}
+      </p>
+    </div>
+  );
+}
+
+/** Every opportunity the contact has, one bar each; named by development when there are several. */
+function StageCell({ opportunities }: { opportunities: readonly ContactOpportunity[] }) {
+  return (
+    <div className="flex min-w-0 basis-full flex-col gap-2 lg:basis-auto">
+      {opportunities.length ? (
+        opportunities.map((opportunity, index) => (
+          <StageBar key={index} opportunity={opportunity} labelled={opportunities.length > 1} />
+        ))
+      ) : (
+        <p className="text-sm text-muted-foreground">No opportunity</p>
+      )}
+    </div>
+  );
+}
 
 type ContactRowProps = {
   contact: Contact;
@@ -65,7 +142,6 @@ export function ContactRow({
   const router = useRouter();
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
-  const initials = getInitials(contact.firstName, contact.lastName);
   const displayName = formatContactName(contact);
   const createdDate =
     typeof contact.createdAt === "string" ? new Date(contact.createdAt) : contact.createdAt;
@@ -165,52 +241,70 @@ export function ContactRow({
 
   return (
     <>
-      <ListCard
-        href={`/contacts/${contact.id}`}
-        label={`Open ${displayName}`}
-        leading={
-          <span className="relative shrink-0">
-            <InitialsAvatar initials={initials} />
-            {isNew && (
-              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-green-500 px-1.5 py-0.5 text-[9px] leading-none font-bold text-white shadow-sm">
-                NEW
-              </span>
-            )}
-          </span>
-        }
-        title={displayName}
-        badge={
-          <PipelineStageBadge
-            stage={contact.pipelineStage}
-            probability={contact.stageProbability}
+      <li
+        className={cn(
+          "group relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-muted/30 lg:px-5",
+          CONTACT_LIST_GRID,
+        )}
+      >
+        <Link
+          href={`/contacts/${contact.id}`}
+          aria-label={`Open ${displayName}`}
+          className="absolute inset-0 z-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+        />
+        <div className="min-w-0 basis-full lg:basis-auto">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="text-[15px] font-semibold break-words text-foreground group-hover:text-primary">
+              {displayName}
+            </span>
+            {isNew && <span className="text-[13px] font-medium text-brand-4">New</span>}
+          </p>
+          <p className="truncate text-[13px] text-muted-foreground">
+            {contact.employmentType ?? "No employment set"}
+          </p>
+        </div>
+        <StageCell opportunities={contact.opportunities ?? []} />
+        <p className="text-[13px] lg:text-sm">
+          <span className="text-muted-foreground lg:sr-only">Agent: </span>
+          {assignedAgent ? (
+            <span className="font-medium text-foreground">{assignedAgent}</span>
+          ) : (
+            <span className="text-muted-foreground">Unassigned</span>
+          )}
+        </p>
+        <p className="text-[13px] lg:text-sm">
+          <span className="text-muted-foreground lg:sr-only">Broker: </span>
+          {broker ? (
+            <span className="font-medium text-foreground">{broker}</span>
+          ) : (
+            <span className="text-muted-foreground">None</span>
+          )}
+        </p>
+        <p className="text-[13px] text-muted-foreground tabular-nums">
+          <span className="lg:sr-only">Added </span>
+          <time
+            dateTime={new Date(contact.createdAt).toISOString()}
+            title={`${formatDate(contact.createdAt)} · ${getRelativeTime(contact.createdAt)}`}
+          >
+            {shortDate(contact.createdAt)}
+          </time>
+        </p>
+        <div className="relative z-10 ml-auto flex items-center justify-end gap-2">
+          <ButtonLink
+            href={`/contacts/${contact.id}`}
+            variant="secondary"
+            size="sm"
+            className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+          >
+            Open
+            <ChevronRight aria-hidden="true" className="size-3.5" />
+          </ButtonLink>
+          <RowActionsMenu
+            ariaLabel={`Actions for ${displayName}`}
+            sections={buildContactMenuSections()}
           />
-        }
-        meta={[
-          `Agent: ${assignedAgent || "Unassigned"}`,
-          broker ? `Broker: ${broker}` : "No broker",
-          <span key="created" title={getRelativeTime(contact.createdAt)}>
-            Added {formatDate(contact.createdAt)}
-          </span>,
-          contact.employmentType,
-        ]}
-        actions={
-          <>
-            <ButtonLink
-              href={`/contacts/${contact.id}`}
-              variant="secondary"
-              size="sm"
-              className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-            >
-              Open
-              <ChevronRight aria-hidden="true" className="size-3.5" />
-            </ButtonLink>
-            <RowActionsMenu
-              ariaLabel={`Actions for ${displayName}`}
-              sections={buildContactMenuSections()}
-            />
-          </>
-        }
-      />
+        </div>
+      </li>
 
       {showArchiveConfirm && (
         <Dialog

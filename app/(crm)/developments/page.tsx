@@ -1,11 +1,8 @@
-import { Plus, Search } from "lucide-react";
-import { FilterForm } from "@/components/common/filter-form";
+import { Plus } from "lucide-react";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ButtonLink } from "@/components/ui/button";
 import { DevelopmentGrid, label } from "@/features/developments";
 import { loadDevelopmentsPageData } from "@/features/developments/lib/page-loaders";
 
@@ -32,43 +29,30 @@ export default async function DevelopmentsPage({
         }
       />
 
-      <Card>
-        <FilterForm className="flex flex-col gap-2 border-b border-border/40 p-4 md:flex-row md:items-center">
-          <label className="relative min-w-0 md:flex-1">
-            <span className="sr-only">Search developments by code, name, or location</span>
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={search}
-              placeholder="Search code, name, or location"
-              className="pl-9"
-            />
-          </label>
-          <NativeSelect
-            name="status"
-            aria-label="Status"
-            defaultValue={status ?? ""}
-            wrapperClassName="md:w-48 md:shrink-0"
-          >
-            <NativeSelectOption value="">All statuses</NativeSelectOption>
-            {developmentStatuses.map((value) => (
-              <NativeSelectOption key={value} value={value}>
-                {label(value)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <Button type="submit" variant="secondary">
-            Search
-          </Button>
-          {(search || status) && (
-            <ButtonLink href="/developments" variant="ghost">
-              Clear filters
-            </ButtonLink>
-          )}
-        </FilterForm>
+      <div className="mt-6 flex flex-col gap-3">
+        <ListToolbar
+          search={{
+            value: search,
+            label: "Search developments by code, name, or location",
+            placeholder: "Search code, name, or location",
+          }}
+          selects={[
+            {
+              name: "status",
+              label: "Status",
+              value: status,
+              allLabel: "All statuses",
+              options: developmentStatuses.map((value) => ({ value, label: label(value) })),
+            },
+          ]}
+          chips={
+            (search || status) && (
+              <ButtonLink href="/developments" variant="ghost" className="shrink-0">
+                Clear filters
+              </ButtonLink>
+            )
+          }
+        />
 
         <DevelopmentGrid
           rows={data.rows}
@@ -76,29 +60,27 @@ export default async function DevelopmentsPage({
           hasFilters={Boolean(search || status)}
         />
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 p-4 text-sm">
-          <span className="text-muted-foreground">
-            {data.total} {data.total === 1 ? "development" : "developments"}
-          </span>
-          <span className="flex items-center gap-3">
-            <span className="text-muted-foreground tabular-nums">
-              Page {data.page} of {data.pages}
+        {data.total > 0 && (
+          <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+            <span className="text-muted-foreground">
+              Showing {data.rows.length} of {data.total.toLocaleString()}{" "}
+              {data.total === 1 ? "development" : "developments"}
             </span>
-            <span className="flex gap-2">
+            <div className="flex gap-2">
               {page > 1 && (
-                <ButtonLink variant="secondary" href={query(page - 1)}>
+                <ButtonLink href={query(page - 1)} variant="secondary" size="sm">
                   Previous
                 </ButtonLink>
               )}
               {page < data.pages && (
-                <ButtonLink variant="secondary" href={query(page + 1)}>
+                <ButtonLink href={query(page + 1)} variant="secondary" size="sm">
                   Next
                 </ButtonLink>
               )}
-            </span>
-          </span>
-        </footer>
-      </Card>
+            </div>
+          </footer>
+        )}
+      </div>
     </PageContainer>
   );
 }

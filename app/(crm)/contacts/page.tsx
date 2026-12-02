@@ -1,6 +1,5 @@
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { Card } from "@/components/ui/card";
 import { ContactPageActions } from "@/features/contacts/components/contact-page-actions";
 import { ContactsPageWrapper } from "./contacts-page-wrapper";
 import {
@@ -69,7 +68,7 @@ export default async function ContactsPage({
         }
       />
       {/* Phones: room below the list so the round Add button never covers the last row. */}
-      <Card className="max-sm:mb-20 sm:mt-6">
+      <div className="mt-2 flex flex-col gap-3 max-sm:mb-20 sm:mt-6">
         <ContactsPageWrapper
           data={data}
           brokers={brokers}
@@ -85,10 +84,8 @@ export default async function ContactsPage({
           broker={q.broker}
           preservedQuery={preservedQuery}
           pageSize={pageSize}
-          sort={sort}
-          dir={dir}
         />
-      </Card>
+      </div>
     </PageContainer>
   );
 }

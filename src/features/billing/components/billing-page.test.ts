@@ -50,17 +50,21 @@ async function render(status?: string) {
   );
 }
 
-it("shows each opportunity as a card with create, record-payment and open actions", async () => {
+it("shows each opportunity as a table row with create, record-payment and open actions", async () => {
   const html = await render();
   expect(html).not.toContain("<table");
-  expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(4);
+  expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(3);
+  expect(html).toContain('aria-label="Create the bill for new"');
   expect(html).not.toContain("Bill a contact");
   expect(html).toContain("Create bill");
   expect(html).toContain('data-bill="bill-unpaid" data-balance="1000"');
   expect(html).toContain('data-bill="bill-partial" data-balance="600"');
   expect(html).not.toContain('data-bill="bill-paid"');
-  // Each billed card shows what is paid of its total.
   expect(html).toContain("Fully paid");
+  expect(html).toContain("Partially paid · 40%");
+  // Footer totals: paid 0 + 400 + 1000, balance 1000 + 600 + 0.
+  expect(html).toContain("1,400.00");
+  expect(html).toContain("1,600.00");
 });
 
 it("keeps the selected status when searching and provides a filter for all bills", async () => {

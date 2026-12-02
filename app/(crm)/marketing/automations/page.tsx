@@ -3,7 +3,6 @@ import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListCard } from "@/components/common/list-card";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
@@ -75,19 +74,19 @@ export default async function AutomationsPage({
 
       <MarketingNav current="/marketing/automations" />
 
-      <Card>
-        <CardToolbar>
+      <div className="flex flex-col gap-3">
+        <div>
           <SequenceFilters
             search={query.search}
             active={query.active}
             trigger={query.trigger}
             preservedQuery={preservedQuery}
           />
-        </CardToolbar>
-        <CardContent className="p-0">
+        </div>
+        <div>
           {data.rows.length ? (
             <>
-              <ul className="space-y-3 p-3">
+              <ul className="space-y-3">
                 {data.rows.map((sequence) => (
                   <ListCard
                     key={sequence.id}
@@ -130,6 +129,7 @@ export default async function AutomationsPage({
                 ))}
               </ul>
               <ListPagination
+                total={data.total}
                 page={data.page}
                 pages={data.pages}
                 pageSize={data.pageSize}
@@ -138,25 +138,31 @@ export default async function AutomationsPage({
               />
             </>
           ) : (
-            <EmptyState
-              icon={Workflow}
-              title={hasFilters ? "No follow-ups match" : "No follow-ups yet"}
-              action={
-                hasFilters ? (
-                  <ButtonLink href="/marketing/automations" variant="secondary">
-                    Clear filters
-                  </ButtonLink>
-                ) : canManage ? (
-                  <ButtonLink href="/marketing/automations/new" variant="primary" className="gap-2">
-                    <Plus aria-hidden="true" className="size-4" />
-                    Add follow-up
-                  </ButtonLink>
-                ) : undefined
-              }
-            />
+            <div className="rounded-xl border border-border/60 bg-card">
+              <EmptyState
+                icon={Workflow}
+                title={hasFilters ? "No follow-ups match" : "No follow-ups yet"}
+                action={
+                  hasFilters ? (
+                    <ButtonLink href="/marketing/automations" variant="secondary">
+                      Clear filters
+                    </ButtonLink>
+                  ) : canManage ? (
+                    <ButtonLink
+                      href="/marketing/automations/new"
+                      variant="primary"
+                      className="gap-2"
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                      Add follow-up
+                    </ButtonLink>
+                  ) : undefined
+                }
+              />
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </PageContainer>
   );
 }

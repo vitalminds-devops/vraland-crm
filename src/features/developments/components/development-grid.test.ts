@@ -17,16 +17,18 @@ it.each([{ propertyNames: [] }, { propertyNames: ["Tower 1"] }])(
             status: "planning",
             city: null,
             province: null,
-            coverImageStorageKey: null,
             propertyNames,
+            unitCount: 3,
           },
         ],
       }),
     );
-    expect(html).toContain("View properties");
-    expect(html).toContain(
-      `${propertyNames.length} ${propertyNames.length === 1 ? "property" : "properties"}`,
-    );
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toContain("Properties");
+    expect(text).toContain(propertyNames.length ? "Tower 1" : "No properties yet");
+    expect(text).toContain("3 units");
+    expect(text).toContain("Planning · 1 of 4");
+    expect(html).toContain('aria-valuenow="1"');
     expect(html).toContain('aria-label="View properties in Fairfield Heights"');
     expect(html).toContain('href="/developments/development"');
     expect(html).not.toContain("Add property");

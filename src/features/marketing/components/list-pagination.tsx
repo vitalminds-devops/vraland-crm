@@ -8,12 +8,14 @@ export function ListPagination({
   page,
   pages,
   pageSize,
+  total,
   basePath,
   preservedQuery = "",
 }: {
   page: number;
   pages: number;
   pageSize: number;
+  total: number;
   basePath: string;
   preservedQuery?: string;
 }) {
@@ -31,6 +33,7 @@ export function ListPagination({
 
   return (
     <TablePagination
+      total={total}
       page={page}
       pages={Math.max(1, pages)}
       pageSize={pageSize}

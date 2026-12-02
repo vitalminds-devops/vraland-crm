@@ -1,18 +1,9 @@
-import {
-  Download,
-  File,
-  FileImage,
-  FileText,
-  FileType,
-  Search,
-  type LucideIcon,
-} from "lucide-react";
-import { FilterForm } from "@/components/common/filter-form";
+import { Download, File, FileImage, FileText, FileType, type LucideIcon } from "lucide-react";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   ArchiveButton,
   DocumentUpload,
@@ -41,8 +32,6 @@ export const size = (v: number | null) =>
       : v < 1048576
         ? `${(v / 1024).toFixed(1)} KB`
         : `${(v / 1048576).toFixed(1)} MB`;
-
-const input = "rounded-md border bg-background px-3 py-2 text-sm";
 
 export default async function DocumentsPage({
   searchParams,
@@ -83,26 +72,20 @@ export default async function DocumentsPage({
         }
       />
       <div className="mt-6 flex flex-col gap-6">
-        <FilterForm className="flex flex-wrap items-center gap-2">
-          <label className="relative w-full min-w-0 sm:max-w-md">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={q.search}
-              placeholder="Search shared files"
-              aria-label="Search documents"
-              className={`${input} bg-card pl-9`}
-            />
-          </label>
-          {q.search && (
-            <ButtonLink href="/documents" variant="ghost" className="shrink-0">
-              Clear
-            </ButtonLink>
-          )}
-        </FilterForm>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search documents",
+            placeholder: "Search shared files",
+          }}
+          chips={
+            q.search && (
+              <ButtonLink href="/documents" variant="ghost" className="shrink-0">
+                Clear
+              </ButtonLink>
+            )
+          }
+        />
         <DocumentList
           rows={data.rows}
           action={data.canArchive ? "archive" : undefined}

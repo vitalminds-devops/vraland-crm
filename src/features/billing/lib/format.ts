@@ -1,4 +1,4 @@
-import { formatAmount } from "@/lib/utils/money";
+import { formatAmount, toCents } from "@/lib/utils/money";
 import type { DotBadgeTone } from "@/components/ui/dot-badge";
 import type { BillStatus } from "../queries/billing.queries";
 
@@ -17,3 +17,23 @@ export const billStatusBadge: Record<BillStatus, { label: string; tone: DotBadge
   partial: { label: "Partially paid", tone: "blue" },
   paid: { label: "Fully paid", tone: "green" },
 };
+
+/** Share of the total paid, rounded down to 0.1% so an unfinished bill never reads 100%. */
+export function paidShare(paid: string | number, total: number): string {
+  if (total <= 0) return "0%";
+  const tenths = Math.floor((Number(paid) / total) * 1000);
+  return `${Math.min(tenths, 1000) / 10}%`;
+}
+
+/** A column of amounts summed in centavos, so the total has no floating-point drift. */
+export function sumAmounts(values: (string | number | null)[]): number {
+  return values.reduce<number>((sum, value) => sum + (toCents(value ?? 0) ?? 0), 0) / 100;
+}
+
+const plainAmount = new Intl.NumberFormat("en-PH", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** "12,010,000.00": an amount without the peso sign, for columns whose header carries it. */
+export const amount = (value: string | number) => plainAmount.format(Number(value));

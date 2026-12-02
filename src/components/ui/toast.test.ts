@@ -36,14 +36,13 @@ it("gives approval explanations time to be read", () => {
   );
 });
 
-it("supports warnings with a matching eight-second countdown", () => {
+it("keeps warnings up for eight seconds", () => {
   notify("Check the required fields", "warning");
   expect(toast.warning).toHaveBeenCalledWith(
     "Check the required fields",
     expect.objectContaining({
       duration: 8000,
       closeButton: true,
-      style: { "--toast-duration": "8000ms" },
     }),
   );
 });

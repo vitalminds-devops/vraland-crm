@@ -5,17 +5,15 @@ import {
   ChevronRight,
   CircleDollarSign,
   Download,
-  Search,
   Ticket,
   type LucideIcon,
 } from "lucide-react";
-import { FilterForm } from "@/components/common/filter-form";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { RecordPaymentButton } from "@/features/billing/components/payment-dialogs";
 import { calendarDate, peso } from "@/features/billing/lib/format";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
@@ -29,7 +27,6 @@ import { requirePagePermission } from "@/lib/permissions/authorization";
 import { canManageBilling } from "@/lib/permissions/policy";
 
 const PAGE_SIZE = 25;
-const input = "rounded-md border bg-background px-3 py-2 text-sm";
 
 /** Each kind of payment's tile, in the brand colours. */
 const classificationTile: Record<string, { icon: LucideIcon; tone: ListCardTone }> = {
@@ -125,21 +122,13 @@ export default async function PaymentsPage({
       </div>
 
       <div className="mt-6 flex flex-col gap-6">
-        <FilterForm className="flex">
-          <label className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={q.search}
-              placeholder="Search contact, broker, unit or invoice no."
-              aria-label="Search payments"
-              className={`${input} bg-card pl-9`}
-            />
-          </label>
-        </FilterForm>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search payments",
+            placeholder: "Search contact, broker, unit or invoice no.",
+          }}
+        />
 
         {data.rows.length ? (
           <>

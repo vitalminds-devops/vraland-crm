@@ -3,7 +3,6 @@ import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListCard } from "@/components/common/list-card";
@@ -79,8 +78,8 @@ export default async function SmsTemplatesPage({
 
       <MarketingNav current="/marketing/sms-templates" />
 
-      <Card>
-        <CardToolbar>
+      <div className="flex flex-col gap-3">
+        <div>
           <TemplateFilters
             type="sms"
             search={query.search}
@@ -89,11 +88,11 @@ export default async function SmsTemplatesPage({
             categories={categories.sms}
             preservedQuery={preservedQuery}
           />
-        </CardToolbar>
-        <CardContent className="p-0">
+        </div>
+        <div>
           {data.rows.length ? (
             <>
-              <ul className="space-y-3 p-3">
+              <ul className="space-y-3">
                 {data.rows.map((template) => (
                   <ListCard
                     key={template.id}
@@ -139,6 +138,7 @@ export default async function SmsTemplatesPage({
                 ))}
               </ul>
               <ListPagination
+                total={data.total}
                 page={data.page}
                 pages={data.pages}
                 pageSize={data.pageSize}
@@ -147,34 +147,36 @@ export default async function SmsTemplatesPage({
               />
             </>
           ) : (
-            <EmptyState
-              icon={MessageSquare}
-              title={hasFilters ? "No templates match" : "No SMS templates yet"}
-              description={
-                hasFilters
-                  ? undefined
-                  : "Write a text message once, then reuse it in campaigns and follow-ups."
-              }
-              action={
-                hasFilters ? (
-                  <ButtonLink href="/marketing/sms-templates" variant="secondary">
-                    Clear filters
-                  </ButtonLink>
-                ) : canManage ? (
-                  <ButtonLink
-                    href="/marketing/sms-templates/new"
-                    variant="primary"
-                    className="gap-2"
-                  >
-                    <Plus aria-hidden="true" className="size-4" />
-                    Add SMS template
-                  </ButtonLink>
-                ) : undefined
-              }
-            />
+            <div className="rounded-xl border border-border/60 bg-card">
+              <EmptyState
+                icon={MessageSquare}
+                title={hasFilters ? "No templates match" : "No SMS templates yet"}
+                description={
+                  hasFilters
+                    ? undefined
+                    : "Write a text message once, then reuse it in campaigns and follow-ups."
+                }
+                action={
+                  hasFilters ? (
+                    <ButtonLink href="/marketing/sms-templates" variant="secondary">
+                      Clear filters
+                    </ButtonLink>
+                  ) : canManage ? (
+                    <ButtonLink
+                      href="/marketing/sms-templates/new"
+                      variant="primary"
+                      className="gap-2"
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                      Add SMS template
+                    </ButtonLink>
+                  ) : undefined
+                }
+              />
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </PageContainer>
   );
 }

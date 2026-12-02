@@ -47,8 +47,8 @@ export default async function PropertyAccessPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Who can see this property"
-        description={`${property.title} · ${property.propertyCode}`}
+        title={property.title}
+        description={`Access · ${property.propertyCode}`}
         actions={<BackButton fallbackHref={`/properties/${id}`} label="Back to property" />}
       />
 

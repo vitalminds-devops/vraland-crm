@@ -1,41 +1,20 @@
-import {
-  ChevronRight,
-  CircleDollarSign,
-  Download,
-  FileClock,
-  ReceiptText,
-  Search,
-  Wallet,
-} from "lucide-react";
+import { CircleDollarSign, Download, FileClock, ReceiptText, Wallet } from "lucide-react";
 import { FilterChips } from "@/components/common/filter-chips";
-import { FilterForm } from "@/components/common/filter-form";
-import { ListCard, type ListCardTone } from "@/components/common/list-card";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
-import { DotBadge } from "@/components/ui/dot-badge";
-import { Input } from "@/components/ui/input";
 import { billStatusBadge, peso } from "@/features/billing/lib/format";
 import {
   billStatuses,
   listBilling,
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
-import { formatContactName } from "@/features/contacts/lib/helpers";
-import { RecordPaymentButton } from "@/features/billing/components/payment-dialogs";
+import { BillingTable } from "@/features/billing/components/billing-table";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 const PAGE_SIZE = 25;
-
-/** The icon tile's colour for each bill status. */
-const statusTone: Record<BillStatus, ListCardTone> = {
-  unbilled: "gray",
-  unpaid: "amber",
-  partial: "blue",
-  paid: "green",
-};
-const input = "rounded-md border bg-background px-3 py-2 text-sm";
 
 export default async function BillingPage({
   searchParams,
@@ -116,129 +95,32 @@ export default async function BillingPage({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <FilterForm className="flex min-w-0 flex-1 basis-72 gap-2">
-            {status && <input type="hidden" name="status" value={status} />}
-            <label className="relative min-w-0 flex-1">
-              <Search
-                aria-hidden="true"
-                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                name="search"
-                defaultValue={q.search}
-                placeholder="Search contact, broker, property, unit or code"
-                aria-label="Search billing"
-                className={`${input} bg-card pl-9`}
-              />
-            </label>
-          </FilterForm>
-          <FilterChips
-            name="status"
-            label="Filter bills by status"
-            allLabel="All bills"
-            value={status}
-            options={billStatuses.map((value) => ({
-              value,
-              label: billStatusBadge[value].label,
-              count: data.counts[value],
-            }))}
-            query={{ search: q.search }}
-          />
-        </div>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search billing",
+            placeholder: "Search contact, broker, property, unit or code",
+          }}
+          keep={{ status }}
+          chips={
+            <FilterChips
+              name="status"
+              label="Filter bills by status"
+              allLabel="All bills"
+              value={status}
+              options={billStatuses.map((value) => ({
+                value,
+                label: billStatusBadge[value].label,
+                count: data.counts[value],
+              }))}
+              query={{ search: q.search }}
+            />
+          }
+        />
 
         {data.rows.length ? (
           <>
-            <ul className="space-y-3">
-              {data.rows.map((row) => {
-                const badge = billStatusBadge[row.status];
-                const total = row.total === null ? null : Number(row.total);
-                const remaining = total === null ? null : Math.max(0, total - Number(row.paid));
-                const name = row.contactId
-                  ? formatContactName({
-                      firstName: row.firstName ?? "",
-                      lastName: row.lastName ?? "",
-                    })
-                  : row.title;
-                const units =
-                  row.unitLabel ??
-                  ([row.unitCode, row.developmentName].filter(Boolean).join(" · ") || null);
-                // Several units are saved as "A + B"; show the first and a count, full text on hover.
-                const [firstUnit, ...moreUnits] = units?.split(" + ") ?? [];
-                const broker =
-                  [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" ") ||
-                  "Unassigned";
-                const creates = data.canManage && row.status === "unbilled";
-                return (
-                  <ListCard
-                    key={row.dealId}
-                    href={`/billing/${row.dealId}`}
-                    label={`Open the bill for ${name}`}
-                    icon={ReceiptText}
-                    tone={statusTone[row.status]}
-                    title={name}
-                    badge={<DotBadge tone={badge.tone}>{badge.label}</DotBadge>}
-                    meta={[
-                      `${row.dealCode} · ${row.stageName}`,
-                      firstUnit && (
-                        <span key="units" title={units ?? undefined}>
-                          {firstUnit}
-                          {moreUnits.length > 0 && ` +${moreUnits.length}`}
-                        </span>
-                      ),
-                      `Broker: ${broker}`,
-                    ]}
-                    figure={
-                      total === null
-                        ? { value: "Not billed yet" }
-                        : {
-                            value: (
-                              <>
-                                <span className="text-[15px] font-semibold text-foreground">
-                                  {peso(row.paid)}
-                                </span>{" "}
-                                of {peso(total)}
-                              </>
-                            ),
-                            progress: total > 0 ? Number(row.paid) / total : 0,
-                            note:
-                              remaining && remaining > 0 ? (
-                                <span className="text-rose-600 dark:text-rose-400">
-                                  {peso(remaining)} left
-                                </span>
-                              ) : (
-                                "Fully paid"
-                              ),
-                          }
-                    }
-                    actions={
-                      <>
-                        {data.canManage && row.billId && remaining !== null && remaining > 0 && (
-                          <RecordPaymentButton
-                            billId={row.billId}
-                            balance={String(remaining)}
-                            size="sm"
-                          />
-                        )}
-                        <ButtonLink
-                          href={`/billing/${row.dealId}`}
-                          variant={creates ? "primary" : "secondary"}
-                          size="sm"
-                          className={
-                            creates
-                              ? undefined
-                              : "gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-                          }
-                        >
-                          {creates ? "Create bill" : "Open"}
-                          {!creates && <ChevronRight aria-hidden="true" className="size-3.5" />}
-                        </ButtonLink>
-                      </>
-                    }
-                  />
-                );
-              })}
-            </ul>
+            <BillingTable rows={data.rows} canManage={data.canManage} paged={pages > 1} />
             <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
               <span className="text-muted-foreground">
                 Showing {data.rows.length} of {data.total.toLocaleString()}{" "}

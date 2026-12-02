@@ -5,6 +5,14 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { Select, ToolbarSearch } from "@/components/ui/toolbar-helpers";
 
 import { userStatusLabels } from "./status-badge";
+import type { SortDir, SortKey } from "./users-table";
+
+/** The orders the Sort menu offers. */
+const sortOptions = [
+  { value: "name:asc", label: "Name A–Z" },
+  { value: "name:desc", label: "Name Z–A" },
+  { value: "status:asc", label: "Status" },
+] as const;
 
 export type RoleFilterOption = { id: string; name: string; count: number };
 
@@ -23,6 +31,9 @@ export type UsersToolbarProps = {
   visibleCount: number;
   onClearFilters: () => void;
   isDirty: boolean;
+  sortKey: SortKey | null;
+  sortDir: SortDir;
+  onSortChange: (key: SortKey, dir: SortDir) => void;
 };
 
 export function UsersToolbar({
@@ -39,6 +50,9 @@ export function UsersToolbar({
   visibleCount,
   onClearFilters,
   isDirty,
+  sortKey,
+  sortDir,
+  onSortChange,
 }: UsersToolbarProps) {
   const hasActiveFilters = roleId !== "all" || status !== "all" || Boolean(search);
 
@@ -75,6 +89,21 @@ export function UsersToolbar({
         {(["active", "invited", "inactive", "suspended"] as const).map((value) => (
           <option key={value} value={value}>
             {userStatusLabels[value]} ({statusCounts.get(value) ?? 0})
+          </option>
+        ))}
+      </Select>
+      <Select
+        name="sort"
+        aria-label="Sort users"
+        value={`${sortKey ?? "name"}:${sortDir}`}
+        onChange={(event) => {
+          const [key, dir] = event.target.value.split(":") as [SortKey, SortDir];
+          onSortChange(key, dir);
+        }}
+      >
+        {sortOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </Select>

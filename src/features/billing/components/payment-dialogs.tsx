@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2, X } from "lucide-react";
+import { Banknote, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Button, buttonVariants, type ButtonProps } from "@/components/ui/button";
@@ -132,6 +132,9 @@ export function RecordPaymentButton({
       <Button
         type="button"
         size={size}
+        // The icon size sits in table rows, where a filled button would outweigh Open.
+        variant={size === "icon" ? "secondary" : undefined}
+        title={size === "icon" ? "Record payment" : undefined}
         className="gap-2 whitespace-nowrap"
         onClick={() => {
           setError(undefined);
@@ -143,8 +146,12 @@ export function RecordPaymentButton({
           setOpen(true);
         }}
       >
-        <Plus aria-hidden="true" className="size-4" />
-        Record payment
+        {size === "icon" ? (
+          <Banknote aria-hidden="true" className="size-4" />
+        ) : (
+          <Plus aria-hidden="true" className="size-4" />
+        )}
+        <span className={size === "icon" ? "sr-only" : undefined}>Record payment</span>
       </Button>
       <Modal
         open={open}

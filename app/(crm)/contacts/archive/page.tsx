@@ -1,11 +1,9 @@
-import { Archive, Search } from "lucide-react";
+import { Archive } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
-import { FilterForm } from "@/components/common/filter-form";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ListCard } from "@/components/common/list-card";
 import { ButtonLink } from "@/components/ui/button";
 import { InitialsAvatar } from "@/components/ui/initials-avatar";
@@ -57,34 +55,24 @@ export default async function ArchivedContactsPage({
         actions={<BackButton fallbackHref="/contacts" label="Back to contacts" />}
       />
       <div className="mt-6 flex flex-col gap-6">
-        <FilterForm className="flex flex-col gap-2 sm:flex-row">
-          <label className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              name="search"
-              defaultValue={q.search}
-              placeholder="Search archived contacts"
-              aria-label="Search archived contacts"
-              className="h-10 w-full rounded-md border bg-card pr-3 pl-9 text-base sm:text-sm"
-            />
-          </label>
-          <NativeSelect
-            name="pageSize"
-            defaultValue={String(pageSize)}
-            aria-label="Contacts per page"
-            wrapperClassName="max-sm:hidden"
-            className="h-10 rounded-md border bg-card px-3 text-sm"
-          >
-            {PAGE_SIZES.map((size) => (
-              <NativeSelectOption key={size} value={size}>
-                {size} per page
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </FilterForm>
+        <ListToolbar
+          search={{
+            value: q.search,
+            label: "Search archived contacts",
+            placeholder: "Search archived contacts",
+          }}
+          selects={[
+            {
+              name: "pageSize",
+              label: "Contacts per page",
+              value: String(pageSize),
+              options: PAGE_SIZES.map((size) => ({
+                value: String(size),
+                label: `${size} per page`,
+              })),
+            },
+          ]}
+        />
 
         {data.rows.length === 0 ? (
           <div className="rounded-xl border border-border/60 bg-card py-16">

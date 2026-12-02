@@ -14,7 +14,17 @@ import {
 } from "@/components/ui/dialog";
 import { Select, ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { Toolbar } from "@/components/ui/toolbar";
+import { UrlSortSelect } from "@/components/common/url-sort-select";
 import { employmentTypes } from "../lib/contact-options";
+
+/** The list's orders, as the sort and dir the server reads. */
+const sortOptions = [
+  { value: "", label: "Newest first" },
+  { value: "createdAt:asc", label: "Oldest first" },
+  { value: "contact:asc", label: "Name A–Z" },
+  { value: "contact:desc", label: "Name Z–A" },
+  { value: "stage:asc", label: "Stage" },
+] as const;
 
 type ContactFiltersProps = {
   search?: string;
@@ -155,7 +165,7 @@ export function ContactFilters({
     <div
       role="group"
       aria-label="View"
-      className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5"
+      className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border shadow-xs dark:border-input dark:shadow-none bg-card p-0.5"
     >
       {(["table", "grouped"] as const).map((mode) => (
         <button
@@ -163,7 +173,7 @@ export function ContactFilters({
           type="button"
           aria-pressed={viewMode === mode}
           onClick={() => onViewModeChange(mode)}
-          className={`h-8 flex-1 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors ${
+          className={`h-[34px] flex-1 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors ${
             viewMode === mode
               ? "bg-card text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -205,6 +215,7 @@ export function ContactFilters({
       <div className="contents max-sm:hidden">
         {brokerSelect}
         {employmentSelect}
+        <UrlSortSelect label="Sort contacts" options={sortOptions} />
         {hasActiveFilters && (
           <Button type="button" variant="ghost" onClick={clearAll}>
             Clear
@@ -230,6 +241,10 @@ export function ContactFilters({
                 <label className="grid gap-1.5 text-sm font-medium">
                   Employment
                   {employmentSelect}
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Sort
+                  <UrlSortSelect label="Sort contacts" options={sortOptions} />
                 </label>
                 {viewToggle && (
                   <div className="grid gap-1.5 text-sm font-medium">

@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
+import { AuthLogo } from "./auth-logo";
 
 export function AuthCard({
   title,
@@ -17,16 +17,9 @@ export function AuthCard({
 }) {
   return (
     <div className="w-full max-w-[400px]">
-      <Image
-        src="/images/vra_logo.png"
-        alt="VRA Land Inc."
-        width={40}
-        height={40}
-        priority
-        className="size-9 object-contain"
-      />
+      <AuthLogo />
 
-      <h1 className="mt-5 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground">
+      <h1 className="mt-3 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground">
         {title}
         {accent && (
           <>
