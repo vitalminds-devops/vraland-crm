@@ -1,14 +1,13 @@
 "use client";
 
 import { type ReactNode, useEffect, useState, useTransition } from "react";
-import { Check } from "lucide-react";
 
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify } from "@/components/ui/toast";
-import { cn } from "@/lib/utils/cn";
-import { unitStatusLabel, unitStatusToneFor } from "../lib/unit-codes";
+import { unitStatusLabel } from "../lib/unit-codes";
 import type { UnitGroup } from "../lib/sections";
-import { formatMoney, formatMoneyShort } from "@/lib/utils/money";
+import { PickTile, pickTileGrid } from "./pick-tile";
+import { formatMoney } from "@/lib/utils/money";
 
 const selectClass =
   "h-[42px] w-full rounded-lg border border-border/60 bg-background px-3 text-base text-foreground sm:text-sm outline-none transition-all placeholder:text-muted-foreground/70 hover:border-border focus-visible:ring-2 focus-visible:ring-primary/25 disabled:opacity-60 cursor-pointer appearance-none pr-9";
@@ -250,17 +249,26 @@ export function PropertyFloorUnitSelector({
         (pending && !units.length ? (
           <UnitChipsSkeleton />
         ) : units.length ? (
-          <div
-            role="group"
-            aria-label="Units"
-            className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1"
-          >
+          <div role="group" aria-label="Units" className={pickTileGrid}>
             {units.map((unit) => {
               const selected = selectedUnitIds.includes(unit.id);
               return (
-                <button
+                <PickTile
                   key={unit.id}
-                  type="button"
+                  code={unit.code}
+                  price={unit.price}
+                  status={unit.status}
+                  selected={selected}
+                  note={
+                    unit.group && (
+                      <span
+                        className="min-w-0 truncate text-[12px]"
+                        style={{ color: unit.group.hex }}
+                      >
+                        {unit.group.name}
+                      </span>
+                    )
+                  }
                   role="checkbox"
                   aria-checked={selected}
                   aria-label={[
@@ -275,41 +283,7 @@ export function PropertyFloorUnitSelector({
                     .join(" · ")}
                   disabled={disabled || pending || (unit.status !== "available" && !selected)}
                   onClick={() => toggleUnit(unit.id)}
-                  className={cn(
-                    "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45",
-                    selected
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background hover:border-primary/50 hover:bg-primary/5",
-                  )}
-                >
-                  {selected ? (
-                    <Check aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className={cn("size-2.5 rounded-full border", unitStatusToneFor(unit.status))}
-                    />
-                  )}
-                  {unit.code}
-                  {unit.group && (
-                    <span
-                      className={selected ? "opacity-80" : undefined}
-                      style={selected ? undefined : { color: unit.group.hex }}
-                    >
-                      {unit.group.name}
-                    </span>
-                  )}
-                  {unit.price && (
-                    <span
-                      className={cn(
-                        "text-xs tabular-nums",
-                        selected ? "opacity-80" : "text-muted-foreground",
-                      )}
-                    >
-                      {formatMoneyShort(unit.price)}
-                    </span>
-                  )}
-                </button>
+                />
               );
             })}
           </div>
@@ -341,9 +315,9 @@ export function PropertyFloorUnitSelector({
 
 function UnitChipsSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-wrap gap-2">
+    <div aria-hidden="true" className={pickTileGrid}>
       {Array.from({ length: 6 }, (_, chip) => (
-        <div key={chip} className="h-7 w-16 animate-pulse rounded-full bg-muted/70" />
+        <div key={chip} className="h-[3.75rem] animate-pulse rounded-lg bg-muted/70" />
       ))}
     </div>
   );

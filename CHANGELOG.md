@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Picking units and parking for an opportunity uses small tiles in a grid: a tick, the code (and section), and the price, or Reserved or Sold out when it is no longer for sale.
+
 ## [0.14.0] - 2026-12-02
 
 ### Changed

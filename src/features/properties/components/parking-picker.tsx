@@ -4,6 +4,7 @@ import { Car, Check } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatMoney, formatMoneyShort } from "@/lib/utils/money";
 import { unitStatusLabel, unitStatusToneFor } from "../lib/unit-codes";
+import { PickTile, pickTileGrid } from "./pick-tile";
 
 /** What a slot says on hover and to screen readers: its type, price, fee and monthly amount. */
 const slotDetails = (slot: {
@@ -63,7 +64,7 @@ export function ParkingPicker({
       <ul
         className={
           compact
-            ? "flex max-h-48 flex-wrap gap-2 overflow-y-auto p-1"
+            ? pickTileGrid
             : "grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 rounded-xl border border-border/60 bg-card p-3"
         }
       >
@@ -73,90 +74,76 @@ export function ParkingPicker({
             disabled ||
             (!slot.accessible && !on) ||
             (availableOnly && slot.status !== "available" && !on);
+          const label = [`Parking ${slot.code}`, ...slotDetails(slot), unitStatusLabel(slot.status)]
+            .filter(Boolean)
+            .join(", ");
+          const title = [slot.code, ...slotDetails(slot), unitStatusLabel(slot.status)]
+            .filter(Boolean)
+            .join(" · ");
+          if (compact)
+            return (
+              <li key={slot.id} className="min-w-0">
+                <PickTile
+                  code={slot.code}
+                  price={slot.price}
+                  status={slot.status}
+                  selected={on}
+                  aria-pressed={on}
+                  aria-label={label}
+                  title={title}
+                  disabled={locked}
+                  onClick={() => onToggle(slot.id)}
+                  className="w-full"
+                />
+              </li>
+            );
           return (
             <li key={slot.id} className="min-w-0">
               <button
                 type="button"
                 aria-pressed={on}
-                aria-label={[
-                  `Parking ${slot.code}`,
-                  ...slotDetails(slot),
-                  unitStatusLabel(slot.status),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
+                aria-label={label}
                 disabled={locked}
                 onClick={() => onToggle(slot.id)}
-                title={[slot.code, ...slotDetails(slot), unitStatusLabel(slot.status)]
-                  .filter(Boolean)
-                  .join(" · ")}
+                title={title}
                 className={cn(
-                  compact
-                    ? [
-                        "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45",
-                        on
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background hover:border-primary/50 hover:bg-primary/5",
-                      ]
-                    : [
-                        "relative grid min-h-32 min-w-0 w-full place-items-center gap-2 rounded-xl border p-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                        on
-                          ? "border-primary bg-primary/5 text-primary ring-1 ring-primary"
-                          : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/30",
-                        locked && "cursor-not-allowed opacity-50",
-                      ],
+                  "relative grid min-h-32 min-w-0 w-full place-items-center gap-2 rounded-xl border p-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  on
+                    ? "border-primary bg-primary/5 text-primary ring-1 ring-primary"
+                    : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/30",
+                  locked && "cursor-not-allowed opacity-50",
                 )}
               >
-                {compact ? (
-                  on ? (
-                    <Check aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className={cn("size-2.5 rounded-full border", unitStatusToneFor(slot.status))}
-                    />
-                  )
-                ) : (
-                  <>
-                    {on && (
-                      <Check
-                        aria-hidden="true"
-                        className="absolute top-2 right-2 size-4 text-primary"
-                      />
-                    )}
-                    <Car
-                      aria-hidden="true"
-                      className="size-6 text-muted-foreground"
-                      strokeWidth={1.5}
-                    />
-                  </>
+                {on && (
+                  <Check
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 size-4 text-primary"
+                  />
                 )}
+                <Car
+                  aria-hidden="true"
+                  className="size-6 text-muted-foreground"
+                  strokeWidth={1.5}
+                />
                 <span className="max-w-full truncate">{slot.code}</span>
                 {slot.price && (
-                  <span
-                    className={cn(
-                      "text-xs font-normal tabular-nums",
-                      on && compact ? "opacity-80" : "text-muted-foreground",
-                    )}
-                  >
+                  <span className="text-xs font-normal text-muted-foreground tabular-nums">
                     {formatMoneyShort(slot.price)}
                   </span>
                 )}
-                {!compact && slot.parkingTypeName && (
+                {slot.parkingTypeName && (
                   <span className="max-w-full truncate text-xs font-normal text-muted-foreground">
                     {slot.parkingTypeName}
                   </span>
                 )}
-                {!compact && (
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
-                      unitStatusToneFor(slot.status),
-                    )}
-                  >
-                    {unitStatusLabel(slot.status)}
-                  </span>
-                )}
+                <span
+                  className={cn(
+                    "rounded-full border px-2 py-0.5 text-xs font-medium",
+                    unitStatusToneFor(slot.status),
+                  )}
+                >
+                  {unitStatusLabel(slot.status)}
+                </span>
               </button>
             </li>
           );

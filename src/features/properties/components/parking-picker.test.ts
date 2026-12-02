@@ -26,7 +26,7 @@ it("allows an existing sold selection to be removed and retains a consistent sel
   expect(html).not.toContain("bg-slate-700");
 });
 
-it("uses unit-style chips in compact mode and keeps unavailable parking disabled", () => {
+it("uses the same tiles as units in compact mode and keeps unavailable parking disabled", () => {
   const html = renderToStaticMarkup(
     createElement(ParkingPicker, {
       slots,
@@ -35,8 +35,8 @@ it("uses unit-style chips in compact mode and keeps unavailable parking disabled
       compact: true,
     }),
   );
-  expect(html).toContain("min-h-10");
-  expect(html).toContain("border-primary bg-primary text-primary-foreground");
+  expect(html).toContain("minmax(6.5rem,1fr)");
+  expect(html).toContain("border-primary bg-primary/5 ring-1 ring-primary");
   expect(html).not.toContain("min-h-32");
   expect(html).not.toContain("lucide-car");
   expect(html).toMatch(/aria-label="Parking sold, Sold out"[^>]*disabled/);

@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactNode } from "react";
+import { PickTile } from "./pick-tile";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PropertyFloorUnitSelector } from "./property-floor-unit-selector";
 
@@ -34,7 +35,7 @@ function button(
 ): { onClick: () => void; disabled?: boolean } | undefined {
   for (const child of Children.toArray(node)) {
     if (!isValidElement<Record<string, unknown>>(child)) continue;
-    if (child.type === "button" && predicate(child.props))
+    if ((child.type === "button" || child.type === PickTile) && predicate(child.props))
       return child.props as { onClick: () => void; disabled?: boolean };
     const match = button(child.props.children as ReactNode, predicate);
     if (match) return match;
