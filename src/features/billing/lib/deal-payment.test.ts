@@ -55,7 +55,7 @@ it("ignores removed payments and treats a fully paid bill as passing", () => {
   const { sql } = render(dealFirstMonthPaid);
   expect(sql.match(/p\."deleted_at" is null/g)).toHaveLength(3);
   expect(sql).toContain(
-    `>= ("bills"."unit_price" - "bills"."reservation_discount" + "bills"."miscellaneous_fee")`,
+    `>= ("bills"."unit_price" - "bills"."reservation_discount" + "bills"."vat_amount" + "bills"."miscellaneous_fee")`,
   );
 });
 
@@ -72,6 +72,6 @@ it("sums a bill's live payments and total from the bills row in scope", () => {
   expect(render(billPaid()).params).toEqual([]);
   expect(render(billPaid("reservation")).params).toEqual(["reservation"]);
   expect(render(billTotal).sql).toBe(
-    `("bills"."unit_price" - "bills"."reservation_discount" + "bills"."miscellaneous_fee")`,
+    `("bills"."unit_price" - "bills"."reservation_discount" + "bills"."vat_amount" + "bills"."miscellaneous_fee")`,
   );
 });

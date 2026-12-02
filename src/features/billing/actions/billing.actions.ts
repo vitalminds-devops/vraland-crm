@@ -35,6 +35,7 @@ import {
   dealReservationReceived,
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
+import { lineVat } from "../lib/vat";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requireAuthorizationContext } from "@/lib/permissions/authorization";
@@ -89,6 +90,10 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
   const value = parsed.data;
   const itemsTotal = value.items.reduce((sum, item) => sum + item.unitPrice, 0);
   const miscellaneousFee = value.items.reduce((sum, item) => sum + item.miscellaneousFee, 0);
+  const vatAmount = value.items.reduce(
+    (sum, item) => sum + lineVat(item.unitPrice, item.vatRate),
+    0,
+  );
   const itemsLabel = value.items
     .map((item) => item.unitLabel)
     .join(" + ")
@@ -109,6 +114,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           itemsTotal: bills.itemsTotal,
           miscellaneousFee: bills.miscellaneousFee,
           reservationDiscount: bills.reservationDiscount,
+          vatAmount: bills.vatAmount,
         })
         .from(bills)
         .where(eq(bills.dealId, value.dealId))
@@ -120,7 +126,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           kind: "refused" as const,
           message: "The reservation discount cannot exceed the selling price.",
         };
-      const total = itemsTotal - reservationDiscount + miscellaneousFee;
+      const total = itemsTotal - reservationDiscount + vatAmount + miscellaneousFee;
       // A ₱0 bill would read as paid in full and open the stage gates with nothing paid.
       if (total <= 0)
         return { kind: "refused" as const, message: "The bill total must be more than ₱0." };
@@ -154,6 +160,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
         itemsTotal: toAmount(itemsTotal),
         miscellaneousFee: toAmount(miscellaneousFee),
         reservationDiscount: toAmount(reservationDiscount),
+        vatAmount: toAmount(vatAmount),
         notes: value.notes,
         ...(value.applicantDetails === undefined
           ? {}
@@ -190,6 +197,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           unitLabel: item.unitLabel,
           unitPrice: toAmount(item.unitPrice),
           miscellaneousFee: toAmount(item.miscellaneousFee),
+          vatRate: toAmount(item.vatRate),
         })),
       );
 
@@ -207,6 +215,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           unitPrice: fields.itemsTotal,
           miscellaneousFee: fields.miscellaneousFee,
           reservationDiscount: fields.reservationDiscount,
+          vatAmount: fields.vatAmount,
           total: toAmount(total),
           applicantDetailsUpdated: value.applicantDetails !== undefined,
         },

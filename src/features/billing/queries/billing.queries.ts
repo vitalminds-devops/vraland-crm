@@ -148,6 +148,8 @@ export type BillLine = {
   unitLabel: string;
   unitPrice: string;
   miscellaneousFee: string;
+  /** VAT as a percent of the unit price; missing on suggested lines, which start at 0. */
+  vatRate?: string;
   /** The unit or slot the line bills, carried through the form so its price stays with it. */
   unitId?: string | null;
   parkingSlotId?: string | null;
@@ -188,6 +190,7 @@ async function billLinesFor(
             unitLabel: billItems.unitLabel,
             unitPrice: billItems.unitPrice,
             miscellaneousFee: billItems.miscellaneousFee,
+            vatRate: billItems.vatRate,
             unitId: billItems.unitId,
             parkingSlotId: billItems.parkingSlotId,
           })

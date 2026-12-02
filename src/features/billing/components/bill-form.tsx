@@ -12,12 +12,13 @@ import { groupDigits } from "@/lib/utils/group-digits";
 import { manilaDate } from "@/lib/utils/manila-time";
 import { saveBill } from "../actions/billing.actions";
 import { peso } from "../lib/format";
+import { lineVat } from "../lib/vat";
 import { Modal } from "./payment-dialogs";
 import type { BillLine } from "../queries/billing.queries";
 import { billApplicantSchema, type BillApplicant } from "../schemas/bill-applicant.schema";
 import { applicantAge, applicantFields } from "../lib/bill-applicant";
 
-const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "" };
+const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "", vatRate: "0" };
 
 /** One line per unit; a lead buying two units is billed for both here. */
 type BillInitial = {
@@ -82,7 +83,11 @@ export function BillForm({
   priceLocked?: boolean;
 }) {
   const router = useRouter();
-  const [lines, setLines] = useState(initial.lines.length ? initial.lines : [emptyLine]);
+  const [lines, setLines] = useState(
+    initial.lines.length
+      ? initial.lines.map((line) => ({ ...line, vatRate: String(Number(line.vatRate ?? 0)) }))
+      : [emptyLine],
+  );
   const [reservationDiscount, setReservationDiscount] = useState(initial.reservationDiscount);
   const [notes, setNotes] = useState(initial.notes);
   const [applicant, setApplicant] = useState(
@@ -96,7 +101,11 @@ export function BillForm({
       current.map((line, i) => (i === index ? { ...line, [key]: event.target.value } : line)),
     );
   const total = lines.reduce(
-    (sum, line) => sum + (Number(line.unitPrice) || 0) + (Number(line.miscellaneousFee) || 0),
+    (sum, line) =>
+      sum +
+      (Number(line.unitPrice) || 0) +
+      lineVat(Number(line.unitPrice) || 0, line.vatRate) +
+      (Number(line.miscellaneousFee) || 0),
     -(Number(reservationDiscount) || 0),
   );
 
@@ -116,6 +125,7 @@ export function BillForm({
             items: lines.map((line) => ({
               ...line,
               miscellaneousFee: line.miscellaneousFee || 0,
+              vatRate: line.vatRate || 0,
             })),
             reservationDiscount: reservationDiscount || 0,
             notes,
@@ -169,7 +179,7 @@ export function BillForm({
               </Button>
             )}
           </div>
-          <div className="grid gap-3 @min-[32rem]:grid-cols-2">
+          <div className="grid gap-3 @min-[32rem]:grid-cols-2 @min-[44rem]:grid-cols-[1fr_1fr_8rem]">
             <label className="grid gap-1.5">
               <span className="text-sm font-medium">Unit price (₱)</span>
               <MoneyInput
@@ -187,6 +197,24 @@ export function BillForm({
                 onValueChange={(value) => setLine(index, "miscellaneousFee")({ target: { value } })}
                 placeholder="e.g. 161,000"
               />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-sm font-medium">VAT (%)</span>
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step={0.01}
+                value={line.vatRate ?? "0"}
+                onChange={setLine(index, "vatRate")}
+                placeholder="0"
+              />
+              {Number(line.vatRate) > 0 && Number(line.unitPrice) > 0 && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {peso(lineVat(line.unitPrice, line.vatRate))}
+                </span>
+              )}
             </label>
           </div>
         </fieldset>
@@ -218,7 +246,7 @@ export function BillForm({
         <span className="font-semibold tabular-nums">{peso(total)}</span>
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
-        Unit prices − reservation discount + miscellaneous fees.
+        Unit prices − reservation discount + VAT + miscellaneous fees.
       </p>
       <details className="border-t pt-4" aria-label="Bill applicant details">
         <summary className="cursor-pointer rounded-sm text-sm marker:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">

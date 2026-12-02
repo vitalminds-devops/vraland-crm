@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each bill line has a VAT (%), 0 by default. VAT is added on the unit price and shows on the bill and the printed statement. Run `db:migrate` first.
+
 ### Changed
 
 - Picking units and parking for an opportunity uses small tiles in a grid: a tick, the code (and section), and the price, or Reserved or Sold out when it is no longer for sale.

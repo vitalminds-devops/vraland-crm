@@ -42,6 +42,8 @@ export const bills = pgTable(
     miscellaneousFee: numeric("miscellaneous_fee", { precision: 18, scale: 2 })
       .default("0")
       .notNull(),
+    /** The lines' VAT summed, in pesos; added to the total. */
+    vatAmount: numeric("vat_amount", { precision: 18, scale: 2 }).default("0").notNull(),
     /** Taken off the selling price before the miscellaneous fee is added. */
     reservationDiscount: numeric("reservation_discount", { precision: 18, scale: 2 })
       .default("0")
@@ -77,6 +79,8 @@ export const billItems = pgTable(
     miscellaneousFee: numeric("miscellaneous_fee", { precision: 18, scale: 2 })
       .default("0")
       .notNull(),
+    /** VAT as a percent of the unit price; 0 means none. */
+    vatRate: numeric("vat_rate", { precision: 5, scale: 2 }).default("0").notNull(),
     /** The unit or slot this line bills; it keeps its billed price when the pick changes. */
     unitId: uuid("unit_id").references(() => units.id, { onDelete: "set null" }),
     parkingSlotId: uuid("parking_slot_id").references(() => parkingSlots.id, {

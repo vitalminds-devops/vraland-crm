@@ -1,10 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
 
 /**
- * A bill's total: unit prices less the reservation discount, plus miscellaneous fees. Reads the
+ * A bill's total: unit prices less the reservation discount, plus VAT and miscellaneous fees. Reads the
  * `bills` row in scope, so the outer query must select from `bills` (not an alias).
  */
-export const billTotal = sql<string>`("bills"."unit_price" - "bills"."reservation_discount" + "bills"."miscellaneous_fee")`;
+export const billTotal = sql<string>`("bills"."unit_price" - "bills"."reservation_discount" + "bills"."vat_amount" + "bills"."miscellaneous_fee")`;
 
 /** What the `bills` row in scope has been paid with live payments, optionally of one classification. */
 export const billPaid = (classification?: string) =>

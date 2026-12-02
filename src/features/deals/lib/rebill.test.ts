@@ -29,6 +29,7 @@ it("prices each unit at the old fee rate and each parking slot on its own line",
         unitLabel: "Unit 1A · Tower 2 · Fairfield",
         unitPrice: "2500000.00",
         miscellaneousFee: "125000.00",
+        vatRate: "0.00",
       },
       {
         unitId: "u2",
@@ -36,6 +37,7 @@ it("prices each unit at the old fee rate and each parking slot on its own line",
         unitLabel: "Unit 1B · Tower 2 · Fairfield",
         unitPrice: "2500000.00",
         miscellaneousFee: "125000.00",
+        vatRate: "0.00",
       },
       {
         unitId: null,
@@ -43,9 +45,30 @@ it("prices each unit at the old fee rate and each parking slot on its own line",
         unitLabel: "Parking P1 · Tower 2",
         unitPrice: "500000.00",
         miscellaneousFee: "0.00",
+        vatRate: "0.00",
+      },
+    ],
+    vatAmount: "0.00",
+  });
+});
+
+it("keeps a kept line's VAT rate and adds its VAT", () => {
+  const bill = rebuildBill({
+    ...base,
+    slots: [],
+    keep: [
+      {
+        unitId: "u1",
+        unitLabel: "x",
+        unitPrice: "1000000.00",
+        miscellaneousFee: "0",
+        vatRate: "12.00",
       },
     ],
   });
+  if ("error" in bill) throw new Error(bill.error);
+  expect(bill.lines.map((line) => line.vatRate)).toEqual(["12.00", "0.00"]);
+  expect(bill.vatAmount).toBe("120000.00");
 });
 
 it("keeps the bill total equal to the sum of its lines", () => {

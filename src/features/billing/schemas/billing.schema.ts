@@ -45,6 +45,12 @@ export const billItemSchema = z.object({
     .min(0, "The miscellaneous fee cannot be negative.")
     .max(MAX_AMOUNT)
     .refine(centavos, CENTAVOS_MESSAGE),
+  vatRate: z.coerce
+    .number({ error: "Enter the VAT rate, or 0." })
+    .min(0, "The VAT rate cannot be negative.")
+    .max(100, "The VAT rate cannot be more than 100%.")
+    .refine(centavos, CENTAVOS_MESSAGE)
+    .default(0),
 });
 
 export const billSchema = z.object({

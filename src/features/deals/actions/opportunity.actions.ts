@@ -105,6 +105,7 @@ async function rebillForSelection(
       unitLabel: billItems.unitLabel,
       unitPrice: billItems.unitPrice,
       miscellaneousFee: billItems.miscellaneousFee,
+      vatRate: billItems.vatRate,
       unitId: billItems.unitId,
       parkingSlotId: billItems.parkingSlotId,
     })
@@ -128,6 +129,7 @@ async function rebillForSelection(
       itemsLabel: rebuilt.itemsLabel,
       itemsTotal: rebuilt.itemsTotal,
       miscellaneousFee: rebuilt.miscellaneousFee,
+      vatAmount: rebuilt.vatAmount,
       updatedBy: input.userId,
       updatedAt: new Date(),
     })

@@ -1,4 +1,5 @@
 import { toAmount, toCents } from "@/lib/utils/money";
+import { lineVat } from "@/features/billing/lib/vat";
 
 export type RebillInput = {
   units: { id: string; code: string; price: string }[];
@@ -13,6 +14,7 @@ export type RebillInput = {
     unitLabel: string;
     unitPrice: string;
     miscellaneousFee: string;
+    vatRate?: string;
     unitId?: string | null;
     parkingSlotId?: string | null;
   }[];
@@ -41,7 +43,8 @@ export function selectionChanged(
  * The bill lines for an opportunity's new units and parking, one line each. Units and slots
  * already on the bill keep the price and fee they were billed at (found by the unit or slot, or by
  * label on lines saved before lines knew it), so a price change since never reprices a sale;
- * new units take today's price and the old bill's miscellaneous fee rate, new parking none. The reservation discount stays, and the total may not fall below what is paid.
+ * new units take today's price and the old bill's miscellaneous fee rate, new parking none; kept
+ * lines keep their VAT rate, new ones start at 0. The reservation discount stays, and the total may not fall below what is paid.
  */
 export function rebuildBill(input: RebillInput) {
   const oldPrice = Number(input.previous.itemsTotal);
@@ -58,8 +61,14 @@ export function rebuildBill(input: RebillInput) {
         ref.unitId ? k.unitId === ref.unitId : k.parkingSlotId === ref.parkingSlotId,
       ) ?? keep.find((k) => !k.unitId && !k.parkingSlotId && k.unitLabel === unitLabel);
     return kept
-      ? { ...ref, unitLabel, price: Number(kept.unitPrice), fee: Number(kept.miscellaneousFee) }
-      : { ...ref, unitLabel, price, fee };
+      ? {
+          ...ref,
+          unitLabel,
+          price: Number(kept.unitPrice),
+          fee: Number(kept.miscellaneousFee),
+          vatRate: Number(kept.vatRate ?? 0),
+        }
+      : { ...ref, unitLabel, price, fee, vatRate: 0 };
   };
   const priced = [
     ...input.units.map((unit) => {
@@ -83,9 +92,10 @@ export function rebuildBill(input: RebillInput) {
 
   const itemsTotal = priced.reduce((sum, line) => sum + line.price, 0);
   const miscellaneousFee = priced.reduce((sum, line) => sum + line.fee, 0);
+  const vatAmount = priced.reduce((sum, line) => sum + lineVat(line.price, line.vatRate), 0);
   const discount = Number(input.previous.reservationDiscount);
   if (discount > itemsTotal) return { error: "discount" as const };
-  if (itemsTotal - discount + miscellaneousFee < input.paid)
+  if (itemsTotal - discount + vatAmount + miscellaneousFee < input.paid)
     return { error: "below-paid" as const };
 
   return {
@@ -95,12 +105,14 @@ export function rebuildBill(input: RebillInput) {
       .slice(0, 220),
     itemsTotal: toAmount(itemsTotal),
     miscellaneousFee: toAmount(miscellaneousFee),
+    vatAmount: toAmount(vatAmount),
     lines: priced.map((line) => ({
       unitId: line.unitId,
       parkingSlotId: line.parkingSlotId,
       unitLabel: line.unitLabel,
       unitPrice: toAmount(line.price),
       miscellaneousFee: toAmount(line.fee),
+      vatRate: toAmount(line.vatRate),
     })),
   };
 }

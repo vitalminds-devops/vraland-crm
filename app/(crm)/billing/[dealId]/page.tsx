@@ -34,6 +34,7 @@ import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./print.module.css";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
+import { lineVat } from "@/features/billing/lib/vat";
 
 /** One line of a panel's list: a label on the left and its amount or value on the right. */
 function Line({
@@ -98,6 +99,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const discount = Number(bill.reservationDiscount ?? 0);
   const netPrice = sellingPrice - discount;
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
+  const vat = bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0);
   const miscPercent = netPrice > 0 ? Math.round((miscFee / netPrice) * 10000) / 100 : null;
   const address = applicant.completeAddress;
   // Line labels repeat the project, which already has its own row.
@@ -281,6 +283,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   </div>
                 </>
               )}
+              {vat > 0 && (
+                <div>
+                  <dt>VAT</dt>
+                  <dd>{peso(vat)}</dd>
+                </div>
+              )}
               <div>
                 <dt>Miscellaneous fee{miscPercent === null ? "" : ` (${miscPercent}%)`}</dt>
                 <dd>{peso(miscFee)}</dd>
@@ -426,6 +434,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   {discount > 0 && (
                     <Line label="Reservation discount" value={`−${peso(discount)}`} />
                   )}
+                  {vat > 0 && <Line label="VAT" value={peso(vat)} />}
                   <Line
                     label={`Miscellaneous fee${miscPercent === null ? "" : ` · ${miscPercent}%`}`}
                     value={peso(miscFee)}
