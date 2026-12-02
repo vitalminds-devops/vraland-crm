@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-02
+
 ### Added
 
 - Each designed floor in the floor menu has a download button that saves its floor plan as a PNG image: every unit with its identifier, size and status colour.
