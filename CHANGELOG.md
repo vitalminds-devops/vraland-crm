@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-02
+
 ### Added
 
 - A payment schedule's due dates can be set all at once: pick the first due date and Set all dates puts each payment a month after the one before.
