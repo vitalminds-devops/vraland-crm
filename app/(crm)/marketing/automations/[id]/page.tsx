@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
-import { RecordTable, RecordTd, RecordTh } from "@/components/common/record-table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { TableBody, TableRow } from "@/components/ui/table";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { DeleteSequenceButton } from "@/features/marketing/components/delete-buttons";
@@ -135,50 +134,33 @@ export default async function SequencePage({ params }: { params: Promise<{ id: s
             description="Steps don’t send by themselves yet: use “Do next step” for each person when it’s due."
           >
             {data.enrollments.length ? (
-              <RecordTable
-                head={
-                  <TableRow>
-                    <RecordTh>Person</RecordTh>
-                    <RecordTh>Status</RecordTh>
-                    <RecordTh className="hidden sm:table-cell">Steps done</RecordTh>
-                    <RecordTh className="hidden md:table-cell">Added</RecordTh>
-                    <RecordTh className="hidden lg:table-cell">Finished</RecordTh>
-                    <RecordTh>
-                      <span className="sr-only">Actions</span>
-                    </RecordTh>
-                  </TableRow>
-                }
+              <RowList
                 footer={`${data.enrollments.length.toLocaleString()} people · ${activeEnrollments.toLocaleString()} in progress`}
               >
-                <TableBody className="divide-y divide-border/40">
-                  {data.enrollments.map((enrollment) => (
-                    <TableRow key={enrollment.id} className="transition-colors hover:bg-muted/30">
-                      <RecordTd className={enrollment.masked ? "text-muted-foreground" : undefined}>
-                        {enrollment.masked
-                          ? OUTSIDE_ACCESS_LABEL
-                          : enrollment.contactName?.trim() || enrollment.dealTitle || "—"}
-                      </RecordTd>
-                      <RecordTd>
-                        <EnrollmentStatusBadge status={enrollment.status} />
-                      </RecordTd>
-                      <RecordTd className="hidden text-xs tabular-nums sm:table-cell">
-                        {enrollment.currentStepOrder ?? 0}
-                      </RecordTd>
-                      <RecordTd className="hidden text-xs text-muted-foreground md:table-cell">
-                        {formatDateTime(enrollment.enrolledAt)}
-                      </RecordTd>
-                      <RecordTd className="hidden text-xs text-muted-foreground lg:table-cell">
-                        {enrollment.completedAt ? formatDateTime(enrollment.completedAt) : "—"}
-                      </RecordTd>
-                      <RecordTd className="text-right">
-                        {canSend && enrollment.status === "active" ? (
-                          <ExecuteStepButton id={enrollment.id} />
-                        ) : null}
-                      </RecordTd>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </RecordTable>
+                {data.enrollments.map((enrollment) => (
+                  <ListRow
+                    key={enrollment.id}
+                    muted={enrollment.masked}
+                    title={
+                      enrollment.masked
+                        ? OUTSIDE_ACCESS_LABEL
+                        : enrollment.contactName?.trim() || enrollment.dealTitle || "No name"
+                    }
+                    badge={<EnrollmentStatusBadge status={enrollment.status} />}
+                    meta={[
+                      `${enrollment.currentStepOrder ?? 0} ${(enrollment.currentStepOrder ?? 0) === 1 ? "step" : "steps"} done`,
+                      `Added ${formatDateTime(enrollment.enrolledAt)}`,
+                      enrollment.completedAt &&
+                        `Finished ${formatDateTime(enrollment.completedAt)}`,
+                    ]}
+                    actions={
+                      canSend && enrollment.status === "active" ? (
+                        <ExecuteStepButton id={enrollment.id} />
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState
                 message={
@@ -195,46 +177,38 @@ export default async function SequencePage({ params }: { params: Promise<{ id: s
             description="What this follow-up has done, newest first."
           >
             {data.runs.length ? (
-              <RecordTable
-                head={
-                  <TableRow>
-                    <RecordTh>Step</RecordTh>
-                    <RecordTh>What happened</RecordTh>
-                    <RecordTh>Status</RecordTh>
-                    <RecordTh className="hidden md:table-cell">When</RecordTh>
-                    <RecordTh className="hidden md:table-cell">Problem</RecordTh>
-                  </TableRow>
-                }
+              <RowList
                 footer={
                   data.runTotal > data.runs.length
                     ? `Showing the latest ${data.runs.length.toLocaleString()} of ${data.runTotal.toLocaleString()}.`
                     : `${data.runTotal.toLocaleString()} recorded.`
                 }
               >
-                <TableBody className="divide-y divide-border/40">
-                  {data.runs.map((run) => {
-                    return (
-                      <TableRow key={run.id} className="transition-colors hover:bg-muted/30">
-                        <RecordTd className="text-xs tabular-nums">{run.stepOrder ?? "—"}</RecordTd>
-                        <RecordTd className="text-xs">
-                          {run.actionType ? <StepActionLabel action={run.actionType} /> : "—"}
-                        </RecordTd>
-                        <RecordTd>
-                          <RunStatusBadge status={run.status} />
-                        </RecordTd>
-                        <RecordTd className="hidden text-xs text-muted-foreground md:table-cell">
-                          {run.executedAt
-                            ? formatDateTime(run.executedAt)
-                            : formatDateTime(run.createdAt)}
-                        </RecordTd>
-                        <RecordTd className="hidden max-w-56 truncate text-xs text-destructive md:table-cell">
-                          {run.errorMessage ?? "—"}
-                        </RecordTd>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </RecordTable>
+                {data.runs.map((run) => (
+                  <ListRow
+                    key={run.id}
+                    title={
+                      <>
+                        {run.stepOrder ? `Step ${run.stepOrder} · ` : ""}
+                        {run.actionType ? <StepActionLabel action={run.actionType} /> : "No action"}
+                      </>
+                    }
+                    badge={<RunStatusBadge status={run.status} />}
+                    meta={[
+                      run.errorMessage && (
+                        <span key="error" className="text-destructive">
+                          {run.errorMessage}
+                        </span>
+                      ),
+                    ]}
+                    aside={
+                      <span className="text-xs">
+                        {formatDateTime(run.executedAt ?? run.createdAt)}
+                      </span>
+                    }
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState message="Nothing has happened yet." />
             )}

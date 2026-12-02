@@ -4,8 +4,7 @@ import { ArrowRight, Building2, Car } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { RecordTable, RecordTd, RecordTh } from "@/components/common/record-table";
-import { TableBody, TableRow } from "@/components/ui/table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { EmptyCardState, formatContactName, cardClass } from "@/features/contacts";
 import { DealActions } from "@/features/deals/components/deal-actions";
 import { ReassignAgentButton } from "@/features/deals/components/reassign-agent-button";
@@ -161,45 +160,31 @@ export default async function DealPage({
 
           <Section title="Stage history">
             {data.history.length ? (
-              <RecordTable
-                head={
-                  <TableRow>
-                    <RecordTh className="whitespace-nowrap">When</RecordTh>
-                    <RecordTh>Change</RecordTh>
-                    <RecordTh className="hidden sm:table-cell">Changed by</RecordTh>
-                    <RecordTh>Reason</RecordTh>
-                  </TableRow>
-                }
+              <RowList
                 footer={`${data.history.length} stage ${data.history.length === 1 ? "change" : "changes"}`}
               >
-                <TableBody className="divide-y divide-border/40">
-                  {data.history.map((v) => (
-                    <TableRow key={v.id} className="align-top">
-                      <RecordTd className="whitespace-nowrap text-muted-foreground">
-                        {formatDateTime(v.changedAt)}
-                      </RecordTd>
-                      <RecordTd>
-                        <span className="flex items-center gap-1.5">
-                          {v.fromName && (
-                            <>
-                              <span className="text-muted-foreground">{v.fromName}</span>
-                              <ArrowRight
-                                aria-hidden="true"
-                                className="size-3.5 shrink-0 text-muted-foreground"
-                              />
-                            </>
-                          )}
-                          <span className="font-medium">{v.toName}</span>
-                        </span>
-                      </RecordTd>
-                      <RecordTd className="hidden text-muted-foreground sm:table-cell">
-                        {person(v.firstName, v.lastName) ?? "System"}
-                      </RecordTd>
-                      <RecordTd className="text-muted-foreground">{v.note || "—"}</RecordTd>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </RecordTable>
+                {data.history.map((v) => (
+                  <ListRow
+                    key={v.id}
+                    title={
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {v.fromName && (
+                          <>
+                            <span className="font-normal text-muted-foreground">{v.fromName}</span>
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="size-3.5 shrink-0 text-muted-foreground"
+                            />
+                          </>
+                        )}
+                        {v.toName}
+                      </span>
+                    }
+                    meta={[`By ${person(v.firstName, v.lastName) ?? "System"}`, v.note]}
+                    aside={<span className="text-xs">{formatDateTime(v.changedAt)}</span>}
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState message="No stage changes yet." />
             )}
@@ -207,13 +192,7 @@ export default async function DealPage({
 
           <Section title="Activity">
             {activity.length ? (
-              <RecordTable
-                head={
-                  <TableRow>
-                    <RecordTh>Event</RecordTh>
-                    <RecordTh className="w-44 whitespace-nowrap">When</RecordTh>
-                  </TableRow>
-                }
+              <RowList
                 footer={
                   <>
                     {activity.length} {activity.length === 1 ? "entry" : "entries"}
@@ -228,17 +207,14 @@ export default async function DealPage({
                   </>
                 }
               >
-                <TableBody className="divide-y divide-border/40">
-                  {activity.map((v) => (
-                    <TableRow key={v.id} className="align-top">
-                      <RecordTd>{v.summary}</RecordTd>
-                      <RecordTd className="whitespace-nowrap text-muted-foreground">
-                        {formatDateTime(v.createdAt)}
-                      </RecordTd>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </RecordTable>
+                {activity.map((v) => (
+                  <ListRow
+                    key={v.id}
+                    title={<span className="font-normal">{v.summary}</span>}
+                    aside={<span className="text-xs">{formatDateTime(v.createdAt)}</span>}
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState message="No activity yet." />
             )}

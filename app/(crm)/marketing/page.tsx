@@ -5,14 +5,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/common/stat-card";
 import { ButtonLink } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import {
@@ -112,44 +105,26 @@ export default async function MarketingPage() {
             }
           >
             {campaigns.rows.length ? (
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left text-sm">
-                  <TableHeader className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                    <TableRow className="border-b border-border/50">
-                      <TableHead className="pb-2 font-medium">Campaign</TableHead>
-                      <TableHead className="pb-2 font-medium">Status</TableHead>
-                      <TableHead className="pb-2 text-right font-medium">Sent</TableHead>
-                      <TableHead className="hidden pb-2 text-right font-medium sm:table-cell">
-                        Created
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/40">
-                    {campaigns.rows.map((campaign) => (
-                      <TableRow key={campaign.id} className="transition-colors hover:bg-muted/30">
-                        <TableCell className="py-3 pr-4">
-                          <Link
-                            href={`/marketing/campaigns/${campaign.id}`}
-                            className="font-medium hover:text-primary"
-                          >
-                            {campaign.name}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          <CampaignStatusBadge status={campaign.status} />
-                        </TableCell>
-                        <TableCell className="py-3 pr-4 text-right text-sm tabular-nums">
-                          {campaign.sentCount.toLocaleString()} /{" "}
-                          {campaign.recipientCount.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="hidden py-3 text-right text-xs text-muted-foreground sm:table-cell">
-                          {formatDateTime(campaign.createdAt)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <RowList>
+                {campaigns.rows.map((campaign) => (
+                  <ListRow
+                    key={campaign.id}
+                    href={`/marketing/campaigns/${campaign.id}`}
+                    label={`Open ${campaign.name}`}
+                    title={campaign.name}
+                    badge={<CampaignStatusBadge status={campaign.status} />}
+                    meta={[`Created ${formatDateTime(campaign.createdAt)}`]}
+                    aside={
+                      <>
+                        <span className="font-semibold text-foreground">
+                          {campaign.sentCount.toLocaleString()}
+                        </span>{" "}
+                        of {campaign.recipientCount.toLocaleString()} sent
+                      </>
+                    }
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState
                 message="No campaigns yet. A campaign sends one template to the contacts you pick."
@@ -171,41 +146,25 @@ export default async function MarketingPage() {
             }
           >
             {sequences.rows.length ? (
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left text-sm">
-                  <TableHeader className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                    <TableRow className="border-b border-border/50">
-                      <TableHead className="pb-2 font-medium">Follow-up</TableHead>
-                      <TableHead className="pb-2 font-medium">Starts when</TableHead>
-                      <TableHead className="pb-2 font-medium">Status</TableHead>
-                      <TableHead className="pb-2 text-right font-medium">Steps</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/40">
-                    {sequences.rows.map((sequence) => (
-                      <TableRow key={sequence.id} className="transition-colors hover:bg-muted/30">
-                        <TableCell className="py-3 pr-4">
-                          <Link
-                            href={`/marketing/automations/${sequence.id}`}
-                            className="font-medium hover:text-primary"
-                          >
-                            {sequence.name}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          <TriggerBadge trigger={sequence.triggerType} />
-                        </TableCell>
-                        <TableCell className="py-3 pr-4">
-                          <SequenceStatusBadge isActive={sequence.isActive} />
-                        </TableCell>
-                        <TableCell className="py-3 text-right text-sm tabular-nums">
-                          {sequence.stepCount.toLocaleString()}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <RowList>
+                {sequences.rows.map((sequence) => (
+                  <ListRow
+                    key={sequence.id}
+                    href={`/marketing/automations/${sequence.id}`}
+                    label={`Open ${sequence.name}`}
+                    title={sequence.name}
+                    badge={
+                      <>
+                        <SequenceStatusBadge isActive={sequence.isActive} />
+                        <TriggerBadge trigger={sequence.triggerType} />
+                      </>
+                    }
+                    meta={[
+                      `${sequence.stepCount.toLocaleString()} ${sequence.stepCount === 1 ? "step" : "steps"}`,
+                    ]}
+                  />
+                ))}
+              </RowList>
             ) : (
               <EmptyCardState
                 message="No follow-ups yet. A follow-up sends messages over days, step by step."

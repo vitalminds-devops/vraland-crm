@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
-import { RecordTable, RecordTd, RecordTh } from "@/components/common/record-table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { TableBody, TableRow } from "@/components/ui/table";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { CampaignHeaderActions } from "@/features/marketing/components/campaign-actions";
@@ -93,19 +92,7 @@ export default async function CampaignPage({
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <MarketingSection title="Delivery">
           {data.recipients.length ? (
-            <RecordTable
-              head={
-                <TableRow>
-                  <RecordTh>Recipient</RecordTh>
-                  <RecordTh className="hidden md:table-cell">Address</RecordTh>
-                  <RecordTh>Status</RecordTh>
-                  <RecordTh className="hidden lg:table-cell">Sent</RecordTh>
-                  <RecordTh className="hidden lg:table-cell">Delivered</RecordTh>
-                  <RecordTh className="hidden xl:table-cell">Opened</RecordTh>
-                  <RecordTh className="hidden xl:table-cell">Clicked</RecordTh>
-                  <RecordTh className="hidden md:table-cell">Error</RecordTh>
-                </TableRow>
-              }
+            <RowList
               footer={
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
@@ -129,46 +116,34 @@ export default async function CampaignPage({
                 </div>
               }
             >
-              <TableBody className="divide-y divide-border/40">
-                {data.recipients.map((recipient, index) => (
-                  <TableRow
-                    key={recipient.contactId ?? `masked-${index}`}
-                    className="transition-colors hover:bg-muted/30"
-                  >
-                    <RecordTd className={recipient.masked ? "text-muted-foreground" : undefined}>
-                      {recipient.masked
-                        ? OUTSIDE_ACCESS_LABEL
-                        : `${recipient.firstName ?? ""} ${recipient.lastName ?? ""}`}
-                    </RecordTd>
-                    <RecordTd className="hidden md:table-cell">
-                      {recipient.masked
-                        ? "—"
-                        : campaign.channel === "sms"
-                          ? (recipient.mobilePhone ?? "—")
-                          : (recipient.email ?? "—")}
-                    </RecordTd>
-                    <RecordTd>
-                      <RecipientStatusBadge status={recipient.status} />
-                    </RecordTd>
-                    <RecordTd className="hidden text-xs text-muted-foreground lg:table-cell">
-                      {recipient.sentAt ? formatDateTime(recipient.sentAt) : "—"}
-                    </RecordTd>
-                    <RecordTd className="hidden text-xs text-muted-foreground lg:table-cell">
-                      {recipient.deliveredAt ? formatDateTime(recipient.deliveredAt) : "—"}
-                    </RecordTd>
-                    <RecordTd className="hidden text-xs text-muted-foreground xl:table-cell">
-                      {recipient.openedAt ? formatDateTime(recipient.openedAt) : "—"}
-                    </RecordTd>
-                    <RecordTd className="hidden text-xs text-muted-foreground xl:table-cell">
-                      {recipient.clickedAt ? formatDateTime(recipient.clickedAt) : "—"}
-                    </RecordTd>
-                    <RecordTd className="hidden max-w-48 truncate text-xs text-destructive md:table-cell">
-                      {recipient.error ?? "—"}
-                    </RecordTd>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </RecordTable>
+              {data.recipients.map((recipient, index) => (
+                <ListRow
+                  key={recipient.contactId ?? `masked-${index}`}
+                  muted={recipient.masked}
+                  title={
+                    recipient.masked
+                      ? OUTSIDE_ACCESS_LABEL
+                      : `${recipient.firstName ?? ""} ${recipient.lastName ?? ""}`.trim()
+                  }
+                  badge={<RecipientStatusBadge status={recipient.status} />}
+                  meta={[
+                    !recipient.masked &&
+                      (campaign.channel === "sms"
+                        ? (recipient.mobilePhone ?? "No mobile number")
+                        : (recipient.email ?? "No email")),
+                    recipient.sentAt && `Sent ${formatDateTime(recipient.sentAt)}`,
+                    recipient.deliveredAt && `Delivered ${formatDateTime(recipient.deliveredAt)}`,
+                    recipient.openedAt && `Opened ${formatDateTime(recipient.openedAt)}`,
+                    recipient.clickedAt && `Clicked ${formatDateTime(recipient.clickedAt)}`,
+                    recipient.error && (
+                      <span key="error" className="text-destructive">
+                        {recipient.error}
+                      </span>
+                    ),
+                  ]}
+                />
+              ))}
+            </RowList>
           ) : (
             <EmptyCardState message="No recipients." />
           )}

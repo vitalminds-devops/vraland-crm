@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { RecordTable, RecordTd, RecordTh } from "@/components/common/record-table";
+import { ListRow, RowList } from "@/components/common/list-row";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DialogContent,
@@ -13,7 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Panel } from "@/components/ui/panel";
-import { TableBody, TableRow } from "@/components/ui/table";
 import { FloorsAndUnits, ParkingSlots } from "@/features/properties";
 import { PropertyActionsMenu } from "@/features/properties/components/property-actions-menu";
 import { NO_FLOOR } from "@/features/properties/lib/parking-codes";
@@ -71,45 +70,34 @@ export default async function PropertyDetailPage({
           {data.history.length} {data.history.length === 1 ? "change" : "changes"}
         </DialogDescription>
       </DialogHeader>
-      <RecordTable
-        className="min-w-0"
-        head={
-          <TableRow>
-            <RecordTh className="whitespace-nowrap">When</RecordTh>
-            <RecordTh>Change</RecordTh>
-            <RecordTh className="hidden sm:table-cell">Changed by</RecordTh>
-            <RecordTh>Note</RecordTh>
-          </TableRow>
-        }
-      >
-        <TableBody className="divide-y divide-border/40">
-          {data.history.map((item) => (
-            <TableRow key={item.id} className="align-top">
-              <RecordTd className="whitespace-nowrap text-muted-foreground">
-                {formatDateTime(item.changedAt)}
-              </RecordTd>
-              <RecordTd>
-                <span className="flex items-center gap-1.5">
-                  {item.fromStatus && (
-                    <>
-                      <span className="text-muted-foreground">{label(item.fromStatus)}</span>
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-muted-foreground"
-                      />
-                    </>
-                  )}
-                  <span className="font-medium">{label(item.toStatus)}</span>
-                </span>
-              </RecordTd>
-              <RecordTd className="hidden text-muted-foreground sm:table-cell">
-                {person(item.changedByFirstName, item.changedByLastName) ?? "System"}
-              </RecordTd>
-              <RecordTd className="text-muted-foreground">{item.note || "—"}</RecordTd>
-            </TableRow>
-          ))}
-        </TableBody>
-      </RecordTable>
+      <RowList>
+        {data.history.map((item) => (
+          <ListRow
+            key={item.id}
+            title={
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                {item.fromStatus && label(item.fromStatus) && (
+                  <>
+                    <span className="font-normal text-muted-foreground">
+                      {item.fromStatus && label(item.fromStatus)}
+                    </span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                  </>
+                )}
+                {label(item.toStatus)}
+              </span>
+            }
+            meta={[
+              `By ${person(item.changedByFirstName, item.changedByLastName) ?? "System"}`,
+              item.note,
+            ]}
+            aside={<span className="text-xs">{formatDateTime(item.changedAt)}</span>}
+          />
+        ))}
+      </RowList>
     </DialogContent>
   );
 
