@@ -1,19 +1,19 @@
+import { CircleDollarSign, CircleX } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import {
-  Table as UiTable,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { StatCard } from "@/components/common/stat-card";
+import { Panel } from "@/components/ui/panel";
 import { getLostAnalysis } from "@/features/deals/queries/deal.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
+import { formatMoney } from "@/lib/utils/money";
+
+type Row = { label: string; count: number; value: string };
+
 export default async function LostPage() {
   await requirePagePermission("deals.view");
   const data = await getLostAnalysis();
+  const total = Number(data.summary.count);
   return (
     <PageContainer>
       <PageHeader
@@ -22,76 +22,119 @@ export default async function LostPage() {
         actions={<BackButton fallbackHref="/pipeline" label="Back to pipeline" />}
       />
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <Metric label="Lost opportunities" value={String(data.summary.count)} />
-        <Metric label="Value lost" value={money(data.summary.value)} />
+        <StatCard
+          label="Lost opportunities"
+          value={total.toLocaleString()}
+          detail="Marked Lost, expired leads included."
+          icon={CircleX}
+        />
+        <StatCard
+          label="Value lost"
+          value={formatMoney(data.summary.value) ?? "₱0"}
+          detail="What those opportunities were worth."
+          icon={CircleDollarSign}
+        />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Table
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <Breakdown
           title="Top lost reasons"
-          headers={["Reason", "Opportunities", "Value"]}
-          rows={data.reasons.map((v) => [v.name || "Unspecified", String(v.count), money(v.value)])}
+          noun={["reason", "reasons"]}
+          total={total}
+          rows={data.reasons.map((v) => ({
+            label: v.name || "No reason given",
+            count: Number(v.count),
+            value: v.value,
+          }))}
         />
-        <Table
+        <Breakdown
           title="By agent"
-          headers={["Agent", "Opportunities", "Value"]}
-          rows={data.agents.map((v) => [
-            v.firstName ? `${v.firstName} ${v.lastName}` : "Unassigned",
-            String(v.count),
-            money(v.value),
-          ])}
+          noun={["agent", "agents"]}
+          total={total}
+          rows={data.agents.map((v) => ({
+            label: v.firstName ? `${v.firstName} ${v.lastName ?? ""}`.trim() : "Unassigned",
+            count: Number(v.count),
+            value: v.value,
+          }))}
         />
-        <Table
+        <Breakdown
           title="Monthly trend"
-          headers={["Month", "Opportunities", "Value"]}
-          rows={data.monthly.map((v) => [v.month || "Unknown", String(v.count), money(v.value)])}
+          noun={["month", "months"]}
+          total={total}
+          rows={data.monthly.map((v) => ({
+            label: monthLabel(v.month),
+            count: Number(v.count),
+            value: v.value,
+          }))}
         />
       </div>
     </PageContainer>
   );
 }
-function Metric({ label, value }: { label: string; value: string }) {
+
+/** One breakdown as ranked rows, each with a bar for its share of all lost opportunities. */
+function Breakdown({
+  title,
+  noun,
+  total,
+  rows,
+}: {
+  title: string;
+  noun: [string, string];
+  total: number;
+  rows: Row[];
+}) {
   return (
-    <div className="rounded-xl border bg-card p-5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold">{value}</p>
-    </div>
+    <Panel
+      title={title}
+      meta={rows.length ? `${rows.length} ${rows.length === 1 ? noun[0] : noun[1]}` : undefined}
+      flush
+    >
+      {rows.length ? (
+        <ul className="divide-y divide-border/40">
+          {rows.map((row, index) => {
+            const share = total > 0 ? row.count / total : 0;
+            return (
+              <li key={index} className="px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                  <span className="min-w-0 font-medium break-words">{row.label}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                    <span className="font-semibold text-foreground">{row.count}</span> lost ·{" "}
+                    {formatMoney(row.value) ?? "₱0"}
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={`${row.label}: ${Math.round(share * 100)}% of lost opportunities`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(share * 100)}
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full rounded-full bg-brand-1/70"
+                    style={{ width: `${share * 100}%` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">
+          No lost opportunities.
+        </p>
+      )}
+    </Panel>
   );
 }
-function Table({ title, headers, rows }: { title: string; headers: string[]; rows: string[][] }) {
-  return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <h2 className="p-4 font-semibold">{title}</h2>
-      <div className="overflow-x-auto">
-        <UiTable className="w-full text-left text-sm">
-          <TableHeader className="bg-muted/60 text-xs text-muted-foreground">
-            <TableRow>
-              {headers.map((v) => (
-                <TableHead key={v} className="px-4 py-2">
-                  {v}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody className="divide-y">
-            {rows.map((row, i) => (
-              <TableRow key={i}>
-                {row.map((v, j) => (
-                  <TableCell key={j} className="px-4 py-3">
-                    {v}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </UiTable>
-      </div>
-      {!rows.length && <p className="p-6 text-sm text-muted-foreground">No lost opportunities.</p>}
-    </section>
-  );
+
+/** "2026-11" → "Nov 2026". */
+function monthLabel(month: string | null): string {
+  if (!month) return "No close date";
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
-const money = (v: string) =>
-  new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: "PHP",
-    maximumFractionDigits: 0,
-  }).format(Number(v));

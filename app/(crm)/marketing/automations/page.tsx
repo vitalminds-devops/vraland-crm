@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Plus, Workflow } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
@@ -6,15 +5,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { tableHeadClass } from "@/components/ui/table-parts";
+import { ListCard } from "@/components/common/list-card";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { ListPagination } from "@/features/marketing/components/list-pagination";
 import {
@@ -96,78 +87,48 @@ export default async function AutomationsPage({
         <CardContent className="p-0">
           {data.rows.length ? (
             <>
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left text-sm">
-                  <TableHeader className={tableHeadClass}>
-                    <TableRow>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Follow-up
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Trigger
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Status
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                        Steps
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 text-right font-medium">
-                        People
-                      </TableHead>
-                      <TableHead scope="col" className="hidden px-4 py-3 font-medium xl:table-cell">
-                        Created
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3">
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/40">
-                    {data.rows.map((sequence) => (
-                      <TableRow key={sequence.id} className="transition-colors hover:bg-muted/30">
-                        <TableCell className="px-4 py-3">
-                          <Link
-                            href={`/marketing/automations/${sequence.id}`}
-                            className="font-medium hover:text-primary"
-                          >
-                            {sequence.name}
-                          </Link>
-                          {sequence.description ? (
-                            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                              {sequence.description}
-                            </p>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="px-4 py-3">
-                          <TriggerBadge trigger={sequence.triggerType} />
-                        </TableCell>
-                        <TableCell className="px-4 py-3">
-                          <SequenceStatusBadge isActive={sequence.isActive} />
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                          {sequence.stepCount.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-right text-sm tabular-nums">
-                          {sequence.enrollmentCount.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                          {formatDateTime(sequence.createdAt)}
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-right">
-                          <ButtonLink
-                            href={`/marketing/automations/${sequence.id}`}
-                            variant="secondary"
-                            size="sm"
-                          >
-                            View
-                          </ButtonLink>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <ul className="space-y-3 p-3">
+                {data.rows.map((sequence) => (
+                  <ListCard
+                    key={sequence.id}
+                    href={`/marketing/automations/${sequence.id}`}
+                    label={`Open ${sequence.name}`}
+                    icon={Workflow}
+                    tone={sequence.isActive ? "purple" : "gray"}
+                    title={sequence.name}
+                    badge={
+                      <>
+                        <SequenceStatusBadge isActive={sequence.isActive} />
+                        <TriggerBadge trigger={sequence.triggerType} />
+                      </>
+                    }
+                    meta={[
+                      sequence.description && (
+                        <span
+                          key="description"
+                          className="line-clamp-1"
+                          title={sequence.description}
+                        >
+                          {sequence.description}
+                        </span>
+                      ),
+                      `${sequence.stepCount.toLocaleString()} ${sequence.stepCount === 1 ? "step" : "steps"}`,
+                      `${sequence.enrollmentCount.toLocaleString()} ${sequence.enrollmentCount === 1 ? "person" : "people"}`,
+                      `Created ${formatDateTime(sequence.createdAt)}`,
+                    ]}
+                    actions={
+                      <ButtonLink
+                        href={`/marketing/automations/${sequence.id}`}
+                        variant="secondary"
+                        size="sm"
+                        className="bg-primary/10 text-primary hover:bg-primary/15"
+                      >
+                        View
+                      </ButtonLink>
+                    }
+                  />
+                ))}
+              </ul>
               <ListPagination
                 page={data.page}
                 pages={data.pages}

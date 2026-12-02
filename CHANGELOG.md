@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Lost opportunities shows each breakdown (by reason, agent and month) as ranked rows with a bar for each one's share of all lost opportunities, instead of tables; months read "Nov 2026".
+- Marketing lists show each record as a card: campaigns with their channel, template, schedule and sent progress (failures in red); follow-ups with their trigger, steps and people; email and SMS templates with their subject or text, category and status.
 - The opportunity list shows each opportunity as a card: status, code and stage, offer type, agent, and its value with a probability bar and close date.
 - List cards use the app's own colours with a quieter tile, and each property type has its own icon (condominium, house, townhouse, lot, farm, store, office, warehouse).
 - The Payments list shows each payment as a card: its kind and method, code, units, broker and invoice no., the amount with the date paid, and Open bill.

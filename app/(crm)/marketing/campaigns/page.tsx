@@ -1,20 +1,11 @@
-import Link from "next/link";
-import { Megaphone, Plus } from "lucide-react";
+import { Mail, Megaphone, MessageSquare, Plus, Share2, type LucideIcon } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { tableHeadClass } from "@/components/ui/table-parts";
+import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { CampaignRowActions } from "@/features/marketing/components/campaign-actions";
 import { CampaignFilters } from "@/features/marketing/components/campaign-filters";
@@ -30,6 +21,14 @@ import {
 } from "@/features/marketing/lib/marketing-meta";
 import { listCampaigns } from "@/features/marketing/queries/marketing.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
+
+/** Each channel's tile, in the brand colours. */
+const channelTile: Record<string, { icon: LucideIcon; tone: ListCardTone }> = {
+  email: { icon: Mail, tone: "purple" },
+  sms: { icon: MessageSquare, tone: "blue" },
+  social: { icon: Share2, tone: "navy" },
+};
+const otherTile = { icon: Megaphone, tone: "gray" as const };
 
 export default async function CampaignsPage({
   searchParams,
@@ -99,104 +98,66 @@ export default async function CampaignsPage({
         <CardContent className="p-0">
           {data.rows.length ? (
             <>
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left text-sm">
-                  <TableHeader className={tableHeadClass}>
-                    <TableRow>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Campaign
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Channel
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Status
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Sent
-                      </TableHead>
-                      <TableHead scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">
-                        Scheduled
-                      </TableHead>
-                      <TableHead scope="col" className="hidden px-4 py-3 font-medium xl:table-cell">
-                        Created
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3">
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/40">
-                    {data.rows.map((campaign) => {
-                      const percent = campaign.recipientCount
-                        ? Math.round((campaign.sentCount / campaign.recipientCount) * 100)
-                        : 0;
-                      return (
-                        <TableRow key={campaign.id} className="transition-colors hover:bg-muted/30">
-                          <TableCell className="px-4 py-3">
-                            <Link
-                              href={`/marketing/campaigns/${campaign.id}`}
-                              className="font-medium hover:text-primary"
-                            >
-                              {campaign.name}
-                            </Link>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {campaign.emailTemplateName ??
-                                campaign.smsTemplateName ??
-                                "No message template"}
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-4 py-3">
-                            <ChannelBadge channel={campaign.channel} />
-                          </TableCell>
-                          <TableCell className="px-4 py-3">
-                            <CampaignStatusBadge status={campaign.status} />
-                          </TableCell>
-                          <TableCell className="px-4 py-3">
-                            <p className="text-sm tabular-nums">
-                              {campaign.sentCount.toLocaleString()} /{" "}
-                              {campaign.recipientCount.toLocaleString()} sent
-                            </p>
-                            <div
-                              className="mt-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-muted"
-                              aria-hidden="true"
-                            >
-                              <div
-                                className="h-full rounded-full bg-primary"
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                            {campaign.failedCount > 0 ? (
-                              <p className="mt-1 text-[11px] text-destructive">
-                                {campaign.failedCount.toLocaleString()} failed
-                              </p>
-                            ) : null}
-                          </TableCell>
-                          <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell">
-                            {campaign.scheduledAt
-                              ? formatDateTime(campaign.scheduledAt)
-                              : "Not scheduled"}
-                          </TableCell>
-                          <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                            {formatDateTime(campaign.createdAt)}
-                          </TableCell>
-                          <TableCell className="px-4 py-3 text-right">
-                            <CampaignRowActions
-                              id={campaign.id}
-                              name={campaign.name}
-                              status={campaign.status}
-                              channel={campaign.channel}
-                              canManage={canManage}
-                              canSendMessages={canSend}
-                              canDeleteCampaign={canDelete}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <ul className="space-y-3 p-3">
+                {data.rows.map((campaign) => {
+                  const tile = channelTile[campaign.channel] ?? otherTile;
+                  return (
+                    <ListCard
+                      key={campaign.id}
+                      href={`/marketing/campaigns/${campaign.id}`}
+                      label={`Open ${campaign.name}`}
+                      icon={tile.icon}
+                      tone={tile.tone}
+                      title={campaign.name}
+                      badge={
+                        <>
+                          <CampaignStatusBadge status={campaign.status} />
+                          <ChannelBadge channel={campaign.channel} />
+                        </>
+                      }
+                      meta={[
+                        campaign.emailTemplateName ??
+                          campaign.smsTemplateName ??
+                          "No message template",
+                        campaign.scheduledAt
+                          ? `Scheduled ${formatDateTime(campaign.scheduledAt)}`
+                          : "Not scheduled",
+                        `Created ${formatDateTime(campaign.createdAt)}`,
+                      ]}
+                      figure={{
+                        value: (
+                          <>
+                            <span className="text-[15px] font-semibold text-foreground">
+                              {campaign.sentCount.toLocaleString()}
+                            </span>{" "}
+                            of {campaign.recipientCount.toLocaleString()} sent
+                          </>
+                        ),
+                        progress: campaign.recipientCount
+                          ? campaign.sentCount / campaign.recipientCount
+                          : 0,
+                        note:
+                          campaign.failedCount > 0 ? (
+                            <span className="text-destructive">
+                              {campaign.failedCount.toLocaleString()} failed
+                            </span>
+                          ) : undefined,
+                      }}
+                      actions={
+                        <CampaignRowActions
+                          id={campaign.id}
+                          name={campaign.name}
+                          status={campaign.status}
+                          channel={campaign.channel}
+                          canManage={canManage}
+                          canSendMessages={canSend}
+                          canDeleteCampaign={canDelete}
+                        />
+                      }
+                    />
+                  );
+                })}
+              </ul>
               <ListPagination
                 page={data.page}
                 pages={data.pages}

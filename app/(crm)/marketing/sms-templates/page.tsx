@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { MessageSquare, Plus } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
@@ -7,15 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { tableHeadClass } from "@/components/ui/table-parts";
+import { ListCard } from "@/components/common/list-card";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { ListPagination } from "@/features/marketing/components/list-pagination";
 import { MarketingNav } from "@/features/marketing/components/marketing-nav";
@@ -102,85 +93,51 @@ export default async function SmsTemplatesPage({
         <CardContent className="p-0">
           {data.rows.length ? (
             <>
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left text-sm">
-                  <TableHeader className={tableHeadClass}>
-                    <TableRow>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Template
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Category
-                      </TableHead>
-                      <TableHead
-                        scope="col"
-                        className="hidden px-4 py-3 text-right font-medium md:table-cell"
-                      >
-                        Characters
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3 font-medium">
-                        Status
-                      </TableHead>
-                      <TableHead scope="col" className="hidden px-4 py-3 font-medium xl:table-cell">
-                        Updated
-                      </TableHead>
-                      <TableHead scope="col" className="px-4 py-3">
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-border/40">
-                    {data.rows.map((template) => (
-                      <TableRow key={template.id} className="transition-colors hover:bg-muted/30">
-                        <TableCell className="px-4 py-3">
-                          <Link
-                            href={`/marketing/sms-templates/${template.id}`}
-                            className="font-medium hover:text-primary"
-                          >
-                            {template.name}
-                          </Link>
-                          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                            {template.body}
-                          </p>
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-xs text-muted-foreground">
-                          {template.category || "Uncategorized"}
-                        </TableCell>
-                        <TableCell className="hidden px-4 py-3 text-right text-xs tabular-nums md:table-cell">
-                          {template.body.length.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="px-4 py-3">
-                          <DotBadge tone={template.isActive ? "green" : "gray"}>
-                            {template.isActive ? "Active" : "Inactive"}
-                          </DotBadge>
-                        </TableCell>
-                        <TableCell className="hidden px-4 py-3 text-xs text-muted-foreground xl:table-cell">
-                          {formatDateTime(template.updatedAt)}
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <ButtonLink
-                              href={`/marketing/sms-templates/${template.id}`}
-                              variant="secondary"
-                              size="sm"
-                            >
-                              View
-                            </ButtonLink>
-                            {canManage ? (
-                              <TemplateToggle
-                                type="sms"
-                                id={template.id}
-                                name={template.name}
-                                active={template.isActive}
-                              />
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <ul className="space-y-3 p-3">
+                {data.rows.map((template) => (
+                  <ListCard
+                    key={template.id}
+                    href={`/marketing/sms-templates/${template.id}`}
+                    label={`Open ${template.name}`}
+                    icon={MessageSquare}
+                    tone={template.isActive ? "blue" : "gray"}
+                    title={template.name}
+                    badge={
+                      <DotBadge tone={template.isActive ? "green" : "gray"}>
+                        {template.isActive ? "Active" : "Inactive"}
+                      </DotBadge>
+                    }
+                    meta={[
+                      <span key="body" className="line-clamp-1" title={template.body}>
+                        {template.body}
+                      </span>,
+                      `${template.body.length.toLocaleString()} characters`,
+                      template.category || "Uncategorized",
+                      `Updated ${formatDateTime(template.updatedAt)}`,
+                    ]}
+                    actions={
+                      <>
+                        <ButtonLink
+                          href={`/marketing/sms-templates/${template.id}`}
+                          variant="secondary"
+                          size="sm"
+                          className="bg-primary/10 text-primary hover:bg-primary/15"
+                        >
+                          View
+                        </ButtonLink>
+                        {canManage ? (
+                          <TemplateToggle
+                            type="sms"
+                            id={template.id}
+                            name={template.name}
+                            active={template.isActive}
+                          />
+                        ) : null}
+                      </>
+                    }
+                  />
+                ))}
+              </ul>
               <ListPagination
                 page={data.page}
                 pages={data.pages}
