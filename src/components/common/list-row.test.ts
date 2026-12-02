@@ -25,3 +25,12 @@ it("drops empty details and greys a record the viewer can't see", () => {
   expect(html.match(/relative z-10 min-w-0/g)).toHaveLength(2);
   expect(html).toContain("text-muted-foreground");
 });
+
+it("shows details opened in place across the full row, and nothing when closed", () => {
+  const open = render({ title: "Edited", children: "Price: 1 → 2" } as Parameters<
+    typeof ListRow
+  >[0]);
+  expect(open).toContain("basis-full");
+  expect(open).toContain("Price: 1 → 2");
+  expect(render({ title: "Edited" })).not.toContain("basis-full");
+});

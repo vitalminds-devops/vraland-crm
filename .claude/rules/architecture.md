@@ -43,7 +43,7 @@ src/db/schema/                 Drizzle tables; migrations are re-runnable
 | Dates and times | `@/lib/utils/manila-time` (the business runs on Manila time) |
 | Class names | `cn` (`@/lib/utils/cn`) |
 | Forms | `@/components/ui/form-kit` (`FormSection`, `FormField`, `formActionsClass`) |
-| Tables, menus, empty states | `@/components/ui/table`, `row-actions-menu`, `empty-state`, `paginator` |
+| Lists, menus, empty states | `ListCard` (`@/components/common/list-card`) for a page's list, `ListRow` + `RowList` (`@/components/common/list-row`) inside a section, `row-actions-menu`, `empty-state`, `paginator` |
 | Page frame | `PageContainer`, `PageHeader` (`@/components/common`) |
 | User photo | `InitialsAvatar` + `avatarSrc` |
 

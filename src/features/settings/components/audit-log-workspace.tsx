@@ -2,17 +2,10 @@
 
 import { ChevronDown, FilterX, ScrollText } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListRow } from "@/components/common/list-row";
 import { Card, CardContent, CardToolbar } from "@/components/ui/card";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -20,7 +13,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Select, ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { Toolbar } from "@/components/ui/toolbar";
-import { tableHeadClass } from "@/components/ui/table-parts";
 
 import { auditActionCopy, auditEntityLabel } from "../lib/audit-labels";
 
@@ -228,129 +220,89 @@ export function AuditLogWorkspace({
         {rows.length === 0 ? (
           <EmptyState icon={ScrollText} title={dirty ? "No matches" : "No activity yet"} />
         ) : (
-          <div className={`overflow-x-auto ${isPending ? "opacity-60" : ""}`}>
-            <Table className="w-full text-left text-sm">
-              <TableHeader className={tableHeadClass}>
-                <TableRow>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    When
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    Person
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    Action
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    Record
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    Changed
-                  </TableHead>
-                  <TableHead scope="col" className="px-4 py-2 font-medium">
-                    <span className="sr-only">Details</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => {
-                  const action = auditActionCopy(row.action);
-                  const open = openId === row.id;
-                  return (
-                    <Fragment key={row.id}>
-                      <TableRow
-                        className={`border-b border-border/40 last:border-0 hover:bg-muted/30 ${open ? "bg-muted/30" : ""}`}
-                      >
-                        <TableCell className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
-                          {row.occurredAt}
-                        </TableCell>
-                        <TableCell
-                          className="whitespace-nowrap px-4 py-3 text-sm font-medium text-foreground"
-                          title={row.actorEmail ?? undefined}
-                        >
-                          {row.actorName}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap px-4 py-3">
-                          <DotBadge tone={action.tone}>{action.label}</DotBadge>
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-sm text-foreground">
-                          {auditEntityLabel(row.entityType)}
-                          {(row.recordName || row.entityId) && (
-                            <span className="text-muted-foreground">
-                              {" · "}
-                              {row.recordName ?? row.entityId?.slice(0, 8)}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="max-w-[22rem] px-4 py-3 text-xs text-muted-foreground">
-                          {row.changedFields}
-                        </TableCell>
-                        <TableCell className="px-4 py-3 text-right">
-                          {row.changes.length > 0 && (
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              onClick={() => setOpenId(open ? null : row.id)}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
-                            >
-                              {open ? "Hide" : "View"}
-                              <ChevronDown
-                                className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                      {open && (
-                        <TableRow className="border-b border-border/40 bg-muted/20">
-                          <TableCell colSpan={6} className="px-4 py-3">
-                            <table className="w-full max-w-2xl text-xs">
-                              <thead className="text-muted-foreground">
-                                <tr>
-                                  <th scope="col" className="py-1 pr-4 text-left font-medium">
-                                    Field
-                                  </th>
-                                  <th scope="col" className="py-1 pr-4 text-left font-medium">
-                                    Before
-                                  </th>
-                                  <th scope="col" className="py-1 text-left font-medium">
-                                    After
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {row.changes.map((change) => (
-                                  <tr key={change.field} className="border-t border-border/40">
-                                    <td className="py-1.5 pr-4 font-medium text-foreground">
-                                      {change.field}
-                                    </td>
-                                    <td className="break-words py-1.5 pr-4 text-muted-foreground line-through decoration-muted-foreground/40">
-                                      {change.before ?? ""}
-                                    </td>
-                                    <td className="break-words py-1.5 text-foreground">
-                                      {change.after ?? ""}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                            {(row.ipAddress || row.actorEmail) && (
-                              <p className="mt-2 text-[11px] text-muted-foreground">
-                                {[row.actorEmail, row.ipAddress && `IP ${row.ipAddress}`]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </p>
-                            )}
-                          </TableCell>
-                        </TableRow>
+          <ul className={`divide-y divide-border/40 ${isPending ? "opacity-60" : ""}`}>
+            {rows.map((row) => {
+              const action = auditActionCopy(row.action);
+              const open = openId === row.id;
+              return (
+                <ListRow
+                  key={row.id}
+                  title={
+                    <>
+                      {auditEntityLabel(row.entityType)}
+                      {(row.recordName || row.entityId) && (
+                        <span className="font-normal text-muted-foreground">
+                          {" · "}
+                          {row.recordName ?? row.entityId?.slice(0, 8)}
+                        </span>
                       )}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                    </>
+                  }
+                  badge={<DotBadge tone={action.tone}>{action.label}</DotBadge>}
+                  meta={[
+                    <span key="actor" title={row.actorEmail ?? undefined}>
+                      {row.actorName}
+                    </span>,
+                    row.occurredAt,
+                    row.changedFields !== "—" && `Changed: ${row.changedFields}`,
+                  ]}
+                  actions={
+                    row.changes.length > 0 ? (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setOpenId(open ? null : row.id)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-primary hover:bg-primary/10"
+                      >
+                        {open ? "Hide" : "View"}
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : undefined
+                  }
+                >
+                  {open && (
+                    <div className="max-w-2xl rounded-lg bg-muted/30 p-3 text-xs">
+                      <dl className="space-y-1.5">
+                        {row.changes.map((change) => (
+                          <div
+                            key={change.field}
+                            className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+                          >
+                            <dt className="font-medium text-foreground">{change.field}</dt>
+                            <dd className="min-w-0 break-words">
+                              {change.before !== null && (
+                                <span className="text-muted-foreground line-through decoration-muted-foreground/40">
+                                  {change.before}
+                                </span>
+                              )}
+                              {change.before !== null && change.after !== null && (
+                                <span aria-hidden="true" className="px-1.5 text-muted-foreground">
+                                  →
+                                </span>
+                              )}
+                              {change.after !== null && (
+                                <span className="text-foreground">{change.after}</span>
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {(row.ipAddress || row.actorEmail) && (
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                          {[row.actorEmail, row.ipAddress && `IP ${row.ipAddress}`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </ListRow>
+              );
+            })}
+          </ul>
         )}
       </CardContent>
 

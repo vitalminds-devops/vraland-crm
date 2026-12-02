@@ -30,6 +30,7 @@ export function ListRow({
   aside,
   actions,
   muted = false,
+  children,
 }: {
   href?: string;
   /** What opening the row does, for screen readers. Needed with `href`. */
@@ -42,6 +43,8 @@ export function ListRow({
   actions?: ReactNode;
   /** Greys the title, for a record the viewer can't see. */
   muted?: boolean;
+  /** Full-width content under the row, such as details opened in place. */
+  children?: ReactNode;
 }) {
   const details = meta?.filter(Boolean) ?? [];
   return (
@@ -87,6 +90,7 @@ export function ListRow({
         </div>
       ) : null}
       {actions ? <div className="relative z-10 shrink-0">{actions}</div> : null}
+      {children ? <div className="relative z-10 basis-full">{children}</div> : null}
     </li>
   );
 }

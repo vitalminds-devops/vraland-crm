@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Marketing page's recent campaigns and follow-ups, a campaign's Delivery list, and a follow-up's people and activity show as rows instead of tables: each recipient lists only the steps it reached (sent, delivered, opened, clicked) with any error in red.
 - An opportunity's Stage history and Activity, and a property's history, show as rows: the change (from → to), who made it and the note, with the date on the right.
 - Reports show their lists as rows instead of wide tables: won sales with agent, property and close date; agents ranked with their figures and a bar against the top seller; forecast stages with a bar for their weighted share; and each projected month with its range.
+- Settings → Logs shows each entry as a row: the record and action, who and when, and which fields changed; View opens each change as before → after.
 - The opportunity list shows each opportunity as a card: status, code and stage, offer type, agent, and its value with a probability bar and close date.
 - List cards use the app's own colours with a quieter tile, and each property type has its own icon (condominium, house, townhouse, lot, farm, store, office, warehouse).
 - The Payments list shows each payment as a card: its kind and method, code, units, broker and invoice no., the amount with the date paid, and Open bill.
