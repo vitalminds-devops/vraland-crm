@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarRange, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,13 @@ import { cn } from "@/lib/utils/cn";
 import { toCents } from "@/lib/utils/money";
 import { savePaymentSchedule } from "../actions/payment-schedule.actions";
 import { peso } from "../lib/format";
-import { addMonths, scheduleCents, type ScheduleRow } from "../lib/payment-schedule";
+import { addMonths, monthlyDates, scheduleCents, type ScheduleRow } from "../lib/payment-schedule";
 import { Modal } from "./payment-dialogs";
 
 type Row = ScheduleRow & { key: number };
 let nextKey = 0;
-const keyed = (rows: readonly ScheduleRow[]): Row[] => rows.map((row) => ({ ...row, key: nextKey++ }));
+const keyed = (rows: readonly ScheduleRow[]): Row[] =>
+  rows.map((row) => ({ ...row, key: nextKey++ }));
 
 /** Edits a bill's payment schedule row by row, starting from the saved or suggested one. */
 export function EditScheduleButton({
@@ -35,6 +36,7 @@ export function EditScheduleButton({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
+  const [firstDue, setFirstDue] = useState("");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const difference = (toCents(total) ?? 0) - scheduleCents(rows);
@@ -50,6 +52,7 @@ export function EditScheduleButton({
         className="gap-1.5"
         onClick={() => {
           setRows(keyed(initial));
+          setFirstDue(initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "");
           setError(undefined);
           setOpen(true);
         }}
@@ -84,6 +87,27 @@ export function EditScheduleButton({
             });
           }}
         >
+          {rows.length > 1 && (
+            // Bulk dates: every payment one month after the one before it.
+            <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-3">
+              <label className="grid min-w-0 flex-1 gap-1.5 text-[12.5px] font-medium">
+                First due date
+                <DatePicker
+                  value={firstDue}
+                  onChange={(event) => setFirstDue(event.target.value)}
+                />
+              </label>
+              <Button
+                type="button"
+                variant="secondary"
+                className="gap-1.5"
+                disabled={!firstDue}
+                onClick={() => setRows((current) => monthlyDates(current, firstDue))}
+              >
+                <CalendarRange aria-hidden="true" className="size-4" /> Set all dates
+              </Button>
+            </div>
+          )}
           <ol className="grid gap-2">
             {rows.map((row, index) => (
               <li
@@ -137,7 +161,7 @@ export function EditScheduleButton({
                     ...keyed([
                       {
                         label: `Payment ${current.length + 1}`,
-                        dueOn: last ? addMonths(last.dueOn, 1) : suggested[0]?.dueOn ?? "",
+                        dueOn: last ? addMonths(last.dueOn, 1) : (suggested[0]?.dueOn ?? ""),
                         amount: difference > 0 ? (difference / 100).toFixed(2) : "",
                       },
                     ]),

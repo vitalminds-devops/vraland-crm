@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addMonths,
+  monthlyDates,
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
   scheduleCents,
@@ -80,6 +81,21 @@ describe("scheduleStatuses", () => {
       "overdue",
       "upcoming",
       "upcoming",
+    ]);
+  });
+});
+
+describe("monthlyDates", () => {
+  it("re-dates every row a month apart from the first due date, keeping labels and amounts", () => {
+    const rows = [
+      { label: "Reservation", dueOn: "2026-11-25", amount: "40000.00" },
+      { label: "Month 1", dueOn: "2026-12-25", amount: "40000.00" },
+      { label: "Month 2", dueOn: "2027-01-25", amount: "40000.00" },
+    ];
+    expect(monthlyDates(rows, "2027-01-31")).toEqual([
+      { label: "Reservation", dueOn: "2027-01-31", amount: "40000.00" },
+      { label: "Month 1", dueOn: "2027-02-28", amount: "40000.00" },
+      { label: "Month 2", dueOn: "2027-03-31", amount: "40000.00" },
     ]);
   });
 });

@@ -18,6 +18,11 @@ export function addMonths(date: string, months: number): string {
   return target.toISOString().slice(0, 10);
 }
 
+/** Every row re-dated one month apart, the first on `firstDue`; labels and amounts stay. */
+export function monthlyDates<T extends { dueOn: string }>(rows: readonly T[], firstDue: string): T[] {
+  return rows.map((row, index) => ({ ...row, dueOn: addMonths(firstDue, index) }));
+}
+
 const amount = (cents: number) => toAmount(cents / 100);
 
 /**
