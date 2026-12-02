@@ -83,9 +83,11 @@ type ShellProps = {
   navigation: readonly NavigationItem[];
   user: { name: string; initials: string; avatar: string | null; role: string };
   organization: string;
+  /** The notification bell, shown in the header on every screen size. */
+  notifications?: ReactNode;
 };
 
-export function CrmShell({ children, navigation, user }: ShellProps) {
+export function CrmShell({ children, navigation, user, notifications }: ShellProps) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(
     subscribeToSidebar,
@@ -449,6 +451,8 @@ export function CrmShell({ children, navigation, user }: ShellProps) {
 
           {/* PageHeader portals its title and description here */}
           <div ref={setHeaderSlot} className="flex min-w-0 flex-1 items-center" />
+
+          {notifications && <div className="-mr-2 shrink-0 sm:mr-0">{notifications}</div>}
 
           <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
             <Button

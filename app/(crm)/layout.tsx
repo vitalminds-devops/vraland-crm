@@ -8,11 +8,18 @@ import {
 import { canViewBilling, canViewTeam, hasPermission } from "@/lib/permissions/policy";
 import { redirect } from "next/navigation";
 import { avatarSrc } from "@/features/account/lib/avatar";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { getNotifications } from "@/features/notifications/queries/notification.queries";
+import { manilaToday } from "@/lib/utils/manila-time";
 
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
-  const [user, organization] = await Promise.all([getCurrentUser(), getCurrentOrganization()]);
+  const [user, organization, notifications] = await Promise.all([
+    getCurrentUser(),
+    getCurrentOrganization(),
+    getNotifications(),
+  ]);
   const navigation = crmNavigation.filter((item) =>
     item.href === "/billing" || item.href === "/payments"
       ? canViewBilling(context)
@@ -34,6 +41,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
         role: context.roles[0]?.replaceAll("-", " ") ?? "Team member",
       }}
       organization={organization.name}
+      notifications={<NotificationBell items={notifications} today={manilaToday()} />}
     >
       {children}
     </CrmShell>

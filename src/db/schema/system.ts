@@ -3,6 +3,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -88,3 +89,19 @@ export const dataJobs = pgTable("data_jobs", {
   completedAt: timestamp("completed_at", { withTimezone: true }),
   createdAt,
 });
+
+/**
+ * Which notifications each user has read. Notifications are made from live data (payment
+ * schedules, tasks, events), so only the key of each one read is kept.
+ */
+export const notificationReads = pgTable(
+  "notification_reads",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemKey: varchar("item_key", { length: 200 }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemKey] })],
+);

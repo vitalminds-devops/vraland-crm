@@ -17,6 +17,14 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Monthly payments received | Monthly paid | All-time payments classified as Monthly, not payments received during this month. Show "All time" underneath. |
 | Payments received this month | Collected this month | All payment classifications received during the current calendar month. |
 
+### Notifications
+
+| Say | Not | Where / notes |
+|---|---|---|
+| Notifications | Alerts, reminders, inbox | The header bell's list of payments, tasks and events due soon. |
+| Mark all read | Mark all as read, clear all, dismiss | Marks every listed notification read; they stay listed until no longer due. |
+| is 12 days overdue · is due today · is due in 3 days · starts tomorrow | late, past due | How soon a notification is due, ending its sentence. |
+
 ### People
 
 | Say | Not | Where / notes |

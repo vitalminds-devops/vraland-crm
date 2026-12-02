@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A notification bell in the header lists payments due within 7 days or overdue (from each bill's payment schedule), your own tasks due soon or overdue, and your events in the next 7 days. Unread ones are counted on the bell; open one or Mark all read to clear them, and View all opens the full list. Run `db:migrate` first.
+
 ## [0.17.0] - 2026-12-02
 
 ### Added
