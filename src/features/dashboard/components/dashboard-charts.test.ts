@@ -1,37 +1,27 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { PipelineStageChart, RevenueChart } from "./dashboard-charts";
+import { SalesByMonth } from "./dashboard-charts";
 
-it("shows an empty state for absent sales and zero-count stages", () => {
-  expect(
-    renderToStaticMarkup(
-      createElement(RevenueChart, {
-        data: [{ month: "Nov 26", closedSales: 0, forecast: 0 }],
-        currency: "PHP",
-      }),
-    ),
-  ).toContain("No sales data yet.");
-  for (const data of [[], [{ name: "Reservation", value: 0 }]]) {
-    expect(renderToStaticMarkup(createElement(PipelineStageChart, { data }))).toContain(
-      "No opportunities yet.",
-    );
-  }
-});
+const months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"];
 
-it("preserves stage counts and their shares with complete names", () => {
+it("totals won behind and forecast ahead, and marks this month", () => {
   const html = renderToStaticMarkup(
-    createElement(PipelineStageChart, {
-      data: [
-        { name: "CTS Signed - Won", value: 3 },
-        { name: "Reservation", value: 1 },
-      ],
+    createElement(SalesByMonth, {
+      data: months.map((month, index) => ({
+        month: `${month} 26`,
+        closedSales: index === 4 ? 100_100_000 : 0,
+        // Forecast before this month is history, not counted.
+        forecast: index === 2 ? 9_000_000 : index === 7 ? 2_000_000 : 0,
+      })),
+      currency: "PHP",
     }),
   );
-  expect(html).toContain("CTS Signed - Won");
-  expect(html).toContain("Reservation");
-  expect(html).toContain("75%");
-  expect(html).toContain("25%");
-  expect(html).toContain("Count");
-  expect(html).toContain("Share");
+  const text = html.replace(/<[^>]+>/g, " ");
+  expect(text).toContain("Won · last 6 months");
+  expect(text).toContain("₱100.1M");
+  expect(text).toContain("₱2M");
+  expect(html).toContain('aria-label="Nov 26: won ₱100.1M"');
+  expect(html).toContain('aria-label="Sep 26: none"');
+  expect(html).toMatch(/font-semibold text-foreground">Dec</);
 });

@@ -14,8 +14,8 @@ import {
   lostReasons,
   pipelineStages,
 } from "@/db/schema";
+import { LEAD_EXPIRY_DAYS } from "./lead-expiry";
 
-export const LEAD_EXPIRY_DAYS = 30;
 const EXPIRED_NOTE = `Expired after ${LEAD_EXPIRY_DAYS} days in Leads.`;
 const BATCH = 200;
 /** The starter loss reason an expired lead is filed under, when the organization has it. */

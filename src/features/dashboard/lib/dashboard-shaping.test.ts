@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { rankPriorities, revenueSeries } from "./dashboard-shaping";
+import { chartTop, rankPriorities, revenueSeries } from "./dashboard-shaping";
 
 const now = new Date("2026-11-10T04:00:00Z");
 const at = (iso: string | null) => (iso ? new Date(iso) : null);
@@ -52,4 +52,11 @@ it("lines up 11 months around this one, filling gaps with zero", () => {
   expect(series[5]).toEqual({ month: "Nov 26", closedSales: 0, forecast: 0 });
   expect(series[4]).toEqual({ month: "Oct 26", closedSales: 1500000, forecast: 0 });
   expect(series[7]).toEqual({ month: "Jan 27", closedSales: 0, forecast: 2000000 });
+});
+
+it("rounds the money axis up to a tidy top", () => {
+  expect(chartTop(100_100_000)).toBe(120_000_000);
+  expect(chartTop(4_200_000)).toBe(5_000_000);
+  expect(chartTop(3_000_000)).toBe(3_000_000);
+  expect(chartTop(0)).toBe(1);
 });

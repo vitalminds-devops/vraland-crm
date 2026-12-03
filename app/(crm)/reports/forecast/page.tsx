@@ -1,6 +1,7 @@
 import { ArimaForecastChart, ForecastChart } from "@/features/reports/components/report-charts";
 import { ListRow, RowList } from "@/components/common/list-row";
-import { MetricCard, ReportEmpty, ReportShell } from "@/features/reports/components/report-shell";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
+import { ReportEmpty, ReportShell } from "@/features/reports/components/report-shell";
 import { getForecastReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -23,23 +24,23 @@ export default async function ForecastReportPage({
       options={options}
       extendedFilters
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard
+      <StatStrip>
+        <StatCard
           label="Expected opportunities"
           value={String(data.summary.deals)}
           detail="Open opportunities expected to close in this period."
         />
-        <MetricCard
+        <StatCard
           label="Total pipeline value"
           value={money(data.summary.gross)}
           detail="Full value of those open opportunities."
         />
-        <MetricCard
+        <StatCard
           label="Weighted sales forecast"
           value={money(data.summary.weighted)}
           detail="Opportunity value × probability of closing."
         />
-      </div>
+      </StatStrip>
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <section className="rounded-xl border bg-card p-5">
           <h2 className="mb-5 font-semibold">Pipeline by expected close month</h2>

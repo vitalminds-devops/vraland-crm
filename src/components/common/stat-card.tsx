@@ -1,63 +1,101 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
 
+/**
+ * The summary figures at the top of a page: one bordered strip, each figure divided from the
+ * next, wrapping onto more rows on narrow screens. Put `StatCard`s inside.
+ */
+export function StatStrip({
+  label = "Summary",
+  className,
+  children,
+}: {
+  label?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}
+    >
+      {/* Each figure draws its left and top line; pulling the row 1px up and left hides the
+          ones on the outer edge, so dividers show only between figures, at any column count,
+          and figures stretch to fill every row. */}
+      <div className="-mt-px -ml-px flex flex-wrap">{children}</div>
+    </section>
+  );
+}
+
+/** A zero amount or count: shown muted so the figures that matter stand out. */
+const isZero = (value: string) => /^[^\d-]*0(\.0+)?$/.test(value.trim());
+
+/** One figure in a `StatStrip`: its label (and a muted qualifier), the value large, and context. */
 export function StatCard({
   label,
+  qualifier,
   value,
   detail,
-  icon: Icon,
   trend,
   href,
   active = false,
 }: {
   label: string;
+  /** Muted after the label: "all time", "Dec". */
+  qualifier?: string;
   value: string;
   detail: string;
-  icon: ComponentType<{ className?: string }>;
+  /** Kept for callers; strips carry no icons. */
+  icon?: ComponentType<{ className?: string }>;
   /** Percentage change against the previous period; `null` means "no baseline". */
   trend?: number | null;
   /** Where the figure comes from, when the viewer may open it. */
   href?: string;
-  /** Marks the card as the filter currently applied to the list below it. */
+  /** Marks the figure as the filter currently applied to the list below it. */
   active?: boolean;
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-sm leading-5 font-medium text-muted-foreground">{label}</p>
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-      </div>
-      <p className="mt-2 text-2xl leading-tight font-semibold tracking-tight tabular-nums text-foreground">
-        {value}
-      </p>
-      <div className="mt-1.5 flex min-w-0 items-center gap-2">
-        {trend !== undefined && <TrendPill trend={trend} />}
-        <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">{detail}</p>
-      </div>
-    </>
-  );
-
-  const shell = cn(
-    "min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs",
-    active && "border-primary/50 ring-[3px] ring-primary/15",
-  );
-
-  if (href)
-    return (
-      <Link
-        href={href}
-        aria-current={active ? "true" : undefined}
+      <span className="block text-[13.5px] text-foreground">
+        {label}
+        {qualifier && <span className="text-muted-foreground"> · {qualifier}</span>}
+      </span>
+      <span
         className={cn(
-          shell,
-          "block transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:outline-none",
+          "mt-1 block text-[22px] leading-tight font-semibold break-words tabular-nums",
+          isZero(value) && "text-muted-foreground/70",
         )}
       >
-        {body}
-      </Link>
-    );
+        {value}
+      </span>
+      <span className="mt-1 flex min-w-0 items-center gap-2 text-[12.5px] text-muted-foreground tabular-nums">
+        {trend !== undefined && <TrendPill trend={trend} />}
+        <span className="min-w-0">{detail}</span>
+      </span>
+    </>
+  );
+  const cell = cn(
+    "relative min-w-0 flex-[1_1_10rem] border-t border-l border-border px-4 py-4 sm:px-5",
+    // The filter in use: tinted, with a line along its foot.
+    active &&
+      "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary",
+  );
 
-  return <section className={shell}>{body}</section>;
+  return href ? (
+    <Link
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        cell,
+        "transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={cell}>{body}</div>
+  );
 }
 
 function TrendPill({ trend }: { trend: number | null }) {

@@ -1,6 +1,8 @@
+import { Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { ListRow, RowList } from "@/components/common/list-row";
+import { Timeline, TimelineVerb } from "@/components/common/timeline";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
@@ -10,7 +12,6 @@ import { EnrollmentForm } from "@/features/marketing/components/enrollment-form"
 import { ExecuteStepButton } from "@/features/marketing/components/execute-step-button";
 import {
   EnrollmentStatusBadge,
-  RunStatusBadge,
   SequenceStatusBadge,
   StepActionLabel,
   TriggerBadge,
@@ -23,7 +24,11 @@ import {
 } from "@/features/marketing/components/marketing-section";
 import { StepForm } from "@/features/marketing/components/step-form";
 import { waitLabel } from "@/features/marketing/lib/automation-timing";
-import { triggerLabel } from "@/features/marketing/lib/marketing-meta";
+import {
+  runStatusLabel,
+  runStatusTone,
+  triggerLabel,
+} from "@/features/marketing/lib/marketing-meta";
 import { OUTSIDE_ACCESS_LABEL } from "@/features/marketing/lib/recipient-privacy";
 import { getMarketingOptions, getSequence } from "@/features/marketing/queries/marketing.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -177,38 +182,42 @@ export default async function SequencePage({ params }: { params: Promise<{ id: s
             description="What this follow-up has done, newest first."
           >
             {data.runs.length ? (
-              <RowList
-                footer={
-                  data.runTotal > data.runs.length
-                    ? `Showing the latest ${data.runs.length.toLocaleString()} of ${data.runTotal.toLocaleString()}.`
-                    : `${data.runTotal.toLocaleString()} recorded.`
-                }
-              >
-                {data.runs.map((run) => (
-                  <ListRow
-                    key={run.id}
-                    title={
-                      <>
-                        {run.stepOrder ? `Step ${run.stepOrder} · ` : ""}
-                        {run.actionType ? <StepActionLabel action={run.actionType} /> : "No action"}
-                      </>
-                    }
-                    badge={<RunStatusBadge status={run.status} />}
-                    meta={[
-                      run.errorMessage && (
-                        <span key="error" className="text-destructive">
-                          {run.errorMessage}
-                        </span>
+              <>
+                <Timeline
+                  className="-mx-5"
+                  visible={null}
+                  entries={data.runs.map((run) => {
+                    const tone = runStatusTone(run.status);
+                    return {
+                      id: run.id,
+                      at: run.executedAt ?? run.createdAt,
+                      icon: <Zap />,
+                      tone,
+                      title: (
+                        <>
+                          <TimelineVerb tone={tone}>{runStatusLabel(run.status)}</TimelineVerb>{" "}
+                          {run.stepOrder ? `step ${run.stepOrder} · ` : ""}
+                          <strong className="font-semibold">
+                            {run.actionType ? (
+                              <StepActionLabel action={run.actionType} />
+                            ) : (
+                              "No action"
+                            )}
+                          </strong>
+                        </>
                       ),
-                    ]}
-                    aside={
-                      <span className="text-xs">
-                        {formatDateTime(run.executedAt ?? run.createdAt)}
-                      </span>
-                    }
-                  />
-                ))}
-              </RowList>
+                      meta: run.errorMessage && (
+                        <span className="text-destructive">{run.errorMessage}</span>
+                      ),
+                    };
+                  })}
+                />
+                <p className="border-t border-border/40 pt-3 text-xs text-muted-foreground">
+                  {data.runTotal > data.runs.length
+                    ? `Showing the latest ${data.runs.length.toLocaleString()} of ${data.runTotal.toLocaleString()}.`
+                    : `${data.runTotal.toLocaleString()} recorded.`}
+                </p>
+              </>
             ) : (
               <EmptyCardState message="Nothing has happened yet." />
             )}

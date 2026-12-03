@@ -1,30 +1,35 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ActivityList } from "@/features/dashboard/components/activity-list";
-import { ClosingSoon } from "@/features/dashboard/components/closing-soon";
-import { AvailabilityMeter, FactLine } from "@/features/dashboard/components/availability";
-import { FigureStrip, type Figure } from "@/features/dashboard/components/figure-strip";
-import { InventoryStatus } from "@/features/dashboard/components/inventory-status";
-import { TaskLoad } from "@/features/dashboard/components/task-load";
-import { PipelineStageChart, RevenueChart } from "@/features/dashboard/components/dashboard-charts";
-import { PriorityList } from "@/features/dashboard/components/priority-list";
-import { ReadingList } from "@/features/dashboard/components/reading-list";
+import { LeadExpiryList } from "@/features/dashboard/components/lead-expiry-list";
+import { LEAD_EXPIRY_DAYS } from "@/features/deals/lib/lead-expiry";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
+import { InventoryPanel } from "@/features/dashboard/components/inventory-panel";
+import { ThisWeek } from "@/features/dashboard/components/this-week";
+import { SalesByMonth } from "@/features/dashboard/components/dashboard-charts";
+import { PipelinePanel } from "@/features/dashboard/components/pipeline-panel";
 import { getDashboardData } from "@/features/dashboard/queries/dashboard.queries";
 import { formatMoneyShort } from "@/lib/utils/money";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import type { DataScope } from "@/lib/permissions/catalog";
 import { cn } from "@/lib/utils/cn";
+import { startOfManilaMonth } from "@/lib/utils/manila-time";
 
 /** A list panel, built as data so its position in the row can decide its span. */
+/** One figure in the key figures strip. */
+type Figure = Omit<ComponentProps<typeof StatCard>, "icon"> & { key: string };
+
 type ListPanel = {
   key: string;
   title: string;
   description?: string;
   /** Set on lists that can run long; leaves short panels unconstrained. */
   scrollLabel?: string;
+  /** A link on the right of the title, such as Calendar. */
+  action?: ReactNode;
   body: ReactNode;
 };
 
@@ -49,134 +54,139 @@ export default async function DashboardPage() {
   const count = (n: number, one: string, many: string) =>
     `${n.toLocaleString()} ${n === 1 ? one : many}`;
   const money = (amount: number) => formatMoneyShort(amount, data.currency) ?? "";
-  // The headline money: what was won, then what came in.
-  const figureCandidates: (Figure | false)[] = [
-    sections.kpis.pipeline && {
-      key: "won",
-      label: "Won sales value",
-      value: money(data.kpis.wonValue),
-      // Money collected is billing data: only with the payment figures.
-      detail: sections.kpis.collected
-        ? `${data.kpis.wonCount.toLocaleString()} won · ${money(data.kpis.wonCollected)} collected`
-        : `${data.kpis.wonCount.toLocaleString()} won`,
-      href: "/pipeline",
+  // "Dec" and "1 Dec": this month, in Manila time.
+  const monthName = new Intl.DateTimeFormat("en-GB", {
+    month: "short",
+    timeZone: "Asia/Manila",
+  }).format(startOfManilaMonth());
+  const monthStartLabel = `1 ${monthName}`;
+  const figureGroups: { key: string; label: string; figures: Figure[] }[] = [
+    {
+      key: "payments",
+      label: "Payments",
+      // Money is billing data: shown only with the payment figures.
+      figures: sections.kpis.collected
+        ? [
+            {
+              key: "expected",
+              label: "Expected",
+              qualifier: "all time",
+              value: money(data.kpis.expected),
+              detail: `${money(data.kpis.expectedLeft)} left to collect`,
+              href: "/billing",
+            },
+            {
+              key: "collectedAll",
+              label: "Payments collected",
+              qualifier: "all time",
+              value: money(data.kpis.collectedAll),
+              detail: count(data.kpis.collectedAllPayments, "payment", "payments"),
+              href: "/payments",
+            },
+            {
+              key: "collected",
+              label: "Payments collected",
+              qualifier: monthName,
+              value: money(data.kpis.collected),
+              detail: count(data.kpis.payments, "payment", "payments"),
+              href: "/payments",
+            },
+          ]
+        : [],
     },
-    sections.kpis.collected && {
-      key: "collected",
-      label: "Payments received this month",
-      value: money(data.kpis.collected),
-      detail: count(data.kpis.payments, "payment", "payments"),
-      href: "/payments",
+    {
+      key: "contacts",
+      label: "Contacts",
+      figures: sections.kpis.leads
+        ? [
+            {
+              key: "activeContacts",
+              label: "Active contacts",
+              value: data.kpis.activeLeads.toLocaleString(),
+              detail: "not yet converted",
+              href: "/contacts",
+            },
+            {
+              key: "newContacts",
+              label: "New contacts",
+              qualifier: monthName,
+              value: data.kpis.newContacts.toLocaleString(),
+              detail: `since ${monthStartLabel}`,
+              href: "/contacts",
+            },
+          ]
+        : [],
     },
-    sections.kpis.collected && {
-      key: "reservationsReceived",
-      label: "Reservations received this month",
-      value: money(data.kpis.reservationsReceived),
-      detail: count(data.kpis.reservationPayments, "payment", "payments"),
-      href: "/payments",
-    },
-    sections.kpis.collected && {
-      key: "monthlyPaid",
-      label: "Monthly payments received",
-      value: money(data.kpis.monthlyPaid),
-      detail: `${count(data.kpis.monthlyPayments, "payment", "payments")} · All time`,
-      href: "/payments",
-    },
-    // Summary shows it when on; without Summary the figures permission still promises it.
-    sections.kpis.leads &&
-      !sections.summary && {
-        key: "activeContacts",
-        label: "Active contacts",
-        value: data.kpis.activeLeads.toLocaleString(),
-        detail: "Not yet converted",
-        href: "/contacts",
-      },
   ];
-  const figures = figureCandidates.filter((figure): figure is Figure => Boolean(figure));
+  const figureCount = figureGroups.reduce((sum, group) => sum + group.figures.length, 0);
   const showInventory = sections.kpis.properties || sections.inventory;
 
   const showPriorities = sections.tasks || sections.viewings;
-  const priorityTitle =
-    sections.tasks && sections.viewings
-      ? "Upcoming tasks & viewings"
-      : sections.viewings
-        ? "Upcoming viewings"
-        : "Upcoming tasks";
-
   // Each entry is `false` when its permission is missing, which the filter drops.
   const listCandidates: (ListPanel | false)[] = [
-    showPriorities && {
-      key: "priorities",
-      title: priorityTitle,
-      description: "Overdue items first, then the next 7 days.",
-      scrollLabel: priorityTitle,
-      body: <PriorityList items={data.priorities} />,
+    (showPriorities || sections.taskLoad) && {
+      key: "thisWeek",
+      title: "This week",
+      action: data.canOpenCalendar && (
+        <Link
+          href="/calendar"
+          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          Calendar →
+        </Link>
+      ),
+      body: (
+        <ThisWeek
+          items={showPriorities ? data.priorities : null}
+          load={sections.taskLoad ? data.taskLoad : null}
+          now={new Date()}
+        />
+      ),
     },
-    data.readings.length > 0 && {
-      key: "readings",
-      title: "Summary",
-      description: "Results and upcoming work.",
-      body: <ReadingList items={data.readings} />,
+    // Beside This week: what is open and what closed.
+    sections.pipeline && {
+      key: "pipeline",
+      title: "Pipeline",
+      action: (
+        <Link
+          href="/pipeline"
+          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          View pipeline →
+        </Link>
+      ),
+      body: <PipelinePanel data={data.pipeline} currency={data.currency} />,
     },
     showInventory && {
       key: "inventory",
-      title: "Properties",
+      title: "Inventory",
+      action: (
+        <Link
+          href="/properties"
+          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          Properties →
+        </Link>
+      ),
       body: (
-        <div className="space-y-4">
-          {sections.kpis.properties && (
-            <>
-              <div className="grid gap-4 @min-[34rem]:grid-cols-2">
-                <AvailabilityMeter
-                  label="Available units"
-                  available={data.kpis.availableUnits}
-                  total={data.kpis.totalUnits}
-                  unit="unit"
-                />
-                <AvailabilityMeter
-                  label="Available parking"
-                  available={data.kpis.availableParking}
-                  total={data.kpis.totalParking}
-                  unit="slot"
-                />
-              </div>
-              <FactLine>
-                {count(data.kpis.activeProperties, "active property", "active properties")} ·{" "}
-                {count(data.kpis.floors, "floor", "floors")} across{" "}
-                {count(data.kpis.floorProperties, "property", "properties")}
-              </FactLine>
-            </>
-          )}
-          {sections.inventory && (
-            <div className="border-t border-border/60 pt-4">
-              <h3 className="mb-3 text-[13px] font-medium">Properties by status</h3>
-              <InventoryStatus items={data.inventoryStatus} />
-            </div>
-          )}
-        </div>
+        <InventoryPanel
+          kpis={sections.kpis.properties ? data.kpis : null}
+          properties={sections.inventory ? data.propertyUnits : null}
+        />
       ),
     },
     sections.closings && {
-      key: "closings",
-      title: "Closing in the next 30 days",
-      scrollLabel: "Upcoming closings",
-      body: <ClosingSoon items={data.closingSoon} currency={data.currency} />,
-    },
-    sections.taskLoad && {
-      key: "taskLoad",
-      title: "Open tasks by due date",
-      body: <TaskLoad data={data.taskLoad} />,
-    },
-    sections.activity && {
-      key: "activity",
-      title: "Recent activity",
-      scrollLabel: "Recent activity",
-      body: <ActivityList items={data.activities} />,
+      key: "leads",
+      title: "Leads expiring",
+      action: (
+        <span className="text-[12.5px] text-muted-foreground">{LEAD_EXPIRY_DAYS}-day hold</span>
+      ),
+      body: <LeadExpiryList items={data.leads} />,
     },
   ];
   const listPanels = listCandidates.filter((panel): panel is ListPanel => Boolean(panel));
 
-  const panelCount =
-    Number(sections.revenue) + Number(sections.pipeline) + figures.length + listPanels.length;
+  const panelCount = Number(sections.revenue) + figureCount + listPanels.length;
 
   return (
     <PageContainer>
@@ -194,7 +204,13 @@ export default async function DashboardPage() {
         </Card>
       ) : (
         <div className="space-y-4 sm:space-y-5">
-          <FigureStrip figures={figures} />
+          {figureCount > 0 && (
+            <StatStrip label="Key figures">
+              {figureGroups.flatMap((group) =>
+                group.figures.map(({ key, ...figure }) => <StatCard key={key} {...figure} />),
+              )}
+            </StatStrip>
+          )}
 
           {listPanels.length > 0 && (
             <div className={cn("grid gap-4 sm:gap-5", listPanels.length > 1 && "xl:grid-cols-2")}>
@@ -204,6 +220,7 @@ export default async function DashboardPage() {
                   title={panel.title}
                   description={panel.description}
                   scrollLabel={panel.scrollLabel}
+                  action={panel.action}
                   className={cn(
                     listPanels.length > 1 &&
                       listPanels.length % 2 === 1 &&
@@ -217,30 +234,17 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          {(sections.revenue || sections.pipeline) && (
-            <div
-              className={cn(
-                "grid gap-4 sm:gap-5",
-                sections.revenue && sections.pipeline && "xl:grid-cols-[3fr_2fr]",
-              )}
+          {sections.revenue && (
+            <Section
+              title="Sales by month"
+              action={
+                <span className="text-[12.5px] text-muted-foreground">
+                  Sale value, not payments
+                </span>
+              }
             >
-              {sections.revenue && (
-                <Section
-                  title="Won sales & forecast"
-                  description="Won opportunity values and open opportunities weighted by their probability of closing. These are sales values, not payments received."
-                >
-                  <RevenueChart data={data.revenueSeries} currency={data.currency} />
-                </Section>
-              )}
-              {sections.pipeline && (
-                <Section
-                  title="Opportunities by stage"
-                  description="Includes open, won and lost opportunities."
-                >
-                  <PipelineStageChart data={data.pipelineStages} />
-                </Section>
-              )}
-            </div>
+              <SalesByMonth data={data.revenueSeries} currency={data.currency} />
+            </Section>
           )}
         </div>
       )}
@@ -252,19 +256,24 @@ function Section({
   title,
   description,
   scrollLabel,
+  action,
   className,
   children,
 }: {
   title: string;
   description?: string;
   scrollLabel?: string;
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <Card className={cn("@container", className)}>
       <CardHeader className="space-y-1.5 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-        <CardTitle className="text-[15px]">{title}</CardTitle>
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle className="text-[15px]">{title}</CardTitle>
+          {action}
+        </div>
         {description && (
           <CardDescription className="max-w-prose leading-relaxed">{description}</CardDescription>
         )}

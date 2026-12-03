@@ -4,6 +4,7 @@ import {
   useId,
   useState,
   useTransition,
+  type ComponentProps,
   type FormEvent,
   type ReactElement,
   type ReactNode,
@@ -17,7 +18,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowRightLeft, Trash2, X } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Trash2, UserRoundCog, X } from "lucide-react";
 import { changeDealStage, type DealActionResult } from "../actions/deal.actions";
 import { deleteDeal } from "../actions/deal-delete.actions";
 import {
@@ -28,6 +29,14 @@ import {
   type MoveRole,
   type MoveStage,
 } from "../lib/stage-move";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ReassignAgentButton } from "./reassign-agent-button";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -54,6 +63,7 @@ export function DealActions({
   userRole,
   resumeOpportunityId,
   lostReasons = [],
+  reassign,
 }: {
   dealId: string;
   dealTitle: string;
@@ -73,8 +83,14 @@ export function DealActions({
   resumeOpportunityId?: string;
   /** Picked when the opportunity is marked Lost. */
   lostReasons?: LostReason[];
+  /** Who may take this opportunity over; set when the viewer may reassign its agent. */
+  reassign?: {
+    currentAgentId: string | null;
+    agents: ComponentProps<typeof ReassignAgentButton>["agents"];
+  };
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
+  const [reassigning, setReassigning] = useState(false);
   const [markingLost, setMarkingLost] = useState(false);
   const [pending, startTransition] = useTransition();
   const [targetStageId, setTargetStageId] = useState("");
@@ -148,16 +164,47 @@ export function DealActions({
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {canChangeStage && (
-        <Button variant="secondary" className="gap-2" onClick={() => open("stage")}>
+        <Button className="gap-2" onClick={() => open("stage")}>
           <ArrowRightLeft aria-hidden="true" className="size-4" />
           Change stage
         </Button>
       )}
-      {canDelete && (
-        <Button variant="danger" className="gap-2" onClick={() => open("delete")}>
-          <Trash2 aria-hidden="true" className="size-4" />
-          Delete opportunity
-        </Button>
+      {/* Everything else, as on a property's page: rarely used, so kept behind one button. */}
+      {(reassign || canDelete) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="secondary" className="gap-2">
+              Actions <ChevronDown aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {reassign && (
+              <DropdownMenuItem onSelect={() => setReassigning(true)} className="min-h-10">
+                <UserRoundCog aria-hidden="true" />
+                Reassign agent
+              </DropdownMenuItem>
+            )}
+            {reassign && canDelete && <DropdownMenuSeparator />}
+            {canDelete && (
+              <DropdownMenuItem
+                onSelect={() => open("delete")}
+                className="min-h-10 text-destructive focus:text-destructive"
+              >
+                <Trash2 aria-hidden="true" />
+                Delete opportunity
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {reassign && (
+        <ReassignAgentButton
+          dealId={dealId}
+          currentAgentId={reassign.currentAgentId}
+          agents={reassign.agents}
+          open={reassigning}
+          onOpenChange={setReassigning}
+        />
       )}
 
       {markingLost && (
@@ -169,9 +216,7 @@ export function DealActions({
           onDone={(result) => {
             setMarkingLost(false);
             notify(
-              result.success && result.data.approvalRequested
-                ? "Sent for approval"
-                : "Marked lost",
+              result.success && result.data.approvalRequested ? "Sent for approval" : "Marked lost",
               "success",
             );
             router.refresh();

@@ -1,21 +1,41 @@
 import "server-only";
 
-import { and, asc, count, eq, gte, isNull, lt, lte, sql, sum } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  notInArray,
+  sql,
+  sum,
+} from "drizzle-orm";
 
 import { db } from "@/db";
 import { bills, deals, payments, pipelineStages, users } from "@/db/schema";
+import { billPaid, billTotal } from "@/features/billing/lib/deal-payment";
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
 
 type MonthlyAmount = { month: string; value: string };
 
+/** When an open deal entered its current stage: its latest move there, else when it was opened. */
+const enteredLeads = sql<Date>`coalesce(
+  (select max(h."changed_at") from "deal_stage_history" h
+   where h."deal_id" = "deals"."id" and h."to_stage_id" = "deals"."stage_id"),
+  "deals"."created_at"
+)`;
+
 /** Payments, won and lost opportunities, the pipeline and the forecast. */
 export async function salesRows({
   context,
   now,
   monthStart,
-  closingWindowEnd,
   monthEndDate,
   dealAccess,
   dealScope,
@@ -27,16 +47,16 @@ export async function salesRows({
     closedSalesRows,
     forecastRows,
     stageRows,
-    wonRows,
-    lostRows,
-    closingSoonRows,
-    reservationRows,
-    wonTotalRows,
-    wonCollectedRows,
-    monthlyPaidRows,
+    leadRows,
+    collectedAllRows,
+    expectedRows,
+    closedRows,
   ] = await Promise.all([
     db
-      .select({ count: count(), value: sum(payments.amount) })
+      .select({
+        count: count(),
+        value: sum(payments.amount),
+      })
       .from(payments)
       .innerJoin(bills, eq(bills.id, payments.billId))
       .innerJoin(deals, eq(deals.id, bills.dealId))
@@ -83,7 +103,11 @@ export async function salesRows({
       .groupBy(forecastMonthExpression)
       .orderBy(asc(forecastMonthExpression)) as Promise<MonthlyAmount[]>,
     db
-      .select({ name: pipelineStages.name, value: count(deals.id) })
+      .select({
+        name: pipelineStages.name,
+        value: count(deals.id),
+        closed: sql<boolean>`(${pipelineStages.isWonStage} or ${pipelineStages.isLostStage})`,
+      })
       .from(pipelineStages)
       .leftJoin(
         deals,
@@ -102,59 +126,33 @@ export async function salesRows({
       )
       .groupBy(pipelineStages.id)
       .orderBy(asc(pipelineStages.position)),
-    db
-      .select({ count: count(), value: sum(deals.amount) })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.organizationId, context.organizationId),
-          eq(deals.status, "won"),
-          gte(deals.actualCloseDate, manilaDate(monthStart)),
-          lte(deals.actualCloseDate, monthEndDate),
-          isNull(deals.deletedAt),
-          dealAccess,
-        ),
-      ),
-    db
-      .select({ value: count() })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.organizationId, context.organizationId),
-          eq(deals.status, "lost"),
-          gte(deals.actualCloseDate, manilaDate(monthStart)),
-          lte(deals.actualCloseDate, monthEndDate),
-          isNull(deals.deletedAt),
-          dealAccess,
-        ),
-      ),
+    // Every open lead, soonest to expire first. Entered Leads = its latest move into the stage,
+    // else when it was opened there: the same clock the expiry job uses.
     db
       .select({
         id: deals.id,
         title: deals.title,
-        amount: deals.amount,
-        expectedCloseDate: deals.expectedCloseDate,
-        probability: deals.probability,
-        stageName: pipelineStages.name,
         agentFirstName: users.firstName,
         agentLastName: users.lastName,
+        enteredLeads: enteredLeads.mapWith((value: string | Date) => new Date(value)),
+        // Every open lead in access, though only the soonest are loaded.
+        total: sql<number>`(count(*) over ())::int`,
       })
       .from(deals)
-      .leftJoin(pipelineStages, eq(pipelineStages.id, deals.stageId))
+      .innerJoin(pipelineStages, eq(pipelineStages.id, deals.stageId))
       .leftJoin(users, eq(users.id, deals.agentUserId))
       .where(
         and(
           eq(deals.organizationId, context.organizationId),
+          eq(pipelineStages.slug, "leads"),
           eq(deals.status, "open"),
           isNull(deals.deletedAt),
-          gte(deals.expectedCloseDate, manilaDate(now)),
-          lte(deals.expectedCloseDate, manilaDate(closingWindowEnd)),
           dealScope,
         ),
       )
-      .orderBy(asc(deals.expectedCloseDate))
-      .limit(6),
-    // Reservation payments received this month.
+      .orderBy(enteredLeads)
+      .limit(100),
+    // Everything collected, all time, on the opportunities in the viewer's access.
     db
       .select({ count: count(), value: sum(payments.amount) })
       .from(payments)
@@ -164,53 +162,48 @@ export async function salesRows({
         and(
           eq(payments.organizationId, context.organizationId),
           isNull(payments.deletedAt),
-          eq(payments.classification, "reservation"),
-          gte(payments.paidOn, manilaDate(monthStart)),
-          lte(payments.paidOn, monthEndDate),
           isNull(deals.deletedAt),
           dealScope,
         ),
       ),
-    // Every won opportunity, all time.
+    // What all their bills add up to, all time: what is expected to be collected. Lost and
+    // cancelled opportunities take no more payments, so their bills are left out.
     db
-      .select({ count: count(), value: sum(deals.amount) })
+      .select({
+        value: sql<string>`coalesce(sum(${billTotal}), 0)`,
+        // Paid so far on those same bills, so what is left is expected less paid.
+        paid: sql<string>`coalesce(sum(${billPaid()}), 0)`,
+      })
+      .from(bills)
+      .innerJoin(deals, eq(deals.id, bills.dealId))
+      .where(
+        and(
+          eq(bills.organizationId, context.organizationId),
+          notInArray(deals.status, ["lost", "cancelled"]),
+          isNull(deals.deletedAt),
+          dealScope,
+        ),
+      ),
+    // Won and lost this month, last month and all time, for the Pipeline panel's Closed switch.
+    db
+      .select({
+        wonMonth: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(monthStart)})::int`,
+        lostMonth: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${deals.actualCloseDate} >= ${manilaDate(monthStart)})::int`,
+        valueMonth: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(monthStart)}), 0)`,
+        wonLast: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(startOfManilaMonth(now, -1))} and ${deals.actualCloseDate} < ${manilaDate(monthStart)})::int`,
+        lostLast: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${deals.actualCloseDate} >= ${manilaDate(startOfManilaMonth(now, -1))} and ${deals.actualCloseDate} < ${manilaDate(monthStart)})::int`,
+        valueLast: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(startOfManilaMonth(now, -1))} and ${deals.actualCloseDate} < ${manilaDate(monthStart)}), 0)`,
+        wonAll: sql<number>`count(*) filter (where ${deals.status} = 'won')::int`,
+        lostAll: sql<number>`count(*) filter (where ${deals.status} = 'lost')::int`,
+        valueAll: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won'), 0)`,
+      })
       .from(deals)
       .where(
         and(
           eq(deals.organizationId, context.organizationId),
-          eq(deals.status, "won"),
+          inArray(deals.status, ["won", "lost"]),
           isNull(deals.deletedAt),
-          dealScope,
-        ),
-      ),
-    // What has been collected on those won opportunities.
-    db
-      .select({ value: sum(payments.amount) })
-      .from(payments)
-      .innerJoin(bills, eq(bills.id, payments.billId))
-      .innerJoin(deals, eq(deals.id, bills.dealId))
-      .where(
-        and(
-          eq(payments.organizationId, context.organizationId),
-          isNull(payments.deletedAt),
-          eq(deals.status, "won"),
-          isNull(deals.deletedAt),
-          dealScope,
-        ),
-      ),
-    // Monthly amortization payments received, all time.
-    db
-      .select({ count: count(), value: sum(payments.amount) })
-      .from(payments)
-      .innerJoin(bills, eq(bills.id, payments.billId))
-      .innerJoin(deals, eq(deals.id, bills.dealId))
-      .where(
-        and(
-          eq(payments.organizationId, context.organizationId),
-          isNull(payments.deletedAt),
-          eq(payments.classification, "monthly"),
-          isNull(deals.deletedAt),
-          dealScope,
+          dealAccess,
         ),
       ),
   ]);
@@ -219,12 +212,9 @@ export async function salesRows({
     closedSalesRows,
     forecastRows,
     stageRows,
-    wonRows,
-    lostRows,
-    closingSoonRows,
-    reservationRows,
-    wonTotalRows,
-    wonCollectedRows,
-    monthlyPaidRows,
+    leadRows,
+    collectedAllRows,
+    expectedRows,
+    closedRows,
   };
 }

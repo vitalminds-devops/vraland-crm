@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Every page's summary figures (Dashboard, Billing, Payments, Tasks, My tasks, Marketing, My team, Lost opportunities, Settings and the Agents, Sales and Forecast reports) read as one strip: each figure divided from the next, its label (with a muted qualifier like "all time"), the value large and a short line under it; zeros are muted, and the filter in use is tinted with a line along its foot. Strips wrap without leaving empty grey cells.
+- The Dashboard's key figures read as one strip in two parts. Expected · all time (what every open bill adds up to, with what is left to collect), Payments collected · all time (with how many) and Payments collected this month (every type, with how many); then Active contacts (not yet converted) and New contacts this month. Zero figures are muted. Won sales value, Reservations received this month and the Summary panel are gone.
+- The Dashboard's This week panel replaces Upcoming tasks & viewings and Open tasks by due date: a strip of Overdue, Today, Next 7 days, No due date and Done this week, then Overdue (with how many days late and the due date), Today and Next 7 days, each saying "Nothing scheduled" when empty, and a Calendar link. The task-counts permission is now called Show task counts this week.
+- The Dashboard's Opportunities by stage becomes Pipeline, beside This week: open opportunities per stage as bars, then what closed with a switch between this month, last month and all time, a won-against-lost bar, Won, Lost, Win rate and Value won.
+- The Dashboard's Properties panel becomes Inventory: units and parking sold out of all (with how many are available), then each property with its status and units sold as a small bar, or No units yet, and a link to all properties past the first 8.
+- The Dashboard's Closing in the next 30 days becomes Leads expiring (30-day hold): every open lead, soonest to expire first, with where and whose, the days left and the date it expires, and a bar that empties as the hold runs out (amber within a week, red within 3 days). It shows 6 at a time with Show more. Its permission is now called Show open leads.
+- The Dashboard's Won sales & forecast chart becomes Sales by month: won in the last 6 months and the forecast for the next 6 as totals, then a bar per month (solid for won, dashed for the forecast weighted by close chance) around a today line.
+- Recent activity is no longer on the Dashboard; Settings → Logs keeps every change.
+- An opportunity's page matches the other detail pages: Change stage is the main button, Reassign agent and Delete opportunity move into an Actions menu as on a property's page, and Back comes last; Value, Expected commission and Probability read as one strip; contacts, agents, commission and tasks are plain divided lists; and empty panels show a short line.
+- Every log reads as one timeline: an opportunity's Stage history and Activity, a property's History, an automation's Activity and Settings → Logs. Each entry has its date and time on the left, a marker on a line, a sentence with a coloured verb ("Moved back to Leads", "Updated contact Maria Santos"), who did it, and any note in a soft box. Stage history opens with the current stage, since when, and how many changes and moves back, and says how long each stage lasted. Long logs show the newest 6 with Show earlier.
+
 ## [0.18.0] - 2026-12-02
 
 ### Added

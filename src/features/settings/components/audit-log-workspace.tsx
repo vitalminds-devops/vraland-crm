@@ -1,12 +1,11 @@
 "use client";
 
-import { ChevronDown, FilterX, ScrollText } from "lucide-react";
+import { ChevronDown, FilterX, Pencil, Plus, RotateCcw, ScrollText, Trash2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ListRow } from "@/components/common/list-row";
-import { DotBadge } from "@/components/ui/dot-badge";
+import { Timeline, TimelineVerb } from "@/components/common/timeline";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TablePagination } from "@/components/ui/table-pagination";
@@ -14,6 +13,14 @@ import { Select, ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { Toolbar } from "@/components/ui/toolbar";
 
 import { auditActionCopy, auditEntityLabel } from "../lib/audit-labels";
+
+/** A marker icon per kind of change; anything else gets the log icon. */
+const actionIcon: Record<string, ReactNode> = {
+  create: <Plus />,
+  update: <Pencil />,
+  delete: <Trash2 />,
+  restore: <RotateCcw />,
+};
 
 /** One row, already flattened and formatted on the server. */
 export type AuditRow = {
@@ -23,6 +30,7 @@ export type AuditRow = {
   entityId: string | null;
   actorName: string;
   actorEmail: string | null;
+  /** When it happened, as an ISO timestamp; the timeline shows it in Manila time. */
   occurredAt: string;
   ipAddress: string | null;
   userAgent: string | null;
@@ -219,39 +227,45 @@ export function AuditLogWorkspace({
         {rows.length === 0 ? (
           <EmptyState icon={ScrollText} title={dirty ? "No matches" : "No activity yet"} />
         ) : (
-          <ul className={`divide-y divide-border/40 ${isPending ? "opacity-60" : ""}`}>
-            {rows.map((row) => {
+          <Timeline
+            className={`-mx-3 ${isPending ? "opacity-60" : ""}`}
+            visible={null}
+            entries={rows.map((row) => {
               const action = auditActionCopy(row.action);
               const open = openId === row.id;
-              return (
-                <ListRow
-                  key={row.id}
-                  title={
-                    <>
-                      {auditEntityLabel(row.entityType)}
-                      {(row.recordName || row.entityId) && (
-                        <span className="font-normal text-muted-foreground">
-                          {" · "}
+              return {
+                id: row.id,
+                at: row.occurredAt,
+                icon: actionIcon[row.action.toLowerCase()] ?? <ScrollText />,
+                tone: action.tone,
+                title: (
+                  <>
+                    <TimelineVerb tone={action.tone}>{action.label}</TimelineVerb>{" "}
+                    {auditEntityLabel(row.entityType).toLowerCase()}
+                    {(row.recordName || row.entityId) && (
+                      <>
+                        {" "}
+                        <strong className="font-semibold">
                           {row.recordName ?? row.entityId?.slice(0, 8)}
-                        </span>
-                      )}
-                    </>
-                  }
-                  badge={<DotBadge tone={action.tone}>{action.label}</DotBadge>}
-                  meta={[
-                    <span key="actor" title={row.actorEmail ?? undefined}>
-                      {row.actorName}
-                    </span>,
-                    row.occurredAt,
-                    row.changedFields !== "—" && `Changed: ${row.changedFields}`,
-                  ]}
-                  actions={
-                    row.changes.length > 0 ? (
+                        </strong>
+                      </>
+                    )}
+                  </>
+                ),
+                meta: (
+                  <>
+                    by <span title={row.actorEmail ?? undefined}>{row.actorName}</span>
+                    {row.changedFields !== "—" && ` · Changed: ${row.changedFields}`}
+                  </>
+                ),
+                children:
+                  row.changes.length > 0 ? (
+                    <>
                       <button
                         type="button"
                         aria-expanded={open}
                         onClick={() => setOpenId(open ? null : row.id)}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-primary hover:bg-primary/10"
+                        className="mt-1 inline-flex items-center gap-1 rounded-sm text-[12.5px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         {open ? "Hide" : "View"}
                         <ChevronDown
@@ -259,49 +273,50 @@ export function AuditLogWorkspace({
                           aria-hidden="true"
                         />
                       </button>
-                    ) : undefined
-                  }
-                >
-                  {open && (
-                    <div className="max-w-2xl rounded-lg bg-muted/30 p-3 text-xs">
-                      <dl className="space-y-1.5">
-                        {row.changes.map((change) => (
-                          <div
-                            key={change.field}
-                            className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
-                          >
-                            <dt className="font-medium text-foreground">{change.field}</dt>
-                            <dd className="min-w-0 break-words">
-                              {change.before !== null && (
-                                <span className="text-muted-foreground line-through decoration-muted-foreground/40">
-                                  {change.before}
-                                </span>
-                              )}
-                              {change.before !== null && change.after !== null && (
-                                <span aria-hidden="true" className="px-1.5 text-muted-foreground">
-                                  →
-                                </span>
-                              )}
-                              {change.after !== null && (
-                                <span className="text-foreground">{change.after}</span>
-                              )}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {(row.ipAddress || row.actorEmail) && (
-                        <p className="mt-2 text-[11px] text-muted-foreground">
-                          {[row.actorEmail, row.ipAddress && `IP ${row.ipAddress}`]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
+                      {open && (
+                        <div className="mt-2 max-w-2xl rounded-lg bg-muted/60 px-3 py-2 text-xs">
+                          <dl className="space-y-1.5">
+                            {row.changes.map((change) => (
+                              <div
+                                key={change.field}
+                                className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[10rem_minmax(0,1fr)]"
+                              >
+                                <dt className="font-medium text-foreground">{change.field}</dt>
+                                <dd className="min-w-0 break-words">
+                                  {change.before !== null && (
+                                    <span className="text-muted-foreground line-through decoration-muted-foreground/40">
+                                      {change.before}
+                                    </span>
+                                  )}
+                                  {change.before !== null && change.after !== null && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="px-1.5 text-muted-foreground"
+                                    >
+                                      →
+                                    </span>
+                                  )}
+                                  {change.after !== null && (
+                                    <span className="text-foreground">{change.after}</span>
+                                  )}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {(row.ipAddress || row.actorEmail) && (
+                            <p className="mt-2 text-[11px] text-muted-foreground">
+                              {[row.actorEmail, row.ipAddress && `IP ${row.ipAddress}`]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  )}
-                </ListRow>
-              );
+                    </>
+                  ) : undefined,
+              };
             })}
-          </ul>
+          />
         )}
 
         {rows.length > 0 && (

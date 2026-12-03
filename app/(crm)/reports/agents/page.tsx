@@ -1,6 +1,6 @@
 import { Activity, CheckCircle2, CircleDollarSign, Users } from "lucide-react";
 
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListRow, RowList } from "@/components/common/list-row";
 import { ReportShell } from "@/features/reports/components/report-shell";
@@ -44,7 +44,7 @@ export default async function AgentReportPage({
       filters={filters}
       options={options}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatStrip>
         <StatCard
           label="Agents included"
           value={data.agents.length.toLocaleString()}
@@ -69,7 +69,7 @@ export default async function AgentReportPage({
           detail="Logged in period."
           icon={Activity}
         />
-      </div>
+      </StatStrip>
 
       <section className="mt-6 overflow-hidden rounded-xl border border-border/50 bg-card shadow-xs dark:shadow-none">
         <div className="p-5">

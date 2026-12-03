@@ -14,7 +14,7 @@ import {
 
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { Card, CardHeader } from "@/components/ui/card";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { SettingsNav } from "@/features/settings/components/settings-nav";
@@ -118,7 +118,7 @@ export default async function SettingsPage() {
       </section>
 
       {/* Figures */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <StatStrip className="mt-4">
         <StatCard
           label="Users"
           value={String(users.total)}
@@ -146,7 +146,7 @@ export default async function SettingsPage() {
           icon={ScrollText}
           href={canViewLogs ? "/settings/logs" : undefined}
         />
-      </div>
+      </StatStrip>
 
       {/* Breakdowns */}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

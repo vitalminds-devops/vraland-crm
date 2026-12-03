@@ -118,7 +118,7 @@ export const permissionMetadata = {
   },
   "dashboard.view_revenue": {
     label: "Show won sales & forecast",
-    description: "Show Won sales & forecast on Dashboard. Requires Sales pipeline access.",
+    description: "Show Sales by month on Dashboard. Requires Sales pipeline access.",
   },
   "dashboard.view_summary": {
     label: "Show summary",
@@ -129,12 +129,13 @@ export const permissionMetadata = {
     description: "Due in the next 7 days. Needs task or calendar access.",
   },
   "dashboard.view_closings": {
-    label: "Show closing in the next 30 days",
-    description: "Show Closing in the next 30 days on Dashboard. Requires Sales pipeline access.",
+    label: "Show open leads",
+    description:
+      "Show Leads on Dashboard: open leads and the days each has left. Requires Sales pipeline access.",
   },
   "dashboard.view_task_load": {
-    label: "Show open tasks by due date",
-    description: "Open tasks by due date. Needs task access.",
+    label: "Show task counts this week",
+    description: "Task counts at the top of This week on Dashboard. Needs task access.",
   },
   "dashboard.view_inventory": {
     label: "Show properties by status",

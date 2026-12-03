@@ -45,7 +45,7 @@ export const permissionDetails = {
       'Active contacts card needs "View contacts & leads"; counts contacts not yet converted',
       'Active properties card needs "View properties"; only properties the user has access to, unless they have "Access all properties"',
       'Open opportunities card needs "View sales pipeline"; count and total value of open opportunities',
-      'Payments received this month and Monthly payments received cards need "View sales pipeline" and "View billing"',
+      'Payments collected and Monthly payments figures need "View sales pipeline" and "View billing"',
       "All cards count only records in their data access: own, team or all",
     ],
   },
@@ -65,7 +65,7 @@ export const permissionDetails = {
       'Needs "View dashboard" to open the dashboard',
       "Each reading needs its own access: tasks, calendar, contacts, opportunities or properties view",
       "Panel hidden when they hold none of those record permissions",
-      "Overdue tasks reading hidden while the Open tasks by due date panel is shown",
+      "Overdue tasks reading hidden while This week shows task counts",
       "Reserved properties reading hidden while the Properties by status panel is shown",
       "Readings count only records in their data access; tasks/viewings only theirs unless view-all",
     ],
@@ -81,12 +81,12 @@ export const permissionDetails = {
     ],
   },
   "dashboard.view_closings": {
-    allows: "Show open opportunities expected to close within the next 30 days.",
+    allows: "Show every open lead and the days it has left before it expires.",
     conditions: [
       'Needs "View dashboard" to open the dashboard',
       'Needs "View sales pipeline" (opportunity access)',
       "Only opportunities in their data access: own, team or all",
-      "Shows at most 6, soonest first; archived contacts' opportunities excluded",
+      "Soonest to expire first, up to 100; archived contacts' leads excluded",
     ],
   },
   "dashboard.view_task_load": {
@@ -97,7 +97,6 @@ export const permissionDetails = {
       'Needs "View tasks"',
       'Without "See all records", counts only tasks assigned to them',
       "Team data access does not widen these counts",
-      "Hides the Summary panel's overdue tasks reading while shown",
     ],
   },
   "dashboard.view_inventory": {
@@ -107,7 +106,6 @@ export const permissionDetails = {
       'Needs "View properties"',
       "Counts only properties granted to them, unless Administrator or Super Administrator role",
       "Team or own data access does not narrow properties further than property access",
-      "Hides the Summary panel's reserved properties reading while shown",
     ],
   },
   "dashboard.view_activity": {

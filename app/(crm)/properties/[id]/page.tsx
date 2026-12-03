@@ -1,10 +1,10 @@
-import { ArrowLeft, ArrowRight, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { ListRow, RowList } from "@/components/common/list-row";
+import { Timeline, TimelineVerb, type TimelineTone } from "@/components/common/timeline";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DialogContent,
@@ -70,34 +70,32 @@ export default async function PropertyDetailPage({
           {data.history.length} {data.history.length === 1 ? "change" : "changes"}
         </DialogDescription>
       </DialogHeader>
-      <RowList>
-        {data.history.map((item) => (
-          <ListRow
-            key={item.id}
-            title={
-              <span className="inline-flex flex-wrap items-center gap-1.5">
-                {item.fromStatus && label(item.fromStatus) && (
-                  <>
-                    <span className="font-normal text-muted-foreground">
-                      {item.fromStatus && label(item.fromStatus)}
-                    </span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                  </>
-                )}
-                {label(item.toStatus)}
-              </span>
-            }
-            meta={[
-              `By ${person(item.changedByFirstName, item.changedByLastName) ?? "System"}`,
-              item.note,
-            ]}
-            aside={<span className="text-xs">{formatDateTime(item.changedAt)}</span>}
-          />
-        ))}
-      </RowList>
+      <Timeline
+        className="-mx-4"
+        noun={data.history.length === 1 ? "change" : "changes"}
+        entries={data.history.map((item) => {
+          const tone = historyTone(item.toStatus);
+          return {
+            id: item.id,
+            at: item.changedAt,
+            icon: item.fromStatus ? <ArrowRight /> : <Plus />,
+            tone,
+            title: (
+              <>
+                <TimelineVerb tone={tone}>{item.fromStatus ? "Set" : "Created"}</TimelineVerb> as{" "}
+                <strong className="font-semibold">{label(item.toStatus)}</strong>
+              </>
+            ),
+            meta: [
+              `by ${person(item.changedByFirstName, item.changedByLastName) ?? "System"}`,
+              item.fromStatus && `was ${label(item.fromStatus)}`,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            note: item.note,
+          };
+        })}
+      />
     </DialogContent>
   );
 
@@ -225,13 +223,12 @@ function person(first: string | null, last: string | null): string | null {
   return name || null;
 }
 
-function formatDateTime(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("en-PH", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Manila",
-  }).format(date);
-}
-
 const label = (value: string) => value.replaceAll("_", " ").replace(/^./, (v) => v.toUpperCase());
+
+/** A status's colour on the history timeline, matching its colour in the Properties list. */
+function historyTone(status: string): TimelineTone {
+  if (status === "active") return "blue";
+  if (status === "sold" || status === "rented") return "green";
+  if (status === "draft" || status === "inactive" || status === "withdrawn") return "gray";
+  return "amber";
+}

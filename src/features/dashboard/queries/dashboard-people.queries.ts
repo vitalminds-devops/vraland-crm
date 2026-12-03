@@ -12,11 +12,10 @@ export async function peopleRows({
   context,
   monthStart,
   nextMonthStart,
-  previousMonthStart,
   newContactCondition,
   activeLeadCondition,
 }: DashboardScope) {
-  const [organizationRows, activeLeadRows, newLeadRows, previousLeadRows] = await Promise.all([
+  const [organizationRows, activeLeadRows, newLeadRows] = await Promise.all([
     db
       .select({ currency: organizations.currency })
       .from(organizations)
@@ -33,16 +32,6 @@ export async function peopleRows({
           lt(contacts.createdAt, nextMonthStart),
         ),
       ),
-    db
-      .select({ value: count() })
-      .from(contacts)
-      .where(
-        and(
-          newContactCondition,
-          gte(contacts.createdAt, previousMonthStart),
-          lt(contacts.createdAt, monthStart),
-        ),
-      ),
   ]);
-  return { organizationRows, activeLeadRows, newLeadRows, previousLeadRows };
+  return { organizationRows, activeLeadRows, newLeadRows };
 }

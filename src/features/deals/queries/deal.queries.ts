@@ -497,7 +497,11 @@ export async function getDeal(id: string) {
         .select({
           id: dealStageHistory.id,
           fromName: fromStage.name,
+          fromPosition: fromStage.position,
           toName: toStage.name,
+          toPosition: toStage.position,
+          toIsWon: toStage.isWonStage,
+          toIsLost: toStage.isLostStage,
           note: dealStageHistory.note,
           changedAt: dealStageHistory.changedAt,
           firstName: users.firstName,

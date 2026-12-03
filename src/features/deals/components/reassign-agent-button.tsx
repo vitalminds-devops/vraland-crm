@@ -23,12 +23,20 @@ export function ReassignAgentButton({
   dealId,
   currentAgentId,
   agents,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   dealId: string;
   currentAgentId: string | null;
   agents: Agent[];
+  /** Opened from elsewhere, such as an Actions menu; then no button is shown. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = controlled ? (next: boolean) => onOpenChange?.(next) : setOwnOpen;
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const choices = agents.filter((agent) => agent.id !== currentAgentId);
@@ -55,12 +63,14 @@ export function ReassignAgentButton({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary" className="gap-2">
-          <UserRoundCog aria-hidden="true" className="size-4" />
-          Reassign agent
-        </Button>
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button variant="secondary" className="gap-2">
+            <UserRoundCog aria-hidden="true" className="size-4" />
+            Reassign agent
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-md">
         <DialogTitle>Reassign agent</DialogTitle>
         <DialogDescription>Commission moves too.</DialogDescription>

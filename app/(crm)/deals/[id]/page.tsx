@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Building2, Car } from "lucide-react";
+import { Car } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { ListRow, RowList } from "@/components/common/list-row";
-import { EmptyCardState, formatContactName, cardClass } from "@/features/contacts";
+import { activityMarker } from "@/components/common/activity-marker";
+import { Timeline } from "@/components/common/timeline";
+import { formatContactName } from "@/features/contacts";
+import { Panel } from "@/components/ui/panel";
 import { DealActions } from "@/features/deals/components/deal-actions";
+import { StageHistory } from "@/features/deals/components/stage-history";
 import { ReassignAgentButton } from "@/features/deals/components/reassign-agent-button";
 import {
   AddOpportunityButton,
@@ -18,8 +21,6 @@ import { dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label"
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { RecalculateCommissionButton } from "@/features/deals/components/recalculate-commission-button";
-
-const headClass = "border-b border-border/60 pb-3 text-[16px] font-semibold leading-none";
 
 export default async function DealPage({
   params,
@@ -37,7 +38,8 @@ export default async function DealPage({
   const { opportunityDraft } = await searchParams;
 
   const activity = data.activities.filter((a) => a.activityType !== "deal.stage_changed");
-  const hiddenActivity = data.activities.length - activity.length;
+
+  const place = [data.developmentName, data.propertyTitle].filter(Boolean).join(" · ");
 
   return (
     <PageContainer>
@@ -46,14 +48,6 @@ export default async function DealPage({
         description={`${d.dealCode} · ${data.stageName} · ${dealStatusLabel(d.status)}`}
         actions={
           <>
-            <BackButton fallbackHref="/pipeline" label="Back to pipeline" />
-            {data.canReassignAgent && (
-              <ReassignAgentButton
-                dealId={id}
-                currentAgentId={d.agentUserId}
-                agents={options.agents}
-              />
-            )}
             {data.canUpdate || data.canChangeStage || data.canDelete ? (
               <DealActions
                 resumeOpportunityId={opportunityDraft}
@@ -69,17 +63,32 @@ export default async function DealPage({
                 canApproveStageChange={data.canApproveStageChange}
                 canMoveBack={data.canMoveBack}
                 userRole={data.userRole}
+                reassign={
+                  data.canReassignAgent
+                    ? { currentAgentId: d.agentUserId, agents: options.agents }
+                    : undefined
+                }
               />
-            ) : undefined}
+            ) : (
+              data.canReassignAgent && (
+                <ReassignAgentButton
+                  dealId={id}
+                  currentAgentId={d.agentUserId}
+                  agents={options.agents}
+                />
+              )
+            )}
+            <BackButton fallbackHref="/pipeline" label="Back to pipeline" />
           </>
         }
       />
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Section
+      <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
+          <Panel
             title="Units"
-            action={
-              <div className="flex flex-wrap gap-2">
+            meta={data.units.length ? place : undefined}
+            actions={
+              <>
                 {data.canChangeStage &&
                   data.canUpdate &&
                   data.stageSlug !== "leads" &&
@@ -87,23 +96,19 @@ export default async function DealPage({
                 {data.canCreate && data.contacts.length > 0 && data.stageSlug !== "leads" && (
                   <AddOpportunityButton dealId={id} />
                 )}
-              </div>
+              </>
             }
           >
             {data.units.length ? (
-              <div className="space-y-3">
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Building2 aria-hidden="true" className="size-4" />
-                  {[data.developmentName, data.propertyTitle].filter(Boolean).join(" · ")}
-                </p>
+              <div className="space-y-2.5">
                 <ul className="flex flex-wrap gap-2">
                   {data.units.map((unit) => (
                     <li
                       key={unit.id}
-                      className={`rounded-lg border px-3 py-2 text-sm ${unitStatusToneFor(unit.status)}`}
+                      className={`rounded-md border px-2.5 py-1.5 ${unitStatusToneFor(unit.status)}`}
                     >
-                      <p className="font-semibold">Unit {unit.code}</p>
-                      <p className="text-xs opacity-80">
+                      <p className="text-[13px] font-semibold">Unit {unit.code}</p>
+                      <p className="text-[12px] opacity-80">
                         {[unit.floorLabel, unitStatusLabel(unit.status)]
                           .filter(Boolean)
                           .join(" · ")}
@@ -113,126 +118,104 @@ export default async function DealPage({
                   {data.parking.map((slot) => (
                     <li
                       key={slot.id}
-                      className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm"
+                      className="flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1.5"
                     >
-                      <Car aria-hidden="true" className="size-4 text-muted-foreground" />
-                      <span className="font-medium">{slot.code}</span>
+                      <Car aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                      <span className="text-[13px] font-semibold">{slot.code}</span>
                     </li>
                   ))}
                 </ul>
                 {data.parking.length > 0 && d.parkingAmount && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[12px] text-muted-foreground tabular-nums">
                     Parking {money(d.parkingAmount, d.currency)}
                   </p>
                 )}
               </div>
             ) : (
-              <EmptyCardState
-                message={
-                  data.stageSlug === "leads"
-                    ? "Units are picked when this lead moves to Opportunity."
-                    : "No units selected."
-                }
-              />
+              <Empty>
+                {data.stageSlug === "leads"
+                  ? "Units are picked when this lead moves to Opportunity."
+                  : "No units selected."}
+              </Empty>
             )}
-          </Section>
+          </Panel>
 
-          <Section title="Summary">
-            <dl className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Value" value={money(d.amount, d.currency)} />
-              <Stat label="Expected commission" value={money(d.expectedCommission, d.currency)} />
-              <Stat label="Probability" value={`${d.probability}%`} />
+          <Panel title="Summary" flush>
+            <dl className="grid divide-y divide-border/40 border-b border-border/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <Figure label="Value" value={money(d.amount, d.currency)} />
+              <Figure label="Expected commission" value={money(d.expectedCommission, d.currency)} />
+              <Figure label="Probability" value={`${Number(d.probability)}%`} />
             </dl>
-            <dl className="mt-5 grid gap-x-6 gap-y-5 border-t border-border/60 pt-5 sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
               <Info label="Expected close" value={date(d.expectedCloseDate)} />
               <Info label="Actual close" value={date(d.actualCloseDate)} />
               <Info label="Offer type" value={dealTypeLabel(d.dealType)} />
-              <Info label="Primary agent" value={person(data.agentFirstName, data.agentLastName)} />
+              <Info label="Agent" value={person(data.agentFirstName, data.agentLastName)} />
               <Info label="Broker" value={person(data.brokerFirstName, data.brokerLastName)} />
               {data.lostReasonName && <Info label="Loss reason" value={data.lostReasonName} />}
             </dl>
             {d.lostNotes && (
-              <p className="mt-5 border-t border-border/60 pt-4 text-sm text-muted-foreground">
+              <p className="border-t border-border/40 px-4 py-3 text-[13px] text-muted-foreground">
                 {d.lostNotes}
               </p>
             )}
-          </Section>
+          </Panel>
 
-          <Section title="Stage history">
+          <Panel
+            flush={data.history.length > 0}
+            title={data.history.length ? undefined : "Stage history"}
+          >
             {data.history.length ? (
-              <RowList
-                footer={`${data.history.length} stage ${data.history.length === 1 ? "change" : "changes"}`}
-              >
-                {data.history.map((v) => (
-                  <ListRow
-                    key={v.id}
-                    title={
-                      <span className="inline-flex flex-wrap items-center gap-1.5">
-                        {v.fromName && (
-                          <>
-                            <span className="font-normal text-muted-foreground">{v.fromName}</span>
-                            <ArrowRight
-                              aria-hidden="true"
-                              className="size-3.5 shrink-0 text-muted-foreground"
-                            />
-                          </>
-                        )}
-                        {v.toName}
-                      </span>
-                    }
-                    meta={[`By ${person(v.firstName, v.lastName) ?? "System"}`, v.note]}
-                    aside={<span className="text-xs">{formatDateTime(v.changedAt)}</span>}
-                  />
-                ))}
-              </RowList>
+              <StageHistory
+                currentStage={data.stageName}
+                changes={data.history.map((v) => ({
+                  ...v,
+                  by: person(v.firstName, v.lastName) ?? "System",
+                }))}
+              />
             ) : (
-              <EmptyCardState message="No stage changes yet." />
+              <Empty>No stage changes yet.</Empty>
             )}
-          </Section>
+          </Panel>
 
-          <Section title="Activity">
+          <Panel
+            title="Activity"
+            meta={activity.length ? count(activity.length, "entry", "entries") : undefined}
+            flush={activity.length > 0}
+          >
             {activity.length ? (
-              <RowList
-                footer={
-                  <>
-                    {activity.length} {activity.length === 1 ? "entry" : "entries"}
-                    {hiddenActivity > 0 && (
-                      <>
-                        {" · "}
-                        {hiddenActivity} stage change
-                        {hiddenActivity === 1 ? "" : "s"} shown under{" "}
-                        <strong className="font-medium">Stage history</strong> above
-                      </>
-                    )}
-                  </>
-                }
-              >
-                {activity.map((v) => (
-                  <ListRow
-                    key={v.id}
-                    title={<span className="font-normal">{v.summary}</span>}
-                    aside={<span className="text-xs">{formatDateTime(v.createdAt)}</span>}
-                  />
-                ))}
-              </RowList>
+              <Timeline
+                entries={activity.map((v) => ({
+                  id: v.id,
+                  at: v.createdAt,
+                  ...activityMarker(v.activityType),
+                  title: v.summary,
+                }))}
+              />
             ) : (
-              <EmptyCardState message="No activity yet." />
+              <Empty>No activity yet.</Empty>
             )}
-          </Section>
+          </Panel>
         </div>
 
-        <div className="space-y-6">
-          <Section title="Contacts">
+        <div className="min-w-0 space-y-4">
+          <Panel
+            title="Contacts"
+            meta={data.contacts.length > 1 ? data.contacts.length : undefined}
+            flush={data.contacts.length > 0}
+          >
             {data.contacts.length ? (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border/40">
                 {data.contacts.map((v) => (
                   <li key={`${v.id}-${v.role}`}>
                     <Link
                       href={`/contacts/${v.id}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-[13px] transition-colors hover:bg-muted/60"
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/30"
                     >
-                      <span className="truncate font-medium">{formatContactName(v)}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="truncate text-[13px] font-medium">
+                        {formatContactName(v)}
+                      </span>
+                      <span className="shrink-0 text-[12px] text-muted-foreground">
                         {label(v.role)}
                         {v.isPrimary ? " · Primary" : ""}
                       </span>
@@ -241,98 +224,100 @@ export default async function DealPage({
                 ))}
               </ul>
             ) : (
-              <EmptyCardState message="No contacts yet." />
+              <Empty>No contacts yet.</Empty>
             )}
-          </Section>
+          </Panel>
 
-          <Section title="Agents">
+          <Panel title="Agents" flush={data.agents.length > 0}>
             {data.agents.length ? (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-border/40">
                 {data.agents.map((v) => (
-                  <li key={v.id} className="text-sm">
-                    <p className="font-medium">{person(v.firstName, v.lastName)}</p>
-                    <p className="text-xs text-muted-foreground">{label(v.role)}</p>
+                  <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="truncate text-[13px] font-medium">
+                      {person(v.firstName, v.lastName)}
+                    </span>
+                    <span className="shrink-0 text-[12px] text-muted-foreground">
+                      {label(v.role)}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EmptyCardState message="No agents yet." />
+              <Empty>No agents yet.</Empty>
             )}
-          </Section>
+          </Panel>
 
           {/* A reopened won deal keeps the commission from its first win; say where it came from. */}
           {(d.status === "won" || data.commissions.length > 0) && (
-            <Section
+            <Panel
               title="Commission"
-              action={
-                d.status !== "won" ? (
-                  <span className="text-xs font-normal text-muted-foreground">
-                    From the first win
-                  </span>
-                ) : (
-                  canRecalculate && <RecalculateCommissionButton dealId={d.id} />
-                )
+              meta={d.status !== "won" ? "From the first win" : undefined}
+              actions={
+                d.status === "won" &&
+                canRecalculate && <RecalculateCommissionButton dealId={d.id} />
               }
+              flush={data.commissions.length > 0}
             >
               {data.commissions.length ? (
-                <ul className="space-y-3">
+                <ul className="divide-y divide-border/40">
                   {data.commissions.map((v) => (
-                    <li key={v.id} className="flex items-baseline justify-between gap-3 text-sm">
-                      <div>
-                        <p className="font-medium">{person(v.firstName, v.lastName)}</p>
-                        <p className="text-xs text-muted-foreground">
+                    <li key={v.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-medium">
+                          {person(v.firstName, v.lastName)}
+                        </p>
+                        <p className="text-[12px] text-muted-foreground">
                           {v.roleName} · {Number(v.rate)}%
                         </p>
                       </div>
-                      <p className="font-semibold tabular-nums">{money(v.amount, d.currency)}</p>
+                      <p className="text-[13px] font-semibold tabular-nums">
+                        {money(v.amount, d.currency)}
+                      </p>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <EmptyCardState message="No commission set." />
+                <Empty>No commission set.</Empty>
               )}
-            </Section>
+            </Panel>
           )}
 
-          <Section title="Tasks">
+          <Panel title="Tasks" flush={data.tasks.length > 0}>
             {data.tasks.length ? (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-border/40">
                 {data.tasks.map((v) => (
-                  <li key={v.id} className="text-sm">
-                    <p className="font-medium">{v.title}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <li key={v.id} className="px-4 py-3">
+                    <p className="text-[13px] font-medium">{v.title}</p>
+                    <p className="text-[12px] text-muted-foreground">
                       {label(v.status)} · {v.dueAt ? formatDateTime(v.dueAt) : "No due date"}
                     </p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EmptyCardState message="No tasks yet." />
+              <Empty>No tasks yet.</Empty>
             )}
-          </Section>
+          </Panel>
         </div>
       </div>
     </PageContainer>
   );
 }
 
-function Section({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+/** A panel's only content when it has nothing to list. */
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-2 text-center text-[13px] text-muted-foreground">{children}</p>;
+}
+
+/** One key figure in the Summary strip. */
+function Figure({ label: caption, value }: { label: string; value: string | null }) {
   return (
-    <section className={cardClass}>
-      <div className={`flex flex-wrap items-center justify-between gap-2 ${headClass}`}>
-        <h2>{title}</h2>
-        {action}
-      </div>
-      <div className="pt-4">{children}</div>
-    </section>
+    <div className="px-4 py-3">
+      <dt className="text-[12.5px] text-muted-foreground">{caption}</dt>
+      <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
+        {value || <span className="font-normal text-muted-foreground/60">—</span>}
+      </dd>
+    </div>
   );
 }
 
@@ -340,22 +325,13 @@ function Info({ label: caption, value }: { label: string; value: string | null }
   if (!value) return null;
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{caption}</dt>
-      <dd className="mt-1 text-sm">{value}</dd>
+      <dt className="text-[12px] text-muted-foreground">{caption}</dt>
+      <dd className="mt-0.5 text-[13px]">{value}</dd>
     </div>
   );
 }
 
-function Stat({ label: caption, value }: { label: string; value: string | null }) {
-  return (
-    <div className="rounded-lg border border-border/60 bg-muted/40 px-4 py-3">
-      <dt className="text-xs text-muted-foreground">{caption}</dt>
-      <dd className="mt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums">
-        {value || <span className="font-normal text-muted-foreground/60">—</span>}
-      </dd>
-    </div>
-  );
-}
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "First Last", or `null` when no one is named, so callers can fall back. */
 function person(first: string | null, last: string | null): string | null {

@@ -12,7 +12,7 @@ import { ListToolbar } from "@/components/common/list-toolbar";
 import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { RecordPaymentButton } from "@/features/billing/components/payment-dialogs";
 import { calendarDate, peso } from "@/features/billing/lib/format";
@@ -102,7 +102,7 @@ export default async function PaymentsPage({
       />
 
       {/* The amount leads; how many payments sits underneath. */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatStrip className="mt-6">
         {(
           [
             ["Collected", data.summary.collected, data.summary.count, CircleDollarSign],
@@ -119,7 +119,7 @@ export default async function PaymentsPage({
             icon={icon}
           />
         ))}
-      </div>
+      </StatStrip>
 
       <div className="mt-6 flex flex-col gap-6">
         <ListToolbar

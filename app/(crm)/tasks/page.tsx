@@ -2,7 +2,7 @@ import { CalendarCheck2, CalendarRange, Clock3, Download } from "lucide-react";
 
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { TaskFilters } from "@/features/tasks/components/task-filters";
 import { TaskForm } from "@/features/tasks/components/task-form";
@@ -88,7 +88,7 @@ export default async function TasksPage({
         {data.canCreate ? <TaskForm options={options} /> : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <StatStrip>
         <StatCard
           label="Overdue"
           value={data.summary.overdue.toLocaleString()}
@@ -113,7 +113,7 @@ export default async function TasksPage({
           href={metricHref("upcoming")}
           active={q.timing === "upcoming"}
         />
-      </div>
+      </StatStrip>
 
       <div className="mt-6 flex flex-col gap-3">
         <div>

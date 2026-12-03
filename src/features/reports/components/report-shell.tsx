@@ -176,25 +176,6 @@ const dateLabel = (value: string) =>
     new Date(`${value}T00:00:00Z`),
   );
 
-export function MetricCard({
-  label: title,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-}) {
-  return (
-    <section className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <p className="text-sm font-medium text-muted-foreground">{title}</p>
-      <p className="mt-2 text-2xl leading-tight font-semibold tracking-tight break-words tabular-nums text-foreground">
-        {value}
-      </p>
-      {detail && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{detail}</p>}
-    </section>
-  );
-}
 export function ReportEmpty({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-border/60 p-12 text-center text-sm text-muted-foreground">

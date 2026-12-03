@@ -1,6 +1,6 @@
 import { CalendarClock, CheckCircle2, CircleDollarSign, Handshake, Layers } from "lucide-react";
 
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListRow, RowList } from "@/components/common/list-row";
 import { SalesTrendChart } from "@/features/reports/components/report-charts";
@@ -52,7 +52,7 @@ export default async function SalesReportPage({
       options={options}
       extendedFilters
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatStrip>
         <StatCard
           label="Won opportunities"
           value={data.summary.closedDeals.toLocaleString()}
@@ -77,7 +77,7 @@ export default async function SalesReportPage({
           detail={`${money(data.summary.expectedClosingValue)} in the next 30 days.`}
           icon={CalendarClock}
         />
-      </div>
+      </StatStrip>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         Sales values are not payments collected. The date range applies to won sales; open pipeline
         and upcoming closings reflect current opportunities.

@@ -81,7 +81,7 @@ export default async function LogsPage({
         row.actorEmail ||
         "System",
       actorEmail: row.actorEmail,
-      occurredAt: formatDateTime(row.occurredAt),
+      occurredAt: new Date(row.occurredAt).toISOString(),
       ipAddress: row.ipAddress,
       userAgent: row.userAgent,
       recordName: auditRecordName(row.oldValues, row.newValues),

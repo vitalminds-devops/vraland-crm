@@ -12,10 +12,19 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 
 | Say | Not | Where / notes |
 |---|---|---|
-| Reservations received this month | Reservation value, Total reservations (for an amount) | Reservation payments received during the current calendar month; show the payment count underneath. |
-| Won sales value | Won (for an amount) | All-time value of won opportunities; collected payments are a separate amount. |
-| Monthly payments received | Monthly paid | All-time payments classified as Monthly, not payments received during this month. Show "All time" underneath. |
-| Payments received this month | Collected this month | All payment classifications received during the current calendar month. |
+| Payments collected · all time | Total collected, Won sales value | Every live payment, all time; show how many underneath. |
+| Payments collected · Dec | Payments received this month, Collected this month | Payments of every type received this month (the month's short name); show how many underneath. |
+| Expected · all time | Billed, total receivable, expected collected | What every bill on open and won opportunities adds up to; show "₱… left to collect" underneath. |
+| Active contacts | Active leads | Contacts not yet converted. |
+| New contacts · Dec | New leads | Contacts created this month. |
+
+### Logs
+
+| Say | Not | Where / notes |
+|---|---|---|
+| Moved forward · Moved back | Advanced, reverted, demoted | A stage change on an opportunity's Stage history, by pipeline order. |
+| was in Opportunity for 4 days | spent, duration, time in stage | How long the stage it left lasted. |
+| Show 5 earlier changes | Load more, see more | Reveals the older entries of a log. |
 
 ### Notifications
 

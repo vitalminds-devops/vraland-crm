@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Mail, Megaphone, MessageSquare, Plus, Workflow } from "lucide-react";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ButtonLink } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { ListRow, RowList } from "@/components/common/list-row";
@@ -60,7 +60,7 @@ export default async function MarketingPage() {
 
       <MarketingNav current="/marketing" />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatStrip>
         <StatCard
           label="Campaigns"
           value={summary.campaigns.toLocaleString()}
@@ -89,7 +89,7 @@ export default async function MarketingPage() {
           icon={MessageSquare}
           href="/marketing/sms-templates"
         />
-      </div>
+      </StatStrip>
 
       <div className="mt-6 space-y-6">
         <div className="flex min-w-0 flex-col gap-6">

@@ -1,166 +1,170 @@
-"use client";
-
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { cn } from "@/lib/utils/cn";
 import { formatMoneyShort } from "@/lib/utils/money";
+import { chartTop } from "../lib/dashboard-shaping";
 
-const chartRamp = Array.from({ length: 8 }, (_, index) => `var(--chart-${index + 1})`);
+/** The series' month this is, from revenueSeries: 5 before, then this one, then 5 after. */
+const CURRENT = 5;
 
-const revenueConfig = {
-  closedSales: { label: "Won sales", color: "var(--brand-1)" },
-  forecast: { label: "Forecast (probability-weighted)", color: "var(--brand-3)" },
-} satisfies ChartConfig;
-
-const stageConfig = { value: { label: "Opportunities" } } satisfies ChartConfig;
-
-export function RevenueChart({
+/**
+ * Won sale value for the months behind, and the probability-weighted forecast for the months
+ * ahead, as bars around a "today" line. Sale value only: payments are elsewhere.
+ */
+export function SalesByMonth({
   data,
   currency,
 }: {
   data: { month: string; closedSales: number; forecast: number }[];
   currency: string;
 }) {
-  const hasData = data.some((point) => point.closedSales || point.forecast);
-  if (!hasData) return <ChartEmpty message="No sales data yet." />;
-  const money = (value: unknown) => formatMoneyShort(Number(value), currency) ?? "";
-  return (
-    <ChartContainer
-      config={revenueConfig}
-      className="aspect-auto h-60 w-full sm:h-72"
-      aria-label="Won sales and probability-weighted forecast chart"
-    >
-      <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <defs>
-          {(["closedSales", "forecast"] as const).map((key) => (
-            <linearGradient key={key} id={`fill-${key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={`var(--color-${key})`} stopOpacity={0.2} />
-              <stop offset="95%" stopColor={`var(--color-${key})`} stopOpacity={0} />
-            </linearGradient>
-          ))}
-        </defs>
-        <CartesianGrid vertical={false} />
-        <XAxis dataKey="month" tickLine={false} axisLine={false} minTickGap={16} tickMargin={8} />
-        <YAxis tickFormatter={money} tickLine={false} axisLine={false} width={56} />
-        <ChartTooltip
-          cursor={false}
-          content={
-            <ChartTooltipContent
-              indicator="dot"
-              formatter={(value, name) => (
-                <div className="flex flex-1 items-center justify-between gap-3 leading-none">
-                  <span className="text-muted-foreground">
-                    {revenueConfig[name as keyof typeof revenueConfig]?.label ?? name}
-                  </span>
-                  <span className="font-mono font-medium text-foreground tabular-nums">
-                    {money(value)}
-                  </span>
-                </div>
-              )}
-            />
-          }
-        />
-        <ChartLegend content={<ChartLegendContent />} />
-        <Area
-          type="monotone"
-          dataKey="closedSales"
-          stroke="var(--color-closedSales)"
-          fill="url(#fill-closedSales)"
-          strokeWidth={2}
-        />
-        <Area
-          type="monotone"
-          dataKey="forecast"
-          stroke="var(--color-forecast)"
-          fill="url(#fill-forecast)"
-          strokeWidth={2}
-          strokeDasharray="5 4"
-        />
-      </AreaChart>
-    </ChartContainer>
+  const money = (value: number) => formatMoneyShort(value, currency) ?? "";
+  const won = data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.closedSales, 0);
+  const ahead = data.slice(CURRENT).reduce((sum, point) => sum + point.forecast, 0);
+  const top = chartTop(
+    Math.max(
+      ...data.map(
+        (point, index) =>
+          (index <= CURRENT ? point.closedSales : 0) + (index >= CURRENT ? point.forecast : 0),
+      ),
+    ),
   );
-}
+  const height = (value: number) => `${(value / top) * 100}%`;
 
-export function PipelineStageChart({ data }: { data: { name: string; value: number }[] }) {
-  const total = data.reduce((sum, entry) => sum + entry.value, 0);
-  if (!total) return <ChartEmpty message="No opportunities yet." />;
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center gap-4 @min-[28rem]:flex-row @min-[28rem]:gap-5">
-      <div aria-hidden="true" className="relative size-40 shrink-0">
-        <ChartContainer config={stageConfig} className="aspect-square size-full">
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={54}
-              outerRadius={72}
-              paddingAngle={data.length > 1 ? 2 : 0}
-              stroke="none"
-            >
-              {data.map((entry, index) => (
-                <Cell key={entry.name} fill={chartRamp[index % chartRamp.length]} />
-              ))}
-            </Pie>
-            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-          </PieChart>
-        </ChartContainer>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-          <div>
-            <p className="text-3xl font-semibold tabular-nums tracking-tight">{total}</p>
-            <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-              {total === 1 ? "Opportunity" : "Opportunities"}
-            </p>
-          </div>
+    <div className="space-y-5">
+      <dl className="flex flex-wrap gap-x-12 gap-y-3">
+        <div>
+          <dt className="text-[12.5px] text-muted-foreground">Won · last 6 months</dt>
+          <dd className="mt-0.5 text-[22px] leading-tight font-semibold tabular-nums">
+            {money(won)}
+          </dd>
         </div>
-      </div>
-      <div className="w-full min-w-0 @min-[28rem]:flex-1">
+        <div>
+          <dt className="text-[12.5px] text-muted-foreground">Forecast · next 6 months</dt>
+          <dd
+            className={cn(
+              "mt-0.5 text-[22px] leading-tight font-semibold tabular-nums",
+              !ahead && "text-muted-foreground",
+            )}
+          >
+            {money(ahead)}
+          </dd>
+        </div>
+      </dl>
+
+      <figure
+        aria-label="Sales by month"
+        className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2"
+      >
+        {/* Axis: the top, half way and zero. */}
         <div
           aria-hidden="true"
-          className="flex items-center gap-3 border-b border-border/60 pb-2 text-[11px] text-muted-foreground"
+          className="relative h-56 text-right text-[11px] text-muted-foreground tabular-nums"
         >
-          <span className="flex-1">Stage</span>
-          <span className="w-8 text-right">Count</span>
-          <span className="w-10 text-right">Share</span>
+          {[1, 0.5, 0].map((share) => (
+            <span
+              key={share}
+              className="absolute right-0 -translate-y-1/2"
+              style={{ top: `${(1 - share) * 100}%` }}
+            >
+              {money(top * share)}
+            </span>
+          ))}
         </div>
-        <ul aria-label="Opportunities by stage" className="divide-y divide-border/40">
-          {data.map((entry, index) => {
-            const share = total > 0 ? Math.round((entry.value / total) * 100) : 0;
-            return (
-              <li key={entry.name} className="flex items-center gap-3 py-2.5">
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: chartRamp[index % chartRamp.length] }}
-                />
-                <span className="min-w-0 flex-1 text-xs leading-5 break-words text-foreground sm:text-sm">
-                  {entry.name}
-                </span>
-                <span className="w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-foreground">
-                  {entry.value}
-                </span>
-                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                  {share}%
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  );
-}
+        <div className="relative h-56">
+          {[0, 0.5, 1].map((share) => (
+            <span
+              key={share}
+              aria-hidden="true"
+              className="absolute inset-x-0 border-t border-border/50"
+              style={{ top: `${share * 100}%` }}
+            />
+          ))}
+          <ol className="relative flex h-full items-end gap-1.5 @min-[36rem]:gap-2.5">
+            {data.map((point, index) => {
+              const past = index <= CURRENT;
+              const forecast = index >= CURRENT ? point.forecast : 0;
+              const wonValue = past ? point.closedSales : 0;
+              const label = [
+                wonValue > 0 && `won ${money(wonValue)}`,
+                forecast > 0 && `forecast ${money(forecast)}`,
+              ]
+                .filter(Boolean)
+                .join(", ");
+              return (
+                <li
+                  key={point.month}
+                  aria-label={`${point.month}: ${label || "none"}`}
+                  className={cn(
+                    "relative flex h-full flex-1 flex-col justify-end",
+                    // The line between this month and the ones ahead marks today.
+                    index === CURRENT &&
+                      "after:absolute after:-top-2 after:-right-1 after:bottom-0 after:w-px after:bg-foreground/40 @min-[36rem]:after:-right-1.5",
+                  )}
+                >
+                  {wonValue + forecast > 0 && (
+                    <span className="mb-1 hidden text-center text-[11px] font-semibold tabular-nums @min-[36rem]:block">
+                      {money(wonValue + forecast).replace(/^[^\d]+/, "")}
+                    </span>
+                  )}
+                  {forecast > 0 && (
+                    <span
+                      className="block rounded-t-sm border border-b-0 border-dashed border-primary/70 bg-primary/5"
+                      style={{ height: height(forecast) }}
+                    />
+                  )}
+                  {wonValue > 0 && (
+                    <span
+                      className={cn("block bg-primary", !forecast && "rounded-t-sm")}
+                      style={{ height: height(wonValue) }}
+                    />
+                  )}
+                  {/* A baseline keeps empty months visible: solid behind, dashed ahead. */}
+                  {wonValue + forecast === 0 && (
+                    <span
+                      className={cn(
+                        "block h-0.5",
+                        past ? "bg-border" : "border-t border-dashed border-muted-foreground/50",
+                      )}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <span />
+        <ol aria-hidden="true" className="mt-2 flex gap-1.5 @min-[36rem]:gap-2.5">
+          {data.map((point, index) => (
+            <li
+              key={point.month}
+              className={cn(
+                "flex-1 text-center text-[12px]",
+                index === CURRENT ? "font-semibold text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {point.month.slice(0, 3)}
+            </li>
+          ))}
+        </ol>
+      </figure>
 
-function ChartEmpty({ message }: { message: string }) {
-  return (
-    <div className="grid min-h-28 place-items-center rounded-lg border border-dashed border-border/60 bg-muted/20 px-6 text-center text-sm leading-6 text-muted-foreground">
-      {message}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-3 rounded-sm bg-primary" /> Won
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-3 rounded-sm border border-dashed border-primary/70"
+            />
+            Forecast (weighted by close chance)
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="h-3.5 w-px bg-foreground/40" /> today
+        </span>
+      </div>
     </div>
   );
 }

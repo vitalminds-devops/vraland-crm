@@ -1,13 +1,10 @@
 import "server-only";
 
 import { addDays } from "date-fns";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
-import { db } from "@/db";
-import { visibleActivityPrefixes } from "../lib/activity-modules";
 import { activeLead } from "@/features/contacts/lib/contact-stage-sql";
-import { activities, contacts, deals, properties, tasks } from "@/db/schema";
-import { grantedPropertyCondition } from "@/lib/permissions/property-access";
+import { contacts, deals, properties, tasks } from "@/db/schema";
 import { hasOrganizationWideAccess, type AuthorizationContext } from "@/lib/permissions/policy";
 import {
   dataScopeCondition,
@@ -69,54 +66,6 @@ export function dashboardScope(context: AuthorizationContext) {
   const monthExpression = sql<string>`date_trunc('month', ${deals.actualCloseDate}::timestamp)::date`;
   const forecastMonthExpression = sql<string>`date_trunc('month', ${deals.expectedCloseDate}::timestamp)::date`;
 
-  const visibleContactIds = db
-    .select({ id: contacts.id })
-    .from(contacts)
-    .where(
-      and(
-        eq(contacts.organizationId, context.organizationId),
-        isNull(contacts.deletedAt),
-        contactScope,
-      ),
-    );
-  const visiblePropertyIds = db
-    .select({ id: properties.id })
-    .from(properties)
-    .where(
-      and(
-        eq(properties.organizationId, context.organizationId),
-        isNull(properties.deletedAt),
-        grantedPropertyCondition(context, { propertyId: properties.id }),
-        propertyScope,
-      ),
-    );
-  const visibleDealIds = db
-    .select({ id: deals.id })
-    .from(deals)
-    .where(
-      and(eq(deals.organizationId, context.organizationId), isNull(deals.deletedAt), dealScope),
-    );
-  const visibleTaskIds = db
-    .select({ id: tasks.id })
-    .from(tasks)
-    .where(
-      and(eq(tasks.organizationId, context.organizationId), isNull(tasks.deletedAt), taskScope),
-    );
-  // Each user sees activity only from the modules they can open, even with all-records access.
-  const activityPrefixes = visibleActivityPrefixes((key) => context.permissions.has(key));
-  const activityModules = activityPrefixes.length
-    ? inArray(sql`split_part(${activities.activityType}, '.', 1)`, activityPrefixes)
-    : sql`false`;
-  const activityScope = organizationWide
-    ? undefined
-    : or(
-        eq(activities.actorUserId, context.userId),
-        inArray(activities.contactId, visibleContactIds),
-        inArray(activities.propertyId, visiblePropertyIds),
-        inArray(activities.dealId, visibleDealIds),
-        inArray(activities.taskId, visibleTaskIds),
-      );
-
   return {
     context,
     now,
@@ -144,13 +93,6 @@ export function dashboardScope(context: AuthorizationContext) {
     activeLeadCondition,
     monthExpression,
     forecastMonthExpression,
-    visibleContactIds,
-    visiblePropertyIds,
-    visibleDealIds,
-    visibleTaskIds,
-    activityPrefixes,
-    activityModules,
-    activityScope,
   };
 }
 

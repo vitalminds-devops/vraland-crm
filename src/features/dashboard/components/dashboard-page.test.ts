@@ -13,25 +13,20 @@ const fixture = vi.hoisted(() => ({
     scope: "organization",
     kpis: {
       activeLeads: 124,
-      leadChange: 25,
-      activeProperties: 18,
+      newContacts: 9,
       collected: 1250000,
       payments: 14,
-      reservationPayments: 5,
-      reservationsReceived: 100000,
       availableUnits: 37,
       totalUnits: 60,
       availableParking: 8,
       totalParking: 20,
-      floors: 24,
-      floorProperties: 2,
-      wonCount: 3,
-      wonValue: 9000000,
-      wonCollected: 4500000,
-      monthlyPayments: 7,
-      monthlyPaid: 175000,
+      soldUnits: 21,
+      soldParking: 12,
+      collectedAll: 4500000,
+      collectedAllPayments: 20,
+      expected: 9_000_000,
+      expectedLeft: 4_500_000,
     },
-    readings: [{ key: "won", label: "Won this month", value: "₱4.2M", hint: "3 won · 1 lost" }],
     priorities: [
       {
         id: "task",
@@ -43,22 +38,19 @@ const fixture = vi.hoisted(() => ({
         status: "pending",
       },
     ],
-    closingSoon: [
+    leads: [
       {
         id: "opportunity",
         title: "Dela Cruz, John · Two-bedroom unit at Fairfield Heights",
-        amount: 2300000,
-        expectedCloseDate: "2026-11-25",
-        probability: 80,
-        stageName: "Reservation",
         agentName: "Alex Santos",
+        daysLeft: 2,
+        expiresOn: "2026-11-20",
       },
     ],
     taskLoad: { overdue: 3, dueToday: 5, thisWeek: 8, unscheduled: 2, completedThisWeek: 12 },
-    inventoryStatus: [
-      { status: "active", value: 18 },
-      { status: "reserved", value: 7 },
-      { status: "sold", value: 12 },
+    propertyUnits: [
+      { id: "p1", title: "Tower 2", status: "active", units: 116, sold: 5 },
+      { id: "p2", title: "Sunrise", status: "draft", units: 0, sold: 0 },
     ],
     activities: [],
     revenueSeries: [
@@ -66,11 +58,17 @@ const fixture = vi.hoisted(() => ({
       { month: "Nov 26", closedSales: 3100000, forecast: 2700000 },
       { month: "Dec 26", closedSales: 0, forecast: 5400000 },
     ],
-    pipelineStages: [
-      { name: "Opportunity", value: 12 },
-      { name: "Reservation", value: 8 },
-      { name: "Won", value: 5 },
-    ],
+    pipeline: {
+      open: [
+        { name: "Leads", value: 1 },
+        { name: "Opportunity", value: 12 },
+      ],
+      periods: [
+        { label: "November", won: 1, lost: 6, value: 100_100_000 },
+        { label: "October", won: 0, lost: 0, value: 0 },
+        { label: "All time", won: 5, lost: 9, value: 300_000_000 },
+      ],
+    },
   },
 }));
 
@@ -78,7 +76,6 @@ vi.mock("@/lib/permissions/authorization", () => ({ requirePagePermission: vi.fn
 vi.mock("@/features/dashboard/queries/dashboard.queries", () => ({
   getDashboardData: async () => ({
     ...fixture.data,
-    readings: fixture.enabled ? fixture.data.readings : [],
     sections: {
       kpis: {
         leads: fixture.enabled,
@@ -99,10 +96,8 @@ vi.mock("@/features/dashboard/queries/dashboard.queries", () => ({
   }),
 }));
 vi.mock("@/features/dashboard/components/dashboard-charts", () => ({
-  RevenueChart: (props: unknown) =>
+  SalesByMonth: (props: unknown) =>
     createElement("div", { id: "revenue-preview", "data-chart": JSON.stringify(props) }),
-  PipelineStageChart: (props: unknown) =>
-    createElement("div", { id: "pipeline-preview", "data-chart": JSON.stringify(props) }),
 }));
 
 beforeEach(() => {
@@ -120,21 +115,18 @@ async function render() {
 
 it("puts upcoming work before charts and distinguishes sales values from payments", async () => {
   const html = await render();
-  expect(html.indexOf("Upcoming tasks &amp; viewings")).toBeLessThan(
-    html.indexOf("Won sales &amp; forecast"),
-  );
+  expect(html.indexOf("This week")).toBeLessThan(html.indexOf("Sales by month"));
   expect(html).not.toContain("Open opportunities");
-  expect(html).toContain("These are sales values, not payments received.");
+  expect(html).toContain("Sale value, not payments");
   expect(html).not.toContain("+25%");
   expect(html).toContain('href="/deals/opportunity"');
-  expect(html).toContain('role="region"');
-  expect(html).toContain("No activity yet.");
+  expect(html).not.toContain("Recent activity");
 });
 
 it("keeps long task and closing names readable", async () => {
   const html = await render();
   expect(html).toContain(fixture.data.priorities[0].title);
-  expect(html).toContain(fixture.data.closingSoon[0].title);
+  expect(html).toContain(fixture.data.leads[0].title);
   expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>Follow up/);
   expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>Dela Cruz/);
 });
@@ -143,60 +135,74 @@ it("keeps panels hidden when dashboard permissions are absent", async () => {
   fixture.enabled = false;
   const html = await render();
   expect(html).toContain("No dashboard panels for your role");
-  expect(html).not.toContain("Upcoming tasks");
-  expect(html).not.toContain("Won sales &amp; forecast");
+  expect(html).not.toContain("This week");
+  expect(html).not.toContain("Sales by month");
 });
 
-it("shows reservations received this month with their count, and available units", async () => {
+it("shows this month's payments as one count, and units sold", async () => {
   const html = (await render()).replace(/<[^>]+>/g, " ");
   // Won sales are in the chart, not a card; open reservations are no longer a figure.
   expect(html).not.toContain("Total sales");
   expect(html).not.toContain("Reservation value");
-  expect(html).toContain("Reservations received this month");
-  expect(html).toContain("₱100K");
-  expect(html).toContain("5 payments");
-  expect(html).toContain("Available units");
-  expect(html).toContain("of 60 units");
-  expect(html).toContain("Available parking");
-  expect(html).toContain("of 20 slots");
+  expect(html).toContain("14 payments");
+  expect(html).toContain("Units sold");
+  expect(html).toContain("/ 60");
+  expect(html).toContain("37 available");
+  expect(html).toContain("Parking sold");
+  expect(html).toContain("8 available");
 });
 
-it("distinguishes won sales value, all-time monthly payments and this month's collections", async () => {
+it("distinguishes collected all time, collected this month and expected", async () => {
   const html = (await render()).replace(/<[^>]+>/g, " ");
+  expect(html).not.toContain("Won sales value");
+  expect(html).toMatch(/Payments collected\s+·\s+all time/);
+  expect(html).toContain("₱4.5M");
+  expect(html).toContain("20 payments");
+  expect(html).toMatch(/Expected\s+·\s+all time/);
   expect(html).toContain("₱9M");
-  expect(html).toContain("Won sales value");
-  expect(html).toContain("3 won · ₱4.5M collected");
-  expect(html).toContain("Monthly payments received");
-  expect(html).toContain("7 payments · All time");
-  expect(html).toContain("Payments received this month");
-  expect(html).toContain("across 2 properties");
+  expect(html).toContain("₱4.5M left to collect");
+  expect(html).toMatch(/Payments collected\s+·\s+Nov/);
+  expect(html).toContain("₱1.3M");
 });
 
-it("shows money as one strip, availability as meters, and contacts in the summary", async () => {
+it("shows the key figures first, then each property's units sold in Inventory", async () => {
   const html = await render();
   expect(html).toContain('aria-label="Key figures"');
-  expect(html.match(/role="meter"/g)).toHaveLength(2);
-  expect(html).toContain('aria-valuenow="37"');
-  expect(html).toContain(">Properties<");
-  // Money comes first, then work, then the charts.
-  expect(html.indexOf("Key figures")).toBeLessThan(html.indexOf(">Properties<"));
+  expect(html).toContain(">Inventory<");
+  expect(html.indexOf("Key figures")).toBeLessThan(html.indexOf(">Inventory<"));
+  const text = html.replace(/<[^>]+>/g, " ");
+  expect(text).toContain("Tower 2");
+  expect(text).toMatch(/5\s+\/ 116/);
+  expect(text).toContain("No units yet");
+  // Summary is gone; its readings are cards or panels now.
+  expect(html).not.toContain(">Summary<");
 });
 
-it("shows Active contacts with the key figures when Summary is off", async () => {
-  const strip = (html: string) =>
-    html.slice(html.indexOf("Key figures"), html.indexOf(">Properties<"));
-  expect(strip(await render())).not.toContain("Active contacts");
-  fixture.summary = false;
+it("shows Active contacts and New contacts this month with the key figures", async () => {
   const html = await render();
-  expect(strip(html)).toContain("Active contacts");
-  expect(strip(html)).toContain("124");
+  const strip = html.slice(html.indexOf("Key figures"), html.indexOf(">This week<"));
+  for (const text of ["Active contacts", "124", "New contacts", "since 1 Nov"])
+    expect(strip).toContain(text);
 });
 
-it("leaves money collected off Won sales value without View billing", async () => {
+it("leaves every money card off without View billing", async () => {
   fixture.billing = false;
   const html = (await render()).replace(/<[^>]+>/g, " ");
-  expect(html).toContain("Won sales value");
-  expect(html).toContain("3 won");
-  expect(html).not.toContain("collected");
-  expect(html).not.toContain("Payments received this month");
+  expect(html).not.toContain("Payments collected");
+  expect(html).not.toContain("Expected");
+});
+
+it("lists open leads with the days each has left", async () => {
+  const html = (await render()).replace(/<[^>]+>/g, " ");
+  expect(html).toContain("Leads");
+  expect(html).toContain("Leads expiring");
+  expect(html).toMatch(/2 days\s+·/);
+  expect(html).not.toContain("Closing in the next 30 days");
+});
+
+it("shows the pipeline: open stages as bars, then won, lost and win rate", async () => {
+  const html = await render();
+  for (const text of ["Open now", "Leads", "Closed · 7", "November", "All time", "Win rate", "14%"])
+    expect(html).toContain(text);
+  expect(html).not.toContain("Opportunities by stage");
 });

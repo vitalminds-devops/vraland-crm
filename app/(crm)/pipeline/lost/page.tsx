@@ -2,7 +2,7 @@ import { CircleDollarSign, CircleX } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { Panel } from "@/components/ui/panel";
 import { getLostAnalysis } from "@/features/deals/queries/deal.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -21,7 +21,7 @@ export default async function LostPage() {
         description="Why opportunities were lost."
         actions={<BackButton fallbackHref="/pipeline" label="Back to pipeline" />}
       />
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <StatStrip className="mt-6">
         <StatCard
           label="Lost opportunities"
           value={total.toLocaleString()}
@@ -34,7 +34,7 @@ export default async function LostPage() {
           detail="What those opportunities were worth."
           icon={CircleDollarSign}
         />
-      </div>
+      </StatStrip>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Breakdown
           title="Top lost reasons"

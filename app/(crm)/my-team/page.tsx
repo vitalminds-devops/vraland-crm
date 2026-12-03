@@ -2,7 +2,7 @@ import { ContactRound, KanbanSquare, UserCheck, UsersRound } from "lucide-react"
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ListCard } from "@/components/common/list-card";
 import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -34,7 +34,7 @@ export default async function MyTeamPage() {
     <PageContainer>
       <PageHeader title="My team" description="People who report to you." />
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <StatStrip className="mt-6">
         <StatCard
           label="People"
           value={team.length.toLocaleString()}
@@ -59,7 +59,7 @@ export default async function MyTeamPage() {
           detail="In progress"
           icon={KanbanSquare}
         />
-      </div>
+      </StatStrip>
 
       {team.length ? (
         <div className="mt-6 flex flex-col gap-3">

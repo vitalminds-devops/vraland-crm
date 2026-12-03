@@ -3,7 +3,7 @@ import { FilterChips } from "@/components/common/filter-chips";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { StatCard } from "@/components/common/stat-card";
+import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { billStatusBadge, peso } from "@/features/billing/lib/format";
 import {
@@ -66,7 +66,7 @@ export default async function BillingPage({
 
       {/* On phones the bill list comes first; the totals follow it. */}
       <div className="mt-6 flex flex-col gap-6">
-        <div className="grid gap-4 max-sm:order-last sm:grid-cols-2 lg:grid-cols-4">
+        <StatStrip className="max-sm:order-last">
           <StatCard
             label="Not billed"
             value={data.summary.unbilled.toLocaleString()}
@@ -93,7 +93,7 @@ export default async function BillingPage({
             detail="Billed but not yet paid."
             icon={Wallet}
           />
-        </div>
+        </StatStrip>
 
         <ListToolbar
           search={{
