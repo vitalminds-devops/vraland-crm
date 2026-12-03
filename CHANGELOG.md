@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-03
+
 ### Added
 
 - For an address outside the Philippines, Province or state and City are now dropdowns listing that country's provinces or states and the chosen one's cities, on the contact form and in Move to Opportunity. Where a country or province has no list, the field stays typed.
