@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Take photo opens the camera on top of Move to Opportunity instead of behind it, and its message when the camera can't start has a Close button.
+
 ## [0.23.0] - 2026-12-03
 
 ### Added

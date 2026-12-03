@@ -31,9 +31,10 @@ export function IdCameraButton({ onCapture }: { onCapture: (file: File) => void 
         <Camera aria-hidden="true" className="size-3.5" />
         Take photo
       </button>
+      {/* Opens from Move to Opportunity (z-60), so it sits above it. */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPortal>
-          <DialogOverlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-4">
+          <DialogOverlay className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/70 p-4">
             <DialogPopup
               aria-describedby={undefined}
               className="w-full max-w-2xl rounded-xl border border-border bg-card p-4 shadow-xl"
@@ -136,7 +137,19 @@ function CameraView({ onCapture }: { onCapture: (file: File) => void }) {
     );
   };
 
-  if (problem) return <p className="mt-3 text-[13px] text-muted-foreground">{problem}</p>;
+  if (problem)
+    return (
+      <div className="mt-3 grid gap-4">
+        <p className="text-[13px] text-muted-foreground">{problem}</p>
+        <div className="flex justify-end">
+          <DialogClose asChild>
+            <Button type="button" variant="secondary">
+              Close
+            </Button>
+          </DialogClose>
+        </div>
+      </div>
+    );
 
   return (
     <div className="mt-3 grid gap-3">
