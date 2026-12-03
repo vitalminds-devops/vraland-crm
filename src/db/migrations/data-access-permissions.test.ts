@@ -12,8 +12,15 @@ it("gives every built-in role the data access the catalog gave it", () => {
       [...slugs.matchAll(/'([^']+)'/g)].map(([, slug]) => [slug, scope]),
     ),
   );
-  // Sales Administrator came later (0091), with a copy of Administrator's grants.
-  const { "sales-administrator": later, ...before } = roleDataScopeDefaults;
-  expect(later).toBe(roleDataScopeDefaults.administrator);
+  // Sales and Accounting Administrator came later (0091, 0092), with a copy of Administrator's grants.
+  const {
+    "sales-administrator": sales,
+    "accounting-administrator": accounting,
+    ...before
+  } = roleDataScopeDefaults;
+  expect([sales, accounting]).toEqual([
+    roleDataScopeDefaults.administrator,
+    roleDataScopeDefaults.administrator,
+  ]);
   expect(scopeBySlug).toEqual(before);
 });

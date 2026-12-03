@@ -28,6 +28,7 @@ const roleTiers = [
   "super administrator",
   "administrator",
   "sales administrator",
+  "accounting administrator",
   "sales manager",
   "broker",
   "agent",

@@ -519,6 +519,7 @@ export const roleLabels: Record<RoleSlug, string> = {
   "super-administrator": "Super Administrator",
   administrator: "Administrator",
   "sales-administrator": "Sales Administrator",
+  "accounting-administrator": "Accounting Administrator",
   "sales-manager": "Sales Manager",
   broker: "Broker",
   "master-broker": "Master Broker",
@@ -538,6 +539,7 @@ export const roleDescriptions: Record<RoleSlug, string> = {
   "super-administrator": "Full access. Managed outside the app.",
   administrator: "Full access to everything.",
   "sales-administrator": "Same access as an Administrator.",
+  "accounting-administrator": "Same access as an Administrator.",
   "sales-manager": "Manages all opportunities, agents and reports.",
   broker: "Manages team contacts, opportunities and tasks, and gives property access.",
   "master-broker":
@@ -575,6 +577,7 @@ export const rolePermissionDefaults = {
   "super-administrator": permissionKeys,
   administrator: permissionKeys,
   "sales-administrator": permissionKeys,
+  "accounting-administrator": permissionKeys,
   "sales-manager": permissionKeys.filter(
     (key) =>
       !key.startsWith("marketing.") &&
@@ -622,6 +625,7 @@ export const administratorRoleSlugs = [
   superAdministratorRoleSlug,
   administratorRoleSlug,
   "sales-administrator",
+  "accounting-administrator",
 ] as const;
 
 /**
@@ -686,6 +690,7 @@ export const roleDataScopeDefaults = {
   "super-administrator": "organization",
   administrator: "organization",
   "sales-administrator": "organization",
+  "accounting-administrator": "organization",
   "sales-manager": "organization",
   // Broker-type roles lead a team, so they see their agents' records by default.
   broker: "broker_team",

@@ -9,9 +9,9 @@ import {
 
 const migration = readFileSync(resolve(__dirname, "0049_permission_only_access.sql"), "utf8");
 
-// Sales Administrator came later (0091), with a copy of Administrator's grants.
+// Sales and Accounting Administrator came later (0091, 0092), with a copy of Administrator's grants.
 const builtBefore = (Object.keys(rolePermissionDefaults) as RoleSlug[]).filter(
-  (slug) => slug !== "sales-administrator",
+  (slug) => slug !== "sales-administrator" && slug !== "accounting-administrator",
 );
 
 /** The role slugs one `JOIN permissions p ON p.key = '<key>' WHERE r.slug IN (...)` block grants. */

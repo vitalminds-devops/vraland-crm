@@ -55,7 +55,7 @@ export function LeadExpiryList({ items }: { items: DashboardData["leads"] }) {
         />
       </div>
       {shown.length ? (
-        <ul className="max-h-[26rem] divide-y divide-border/60 overflow-y-auto overscroll-contain">
+        <ul className="max-h-[18rem] divide-y divide-border/60 overflow-y-auto overscroll-contain">
           {shown.map((lead) => {
             // "Dela Cruz, Juan — Fairfield Heights": the name, then where.
             const [name, ...place] = lead.title.split(" — ");

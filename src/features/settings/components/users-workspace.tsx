@@ -30,7 +30,10 @@ import { displayName, type BrokerOption, type RoleRef, type UserRow } from "./us
 
 /** Headings for the create-user role picker; roles not listed fall under "Other". */
 const roleGroups: { label: string; slugs: readonly string[] }[] = [
-  { label: "Administration", slugs: ["administrator", "sales-administrator", "viewer"] },
+  {
+    label: "Administration",
+    slugs: ["administrator", "sales-administrator", "accounting-administrator", "viewer"],
+  },
   {
     label: "Management",
     slugs: ["master-broker", "sales-manager", "sales-director-ih"],

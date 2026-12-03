@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A new role, Accounting Administrator, with the same access as Administrator: every permission, all records, and only a Super Administrator can change it.
+
+### Changed
+
+- The Dashboard's Leads expiring list is shorter: about 3½ leads show before it scrolls.
+
 ## [0.23.1] - 2026-12-03
 
 ### Fixed

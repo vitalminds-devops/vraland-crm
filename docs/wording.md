@@ -45,7 +45,7 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Agent | assigned agent, responsible agent | Only the role name (and the Agent leaderboard report). Never for the person on a contact, opportunity or viewing: say Assigned to. |
 | Co-agent | second agent, partner | An extra agent on an opportunity. |
 | Broker | supervisor | Only the role name. Never for the person on a contact or opportunity: say Team lead. |
-| Master Broker, Sales Manager, Sales Administrator, Administrator, Super Administrator | admin, superadmin, master broker | Role names keep the capitals shown on the Roles page. In a sentence or role list use sentence case: "Master broker", "Broker". |
+| Master Broker, Sales Manager, Sales Administrator, Accounting Administrator, Administrator, Super Administrator | admin, superadmin, master broker | Role names keep the capitals shown on the Roles page. In a sentence or role list use sentence case: "Master broker", "Broker". |
 | User | account, member, staff | Anyone who signs in. "Create user", "Archived users". |
 | Assignee | assigned to, owner | Tasks only. |
 | Created by | owner, creator, author | Tasks, events, campaigns. |
