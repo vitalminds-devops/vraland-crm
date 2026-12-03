@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-03
+
 ### Added
 
 - A new role, Accounting Administrator, with the same access as Administrator: every permission, all records, and only a Super Administrator can change it.
