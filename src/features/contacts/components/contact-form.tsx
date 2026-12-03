@@ -19,6 +19,7 @@ import {
   FormStyle,
   formActionsClass,
   formInputClass,
+  formSelectClass,
   formShellClass,
   formTextareaClass,
 } from "@/components/ui/form-kit";
@@ -50,6 +51,8 @@ import {
 } from "@/lib/location";
 
 import { COUNTRIES, isPhilippines } from "@/lib/countries";
+import { PlaceInput } from "@/components/common/place-input";
+import { useWorldPlaces } from "@/components/common/use-world-places";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { propertyTypes, propertyTransactionTypes } from "@/features/properties/lib/constants";
 import { label } from "@/features/properties/lib/helpers";
@@ -234,6 +237,7 @@ export function ContactForm({
   const currentCountry = useWatch({ control, name: "currentCountry" });
   const local = isPhilippines(currentCountry);
   const currentProvince = useWatch({ control, name: "currentProvince" });
+  const places = useWorldPlaces(currentCountry, currentProvince);
   const currentCity = useWatch({ control, name: "currentCity" });
   const cityOptions = citiesForProvince(currentProvince ?? null);
   const barangayOptions = barangaysForCity(getCityCodeByName(currentCity ?? null, currentProvince));
@@ -435,10 +439,10 @@ export function ContactForm({
           <div className="space-y-1">
             <p className="font-medium">
               {duplicate.kind === "exact"
-                ? duplicate.reason === "email"
-                  ? "Another contact already uses this email address."
-                  : "Another contact already uses this mobile number."
-                : "Another contact has the same name."}
+                ? "Another contact already uses this email address."
+                : duplicate.reason === "mobile"
+                  ? "Another contact has the same mobile number."
+                  : "Another contact has the same name."}
             </p>
             <p className="text-[var(--text-muted)]">
               {duplicate.contact ? (
@@ -456,7 +460,7 @@ export function ContactForm({
                 "It belongs to a contact outside your access"
               )}
               {duplicate.kind === "exact"
-                ? ` — each ${duplicate.reason === "email" ? "email" : "mobile number"} can belong to one contact only.`
+                ? " — each email can belong to one contact only."
                 : " — you can still save if this is a different person."}
             </p>
           </div>
@@ -492,7 +496,7 @@ export function ContactForm({
                 placeholder="Optional"
               />
             </FormField>
-            <FormField label="Company" error={errors.companyName?.message}>
+            <FormField label="Business name" error={errors.companyName?.message}>
               <Input
                 {...register("companyName")}
                 className={`${formInputClass} uppercase placeholder:normal-case`}
@@ -684,10 +688,23 @@ export function ContactForm({
                     required={!contactId}
                     error={errors.currentProvince?.message}
                   >
-                    <Input
-                      {...register("currentProvince")}
-                      maxLength={120}
-                      className={formInputClass}
+                    <Controller
+                      control={control}
+                      name="currentProvince"
+                      render={({ field }) => (
+                        <PlaceInput
+                          name={field.name}
+                          list={places.provinces}
+                          value={field.value ?? ""}
+                          prompt="Select province or state"
+                          selectClassName={formSelectClass}
+                          inputClassName={formInputClass}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            setValue("currentCity", "", { shouldDirty: true });
+                          }}
+                        />
+                      )}
                     />
                   </FormField>
                 )}
@@ -695,10 +712,25 @@ export function ContactForm({
               {!local && (
                 <FormRow>
                   <FormField label="City" required={!contactId} error={errors.currentCity?.message}>
-                    <Input
-                      {...register("currentCity")}
-                      maxLength={120}
-                      className={formInputClass}
+                    <Controller
+                      control={control}
+                      name="currentCity"
+                      render={({ field }) => (
+                        <PlaceInput
+                          name={field.name}
+                          list={places.cities}
+                          value={field.value ?? ""}
+                          prompt="Select city"
+                          waiting={
+                            places.provinces?.length && !currentProvince
+                              ? "Select a province or state first"
+                              : undefined
+                          }
+                          selectClassName={formSelectClass}
+                          inputClassName={formInputClass}
+                          onChange={field.onChange}
+                        />
+                      )}
                     />
                   </FormField>
                   <FormField label="Postal code" error={errors.currentPostalCode?.message}>

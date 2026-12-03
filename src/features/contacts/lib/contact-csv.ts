@@ -44,6 +44,8 @@ const csvRowSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
   middle_name: z.string().optional(),
   last_name: z.string().min(1, "Last name is required"),
+  business_name: z.string().optional(),
+  // Files exported before the rename still say company_name.
   company_name: z.string().optional(),
   email: z.string().email("Invalid email").optional().nullable(),
   mobile_phone_1: z.string().optional(),
@@ -167,7 +169,7 @@ export function parseContactCsvRow(row: Record<string, string>) {
         "cash" | "bank_financing" | "pag_ibig" | "in_house_financing" | "other" | null,
       financingPreferenceOther: data.financing_preference_other || null,
       // Additional fields (stored in notes or custom fields if needed)
-      companyName: data.company_name || null,
+      companyName: data.business_name || data.company_name || null,
       birthDate: null,
       gender: null,
       civilStatus: null,
@@ -207,6 +209,8 @@ export function serializeContactsCsv(
     employmentType?: string | null;
     lifecycleStage?: string | null;
     agentUserId?: string | null;
+    assignedFirstName?: string | null;
+    assignedLastName?: string | null;
     brokerUserId?: string | null;
     brokerFirstName?: string | null;
     brokerLastName?: string | null;
@@ -235,7 +239,7 @@ export function serializeContactsCsv(
     "first_name",
     "middle_name",
     "last_name",
-    "company_name",
+    "business_name",
     "email",
     "mobile_phone_1",
     "mobile_phone_2",
@@ -248,6 +252,8 @@ export function serializeContactsCsv(
     "employment_type",
     "lifecycle_stage",
     "assigned_agent_id",
+    "assigned_first_name",
+    "assigned_last_name",
     "broker_user_id",
     "broker_first_name",
     "broker_last_name",
@@ -287,6 +293,8 @@ export function serializeContactsCsv(
     contact.employmentType || "",
     contact.lifecycleStage ? lifecycleLabel(contact.lifecycleStage) : "",
     contact.agentUserId || "",
+    contact.assignedFirstName || "",
+    contact.assignedLastName || "",
     contact.brokerUserId || "",
     contact.brokerFirstName || "",
     contact.brokerLastName || "",

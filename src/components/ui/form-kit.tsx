@@ -33,7 +33,7 @@ export const formActionsClass =
 export const formInputClass =
   "h-10 w-full rounded-md border border-input bg-[var(--surface-raised)] px-3 py-2 text-base sm:text-sm text-[var(--text)] placeholder-[var(--placeholder)] shadow-xs outline-none transition-[color,box-shadow,border-color] hover:border-[var(--border-strong)] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20";
 
-const formSelectClass = `${formInputClass} cursor-pointer appearance-none pr-9`;
+export const formSelectClass = `${formInputClass} cursor-pointer appearance-none pr-9`;
 
 export const formTextareaClass =
   "w-full rounded-md border border-input bg-[var(--surface-raised)] px-3 py-2 text-base sm:text-sm text-[var(--text)] placeholder-[var(--placeholder)] shadow-xs outline-none transition-[color,box-shadow,border-color] hover:border-[var(--border-strong)] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 min-h-[100px] resize-y";

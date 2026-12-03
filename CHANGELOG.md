@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- For an address outside the Philippines, Province or state and City are now dropdowns listing that country's provinces or states and the chosen one's cities, on the contact form and in Move to Opportunity. Where a country or province has no list, the field stays typed.
+
+### Changed
+
+- Two contacts can share a mobile number, since family members often use one phone. The form and CSV import warn about it, as they do for the same name, but still save; an email still belongs to one contact only.
+- The Dashboard's Leads expiring has a search (name, property or person) and scrolls inside its panel, so a long list no longer stretches the page; Show more is gone.
+- The contacts CSV export adds the name of the person each contact is assigned to (assigned_first_name, assigned_last_name), and leaves the team lead blank when it is that same person, as the list does.
+- The Contacts list has one Assigned to column: the person's name, their role, and their team lead under them when they have one. The separate Team lead column is gone. A contact a broker works themselves now shows that broker under Assigned to, not Unassigned.
+- A contact's Company is now called Business name, on the form, the contact's page and the CSV export (business_name); imports still accept company_name.
+
 ## [0.21.0] - 2026-12-03
 
 ### Added

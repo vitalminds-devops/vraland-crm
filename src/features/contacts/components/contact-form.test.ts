@@ -9,6 +9,10 @@ vi.mock("../actions/contact.actions", () => ({
   createContact: vi.fn(),
   updateContact: vi.fn(),
 }));
+vi.mock("@/lib/places/world-places.actions", () => ({
+  provincesOf: vi.fn(async () => []),
+  citiesOf: vi.fn(async () => []),
+}));
 vi.mock("@/features/deals/actions/deal.actions", () => ({
   createDealForContact: vi.fn(),
   saveDealForContact: vi.fn(),

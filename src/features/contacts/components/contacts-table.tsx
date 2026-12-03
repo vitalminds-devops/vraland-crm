@@ -137,7 +137,6 @@ export function ContactsTable({
           <span>Contact</span>
           <span>Stage</span>
           <span>Assigned to</span>
-          <span>Team lead</span>
           <span>Added</span>
           <span />
         </div>

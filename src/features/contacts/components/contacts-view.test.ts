@@ -81,7 +81,7 @@ it("shows assigned agents independently of broker assignment", () => {
   expect(html).toContain("Assigned to: Ana Santos");
   expect(html).toContain("Team lead: Mira Lim");
   expect(html).toContain("Assigned to: Unassigned");
-  expect(html).toContain("Team lead: None");
+  expect(html).not.toContain("Team lead: None");
 });
 
 it("passes page size through the page wrappers", () => {

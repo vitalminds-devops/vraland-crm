@@ -12,6 +12,8 @@ import {
   getCityCodeByName,
   postalCodeForCity,
 } from "@/lib/location";
+import { PlaceInput } from "@/components/common/place-input";
+import { useWorldPlaces } from "@/components/common/use-world-places";
 import { COUNTRIES, isPhilippines } from "@/lib/countries";
 import { cn } from "@/lib/utils/cn";
 
@@ -53,18 +55,44 @@ export function OpportunityAddressStep({
   const pickBarangay = (name: string) =>
     onChange({ ...address, currentBarangay: name }, "currentBarangay");
   const local = isPhilippines(address.currentCountry);
+  const places = useWorldPlaces(address.currentCountry, address.currentProvince);
   const typed = (field: "currentProvince" | "currentCity" | "currentPostalCode", label: string) => (
     <div className="grid content-start gap-1.5">
       <Field label={label} required={field !== "currentPostalCode"}>
-        <Input
-          name={field}
-          required={required && field !== "currentPostalCode"}
-          value={address[field] ?? ""}
-          maxLength={field === "currentPostalCode" ? 20 : 120}
-          aria-describedby={hintId(field)}
-          className={cn(fieldClass, checked(field))}
-          onChange={(event) => onChange({ ...address, [field]: event.target.value }, field)}
-        />
+        {field === "currentPostalCode" ? (
+          <Input
+            name={field}
+            value={address[field] ?? ""}
+            maxLength={20}
+            aria-describedby={hintId(field)}
+            className={cn(fieldClass, checked(field))}
+            onChange={(event) => onChange({ ...address, [field]: event.target.value }, field)}
+          />
+        ) : (
+          <PlaceInput
+            name={field}
+            required={required}
+            list={field === "currentProvince" ? places.provinces : places.cities}
+            value={address[field] ?? ""}
+            prompt={field === "currentProvince" ? "Select province or state" : "Select city"}
+            waiting={
+              field === "currentCity" && places.provinces?.length && !address.currentProvince
+                ? "Select a province or state first"
+                : undefined
+            }
+            aria-describedby={hintId(field)}
+            selectClassName={checked(field) || undefined}
+            inputClassName={cn(fieldClass, checked(field))}
+            onChange={(value) =>
+              onChange(
+                field === "currentProvince"
+                  ? { ...address, currentProvince: value, currentCity: null }
+                  : { ...address, currentCity: value },
+                field,
+              )
+            }
+          />
+        )}
       </Field>
       {hint(field)}
     </div>

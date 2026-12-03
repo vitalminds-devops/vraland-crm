@@ -64,14 +64,14 @@ it("shows an agent without a broker on the contact's row", () => {
     ),
   );
   expect(html).toContain("Assigned to: Ana Santos");
-  expect(html).toContain("Team lead: None");
+  expect(html).not.toContain("Team lead");
   expect(html).not.toContain("Unassigned");
 });
 
 it("distinguishes an unassigned contact from an agent without a broker", () => {
   const html = text(renderToStaticMarkup(createElement(ContactRow, { contact })));
   expect(html).toContain("Assigned to: Unassigned");
-  expect(html).toContain("Team lead: None");
+  expect(html).not.toContain("Team lead");
   expect(html).toContain("No employment set");
   expect(html).toContain("No opportunity");
 });
@@ -114,4 +114,31 @@ it("shows every opportunity of a contact, each named by its development", () => 
   expect(text(html)).toContain("Leads · Fairfield");
   expect(text(html)).toContain("Lost · Sotera");
   expect(html).not.toContain(">New<");
+});
+
+it("shows the team lead under the person assigned, and none for an unassigned contact", () => {
+  const led = text(
+    renderToStaticMarkup(
+      createElement(ContactRow, {
+        contact: {
+          ...contact,
+          assignedFirstName: "Ana",
+          assignedLastName: "Santos",
+          brokerFirstName: "Mira",
+          brokerLastName: "Lim",
+        },
+      }),
+    ),
+  );
+  expect(led).toContain("Assigned to: Ana Santos");
+  expect(led).toContain("Team lead: Mira Lim");
+  const unassigned = text(
+    renderToStaticMarkup(
+      createElement(ContactRow, {
+        contact: { ...contact, brokerFirstName: "Mira", brokerLastName: "Lim" },
+      }),
+    ),
+  );
+  expect(unassigned).toContain("Assigned to: Unassigned");
+  expect(unassigned).not.toContain("Mira Lim");
 });

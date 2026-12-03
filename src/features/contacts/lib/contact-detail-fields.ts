@@ -137,7 +137,7 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
         { label: "Civil status", value: c.civilStatus },
         { label: "Citizenship", value: c.citizenship },
         { label: "PRC license", value: c.prcLicenseNumber ?? null },
-        { label: "Company", value: c.companyName },
+        { label: "Business name", value: c.companyName },
       ],
     },
     {

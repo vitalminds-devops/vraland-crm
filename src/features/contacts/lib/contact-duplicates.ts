@@ -8,8 +8,11 @@ export type DuplicateContactSummary = {
 export type DuplicateReason = "email" | "mobile" | "name";
 
 export type DuplicateMatch = {
-  /** "exact" blocks creation; "name" is a soft warning only. */
-  kind: "exact" | "name";
+  /**
+   * "exact" (the same email) blocks saving; "possible" (the same mobile number or name) only
+   * warns, since family members often share a number.
+   */
+  kind: "exact" | "possible";
   reason: DuplicateReason;
   contact: DuplicateContactSummary;
 };
@@ -89,6 +92,7 @@ export function findDuplicateInSet(
   const email = normalizeContactEmail(input.email);
   const mobiles = normalizedMobileValues(input);
   const name = normalizeFullName(input.firstName, input.middleName, input.lastName);
+  let mobileMatch: DuplicateMatch | null = null;
   let nameMatch: DuplicateMatch | null = null;
 
   for (const candidate of candidates) {
@@ -96,24 +100,18 @@ export function findDuplicateInSet(
     if (email && candidateEmail && email === candidateEmail)
       return { kind: "exact", reason: "email", contact: toSummary(candidate) };
 
-    if (mobiles.length) {
-      const candidateMobiles = normalizedMobileValues(candidate);
-      if (mobiles.some((value) => candidateMobiles.includes(value)))
-        return {
-          kind: "exact",
-          reason: "mobile",
-          contact: toSummary(candidate),
-        };
-    }
+    const candidateMobiles = normalizedMobileValues(candidate);
+    if (!mobileMatch && mobiles.some((value) => candidateMobiles.includes(value)))
+      mobileMatch = { kind: "possible", reason: "mobile", contact: toSummary(candidate) };
 
     if (name) {
       const candidateFullName = normalizeFullName(candidate.firstName, null, candidate.lastName);
       if (!nameMatch && name === candidateFullName)
-        nameMatch = { kind: "name", reason: "name", contact: toSummary(candidate) };
+        nameMatch = { kind: "possible", reason: "name", contact: toSummary(candidate) };
     }
   }
 
-  return nameMatch;
+  return mobileMatch ?? nameMatch;
 }
 
 function toSummary(candidate: DuplicateCandidate): DuplicateContactSummary {

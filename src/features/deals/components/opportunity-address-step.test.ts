@@ -1,7 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { OpportunityAddress } from "@/features/contacts/schemas/opportunity-contact.schema";
+
+vi.mock("@/lib/places/world-places.actions", () => ({
+  provincesOf: vi.fn(async () => []),
+  citiesOf: vi.fn(async () => []),
+}));
 
 import { applyIdAddress } from "../lib/id-address-autofill";
 import type { DetectedIdAddress } from "../lib/id-address";

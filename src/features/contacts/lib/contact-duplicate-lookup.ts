@@ -26,45 +26,41 @@ export async function findDuplicateMatch(
 ): Promise<DuplicateMatch | null> {
   const email = normalizeContactEmail(input.email);
   const mobiles = normalizedMobileValues(input);
-  const conditions = [];
+  const where = [
+    eq(contacts.organizationId, organizationId),
+    isNull(contacts.deletedAt),
+    options.excludeContactId ? ne(contacts.id, options.excludeContactId) : undefined,
+  ];
 
-  if (email) conditions.push(eq(contacts.emailNormalized, email));
-  for (const mobile of mobiles)
-    conditions.push(
-      or(
-        eq(contacts.mobilePhoneNormalized1, mobile),
-        eq(contacts.mobilePhoneNormalized2, mobile),
-        eq(contacts.mobilePhoneNormalized3, mobile),
-      ),
-    );
-
-  if (conditions.length) {
+  if (email) {
     const [exact] = await db
-      .select({
-        ...duplicateContactColumns,
-        email: contacts.emailNormalized,
-      })
+      .select(duplicateContactColumns)
+      .from(contacts)
+      .where(and(...where, eq(contacts.emailNormalized, email)))
+      .limit(1);
+    if (exact) return { kind: "exact", reason: "email", contact: exact };
+  }
+  // A shared mobile number only warns: family members often use one phone.
+  if (mobiles.length) {
+    const [sameMobile] = await db
+      .select(duplicateContactColumns)
       .from(contacts)
       .where(
         and(
-          eq(contacts.organizationId, organizationId),
-          isNull(contacts.deletedAt),
-          options.excludeContactId ? ne(contacts.id, options.excludeContactId) : undefined,
-          or(...conditions),
+          ...where,
+          or(
+            ...mobiles.map((mobile) =>
+              or(
+                eq(contacts.mobilePhoneNormalized1, mobile),
+                eq(contacts.mobilePhoneNormalized2, mobile),
+                eq(contacts.mobilePhoneNormalized3, mobile),
+              ),
+            ),
+          ),
         ),
       )
       .limit(1);
-    if (exact)
-      return {
-        kind: "exact",
-        reason: email && exact.email === email ? "email" : "mobile",
-        contact: {
-          id: exact.id,
-          contactCode: exact.contactCode,
-          firstName: exact.firstName,
-          lastName: exact.lastName,
-        },
-      };
+    if (sameMobile) return { kind: "possible", reason: "mobile", contact: sameMobile };
   }
 
   const nameKey = normalizeFullName(input.firstName, input.middleName, input.lastName);
@@ -84,5 +80,5 @@ export async function findDuplicateMatch(
       ),
     )
     .limit(1);
-  return nameMatch ? { kind: "name", reason: "name", contact: nameMatch } : null;
+  return nameMatch ? { kind: "possible", reason: "name", contact: nameMatch } : null;
 }

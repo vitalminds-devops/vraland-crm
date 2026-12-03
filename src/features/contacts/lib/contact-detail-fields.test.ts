@@ -40,7 +40,7 @@ it("does not offer empty email and phone slots for unselected channels", () => {
   const fields = groups.find((group) => group.heading === "Contact")!.fields;
   expect(fields.map((field) => field.label)).toEqual(["Contact channels"]);
   expect(groups.find((group) => group.heading === "Personal")!.fields).toContainEqual({
-    label: "Company",
+    label: "Business name",
     value: "COMPANY",
   });
 });

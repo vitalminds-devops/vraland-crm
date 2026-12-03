@@ -8,11 +8,9 @@ import {
   sql,
   desc,
   eq,
-  exists,
   ilike,
   isNotNull,
   isNull,
-  not,
   or,
 } from "drizzle-orm";
 import { db } from "@/db";
@@ -49,36 +47,6 @@ export type ContactSortKey = (typeof contactSortKeys)[number];
 
 export function isContactSortKey(value: string | undefined): value is ContactSortKey {
   return !!value && (contactSortKeys as readonly string[]).includes(value);
-}
-
-/**
- * A contact a broker entered stores the broker as both agent and broker: show it as
- * that broker with no agent. An agent with no broker is stored the same way.
- */
-function brokerOwnsContact() {
-  return and(
-    sql`${contacts.brokerUserId} is not distinct from ${contacts.agentUserId}`,
-    exists(
-      db
-        .select({ one: sql`1` })
-        .from(userRoles)
-        .innerJoin(roles, eq(userRoles.roleId, roles.id))
-        .where(
-          and(
-            eq(userRoles.userId, contacts.agentUserId),
-            inArray(sql`lower(${roles.slug})`, [...brokerRoleSlugs]),
-          ),
-        ),
-    ),
-  )!;
-}
-
-/** False for an agent with no broker, so they don't show as their own broker. */
-function brokerShown() {
-  return or(
-    sql`${contacts.brokerUserId} is distinct from ${contacts.agentUserId}`,
-    brokerOwnsContact(),
-  )!;
 }
 
 export async function listContacts(input: {
@@ -158,6 +126,7 @@ export async function listContacts(input: {
         pipelineStage: contactStageName,
         stageProbability: contactStageProbability,
         opportunities: contactOpportunities,
+        agentUserId: contacts.agentUserId,
         assignedFirstName: users.firstName,
         assignedLastName: users.lastName,
         // Any role paid a commission can be the Agent, so the table names it.
@@ -170,8 +139,10 @@ export async function listContacts(input: {
         createdAt: contacts.createdAt,
       })
       .from(contacts)
-      .leftJoin(users, and(eq(contacts.agentUserId, users.id), not(brokerOwnsContact())))
-      .leftJoin(brokerUser, and(eq(contacts.brokerUserId, brokerUser.id), brokerShown()))
+      // A broker working their own contact is who it's assigned to; the row skips a team
+      // lead that is the same person.
+      .leftJoin(users, eq(contacts.agentUserId, users.id))
+      .leftJoin(brokerUser, eq(contacts.brokerUserId, brokerUser.id))
       .where(where)
       .orderBy(...orderBy)
       .limit(limit)
@@ -458,6 +429,8 @@ export async function exportContacts() {
         financingPreferenceOther: contacts.financingPreferenceOther,
         bankName: contacts.bankName,
         agentUserId: contacts.agentUserId,
+        assignedFirstName: users.firstName,
+        assignedLastName: users.lastName,
         brokerUserId: contacts.brokerUserId,
         brokerFirstName: brokerUser.firstName,
         brokerLastName: brokerUser.lastName,
@@ -471,7 +444,15 @@ export async function exportContacts() {
         approvalStatus: contacts.approvalStatus,
       })
       .from(contacts)
-      .leftJoin(brokerUser, and(eq(contacts.brokerUserId, brokerUser.id), brokerShown()))
+      .leftJoin(users, eq(contacts.agentUserId, users.id))
+      // As on the list: no team lead when it is the person assigned (a broker's own contact).
+      .leftJoin(
+        brokerUser,
+        and(
+          eq(contacts.brokerUserId, brokerUser.id),
+          sql`${contacts.brokerUserId} is distinct from ${contacts.agentUserId}`,
+        ),
+      )
       .where(
         and(eq(contacts.organizationId, context.organizationId), isNull(contacts.deletedAt), scope),
       )

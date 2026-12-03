@@ -28,3 +28,37 @@ describe("csvCell", () => {
     expect(csvCell("")).toBe('""');
   });
 });
+
+it("exports who a contact is assigned to beside its team lead", async () => {
+  const { serializeContactsCsv } = await import("./contact-csv");
+  const csv = serializeContactsCsv([
+    {
+      firstName: "Ana",
+      lastName: "Cruz",
+      companyName: "Cruz Trading",
+      agentUserId: "agent-1",
+      assignedFirstName: "Juan",
+      assignedLastName: "Reyes",
+      brokerUserId: "lead-1",
+      brokerFirstName: "Mira",
+      brokerLastName: "Lim",
+    },
+  ]);
+  const [header, row] = csv.trim().split(/\r?\n/);
+  const cell = (name: string) =>
+    row.split(",")[header.split(",").indexOf(name)].replace(/^"|"$/g, "");
+  expect(cell("assigned_first_name")).toBe("Juan");
+  expect(cell("broker_first_name")).toBe("Mira");
+  expect(cell("business_name")).toBe("Cruz Trading");
+});
+
+it("imports a business name from new and older files", async () => {
+  const { parseContactCsvRow } = await import("./contact-csv");
+  const base = { first_name: "Ana", last_name: "Cruz" };
+  const read = (row: Record<string, string>) => {
+    const result = parseContactCsvRow({ ...base, ...row });
+    return result.success ? result.data.companyName : "invalid";
+  };
+  expect(read({ business_name: "Cruz Trading" })).toBe("Cruz Trading");
+  expect(read({ company_name: "Old Trading" })).toBe("Old Trading");
+});

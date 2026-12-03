@@ -36,6 +36,7 @@ export type Contact = {
   lifecycleStage: string | null;
   pipelineStage: string | null;
   stageProbability: number | null;
+  agentUserId?: string | null;
   assignedFirstName: string | null;
   assignedLastName: string | null;
   /** The Agent's roles, shown under their name. */
@@ -156,6 +157,14 @@ export function ContactRow({
     .filter(Boolean)
     .join(" ");
   const broker = [contact.brokerFirstName, contact.brokerLastName].filter(Boolean).join(" ");
+  // Someone with no team lead leads their own contacts; that isn't worth a line.
+  const teamLead =
+    assignedAgent &&
+    (contact.agentUserId && contact.brokerUserId
+      ? contact.agentUserId !== contact.brokerUserId
+      : broker !== assignedAgent)
+      ? broker
+      : "";
 
   const handleArchive = async () => {
     setShowArchiveConfirm(true);
@@ -277,17 +286,14 @@ export function ContactRow({
                   {contact.assignedRoles}
                 </span>
               )}
+              {teamLead && (
+                <span className="block truncate text-[12.5px] text-muted-foreground max-lg:inline max-lg:before:content-['_·_']">
+                  Team lead: {teamLead}
+                </span>
+              )}
             </>
           ) : (
             <span className="text-muted-foreground">Unassigned</span>
-          )}
-        </p>
-        <p className="text-[13px] lg:text-sm">
-          <span className="text-muted-foreground lg:sr-only">Team lead: </span>
-          {broker ? (
-            <span className="font-medium text-foreground">{broker}</span>
-          ) : (
-            <span className="text-muted-foreground">None</span>
           )}
         </p>
         <p className="text-[13px] text-muted-foreground tabular-nums">

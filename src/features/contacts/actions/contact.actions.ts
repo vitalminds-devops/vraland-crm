@@ -291,13 +291,11 @@ async function insertContact(
   if (!parsed.success) return validationFailureFromZod(parsed.error, reviewMessage(parsed.error));
   const value = parsed.data;
   const existing = await findDuplicateMatch(context.organizationId, value);
-  // An email or mobile number belongs to one contact only; nobody may save a second one.
+  // An email belongs to one contact only; nobody may save a second one.
   if (existing?.kind === "exact")
     return failureFrom(
       ActionErrorCode.DUPLICATE,
-      existing.reason === "email"
-        ? "A contact with this email already exists in your organization."
-        : "A contact with this mobile number already exists in your organization.",
+      "A contact with this email already exists in your organization.",
       {
         duplicate: await visibleDuplicate(context, existing),
       } satisfies ContactErrorDetails,
@@ -655,13 +653,9 @@ export async function updateContact(id: string, input: ContactInput): Promise<Co
     excludeContactId: id,
   });
   if (duplicate?.kind === "exact")
-    return failureFrom(
-      ActionErrorCode.DUPLICATE,
-      duplicate.reason === "email"
-        ? "Another contact already has this email."
-        : "Another contact already has this mobile number.",
-      { duplicate: await visibleDuplicate(context, duplicate) } satisfies ContactErrorDetails,
-    );
+    return failureFrom(ActionErrorCode.DUPLICATE, "Another contact already has this email.", {
+      duplicate: await visibleDuplicate(context, duplicate),
+    } satisfies ContactErrorDetails);
   if (
     value.agentUserId !== existing.agentUserId &&
     !context.permissions.has("contacts.reassign_broker")
@@ -1189,7 +1183,7 @@ async function runImport(
         const inFile = findDuplicateInSet(seen, value);
         const match = inFile ?? (await findDuplicateMatch(context.organizationId, value));
 
-        // An email or mobile number belongs to one contact only, so a matching row is never imported.
+        // An email belongs to one contact only, so a matching row is never imported.
         if (match?.kind === "exact") {
           const reachable =
             Boolean(inFile) ||
@@ -1243,12 +1237,12 @@ async function runImport(
           row: rowNumber,
           status: "created",
           reason:
-            match?.kind === "name"
-              ? `Created, but ${match.contact.contactCode} has the same name.`
+            match?.kind === "possible"
+              ? `Created, but ${match.contact.contactCode} has the same ${match.reason === "mobile" ? "mobile number" : "name"}.`
               : `Created contact ${created.data.contactCode}.`,
           contactId: created.data.id,
         });
-        if (match?.kind === "name") summary.flagged++;
+        if (match?.kind === "possible") summary.flagged++;
         seen.push({
           id: created.data.id,
           contactCode: created.data.contactCode,
