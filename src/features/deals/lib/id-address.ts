@@ -17,10 +17,12 @@ import {
   type Word,
 } from "./id-address-match";
 
+import { foreignCountryAtEnd } from "@/lib/countries";
 export { addressWord };
 
 /** The address fields an ID can fill. */
 export type IdAddressField =
+  | "currentCountry"
   | "currentProvince"
   | "currentCity"
   | "currentBarangay"
@@ -129,6 +131,27 @@ const addressFields: IdAddressField[] = [
 export const filledFieldCount = (address: DetectedIdAddress | null | undefined) =>
   addressFields.filter((field) => address?.[field]).length;
 
+/**
+ * An address abroad: the country it ends with and the rest as the street, to check, since
+ * there are no province or city lists to read it against. Null for a Philippine address.
+ */
+function foreignAddress(text: string): DetectedIdAddress | null {
+  const found = foreignCountryAtEnd(text.replace(/\s+/g, " "));
+  // A lone country (an issuing-country line) or a couple of words is not an address.
+  if (
+    !found ||
+    found.rest.length > 255 ||
+    !/\d/.test(found.rest) ||
+    found.rest.split(" ").length < 3
+  )
+    return null;
+  return {
+    currentCountry: found.country,
+    currentAddressLine1: found.rest,
+    confidence: { currentAddressLine1: 85 },
+  };
+}
+
 /** Ignore issuer/head-office text: a labelled address wins; otherwise a line that reads as one. */
 export function extractIdAddress(text: string): DetectedIdAddress | null {
   const plain = text.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -153,7 +176,7 @@ export function extractIdAddress(text: string): DetectedIdAddress | null {
       .split(/\r?\n/)
       .filter((line) => !issuerLine.test(line))
       .join("\n");
-    const labelled = parseAddress(block, elsewhere)?.address ?? null;
+    const labelled = foreignAddress(block) ?? parseAddress(block, elsewhere)?.address ?? null;
     if (labelled) return labelled;
   }
   // Small labels are often unreadable while the address itself is clear. Without a label,
@@ -179,7 +202,12 @@ export function extractIdAddress(text: string): DetectedIdAddress | null {
       if (!best || fields > 0 || (fields === 0 && shorter)) best = parsed.address;
     }
   }
-  return best;
+  if (best) return best;
+  for (const line of lines) {
+    const abroad = !issuerLine.test(line) && foreignAddress(line);
+    if (abroad) return abroad;
+  }
+  return null;
 }
 
 /** One address written out without a label, e.g. "45 GORORDO AVE LAHUG CEBU CITY". */

@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Addresses have a Country, Philippines by default, on the contact form and in Move to Opportunity. The Philippines keeps the province, city and barangay lists; any other country has typed Province or state, City and Postal code, and no barangay.
+- Reading an ID recognizes an address abroad: it picks the country the address ends with ("USA", "Japan") and fills the rest in as the street, marked Please check. A Philippine address sets the country back to Philippines.
+
+### Changed
+
+- Generate CTS opens a preview of the filled-in contract, page by page as in Word, with Print / Save as PDF and Download Word. A page that runs a few lines long is set slightly smaller so the contract prints on the same number of pages as in Word.
+
 ## [0.20.0] - 2026-12-03
 
 ### Added

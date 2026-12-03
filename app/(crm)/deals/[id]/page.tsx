@@ -81,14 +81,13 @@ export default async function DealPage({
             )}
             {data.ctsReady &&
               (data.hasBill ? (
-                <a
-                  href={`/api/deals/${id}/cts`}
-                  download
+                <Link
+                  href={`/deals/${id}/cts`}
                   className={buttonVariants({ variant: "secondary", className: "gap-2" })}
                 >
                   <FileDown aria-hidden="true" className="size-4" />
                   Generate CTS
-                </a>
+                </Link>
               ) : (
                 <Button variant="secondary" disabled title="Make the bill first" className="gap-2">
                   <FileDown aria-hidden="true" className="size-4" />

@@ -60,6 +60,7 @@
     "clsx": "^2.1.1",
     "csv-parse": "^7.0.2",
     "date-fns": "^4.4.0",
+    "docx-preview": "^0.3.7",
     "docxtemplater": "^3.71.1",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.35.0",

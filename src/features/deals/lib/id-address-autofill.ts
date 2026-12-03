@@ -1,4 +1,6 @@
+import { isPhilippines } from "@/lib/countries";
 import {
+  COUNTRY_NAME,
   allProvinces,
   barangaysForCity,
   citiesForProvince,
@@ -21,6 +23,13 @@ const localityFields = ["currentProvince", "currentCity", "currentBarangay"] as 
 
 /** Fields that reset when the user changes a field: children of a province or city follow it. */
 const dependents: Record<IdAddressField, IdAddressField[]> = {
+  currentCountry: [
+    "currentCountry",
+    "currentProvince",
+    "currentCity",
+    "currentBarangay",
+    "currentPostalCode",
+  ],
   currentProvince: ["currentProvince", "currentCity", "currentBarangay", "currentPostalCode"],
   currentCity: ["currentCity", "currentBarangay", "currentPostalCode"],
   currentBarangay: ["currentBarangay"],
@@ -54,6 +63,42 @@ export function applyIdAddress(
     edited.has(field) ||
     (Boolean(current[field]) && (!beforeUpload || current[field] !== beforeUpload[field]));
   const take = (field: IdAddressField) => (keep(field) ? current[field] || null : accepted(field));
+  const marked = (address: OpportunityAddress) => {
+    const review: IdAddressReview = {};
+    for (const field of Object.keys(dependents) as IdAddressField[])
+      if (
+        !keep(field) &&
+        address[field] &&
+        address[field] === accepted(field) &&
+        confidence(field) < SILENT_CONFIDENCE
+      )
+        review[field] = "check";
+    return review;
+  };
+
+  // An ID naming another country than the one picked by hand is someone else's address.
+  const country = found.currentCountry || COUNTRY_NAME;
+  if (keep("currentCountry") && (current.currentCountry || COUNTRY_NAME) !== country)
+    return unchanged;
+  if (!isPhilippines(country)) {
+    // A kept Philippine place means the ID names somewhere else. Abroad there are no lists to
+    // check against: keep what was typed there, fill the rest.
+    if (
+      isPhilippines(current.currentCountry) &&
+      localityFields.some((field) => keep(field) && current[field])
+    )
+      return unchanged;
+    const address: OpportunityAddress = {
+      ...current,
+      currentCountry: country,
+      currentProvince: take("currentProvince"),
+      currentCity: take("currentCity"),
+      currentBarangay: null,
+      currentPostalCode: take("currentPostalCode"),
+      currentAddressLine1: take("currentAddressLine1"),
+    };
+    return { address, review: marked(address), barangaySuggestions: [] };
+  }
 
   if (
     localityFields.some(
@@ -86,6 +131,7 @@ export function applyIdAddress(
     city === current.currentCity ? take("currentPostalCode") : accepted("currentPostalCode");
   const address: OpportunityAddress = {
     ...current,
+    currentCountry: COUNTRY_NAME,
     currentProvince: province,
     currentCity: city,
     currentBarangay: barangay,
@@ -93,15 +139,7 @@ export function applyIdAddress(
     currentAddressLine1: take("currentAddressLine1"),
   };
 
-  const review: IdAddressReview = {};
-  for (const field of Object.keys(dependents) as IdAddressField[])
-    if (
-      !keep(field) &&
-      address[field] &&
-      address[field] === accepted(field) &&
-      confidence(field) < SILENT_CONFIDENCE
-    )
-      review[field] = "check";
+  const review = marked(address);
   const barangaySuggestions = address.currentBarangay
     ? []
     : (found.barangaySuggestions ?? []).filter((name) => inCity(name, province, city));
@@ -112,6 +150,7 @@ export function applyIdAddress(
 export function clearIdAddressHint(hints: IdAddressHints, field: IdAddressField): IdAddressHints {
   const review = { ...hints.review };
   for (const reset of dependents[field]) delete review[reset];
-  const cityChanged = field === "currentProvince" || field === "currentCity";
+  const cityChanged =
+    field === "currentCountry" || field === "currentProvince" || field === "currentCity";
   return { review, barangaySuggestions: cityChanged ? [] : hints.barangaySuggestions };
 }

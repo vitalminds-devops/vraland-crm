@@ -185,3 +185,41 @@ it("replaces the whole address when a new ID is picked after a barangay was chos
     currentAddressLine1: "123 RIZAL ST",
   });
 });
+
+describe("an ID with an address abroad", () => {
+  const abroad: DetectedIdAddress = {
+    currentCountry: "Japan",
+    currentAddressLine1: "1-2-3 SHIBUYA TOKYO 150-0002",
+    confidence: { currentAddressLine1: 85 },
+  };
+
+  it("sets the country, clears the Philippine places and marks the street to check", () => {
+    const before = { ...empty, currentProvince: "Cebu", currentCity: "Cebu City" };
+    const filled = applyIdAddress(before, abroad, { beforeUpload: before, edited: none });
+    expect(filled.address).toEqual({
+      ...empty,
+      currentCountry: "Japan",
+      currentAddressLine1: "1-2-3 SHIBUYA TOKYO 150-0002",
+    });
+    expect(filled.review).toEqual({ currentAddressLine1: "check" });
+  });
+
+  it("leaves a country picked by hand alone when the ID names another", () => {
+    const current = { ...empty, currentCountry: "Singapore" };
+    expect(fill(current, abroad, new Set<IdAddressField>(["currentCountry"])).address).toBe(
+      current,
+    );
+    expect(fill(current, cebu, new Set<IdAddressField>(["currentCountry"])).address).toBe(current);
+  });
+
+  it("brings a Philippine read back to the Philippines", () => {
+    const before = { ...empty, currentCountry: "Japan" };
+    expect(
+      applyIdAddress(before, cebu, { beforeUpload: before, edited: none }).address.currentCountry,
+    ).toBe("Philippines");
+    // An ID already on file does not overwrite a Philippine place already filled in.
+    expect(fill({ ...empty, currentProvince: "Cebu" }, abroad).address.currentCountry).toBe(
+      "Philippines",
+    );
+  });
+});

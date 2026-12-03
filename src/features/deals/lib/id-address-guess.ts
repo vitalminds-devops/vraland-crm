@@ -1,3 +1,4 @@
+import { isPhilippines } from "@/lib/countries";
 import {
   allProvinces,
   barangaysForCity,
@@ -224,6 +225,8 @@ export function completeWithGuess(
   texts: string[],
 ): DetectedIdAddress | null {
   if (found?.currentCity && found.currentBarangay) return found;
+  // An address abroad has no Philippine place to guess.
+  if (!isPhilippines(found?.currentCountry)) return found;
   const guess = guessIdAddress(texts);
   if (!guess) return found;
   if (!found?.currentCity) {

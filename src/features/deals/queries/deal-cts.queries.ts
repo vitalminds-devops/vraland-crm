@@ -116,3 +116,17 @@ export async function getDealCts(id: string) {
   };
   return { storageKey: record.storageKey, fileName: `CTS ${record.code}.docx`, input };
 }
+
+/** What the CTS preview page shows around the contract, or null when it can't be made yet. */
+export async function getDealCtsHeader(id: string) {
+  const context = await requirePermission("deals.view");
+  if (!(await canAccessResource(context, { type: "deal", id }))) return null;
+  const [row] = await db
+    .select({ code: deals.dealCode, title: deals.title, hasBill: dealHasBill })
+    .from(deals)
+    .innerJoin(pipelineStages, eq(deals.stageId, pipelineStages.id))
+    .innerJoin(developments, eq(deals.developmentId, developments.id))
+    .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsStageReached))
+    .limit(1);
+  return row ?? null;
+}

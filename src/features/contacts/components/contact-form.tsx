@@ -49,6 +49,7 @@ import {
   getCityCodeByName,
 } from "@/lib/location";
 
+import { COUNTRIES, isPhilippines } from "@/lib/countries";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { propertyTypes, propertyTransactionTypes } from "@/features/properties/lib/constants";
 import { label } from "@/features/properties/lib/helpers";
@@ -184,8 +185,8 @@ export function ContactForm({
       agentUserId: initial?.agentUserId ?? "",
       ...initial,
       preferredContactMethods: seedChannels(initial),
-      // Country is pinned to Philippines
-      currentCountry: COUNTRY_NAME,
+      // Older contacts have no country: they live in the Philippines.
+      currentCountry: initial?.currentCountry || COUNTRY_NAME,
       preferredUnitIds: initial?.preferredUnitIds ?? [],
       currentProvince: initial?.currentProvince ?? "",
       currentCity: initial?.currentCity ?? "",
@@ -230,6 +231,8 @@ export function ContactForm({
   const channels = useWatch({ control, name: "preferredContactMethods" }) ?? [];
   const phoneChannel = channels.includes("phone");
   // The province, city and barangay lists cascade: province → city → barangay
+  const currentCountry = useWatch({ control, name: "currentCountry" });
+  const local = isPhilippines(currentCountry);
   const currentProvince = useWatch({ control, name: "currentProvince" });
   const currentCity = useWatch({ control, name: "currentCity" });
   const cityOptions = citiesForProvince(currentProvince ?? null);
@@ -306,6 +309,11 @@ export function ContactForm({
 
   // No shouldValidate: checking a just-cleared field marks it missing, and before the first
   // save picking a value does not re-check it, so "Select a city." would stick.
+  function handleCountryChange() {
+    setValue("currentProvince", "", { shouldDirty: true });
+    handleProvinceChange();
+  }
+
   function handleProvinceChange() {
     setValue("currentCity", "", { shouldDirty: true });
     setValue("currentBarangay", "", { shouldDirty: true });
@@ -659,76 +667,124 @@ export function ContactForm({
           <>
             <FormSection id="section-2" number={2} title="Address">
               <FormRow>
-                <FormField
-                  label="Province"
-                  required={!contactId}
-                  error={errors.currentProvince?.message}
-                >
+                <FormField label="Country" required={!contactId}>
                   <FormSelect
-                    {...register("currentProvince", {
-                      onChange: () => handleProvinceChange(),
-                    })}
+                    {...register("currentCountry", { onChange: () => handleCountryChange() })}
                   >
-                    <option value="">Select province</option>
-                    {allProvinces.map((province) => (
-                      <option key={province.id} value={province.name}>
-                        {province.name}
+                    {COUNTRIES.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
                       </option>
                     ))}
                   </FormSelect>
                 </FormField>
-                <FormField
-                  label="City"
-                  required={!contactId}
-                  hint={cityOptions.length === 0 ? "Select a province first" : undefined}
-                  error={errors.currentCity?.message}
-                >
-                  <FormSelect
-                    {...register("currentCity", {
-                      onChange: (event) => handleCityChange(event.target.value),
-                    })}
-                    disabled={cityOptions.length === 0}
+                {!local && (
+                  <FormField
+                    label="Province or state"
+                    required={!contactId}
+                    error={errors.currentProvince?.message}
                   >
-                    <option value="">Select city</option>
-                    {cityOptions.map((city) => (
-                      <option key={city.id} value={city.name}>
-                        {city.name}
-                      </option>
-                    ))}
-                  </FormSelect>
-                </FormField>
+                    <Input
+                      {...register("currentProvince")}
+                      maxLength={120}
+                      className={formInputClass}
+                    />
+                  </FormField>
+                )}
               </FormRow>
-              <FormRow>
-                <FormField
-                  label="Barangay"
-                  required={!contactId}
-                  hint={barangayOptions.length === 0 ? "Select a city first" : undefined}
-                  error={errors.currentBarangay?.message}
-                >
-                  <FormSelect
-                    {...register("currentBarangay")}
-                    disabled={barangayOptions.length === 0}
-                  >
-                    <option value="">Select barangay</option>
-                    {barangayOptions.map((barangay) => (
-                      <option key={barangay.id} value={barangay.name}>
-                        {barangay.name}
-                      </option>
-                    ))}
-                  </FormSelect>
-                </FormField>
-                <FormField
-                  label="Postal code"
-                  hint="Set from the city"
-                  error={errors.currentPostalCode?.message}
-                >
-                  <Input
-                    {...register("currentPostalCode")}
-                    readOnly
-                    className={`${formInputClass} bg-[var(--surface)] text-[var(--text-muted)] cursor-not-allowed`}
-                  />
-                </FormField>
-              </FormRow>
+              {!local && (
+                <FormRow>
+                  <FormField label="City" required={!contactId} error={errors.currentCity?.message}>
+                    <Input
+                      {...register("currentCity")}
+                      maxLength={120}
+                      className={formInputClass}
+                    />
+                  </FormField>
+                  <FormField label="Postal code" error={errors.currentPostalCode?.message}>
+                    <Input
+                      {...register("currentPostalCode")}
+                      maxLength={20}
+                      className={formInputClass}
+                    />
+                  </FormField>
+                </FormRow>
+              )}
+              {local && (
+                <>
+                  <FormRow>
+                    <FormField
+                      label="Province"
+                      required={!contactId}
+                      error={errors.currentProvince?.message}
+                    >
+                      <FormSelect
+                        {...register("currentProvince", {
+                          onChange: () => handleProvinceChange(),
+                        })}
+                      >
+                        <option value="">Select province</option>
+                        {allProvinces.map((province) => (
+                          <option key={province.id} value={province.name}>
+                            {province.name}
+                          </option>
+                        ))}
+                      </FormSelect>
+                    </FormField>
+                    <FormField
+                      label="City"
+                      required={!contactId}
+                      hint={cityOptions.length === 0 ? "Select a province first" : undefined}
+                      error={errors.currentCity?.message}
+                    >
+                      <FormSelect
+                        {...register("currentCity", {
+                          onChange: (event) => handleCityChange(event.target.value),
+                        })}
+                        disabled={cityOptions.length === 0}
+                      >
+                        <option value="">Select city</option>
+                        {cityOptions.map((city) => (
+                          <option key={city.id} value={city.name}>
+                            {city.name}
+                          </option>
+                        ))}
+                      </FormSelect>
+                    </FormField>
+                  </FormRow>
+                  <FormRow>
+                    <FormField
+                      label="Barangay"
+                      required={!contactId}
+                      hint={barangayOptions.length === 0 ? "Select a city first" : undefined}
+                      error={errors.currentBarangay?.message}
+                    >
+                      <FormSelect
+                        {...register("currentBarangay")}
+                        disabled={barangayOptions.length === 0}
+                      >
+                        <option value="">Select barangay</option>
+                        {barangayOptions.map((barangay) => (
+                          <option key={barangay.id} value={barangay.name}>
+                            {barangay.name}
+                          </option>
+                        ))}
+                      </FormSelect>
+                    </FormField>
+                    <FormField
+                      label="Postal code"
+                      hint="Set from the city"
+                      error={errors.currentPostalCode?.message}
+                    >
+                      <Input
+                        {...register("currentPostalCode")}
+                        readOnly
+                        className={`${formInputClass} bg-[var(--surface)] text-[var(--text-muted)] cursor-not-allowed`}
+                      />
+                    </FormField>
+                  </FormRow>
+                </>
+              )}
               <FormField label="Street" error={errors.currentAddressLine1?.message}>
                 <Input
                   {...register("currentAddressLine1")}

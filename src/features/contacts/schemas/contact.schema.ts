@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPhilippines } from "@/lib/countries";
 import { manilaToday } from "@/lib/utils/manila-time";
 import {
   channelRequirementMessages,
@@ -135,7 +136,7 @@ function contactSchemaFor(editing: boolean) {
           message: "Select a city.",
         });
       }
-      if (!editing && v.currentCity && !v.currentBarangay) {
+      if (!editing && v.currentCity && !v.currentBarangay && isPhilippines(v.currentCountry)) {
         ctx.addIssue({
           code: "custom",
           path: ["currentBarangay"],

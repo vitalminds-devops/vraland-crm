@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPhilippines } from "@/lib/countries";
 import { contactSchema } from "./contact.schema";
 
 export const opportunityAddressSchema = z
@@ -11,13 +12,19 @@ export const opportunityAddressSchema = z
     currentCountry: contactSchema.shape.currentCountry,
   })
   .superRefine((value, ctx) => {
+    // Abroad the province and city are typed, and there is no barangay.
+    const local = isPhilippines(value.currentCountry);
     for (const [field, label] of [
-      ["currentProvince", "province"],
+      ["currentProvince", local ? "province" : "province or state"],
       ["currentCity", "city"],
-      ["currentBarangay", "barangay"],
+      ...(local ? ([["currentBarangay", "barangay"]] as const) : []),
     ] as const) {
       if (!value[field])
-        ctx.addIssue({ code: "custom", path: [field], message: `Select a ${label}.` });
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `${local ? "Select" : "Enter"} a ${label}.`,
+        });
     }
   });
 

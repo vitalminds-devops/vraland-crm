@@ -295,3 +295,17 @@ it("parses an address quickly enough to run in the browser", () => {
   parseIdAddressLine("123 RIZAL ST, PANGASINAN");
   expect(performance.now() - started).toBeLessThan(200);
 });
+
+it("reads an address abroad as its country and a street to check", () => {
+  expect(
+    extractIdAddress(
+      "PASSPORT\nNAME: TEST BUYER\nADDRESS: 123 MAIN ST SEATTLE WA 98101 USA\nSEX: F",
+    ),
+  ).toEqual({
+    currentCountry: "United States",
+    currentAddressLine1: "123 MAIN ST SEATTLE WA 98101",
+    confidence: { currentAddressLine1: 85 },
+  });
+  // An issuing-country line alone is not an address.
+  expect(extractIdAddress("JAPAN\nNAME: TEST BUYER")).toBeNull();
+});
