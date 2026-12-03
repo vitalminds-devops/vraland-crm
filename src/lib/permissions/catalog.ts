@@ -171,9 +171,9 @@ export const permissionMetadata = {
     description: "Download contact data.",
   },
   "contacts.reassign_broker": {
-    label: "Reassign a contact's broker",
+    label: "Reassign a contact's team lead",
     description:
-      "Move a contact and its records to another broker, and change a contact's agent. Needs See all records.",
+      "Move a contact and its records to another team lead, and change who it's assigned to. Needs See all records.",
   },
 
   "requirements.view": {
@@ -271,8 +271,8 @@ export const permissionMetadata = {
     description: "Move opportunities between stages in Sales pipeline.",
   },
   "deals.reassign_agent": {
-    label: "Reassign an opportunity's agent",
-    description: "Move an opportunity and its commission to another agent.",
+    label: "Reassign opportunities",
+    description: "Move an opportunity and its commission to someone else.",
   },
   "deals.approve_stage_change": {
     label: "Approve stage changes",
@@ -326,8 +326,8 @@ export const permissionMetadata = {
     description: "Schedule property viewings for a contact.",
   },
   "calendar.assign_viewings": {
-    label: "Schedule viewings for other agents",
-    description: "Pick another agent for a viewing, not just yourself.",
+    label: "Schedule viewings for others",
+    description: "Assign a viewing to someone else, not just yourself.",
   },
   "calendar.update_viewings": {
     label: "Reschedule viewings and record outcomes",
@@ -428,7 +428,7 @@ export const permissionMetadata = {
   },
   "records.view_team": {
     label: "See team records",
-    description: "Your records and your agents' records.",
+    description: "Your records and your team's records.",
   },
   "records.view_all": {
     label: "See all records",
@@ -518,6 +518,7 @@ const brokerAccessDescription = "Same access as a Broker.";
 export const roleLabels: Record<RoleSlug, string> = {
   "super-administrator": "Super Administrator",
   administrator: "Administrator",
+  "sales-administrator": "Sales Administrator",
   "sales-manager": "Sales Manager",
   broker: "Broker",
   "master-broker": "Master Broker",
@@ -536,6 +537,7 @@ export const roleLabels: Record<RoleSlug, string> = {
 export const roleDescriptions: Record<RoleSlug, string> = {
   "super-administrator": "Full access. Managed outside the app.",
   administrator: "Full access to everything.",
+  "sales-administrator": "Same access as an Administrator.",
   "sales-manager": "Manages all opportunities, agents and reports.",
   broker: "Manages team contacts, opportunities and tasks, and gives property access.",
   "master-broker":
@@ -572,6 +574,7 @@ const administratorMinusSettings = permissionKeys.filter(
 export const rolePermissionDefaults = {
   "super-administrator": permissionKeys,
   administrator: permissionKeys,
+  "sales-administrator": permissionKeys,
   "sales-manager": permissionKeys.filter(
     (key) =>
       !key.startsWith("marketing.") &&
@@ -615,7 +618,11 @@ export const masterBrokerRoleSlug = "master-broker";
 export const agentRoleSlug = "agent";
 
 /** Roles that see the whole organization and may manage users. */
-export const administratorRoleSlugs = [superAdministratorRoleSlug, administratorRoleSlug] as const;
+export const administratorRoleSlugs = [
+  superAdministratorRoleSlug,
+  administratorRoleSlug,
+  "sales-administrator",
+] as const;
 
 /**
  * Roles that work exactly like Broker: same permissions, team lead for agents, broker documents.
@@ -671,13 +678,14 @@ export type DataScope = (typeof dataScopes)[number];
 
 export const dataScopeLabels: Record<DataScope, string> = {
   own: "Only records I own",
-  broker_team: "Records I own plus my agents' records",
+  broker_team: "Records I own plus my team's records",
   organization: "All records in the organization",
 };
 
 export const roleDataScopeDefaults = {
   "super-administrator": "organization",
   administrator: "organization",
+  "sales-administrator": "organization",
   "sales-manager": "organization",
   // Broker-type roles lead a team, so they see their agents' records by default.
   broker: "broker_team",

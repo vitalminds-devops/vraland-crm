@@ -110,7 +110,7 @@ function contactSchemaFor(editing: boolean) {
             .union([z.uuid(), z.literal(""), z.null()])
             .optional()
             .transform((value) => value || null)
-        : requiredUuid("Select an agent to assign this contact."),
+        : requiredUuid("Choose who it's assigned to."),
       budgetMin: optionalMoney,
       budgetMax: optionalMoney,
       // Chosen when the lead becomes an opportunity.

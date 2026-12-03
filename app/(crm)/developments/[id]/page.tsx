@@ -9,6 +9,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Detail, Stat, formatDate, label } from "@/features/developments";
 import { DevelopmentPropertyCard } from "@/features/developments/components/development-property-card";
 import { DevelopmentDeleteButton } from "@/features/developments/components/development-delete-button";
+import { CtsTemplatePanel } from "@/features/developments/components/cts-template-panel";
+import { CTS_FIELDS } from "@/features/deals/lib/cts";
 import { getDevelopment } from "@/features/developments/queries/development.queries";
 import { developmentCoverImageUrl } from "@/features/developments/lib/cover-image";
 import { propertyPageActions } from "@/features/properties/lib/property-page-actions";
@@ -112,6 +114,16 @@ export default async function DevelopmentPage({ params }: { params: Promise<{ id
           </div>
         </Card>
       </div>
+
+      {canEdit && (
+        <div className="mt-6">
+          <CtsTemplatePanel
+            developmentId={id}
+            fileName={record.ctsTemplateStorageKey ? (record.ctsTemplateName ?? "CTS template.docx") : null}
+            fields={CTS_FIELDS}
+          />
+        </div>
+      )}
 
       <Card className="mt-6">
         <div className="flex items-center justify-between gap-3 border-b border-border/40 p-4">

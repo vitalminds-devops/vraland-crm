@@ -63,15 +63,15 @@ it("shows an agent without a broker on the contact's row", () => {
       }),
     ),
   );
-  expect(html).toContain("Agent: Ana Santos");
-  expect(html).toContain("Broker: None");
+  expect(html).toContain("Assigned to: Ana Santos");
+  expect(html).toContain("Team lead: None");
   expect(html).not.toContain("Unassigned");
 });
 
 it("distinguishes an unassigned contact from an agent without a broker", () => {
   const html = text(renderToStaticMarkup(createElement(ContactRow, { contact })));
-  expect(html).toContain("Agent: Unassigned");
-  expect(html).toContain("Broker: None");
+  expect(html).toContain("Assigned to: Unassigned");
+  expect(html).toContain("Team lead: None");
   expect(html).toContain("No employment set");
   expect(html).toContain("No opportunity");
 });

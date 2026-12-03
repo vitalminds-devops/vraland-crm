@@ -594,8 +594,8 @@ function DealCard({
   const creator =
     [deal.creatorFirstName, deal.creatorLastName].filter(Boolean).join(" ") || "Unknown user";
   const broker = [deal.brokerFirstName, deal.brokerLastName].filter(Boolean).join(" ");
-  const agentLabel = `${deal.agentRoleNames ?? "Agent"}: ${agentName(deal)}`;
-  const brokerLabel = `${deal.brokerRoleNames ?? "Broker"}: ${broker}`;
+  const agentLabel = `Assigned to: ${agentName(deal)}${withRole(deal.agentRoleNames)}`;
+  const brokerLabel = `Team lead: ${broker}${withRole(deal.brokerRoleNames)}`;
   const creatorLabel = `Created by: ${creator}`;
 
   return (
@@ -877,6 +877,11 @@ function initials(deal: Deal) {
 
 function agentName(deal: Deal) {
   return [deal.agentFirstName, deal.agentLastName].filter(Boolean).join(" ");
+}
+
+/** " · Sales manager" after a name, since anyone with a commission rate can hold the card's people. */
+function withRole(roleNames: string | null) {
+  return roleNames ? ` · ${roleNames}` : "";
 }
 
 /** Only property details: the client already titles the card. */

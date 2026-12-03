@@ -15,7 +15,6 @@ describe("commissionSplit", () => {
         base: 2_300_000,
         sellerRoleIds: ["agent"],
         brokerRoleIds: ["broker"],
-        hasBroker: true,
         roleRates,
         links,
       }),
@@ -31,35 +30,36 @@ describe("commissionSplit", () => {
         base: 2_300_000,
         sellerRoleIds: ["agent"],
         brokerRoleIds: [],
-        hasBroker: false,
         roleRates,
         links,
       }),
     ).toEqual([{ recipient: "seller", roleId: "agent", rate: 3, amount: 69_000 }]);
   });
 
-  it("pays nothing to a seller under a broker when their roles are not linked", () => {
-    // Under a broker the commission rule decides; the seller's own rate is only for independents.
+  it("pays a seller under a broker their own role's rate when their roles are not linked", () => {
+    // Any role can be an Agent; without a link to the broker's role, the seller's own rate applies
+    // and the broker earns nothing from the sale.
+    for (const brokerRoleIds of [["other"], []])
+      expect(
+        commissionSplit({ base: 1_000, sellerRoleIds: ["agent"], brokerRoleIds, roleRates, links }),
+      ).toEqual(
+        commissionSplit({
+          base: 1_000,
+          sellerRoleIds: ["agent"],
+          brokerRoleIds: [],
+          roleRates,
+          links: [],
+        }),
+      );
     expect(
       commissionSplit({
         base: 1_000,
         sellerRoleIds: ["agent"],
         brokerRoleIds: ["other"],
-        hasBroker: true,
         roleRates,
         links,
-      }),
-    ).toEqual([]);
-    expect(
-      commissionSplit({
-        base: 1_000,
-        sellerRoleIds: ["agent"],
-        brokerRoleIds: [],
-        hasBroker: true,
-        roleRates,
-        links,
-      }),
-    ).toEqual([]);
+      }).map((share) => share.recipient),
+    ).toEqual(["seller"]);
   });
 
   it("pays nothing when no rate is set", () => {
@@ -68,7 +68,6 @@ describe("commissionSplit", () => {
         base: 1_000,
         sellerRoleIds: ["viewer"],
         brokerRoleIds: [],
-        hasBroker: false,
         roleRates,
         links,
       }),
@@ -81,7 +80,6 @@ describe("commissionSplit", () => {
         base: 1_234.56,
         sellerRoleIds: ["agent"],
         brokerRoleIds: [],
-        hasBroker: false,
         roleRates: new Map([["agent", 2.5]]),
         links: [],
       })[0].amount,
@@ -99,7 +97,6 @@ describe("commissionSplit", () => {
         base: 1_000_000,
         sellerRoleIds: ["viewer", "unset", "agent"],
         brokerRoleIds: [],
-        hasBroker: false,
         roleRates: rates,
         links,
       }),

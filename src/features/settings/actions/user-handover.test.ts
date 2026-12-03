@@ -283,7 +283,7 @@ it("refuses a receiver who isn't an active agent or broker", async () => {
   ).toEqual(
     expect.objectContaining({
       error: expect.objectContaining({
-        message: "The person taking over must be an active agent or broker.",
+        message: "The person taking over must be active and able to be assigned.",
       }),
     }),
   );
@@ -306,7 +306,8 @@ it("refuses to hand brokered records to someone who can't broker", async () => {
   ).toEqual(
     expect.objectContaining({
       error: expect.objectContaining({
-        message: "The person taking over can't be a broker for their records. Choose a broker.",
+        message:
+          "The person taking over can't be team lead for their records. Choose someone who can.",
       }),
     }),
   );

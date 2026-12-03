@@ -363,14 +363,12 @@ export function CreateUserForm({
         <Step
           number={3}
           title="Who they report to"
-          hint={`Choose their ${underMasterBroker ? "master broker" : "broker"}, if they have one.`}
+          hint="Choose their team lead, if they have one."
         >
           <label className={formField}>
-            {underMasterBroker ? "Master broker" : "Broker"}
+            Team lead
             <NativeSelect name="brokerId" className={`${input} pr-9`}>
-              <NativeSelectOption value="">
-                {underMasterBroker ? "No master broker" : "No broker"}
-              </NativeSelectOption>
+              <NativeSelectOption value="">No team lead</NativeSelectOption>
               {leads.map((lead) => (
                 <NativeSelectOption key={lead.id} value={lead.id}>
                   {lead.firstName} {lead.lastName}
@@ -462,11 +460,11 @@ export function AgentCreateForm({
       <Step number={2} title="How they sign in" hint="Give them this email and password.">
         <SignInFields />
       </Step>
-      <Step number={3} title="Who they report to" hint="Choose their broker, if they have one.">
+      <Step number={3} title="Who they report to" hint="Choose their team lead, if they have one.">
         <label className={formField}>
-          Broker
+          Team lead
           <NativeSelect name="brokerId" defaultValue="" className={`${input} pr-9`}>
-            <NativeSelectOption value="">No broker</NativeSelectOption>
+            <NativeSelectOption value="">No team lead</NativeSelectOption>
             {brokers.map((broker) => (
               <NativeSelectOption key={broker.id} value={broker.id}>
                 {broker.firstName} {broker.lastName}

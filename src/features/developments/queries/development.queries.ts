@@ -209,3 +209,18 @@ export async function getDevelopmentCoverImageRecord(developmentId: string) {
     .limit(1);
   return row ?? null;
 }
+
+export async function getCtsTemplateRecord(developmentId: string) {
+  const context = await requirePermission("developments.view");
+  const [row] = await db
+    .select({ storageKey: developments.ctsTemplateStorageKey, name: developments.ctsTemplateName })
+    .from(developments)
+    .where(
+      and(
+        eq(developments.id, developmentId),
+        eq(developments.organizationId, context.organizationId),
+      ),
+    )
+    .limit(1);
+  return row?.storageKey ? { storageKey: row.storageKey, name: row.name ?? "CTS template.docx" } : null;
+}

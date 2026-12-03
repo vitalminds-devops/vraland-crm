@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Car } from "lucide-react";
+import { Car, FileDown } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -78,6 +79,22 @@ export default async function DealPage({
                 />
               )
             )}
+            {data.ctsReady &&
+              (data.hasBill ? (
+                <a
+                  href={`/api/deals/${id}/cts`}
+                  download
+                  className={buttonVariants({ variant: "secondary", className: "gap-2" })}
+                >
+                  <FileDown aria-hidden="true" className="size-4" />
+                  Generate CTS
+                </a>
+              ) : (
+                <Button variant="secondary" disabled title="Make the bill first" className="gap-2">
+                  <FileDown aria-hidden="true" className="size-4" />
+                  Generate CTS
+                </Button>
+              ))}
             <BackButton fallbackHref="/pipeline" label="Back to pipeline" />
           </>
         }
@@ -150,8 +167,8 @@ export default async function DealPage({
               <Info label="Expected close" value={date(d.expectedCloseDate)} />
               <Info label="Actual close" value={date(d.actualCloseDate)} />
               <Info label="Offer type" value={dealTypeLabel(d.dealType)} />
-              <Info label="Agent" value={person(data.agentFirstName, data.agentLastName)} />
-              <Info label="Broker" value={person(data.brokerFirstName, data.brokerLastName)} />
+              <Info label="Assigned to" value={person(data.agentFirstName, data.agentLastName)} />
+              <Info label="Team lead" value={person(data.brokerFirstName, data.brokerLastName)} />
               {data.lostReasonName && <Info label="Loss reason" value={data.lostReasonName} />}
             </dl>
             {d.lostNotes && (
@@ -228,7 +245,7 @@ export default async function DealPage({
             )}
           </Panel>
 
-          <Panel title="Agents" flush={data.agents.length > 0}>
+          <Panel title="Assigned to" flush={data.agents.length > 0}>
             {data.agents.length ? (
               <ul className="divide-y divide-border/40">
                 {data.agents.map((v) => (
@@ -243,7 +260,7 @@ export default async function DealPage({
                 ))}
               </ul>
             ) : (
-              <Empty>No agents yet.</Empty>
+              <Empty>No one assigned yet.</Empty>
             )}
           </Panel>
 

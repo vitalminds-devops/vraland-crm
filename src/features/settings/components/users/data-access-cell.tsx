@@ -10,7 +10,7 @@ import {
 /** Short forms for the table column; the tooltip carries the full description. */
 const shortLabels: Record<DataScope, string> = {
   own: "Own records",
-  broker_team: "Own + agents'",
+  broker_team: "Own + team",
   organization: "All records",
 };
 

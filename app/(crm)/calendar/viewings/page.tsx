@@ -107,7 +107,7 @@ export default async function ViewingsPage({
                   value={`${manilaDateTime(v.startAt)} – ${v.endAt.toLocaleTimeString("en-US", { timeZone: "Asia/Manila", timeStyle: "short" })}`}
                 />
                 <Info
-                  label="Agent"
+                  label="Assigned to"
                   value={v.agentFirstName ? `${v.agentFirstName} ${v.agentLastName}` : "Unassigned"}
                 />
                 <Info label="Location" value={v.location} />

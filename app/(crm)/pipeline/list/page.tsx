@@ -121,7 +121,7 @@ export default async function DealListPage({
                     meta={[
                       `${d.code} · ${d.stageName}`,
                       dealTypeLabel(d.dealType),
-                      `Agent: ${agent}`,
+                      `Assigned to: ${agent}`,
                     ]}
                     figure={{
                       value: (

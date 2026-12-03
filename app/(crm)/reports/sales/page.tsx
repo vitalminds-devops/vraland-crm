@@ -107,7 +107,7 @@ export default async function SalesReportPage({
                   label={`Open ${deal.title}`}
                   title={deal.title}
                   meta={[
-                    `Agent: ${deal.agentName}`,
+                    `Assigned to: ${deal.agentName}`,
                     deal.propertyTitle ?? "No property",
                     `Closed ${closeDate(deal.actualCloseDate)}`,
                   ]}

@@ -10,7 +10,7 @@ const actionCopy: Record<string, { label: string; tone: DotBadgeTone }> = {
   assign: { label: "Assigned", tone: "purple" },
   reassign: { label: "Reassigned", tone: "purple" },
   generate_units: { label: "Generated units", tone: "purple" },
-  contact_broker_override: { label: "Broker override", tone: "amber" },
+  contact_broker_override: { label: "Team lead override", tone: "amber" },
 };
 
 const entityCopy: Record<string, string> = {

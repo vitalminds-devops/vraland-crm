@@ -19,7 +19,7 @@ export default async function AccountPage() {
   const facts = [
     { icon: Mail, label: "Email", value: user.email, note: "Ask an Administrator to change it." },
     { icon: Phone, label: "Phone", value: user.phone },
-    { icon: UserRound, label: "Broker", value: brokerName },
+    { icon: UserRound, label: "Team lead", value: brokerName },
     { icon: CalendarDays, label: "Member since", value: day(user.createdAt) },
     { icon: Clock, label: "Last sign-in", value: user.lastLoginAt && day(user.lastLoginAt) },
   ].filter((fact) => fact.value);

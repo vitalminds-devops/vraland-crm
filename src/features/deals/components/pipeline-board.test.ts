@@ -66,9 +66,8 @@ it("credits the original lead creator separately from the assigned agent", () =>
   expect(html).toContain("Created by: Original Creator");
   expect(html).not.toContain("Administrator: Original Creator");
   expect(html).not.toContain("Entered by");
-  expect(html).toContain("Agent: Assigned Agent");
-  expect(html).not.toContain("Broker:");
-  expect(html).toContain("Agent: Assigned Agent");
+  expect(html).toContain("Assigned to: Assigned Agent");
+  expect(html).not.toContain("Team lead:");
   expect(html).not.toContain("DEAL-123");
   expect(html).toContain("Fairfield Heights");
   expect(html).toContain('href="/deals/deal"');
@@ -189,7 +188,7 @@ it.each([false, true])(
   },
 );
 
-it("names the broker beside the agent, or once when the broker is the agent", () => {
+it("names the team lead beside the person assigned, or once when they are the same", () => {
   const render = (changes: Partial<typeof deal>) =>
     renderToStaticMarkup(
       createElement(PipelineBoard, {
@@ -199,19 +198,19 @@ it("names the broker beside the agent, or once when the broker is the agent", ()
       }),
     );
   const separate = render({});
-  expect(separate).toContain("Agent: Assigned Agent");
-  expect(separate).toContain("Broker: Main Broker");
+  expect(separate).toContain("Assigned to: Assigned Agent");
+  expect(separate).toContain("Team lead: Main Broker");
   const same = render({
     agentFirstName: "Main",
     agentLastName: "Broker",
     agentIsBroker: true,
     agentRoleNames: "Broker",
   });
-  expect(same).toContain("Broker: Main Broker");
-  expect(same).not.toContain("Agent: ");
+  expect(same).toContain("Assigned to: Main Broker · Broker");
+  expect(same).not.toContain("Team lead: ");
 });
 
-it("labels the agent and broker with their own roles", () => {
+it("shows the role beside the person assigned and the team lead", () => {
   const html = renderToStaticMarkup(
     createElement(PipelineBoard, {
       stages: [stage],
@@ -227,6 +226,6 @@ it("labels the agent and broker with their own roles", () => {
       canChangeStage: false,
     }),
   );
-  expect(html).toContain("Sales Agent: Assigned Agent");
-  expect(html).toContain("Master Broker: Main Broker");
+  expect(html).toContain("Assigned to: Assigned Agent · Sales Agent");
+  expect(html).toContain("Team lead: Main Broker · Master Broker");
 });

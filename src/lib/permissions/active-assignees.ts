@@ -8,7 +8,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /** Thrown inside a transaction to roll it back; callers return it as a validation failure. */
 export class InactiveAssigneeError extends Error {
   constructor() {
-    super("Select an active agent.");
+    super("Choose someone active.");
   }
 }
 

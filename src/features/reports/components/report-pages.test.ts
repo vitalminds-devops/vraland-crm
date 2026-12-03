@@ -218,5 +218,5 @@ it("shows report lists as rows, with bars where figures are compared", async () 
   expect(forecast).toContain("Between ₱3,500,000.00 and ₱6,500,000.00");
   const sales = await render("sales");
   expect(sales).toContain('href="/deals/deal"');
-  expect(sales).toContain("Agent: Ana Santos");
+  expect(sales).toContain("Assigned to: Ana Santos");
 });

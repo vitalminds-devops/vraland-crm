@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         "Value",
         "Currency",
         "Probability %",
-        "Agent",
+        "Assigned to",
         "Expected close",
       ],
       ...data.rows.map((deal) => [

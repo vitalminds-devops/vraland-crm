@@ -154,7 +154,7 @@ async function checkContactReferences(
   value: Pick<ContactInput, "agentUserId" | "preferredDevelopmentId" | "preferredUnitIds">,
 ): Promise<string | null> {
   if (!(await validateAssignee(context, value.agentUserId || null)))
-    return "Select an active agent or broker.";
+    return "Choose someone active to assign it to.";
   const developmentId = value.preferredDevelopmentId || null;
   const unitIds = value.preferredUnitIds ?? [];
   if (developmentId) {
@@ -671,7 +671,7 @@ export async function updateContact(id: string, input: ContactInput): Promise<Co
     existing.agentUserId !== value.agentUserId &&
     !(await validateAssignee(context, value.agentUserId))
   )
-    return validationFailure("Select an active agent or broker.");
+    return validationFailure("Choose someone active to assign it to.");
   const referenceError = await checkContactReferences(context, {
     // An unchanged agent is kept even if they no longer qualify as a new pick.
     agentUserId: existing.agentUserId === value.agentUserId ? "" : value.agentUserId,
@@ -775,7 +775,7 @@ export async function updateContact(id: string, input: ContactInput): Promise<Co
           fromBrokerUserId: before.brokerUserId,
           toBrokerUserId: brokerUserId,
           changedBy: context.userId,
-          reason: "Agent reassigned",
+          reason: "Reassigned",
           changedAt: new Date(),
         });
       }
@@ -927,11 +927,11 @@ export async function restoreContact(
     return failure(permissionDenied("You can't restore contacts."));
   }
   if (newAgentId !== undefined) {
-    if (!z.uuid().safeParse(newAgentId).success) return validationFailure("Select an agent.");
+    if (!z.uuid().safeParse(newAgentId).success) return validationFailure("Choose someone.");
     if (!context.permissions.has("contacts.reassign_broker"))
       return failure(permissionDenied("You don't have permission to reassign this contact."));
     if (!(await validateAssignee(context, newAgentId)))
-      return validationFailure("Select an active agent or broker.");
+      return validationFailure("Choose someone active to assign it to.");
   }
   const scope = hasOrganizationWideAccess(context) ? undefined : contactScopeCondition(context);
   try {
@@ -1007,9 +1007,12 @@ export async function restoreContact(
     if (!restored) return failure(conflict("Contact is not archived."));
     if (restored === "expired") return failure(conflict("Expired lead. Add it as a new contact."));
     if (restored === "needs_agent")
-      return validationFailure("Its agent is no longer active. Choose who takes it over.", {
-        needsAgent: true,
-      } satisfies ContactErrorDetails);
+      return validationFailure(
+        "The person it was assigned to is no longer active. Choose who takes it over.",
+        {
+          needsAgent: true,
+        } satisfies ContactErrorDetails,
+      );
     if (restored !== true)
       return failureFrom(
         ActionErrorCode.DUPLICATE,
@@ -1306,7 +1309,7 @@ class WonSalesLocked extends Error {
 export async function reassignContactBroker(input: unknown): Promise<ReassignContactBrokerResult> {
   const context = await requirePermission("contacts.reassign_broker");
   if (!hasOrganizationWideAccess(context)) {
-    return failure(permissionDenied('Reassigning brokers needs "See all records".'));
+    return failure(permissionDenied('Reassigning team leads needs "See all records".'));
   }
 
   const parsed = z
@@ -1320,7 +1323,7 @@ export async function reassignContactBroker(input: unknown): Promise<ReassignCon
   if (!parsed.success)
     return validationFailureFromZod(
       parsed.error,
-      "Select contacts and a broker, and give a reason.",
+      "Select contacts and a team lead, and give a reason.",
     );
   const { contactIds, toBrokerUserId, reason, overrideClosedWon } = parsed.data;
 
@@ -1350,7 +1353,7 @@ export async function reassignContactBroker(input: unknown): Promise<ReassignCon
       ),
     )
     .limit(1);
-  if (!targetBroker) return validationFailure("Select an active broker in your organization.");
+  if (!targetBroker) return validationFailure("Select an active team lead in your organization.");
 
   const changedBy = context.userId;
 
@@ -1453,7 +1456,7 @@ export async function reassignContactBroker(input: unknown): Promise<ReassignCon
       : "";
 
   return success({
-    message: `Reassigned ${result.reassignedCount} contact(s) to new broker.${skipMessage}${overrideMessage}`,
+    message: `Reassigned ${result.reassignedCount} contact(s) to a new team lead.${skipMessage}${overrideMessage}`,
     reassignedCount: result.reassignedCount,
     skippedCount: result.skippedCount,
   });

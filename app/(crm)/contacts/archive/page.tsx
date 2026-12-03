@@ -95,7 +95,7 @@ export default async function ArchivedContactsPage({
                   meta={[
                     row.contactCode,
                     row.email || "No email",
-                    `Agent: ${
+                    `Assigned to: ${
                       [row.assignedFirstName, row.assignedLastName].filter(Boolean).join(" ") ||
                       "Unassigned"
                     }`,

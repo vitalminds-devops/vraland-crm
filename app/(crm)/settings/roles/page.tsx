@@ -5,7 +5,7 @@ import { SettingsNav } from "@/features/settings/components/settings-nav";
 import { listRoles } from "@/features/settings/queries/settings.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import {
-  administratorRoleSlug,
+  isAdministratorRoleSlug,
   permissionKeys,
   permissionModule,
   rolePermissionDefaults,
@@ -29,7 +29,7 @@ export default async function RolesPage() {
     .filter(
       (role) =>
         role.slug !== superAdministratorRoleSlug &&
-        (isSuperAdministrator || role.slug !== administratorRoleSlug),
+        (isSuperAdministrator || !isAdministratorRoleSlug(role.slug)),
     )
     .sort((a, b) => rank(a.slug) - rank(b.slug) || a.name.localeCompare(b.name));
 

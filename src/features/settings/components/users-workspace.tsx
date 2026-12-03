@@ -17,7 +17,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify } from "@/components/ui/toast";
-import { agentRoleNames, agentRoleSlugs } from "@/features/contacts/lib/contact-options";
+import { canBeAgentRole } from "@/features/contacts/lib/contact-options";
 import { agentRoleSlug, roleLabel, superAdministratorRoleSlug } from "@/lib/permissions/catalog";
 
 import { setUserDeleted, setUserStatus } from "../actions/settings.actions";
@@ -30,7 +30,7 @@ import { displayName, type BrokerOption, type RoleRef, type UserRow } from "./us
 
 /** Headings for the create-user role picker; roles not listed fall under "Other". */
 const roleGroups: { label: string; slugs: readonly string[] }[] = [
-  { label: "Administration", slugs: ["administrator", "viewer"] },
+  { label: "Administration", slugs: ["administrator", "sales-administrator", "viewer"] },
   {
     label: "Management",
     slugs: ["master-broker", "sales-manager", "sales-director-ih"],
@@ -225,11 +225,7 @@ export function UsersWorkspace({
         (user) =>
           user.status === "active" &&
           user.id !== statusChange.user.id &&
-          user.roles.some(
-            (role) =>
-              (agentRoleSlugs as readonly string[]).includes(role.slug.toLowerCase()) ||
-              (agentRoleNames as readonly string[]).includes(role.name.trim().toLowerCase()),
-          ),
+          user.roles.some(canBeAgentRole),
       )
     : [];
 
@@ -260,7 +256,7 @@ export function UsersWorkspace({
     <>
       <PageHeader
         title="Users"
-        description="Accounts, roles and brokers."
+        description="Accounts, roles and team leads."
         actions={
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <ButtonLink

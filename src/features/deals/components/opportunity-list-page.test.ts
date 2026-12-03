@@ -57,11 +57,11 @@ it("shows each opportunity as a card with its value, probability and close date"
   expect(html).toContain("75%");
   expect(html).toContain('aria-valuenow="75"');
   expect(html).toContain("Closes Dec 15, 2026");
-  expect(html).toContain("Agent: Ana Cruz");
+  expect(html).toContain("Assigned to: Ana Cruz");
   // A won opportunity with no value, agent or date still reads plainly.
   expect(html).toContain("Won");
   expect(html).toContain("No value yet");
-  expect(html).toContain("Agent: Unassigned");
+  expect(html).toContain("Assigned to: Unassigned");
   expect(html).toContain("No close date");
   expect(html).toContain("Showing 2 of 2 opportunities");
 });

@@ -27,6 +27,7 @@ type OrgNode = OrgChartUser & { children: OrgNode[] };
 const roleTiers = [
   "super administrator",
   "administrator",
+  "sales administrator",
   "sales manager",
   "broker",
   "agent",

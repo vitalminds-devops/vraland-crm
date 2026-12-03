@@ -31,7 +31,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
 import { brokerRoleSlugs } from "@/lib/permissions/catalog";
-import { eligibleAgent } from "../lib/assignment";
+import { eligibleAgent, userRoleNames } from "../lib/assignment";
 import {
   contactStageName,
   contactStagePosition,
@@ -160,6 +160,8 @@ export async function listContacts(input: {
         opportunities: contactOpportunities,
         assignedFirstName: users.firstName,
         assignedLastName: users.lastName,
+        // Any role paid a commission can be the Agent, so the table names it.
+        assignedRoles: userRoleNames(users.id),
         brokerUserId: contacts.brokerUserId,
         brokerFirstName: brokerUser.firstName,
         brokerLastName: brokerUser.lastName,
@@ -282,6 +284,7 @@ export async function getContactOptions() {
         brokerId: users.brokerId,
         brokerFirstName: brokerUser.firstName,
         brokerLastName: brokerUser.lastName,
+        roleNames: userRoleNames(users.id),
       })
       .from(users)
       .leftJoin(brokerUser, eq(users.brokerId, brokerUser.id))

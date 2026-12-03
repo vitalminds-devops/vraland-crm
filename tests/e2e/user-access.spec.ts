@@ -221,7 +221,7 @@ test("administrator onboards broker-linked and independent agents without a lice
   await page.getByRole("textbox", { name: /^Email/ }).fill(email);
   await page.getByRole("textbox", { name: /^Phone/ }).fill("+639171234567");
   await expect(page.getByRole("textbox", { name: /^License/ })).toHaveCount(0);
-  await page.getByRole("combobox", { name: /^Broker/ }).selectOption(brokerId);
+  await page.getByRole("combobox", { name: /^Team lead/ }).selectOption(brokerId);
   await page
     .getByLabel(/^Password/)
     .filter({ visible: true })
@@ -286,7 +286,7 @@ test("administrator onboards broker-linked and independent agents without a lice
   await page.getByRole("textbox", { name: /^First name/ }).fill("Independent");
   await page.getByRole("textbox", { name: /^Last name/ }).fill("Agent");
   await page.getByRole("textbox", { name: /^Email/ }).fill(independentEmail);
-  await expect(page.getByRole("combobox", { name: /^Broker/ })).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: /^Team lead/ })).toHaveValue("");
   await page
     .getByLabel(/^Password/)
     .filter({ visible: true })

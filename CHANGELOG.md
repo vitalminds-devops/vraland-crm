@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A new role, Sales Administrator, with the same access as Administrator: every permission, all records, and only a Super Administrator can change it.
+- Each development can keep a CTS template: a Word file whose blanks are marked as fields such as {buyer_name} or {price_words}, uploaded, downloaded or replaced on the development's page. An opportunity at Reservation or later then has Generate CTS, which downloads the contract filled in with the buyer, units, purchase price, down payment, monthly payments and balance from its bill. Spouse, signing date and place, and the notary part stay blank to fill in by hand.
+
+### Changed
+
+- The contact form's Assigned to list names each person's role ("Juan Cruz · Sales manager"), and the Contacts list shows their role under their name.
+- Anyone whose role has its own commission rate (above 0% in Settings → Commissions) can be assigned a contact or opportunity, and receive handed-over records, not just people with the Agent, Broker and Master broker roles.
+- A won sale pays the person it's assigned to their own role's rate when there is no commission link between their role and their team lead's; before, they earned nothing. A link, when set, still decides both shares.
+- The floor menu no longer repeats Rename at the bottom; each floor's pencil renames it.
+- Contacts, opportunities and viewings say Assigned to and Team lead instead of Agent and Broker (lists, forms, filters, exports, Reassign, Reassign team lead and the permissions), since anyone whose role has a commission rate can hold them; each person's role still shows beside their name. Agent and Broker now only name roles.
+
 ## [0.19.0] - 2026-12-03
 
 ### Changed

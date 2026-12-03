@@ -47,8 +47,8 @@ export default async function LostPage() {
           }))}
         />
         <Breakdown
-          title="By agent"
-          noun={["agent", "agents"]}
+          title="Assigned to"
+          noun={["person", "people"]}
           total={total}
           rows={data.agents.map((v) => ({
             label: v.firstName ? `${v.firstName} ${v.lastName ?? ""}`.trim() : "Unassigned",

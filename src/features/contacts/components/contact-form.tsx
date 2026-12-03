@@ -28,7 +28,7 @@ import { createDealForContact, saveDealForContact } from "@/features/deals/actio
 import { contactDealSchema, type ContactDealInput } from "@/features/deals/schemas/deal.schema";
 import type { MoveStage } from "@/features/deals/lib/stage-move";
 import { canStartDealInStage } from "@/features/deals/lib/stage-transitions";
-import { isBrokerAccessRoleSlug } from "@/lib/permissions/catalog";
+import { isAdministratorRoleSlug, isBrokerAccessRoleSlug } from "@/lib/permissions/catalog";
 import {
   checkContactDuplicate,
   createContact,
@@ -138,6 +138,8 @@ type ContactFormProps = {
       brokerId: string | null;
       brokerFirstName: string | null;
       brokerLastName: string | null;
+      /** Their roles, shown beside their name: any role paid a commission can be the Agent. */
+      roleNames?: string | null;
     }[];
     /** Opportunity options used by the embedded opportunity section. */
     dealStages: MoveStage[];
@@ -250,9 +252,7 @@ export function ContactForm({
   }
 
   const isAdmin =
-    currentRoles.includes("super-administrator") ||
-    currentRoles.includes("administrator") ||
-    currentRoles.includes("master-broker");
+    currentRoles.some(isAdministratorRoleSlug) || currentRoles.includes("master-broker");
   const isBroker = currentRoles.some(isBrokerAccessRoleSlug);
   const isAgent = currentRoles.includes("agent");
 
@@ -811,23 +811,31 @@ export function ContactForm({
                     : "It starts in Leads."}
           </p>
           <FormRow>
-            <FormField label="Agent" required={!contactId} error={errors.agentUserId?.message}>
+            <FormField
+              label="Assigned to"
+              required={!contactId}
+              error={errors.agentUserId?.message}
+            >
               <FormSelect {...register("agentUserId")}>
-                <option value="">Select an agent</option>
+                <option value="">Choose someone</option>
                 {initial?.agentUserId &&
                   !filteredAssignees.some((agent) => agent.id === initial.agentUserId) && (
                     <option value={initial.agentUserId} disabled>
-                      Current agent
+                      Currently assigned
                     </option>
                   )}
                 {filteredAssignees.map((value) => (
                   <option key={value.id} value={value.id}>
+                    {/* Any role paid a commission can be assigned, so say which. */}
                     {value.firstName} {value.lastName}
+                    {value.roleNames ? ` · ${value.roleNames}` : ""}
                   </option>
                 ))}
               </FormSelect>
               {brokerName && (
-                <div className="mt-1.5 text-xs text-[var(--text-muted)]">Broker: {brokerName}</div>
+                <div className="mt-1.5 text-xs text-[var(--text-muted)]">
+                  Team lead: {brokerName}
+                </div>
               )}
             </FormField>
             {showDealFields && (

@@ -31,7 +31,7 @@ import {
   requirePermission,
 } from "@/lib/permissions/authorization";
 import {
-  administratorRoleSlug,
+  isAdministratorRoleSlug,
   agentRoleSlug,
   brokerIdTargetRoleSlugs,
   isAgentRoleSlug,
@@ -217,7 +217,7 @@ async function validateUserAssignment(
   }
   // Every role, agents included, may be created without a broker.
   if (!brokerId) return null;
-  if (brokerId === userId) return "A user cannot be assigned as their own broker.";
+  if (brokerId === userId) return "A user can't be their own team lead.";
   const kept = brokerId === currentBrokerId;
   const [organizationBroker] = await db
     .select({ id: users.id })
@@ -233,7 +233,7 @@ async function validateUserAssignment(
       ),
     )
     .limit(1);
-  if (!organizationBroker && !kept) return "The selected broker is unavailable.";
+  if (!organizationBroker && !kept) return "The selected team lead is unavailable.";
   const brokerRoles = await db
     .select({ slug: roles.slug })
     .from(userRoles)
@@ -1206,9 +1206,9 @@ export async function updateRolePermissions(input: unknown): Promise<SettingsRes
         "The Super Administrator role is managed by the system and cannot be edited here.",
       ),
     );
-  if (role.slug === administratorRoleSlug && !isSuperAdministrator)
+  if (isAdministratorRoleSlug(role.slug) && !isSuperAdministrator)
     return failure(
-      permissionDenied("Only a Super Administrator can change the Administrator role."),
+      permissionDenied(`Only a Super Administrator can change the ${role.name} role.`),
     );
   // What the role has now, for the remove check and the audit log.
   const current = (

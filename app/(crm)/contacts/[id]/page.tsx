@@ -99,7 +99,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               <h2 className="text-[16px] font-semibold leading-none">Overview</h2>
             </div>
             <dl className="mt-4 grid gap-3 text-sm">
-              <Fact icon={<UserRound />} label="Agent">
+              <Fact icon={<UserRound />} label="Assigned to">
                 {[c.assignedFirstName, c.assignedLastName].filter(Boolean).join(" ") || null}
               </Fact>
               <Fact icon={<KanbanSquare />} label="Pipeline stage">

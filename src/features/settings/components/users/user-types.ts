@@ -1,7 +1,13 @@
 import { getInitials } from "@/features/contacts/lib/helpers";
 import type { DataScope } from "@/lib/permissions/catalog";
 
-export type RoleRef = { id: string; name: string; slug: string };
+export type RoleRef = {
+  id: string;
+  name: string;
+  slug: string;
+  /** Its own commission rate; a role paid one can be a contact's Agent. */
+  commissionRate?: string | null;
+};
 
 export type BrokerOption = {
   id: string;

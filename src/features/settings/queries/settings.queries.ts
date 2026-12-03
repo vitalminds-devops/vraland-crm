@@ -195,6 +195,7 @@ export async function listUsers(search?: string) {
       roleId: roles.id,
       roleName: roles.name,
       roleSlug: roles.slug,
+      roleRate: roles.commissionRate,
     })
     .from(users)
     .leftJoin(userRoles, eq(users.id, userRoles.userId))
@@ -229,7 +230,7 @@ export async function listUsers(search?: string) {
   const grouped = new Map<
     string,
     (typeof rows)[number] & {
-      roles: { id: string; name: string; slug: string }[];
+      roles: { id: string; name: string; slug: string; commissionRate: string | null }[];
     }
   >();
   for (const row of rows) {
@@ -239,6 +240,7 @@ export async function listUsers(search?: string) {
         id: row.roleId,
         name: row.roleName,
         slug: row.roleSlug,
+        commissionRate: row.roleRate,
       });
     grouped.set(row.id, item);
   }

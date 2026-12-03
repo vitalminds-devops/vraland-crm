@@ -95,7 +95,7 @@ export function ViewingForm({
                         Schedule viewing
                       </DialogTitle>
                       <DialogDescription className="mt-0.5 text-[13px] text-muted-foreground">
-                        Property, client and agent.
+                        Property, contact and who it&apos;s assigned to.
                       </DialogDescription>
                     </div>
                   </div>
@@ -155,7 +155,7 @@ export function ViewingForm({
                   </Field>
 
                   {canAssign ? (
-                    <Field label="Agent">
+                    <Field label="Assigned to">
                       <NativeSelect name="agentUserId" className={cn(field, "pr-9")}>
                         <NativeSelectOption value="">Assign to me</NativeSelectOption>
                         {visibleAgents.map((v) => (

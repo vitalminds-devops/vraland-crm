@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ageOn,
+  canBeAgentRole,
   financingPreferences,
   financingPreferenceLabels,
   lifecycleLabel,
@@ -60,4 +61,17 @@ it("reads stages from older versions as today's Active or Inactive", () => {
   // Anything else is shown as stored, never dropped.
   expect(lifecycleStageOf("vip")).toBeNull();
   expect(lifecycleLabel("vip")).toBe("vip");
+});
+
+it("lets the agent and broker family, or any role paid a commission, be an Agent", () => {
+  expect(canBeAgentRole({ slug: "agent", name: "Agent" })).toBe(true);
+  expect(
+    canBeAgentRole({ slug: "sales-manager", name: "Sales manager", commissionRate: "2.00" }),
+  ).toBe(true);
+  expect(
+    canBeAgentRole({ slug: "sales-manager", name: "Sales manager", commissionRate: "0" }),
+  ).toBe(false);
+  expect(canBeAgentRole({ slug: "accounting", name: "Accounting", commissionRate: null })).toBe(
+    false,
+  );
 });

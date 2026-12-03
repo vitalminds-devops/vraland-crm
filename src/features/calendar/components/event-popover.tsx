@@ -145,7 +145,7 @@ export function EventPopover({
           />
         ) : null}
         {event.location ? <Detail icon={MapPin} label="Location" value={event.location} /> : null}
-        {viewingAgent ? <Detail icon={Link2} label="Agent" value={viewingAgent} /> : null}
+        {viewingAgent ? <Detail icon={Link2} label="Assigned to" value={viewingAgent} /> : null}
         {!event.viewingId && owner ? <Detail icon={User} label="Created by" value={owner} /> : null}
       </dl>
 

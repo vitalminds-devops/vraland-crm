@@ -92,13 +92,13 @@ export function ReportShell({
         <Field label="End date">
           <DatePicker name="to" defaultValue={filters.to} className={control} />
         </Field>
-        <Field label="Agent">
+        <Field label="Assigned to">
           <NativeSelect
             name="agent"
             defaultValue={filters.agent ?? ""}
             className={`${control} pr-9`}
           >
-            <NativeSelectOption value="">All agents</NativeSelectOption>
+            <NativeSelectOption value="">Everyone</NativeSelectOption>
             {options.agents.map((option) => (
               <NativeSelectOption key={option.id} value={option.id}>
                 {option.name}

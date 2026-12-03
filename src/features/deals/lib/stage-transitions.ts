@@ -1,4 +1,4 @@
-import { isBrokerAccessRoleSlug } from "@/lib/permissions/catalog";
+import { isAdministratorRoleSlug, isBrokerAccessRoleSlug } from "@/lib/permissions/catalog";
 import { resolveDataScope, type AuthorizationContext } from "@/lib/permissions/policy";
 
 export type StagePosition = {
@@ -95,12 +95,7 @@ export function resolveMoveRole(
   context: Pick<AuthorizationContext, "roles" | "permissions">,
 ): Role {
   const { roles } = context;
-  if (
-    roles.includes("super-administrator") ||
-    roles.includes("administrator") ||
-    roles.includes("master-broker")
-  )
-    return "admin";
+  if (roles.some(isAdministratorRoleSlug) || roles.includes("master-broker")) return "admin";
   if (roles.includes("sales-manager")) return "sales-manager";
   if (roles.some(isBrokerAccessRoleSlug)) return "broker";
   if (roles.includes("agent")) return "agent";

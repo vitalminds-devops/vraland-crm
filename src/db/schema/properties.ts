@@ -37,6 +37,9 @@ export const developments = pgTable(
     description: text(),
     coverImageStorageKey: text("cover_image_storage_key"),
     coverImageMimeType: varchar("cover_image_mime_type", { length: 100 }),
+    /** The Contract to Sell template: a Word file whose {fields} each opportunity fills. */
+    ctsTemplateStorageKey: text("cts_template_storage_key"),
+    ctsTemplateName: varchar("cts_template_name", { length: 255 }),
     status: varchar({ length: 30 }).default("active").notNull(),
     addressLine1: varchar("address_line1", { length: 255 }),
     barangay: varchar({ length: 120 }),

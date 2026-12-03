@@ -13,17 +13,15 @@ export type CommissionShare = {
 };
 
 /**
- * Splits a won sale by Settings → Commissions. A seller under a broker is paid only through a link
- * between their role and the broker's, which pays both sides; no link, no commission. An independent
- * seller (no broker) earns their own role's rate. Zero-rate shares are dropped.
+ * Splits a won sale by Settings → Commissions. A link between the seller's role and the broker's
+ * pays both sides. Without one (no broker, or no link to their role) the seller earns their own
+ * role's rate and the broker nothing. Zero-rate shares are dropped.
  */
 export function commissionSplit(input: {
   base: number;
   sellerRoleIds: string[];
   /** The broker's roles; empty when the broker holds none. */
   brokerRoleIds: string[];
-  /** Whether the seller works under a broker other than themselves. */
-  hasBroker: boolean;
   roleRates: ReadonlyMap<string, number | null>;
   links: CommissionLink[];
 }): CommissionShare[] {
@@ -42,14 +40,12 @@ export function commissionSplit(input: {
         share("seller", link.roleId, link.sellerRate),
         share("broker", link.parentRoleId, link.parentRate),
       ]
-    : input.hasBroker
-      ? []
-      : input.sellerRoleIds
-          .flatMap((roleId) => {
-            const rate = input.roleRates.get(roleId);
-            // A role without a rate, or at 0%, must not hide another role the seller holds that pays.
-            return rate == null || rate <= 0 ? [] : [share("seller", roleId, rate)];
-          })
-          .slice(0, 1);
+    : input.sellerRoleIds
+        .flatMap((roleId) => {
+          const rate = input.roleRates.get(roleId);
+          // A role without a rate, or at 0%, must not hide another role the seller holds that pays.
+          return rate == null || rate <= 0 ? [] : [share("seller", roleId, rate)];
+        })
+        .slice(0, 1);
   return shares.filter((s) => s.rate > 0);
 }

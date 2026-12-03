@@ -14,6 +14,7 @@ export function roleDescriptionFor(name: string): string {
 
 const roleTones: Record<string, DotBadgeTone> = {
   administrator: "purple",
+  "sales-administrator": "purple",
   "super-administrator": "purple",
   broker: "blue",
   "master-broker": "purple",

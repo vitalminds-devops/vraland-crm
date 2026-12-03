@@ -98,9 +98,9 @@ test("manual contact intake creates its deal, detects duplicates and reassigns b
     .getByRole("main")
     .getByRole("button", { name: /Actions for BUYER, MANUAL/i })
     .click();
-  await page.getByRole("menuitem", { name: "Reassign broker", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Reassign team lead", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("combobox", { name: /To Broker/ }).selectOption(broker);
+  await dialog.getByRole("combobox", { name: /To team lead/ }).selectOption(broker);
   await dialog.getByLabel("Reason", { exact: false }).fill("Fixture broker handover");
   await dialog.getByRole("button", { name: "Reassign", exact: true }).click();
   await expect

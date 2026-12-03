@@ -38,6 +38,8 @@ export type Contact = {
   stageProbability: number | null;
   assignedFirstName: string | null;
   assignedLastName: string | null;
+  /** The Agent's roles, shown under their name. */
+  assignedRoles?: string | null;
   brokerUserId?: string | null;
   brokerFirstName: string | null;
   brokerLastName: string | null;
@@ -217,7 +219,7 @@ export function ContactRow({
           ...(canReassign
             ? [
                 {
-                  label: "Reassign broker",
+                  label: "Reassign team lead",
                   icon: <Users />,
                   onSelect: () => onReassignBroker?.(contact.id),
                 },
@@ -266,15 +268,22 @@ export function ContactRow({
         </div>
         <StageCell opportunities={contact.opportunities ?? []} />
         <p className="text-[13px] lg:text-sm">
-          <span className="text-muted-foreground lg:sr-only">Agent: </span>
+          <span className="text-muted-foreground lg:sr-only">Assigned to: </span>
           {assignedAgent ? (
-            <span className="font-medium text-foreground">{assignedAgent}</span>
+            <>
+              <span className="font-medium text-foreground">{assignedAgent}</span>
+              {contact.assignedRoles && (
+                <span className="block truncate text-[12.5px] text-muted-foreground max-lg:inline max-lg:before:content-['_·_']">
+                  {contact.assignedRoles}
+                </span>
+              )}
+            </>
           ) : (
             <span className="text-muted-foreground">Unassigned</span>
           )}
         </p>
         <p className="text-[13px] lg:text-sm">
-          <span className="text-muted-foreground lg:sr-only">Broker: </span>
+          <span className="text-muted-foreground lg:sr-only">Team lead: </span>
           {broker ? (
             <span className="font-medium text-foreground">{broker}</span>
           ) : (

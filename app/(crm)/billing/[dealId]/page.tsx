@@ -124,7 +124,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   };
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`
-    : "No broker";
+    : "No team lead";
   // A lost or cancelled deal takes no payments; reopen it first.
   const canRecord =
     bill.canManage &&
@@ -204,7 +204,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 <dd>{bill.developmentName || "—"}</dd>
               </div>
               <div>
-                <dt>Broker</dt>
+                <dt>Team lead</dt>
                 <dd>{broker}</dd>
               </div>
             </dl>
@@ -606,7 +606,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                     value={unitLabel}
                   />
                 )}
-                <Line label="Broker" value={broker} />
+                <Line label="Team lead" value={broker} />
                 {address && <Line label="Address" value={address} />}
               </dl>
             </Panel>

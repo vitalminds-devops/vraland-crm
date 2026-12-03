@@ -48,7 +48,7 @@ export function ContactsGroupedByBroker({ contacts }: ContactsGroupedByBrokerPro
     (acc, contact) => {
       const brokerName = contact.brokerFirstName
         ? `${contact.brokerFirstName} ${contact.brokerLastName}`.trim()
-        : "No broker";
+        : "No team lead";
       const brokerId = (contact.brokerFirstName && contact.brokerUserId) || "none";
 
       if (!acc[brokerId]) {
@@ -146,7 +146,7 @@ export function ContactsGroupedByBroker({ contacts }: ContactsGroupedByBrokerPro
                           {displayName}
                         </Link>
                         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          Agent: {assignedAgent || "Unassigned"}
+                          Assigned to: {assignedAgent || "Unassigned"}
                         </p>
                         <div className="mt-1.5 sm:hidden" aria-label="Pipeline stage">
                           <PipelineStageBadge

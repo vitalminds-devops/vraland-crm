@@ -31,7 +31,7 @@ it("shows each breakdown as ranked rows with each row's share of lost opportunit
     "Nov 2026",
     "No close date",
     "2 reasons",
-    "1 agent",
+    "1 person",
   ])
     expect(html).toContain(text);
   // 3 of 4 lost, and the single agent holds all of them.

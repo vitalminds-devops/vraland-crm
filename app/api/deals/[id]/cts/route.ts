@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+
+import { ctsFields, fillCts } from "@/features/deals/lib/cts";
+import { getDealCts } from "@/features/deals/queries/deal-cts.queries";
+import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
+import { logError } from "@/lib/logger";
+import { getDocumentStorage } from "@/lib/storage/document-storage";
+
+/** The opportunity's Contract to Sell: its development's template with every field filled in. */
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const record = await loadFileRecord(id, getDealCts);
+  if (record instanceof NextResponse) return record;
+
+  try {
+    const template = await getDocumentStorage().get(record.storageKey);
+    const file = fillCts(template, ctsFields(record.input));
+    return new NextResponse(new Uint8Array(file), {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Content-Disposition": contentDisposition("attachment", record.fileName),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    logError("CTS generation failed", error, { operation: "deal_cts_generate", dealId: id });
+    return new NextResponse("Couldn't make the CTS. Check the template's fields.", { status: 500 });
+  }
+}

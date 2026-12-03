@@ -53,7 +53,7 @@ export async function reassignDealAgent(input: unknown): Promise<ActionResult<{ 
       ),
     )
     .limit(1);
-  if (!agent) return failure(outOfScope("The selected agent is unavailable."));
+  if (!agent) return failure(outOfScope("The selected person is unavailable."));
 
   try {
     const outcome = await db.transaction(async (tx) => {
@@ -123,7 +123,7 @@ export async function reassignDealAgent(input: unknown): Promise<ActionResult<{ 
         organizationId: context.organizationId,
         actorUserId: context.userId,
         activityType: "deal.agent_reassigned",
-        summary: `${deal.title} was reassigned to ${name || "another agent"}.`,
+        summary: `${deal.title} was reassigned to ${name || "someone else"}.`,
         dealId,
         metadata: { reason },
       });
@@ -140,7 +140,7 @@ export async function reassignDealAgent(input: unknown): Promise<ActionResult<{ 
     });
     if (outcome === "missing") return notFoundFailure("Opportunity");
     if (outcome === "same")
-      return failureFrom(ActionErrorCode.INVALID_INPUT, "That agent already has it.");
+      return failureFrom(ActionErrorCode.INVALID_INPUT, "It's already assigned to them.");
   } catch (error) {
     if (error instanceof InactiveAssigneeError) return validationFailure(error.message);
     logError("Deal agent reassignment failed", error, { operation: "deal_reassign_agent" });

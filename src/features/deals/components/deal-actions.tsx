@@ -181,7 +181,7 @@ export function DealActions({
             {reassign && (
               <DropdownMenuItem onSelect={() => setReassigning(true)} className="min-h-10">
                 <UserRoundCog aria-hidden="true" />
-                Reassign agent
+                Reassign
               </DropdownMenuItem>
             )}
             {reassign && canDelete && <DropdownMenuSeparator />}

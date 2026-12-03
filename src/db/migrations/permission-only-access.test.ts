@@ -9,6 +9,11 @@ import {
 
 const migration = readFileSync(resolve(__dirname, "0049_permission_only_access.sql"), "utf8");
 
+// Sales Administrator came later (0091), with a copy of Administrator's grants.
+const builtBefore = (Object.keys(rolePermissionDefaults) as RoleSlug[]).filter(
+  (slug) => slug !== "sales-administrator",
+);
+
 /** The role slugs one `JOIN permissions p ON p.key = '<key>' WHERE r.slug IN (...)` block grants. */
 function grantedTo(key: string) {
   const block = migration.match(
@@ -18,7 +23,7 @@ function grantedTo(key: string) {
 }
 
 it("gives Move opportunities back to every built-in role whose defaults have it", () => {
-  const expected = (Object.keys(rolePermissionDefaults) as RoleSlug[])
+  const expected = builtBefore
     .filter((slug) =>
       (rolePermissionDefaults[slug] as readonly string[]).includes("deals.move_back"),
     )
@@ -61,7 +66,7 @@ it("gives Access all properties and Manage shared files only to the roles that h
     .sort();
   expect(granted).toEqual(["administrator", "super-administrator"]);
   for (const key of ["properties.access_all", "documents.manage_shared"] as const) {
-    const holders = (Object.keys(rolePermissionDefaults) as RoleSlug[])
+    const holders = builtBefore
       .filter((slug) => (rolePermissionDefaults[slug] as readonly string[]).includes(key))
       .sort();
     expect(holders).toEqual(granted);

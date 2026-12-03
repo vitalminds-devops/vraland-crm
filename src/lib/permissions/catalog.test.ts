@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  isAdministratorRoleSlug,
   brokerAccessRoleSlugs,
   permissionModule,
   roleDataScopeDefaults,
@@ -24,7 +25,7 @@ it("gives every role the data access it had before it became a permission", () =
 it("grants document archive permission only to administrator roles by default", () => {
   for (const role of Object.keys(rolePermissionDefaults) as RoleSlug[]) {
     expect(new Set<string>(rolePermissionDefaults[role]).has("documents.archive")).toBe(
-      role === "administrator" || role === "super-administrator",
+      isAdministratorRoleSlug(role),
     );
   }
 });

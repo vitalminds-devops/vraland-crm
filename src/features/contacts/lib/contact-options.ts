@@ -77,6 +77,22 @@ export const mobilePhoneFields = ["mobilePhone1", "mobilePhone2", "mobilePhone3"
 export const agentRoleSlugs = ["agent", ...brokerAccessRoleSlugs, "master-broker"] as const;
 export const agentRoleNames = ["agent", "agent / broker", "master broker"] as const;
 
+/**
+ * Whether someone holding this role may be a contact's Agent: the agent and broker family, or any
+ * role paid its own commission (a rate above 0% in Settings → Commissions). Mirrors `eligibleAgent`.
+ */
+export function canBeAgentRole(role: {
+  slug: string;
+  name: string;
+  commissionRate?: string | number | null;
+}): boolean {
+  return (
+    (agentRoleSlugs as readonly string[]).includes(role.slug.toLowerCase()) ||
+    (agentRoleNames as readonly string[]).includes(role.name.trim().toLowerCase()) ||
+    Number(role.commissionRate ?? 0) > 0
+  );
+}
+
 export const preferredMethodOptions = [
   "phone",
   "landline",

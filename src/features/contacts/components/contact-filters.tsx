@@ -134,11 +134,11 @@ export function ContactFilters({
   const brokerSelect = (
     <Select
       name="broker"
-      aria-label="Broker"
+      aria-label="Team lead"
       value={values.broker}
       onChange={(e) => applySelect("broker", e.target.value)}
     >
-      <option value="">All brokers</option>
+      <option value="">All team leads</option>
       {brokers.map((broker) => (
         <option key={broker.id} value={broker.id}>
           {broker.firstName} {broker.lastName}
@@ -179,7 +179,7 @@ export function ContactFilters({
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          {mode === "table" ? "Table" : "By broker"}
+          {mode === "table" ? "Table" : "By team lead"}
         </button>
       ))}
     </div>
@@ -235,7 +235,7 @@ export function ContactFilters({
               <DialogTitle className="text-base font-semibold">Filters</DialogTitle>
               <div className="mt-4 grid gap-4">
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Broker
+                  Team lead
                   {brokerSelect}
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">

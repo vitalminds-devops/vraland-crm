@@ -99,7 +99,7 @@ export default async function BillingPage({
           search={{
             value: q.search,
             label: "Search billing",
-            placeholder: "Search contact, broker, property, unit or code",
+            placeholder: "Search contact, team lead, property, unit or code",
           }}
           keep={{ status }}
           chips={

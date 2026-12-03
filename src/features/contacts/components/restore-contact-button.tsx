@@ -41,13 +41,13 @@ export function RestoreContactButton({
     <div className="flex items-center justify-end gap-2">
       {picking && (
         <NativeSelect
-          aria-label="New agent"
+          aria-label="Assign to"
           wrapperClassName="w-44"
           value={agentId}
           onChange={(event) => setAgentId(event.target.value)}
           disabled={pending}
         >
-          <NativeSelectOption value="">New agent</NativeSelectOption>
+          <NativeSelectOption value="">Assign to</NativeSelectOption>
           {agents.map((agent) => (
             <NativeSelectOption key={agent.id} value={agent.id}>
               {agent.firstName} {agent.lastName}

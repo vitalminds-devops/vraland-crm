@@ -39,10 +39,12 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Say | Not | Where / notes |
 |---|---|---|
 | Contact | client, buyer, customer, lead (for the person) | The person buying. "Lead" is a stage, not a person. |
-| Agent | assigned agent, owner, assigned to, responsible agent | The user handling a contact, opportunity or viewing. Not for people invited to a calendar event (see Calendar). |
+| Assigned to | Agent (for the person on a contact/opportunity), assigned agent, owner | The user handling a contact, opportunity or viewing; anyone whose role has a commission rate. Show their role beside the name. "Reassign", "Choose someone". Not for people invited to a calendar event (see Calendar). |
+| Team lead | Broker (for the person on a contact/opportunity), upline, leader | The person the assigned user reports to, on a contact or opportunity and as a user's "Who they report to". "Reassign team lead", "No team lead". |
+| Agent | assigned agent, responsible agent | Only the role name (and the Agent leaderboard report). Never for the person on a contact, opportunity or viewing: say Assigned to. |
 | Co-agent | second agent, partner | An extra agent on an opportunity. |
-| Broker | supervisor, leader | The agent's broker. "Reassign broker". |
-| Master Broker, Sales Manager, Administrator, Super Administrator | admin, superadmin, master broker | Role names keep the capitals shown on the Roles page. As a field label use sentence case: "Master broker", "Broker". |
+| Broker | supervisor | Only the role name. Never for the person on a contact or opportunity: say Team lead. |
+| Master Broker, Sales Manager, Sales Administrator, Administrator, Super Administrator | admin, superadmin, master broker | Role names keep the capitals shown on the Roles page. In a sentence or role list use sentence case: "Master broker", "Broker". |
 | User | account, member, staff | Anyone who signs in. "Create user", "Archived users". |
 | Assignee | assigned to, owner | Tasks only. |
 | Created by | owner, creator, author | Tasks, events, campaigns. |
@@ -54,6 +56,7 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Opportunity / Opportunities | deal, sale, transaction | Any record in Sales pipeline, at any stage. Also CSV column names. |
 | Lead | prospect, new deal | An opportunity in the Leads stage. "Contacts & leads" is the page name. |
 | Leads, Opportunity, Reservation, CTS Signed - Won, Closed - Lost | Opportunity & Reservation, Cancelled (as a stage) | Stage names exactly as stored. Use them only when you mean the stage. |
+| CTS template, Generate CTS | contract template, Contract to Sell (as a label), create contract | A development's Word file with {fields}; the opportunity's button that fills it. |
 | Move to Opportunity | convert, promote | The four-step dialog: Documents, Address, Property interest, Unit selection. |
 | Won | closed, closed-won, closed sales | The outcome. "Won sales", "Won opportunities". |
 | Lost, Cancelled | dropped, void | Outcomes. Cancelled is no longer a stage. |
@@ -124,7 +127,7 @@ Decided words (being implemented now):
 | Titles and buttons | Add event, Schedule viewing, Edit event, Edit viewing |
 | Row for the creator | Created by |
 
-- "Agent" stays the word for the agent on a contact, opportunity or viewing. Don't use it for people invited to an event.
+- "Assigned to" is the word for the person on a contact, opportunity or viewing. Don't use it for people invited to an event.
 - "Invited" is also a user status in Settings (account not yet used). Keep both; the context differs.
 - Viewing statuses: Scheduled, Confirmed, Completed, Cancelled, No-show, Rescheduled.
 
@@ -147,7 +150,7 @@ A button says exactly what it does: verb + thing. The toast repeats the verb in 
 | Import CSV | Contacts import. | |
 | Print | Printouts. | Print bill, Print / Save as PDF |
 | Move to … | Stage moves. | Move to Opportunity, Move to Reservation |
-| Reassign … | Hand over to another person. | Reassign agent, Reassign broker |
+| Reassign … | Hand over to another person. | Reassign, Reassign team lead |
 | Record payment, Schedule viewing, Send now, Give access | Domain actions; keep these exact words. | |
 | Accept / Decline, Approve / Reject | Responses. | |
 | Cancel | Closes a form or dialog without saving. | |

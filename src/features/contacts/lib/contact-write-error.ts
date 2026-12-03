@@ -18,7 +18,7 @@ export function writeErrorMessage(error: {
     case "22008":
       return "One of the dates is not valid.";
     case "23503":
-      return "The selected agent, development or unit no longer exists. Refresh and pick again.";
+      return "The selected person, development or unit no longer exists. Refresh and pick again.";
     case "42703":
     case "42P01":
       return "The database is out of date. Ask an Administrator to run the database migrations.";

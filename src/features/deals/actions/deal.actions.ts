@@ -129,7 +129,7 @@ export async function createDealForContact(
         ),
       )
       .limit(1);
-    if (!row) return failure(outOfScope("The selected agent is unavailable."));
+    if (!row) return failure(outOfScope("The selected person is unavailable."));
   }
   try {
     const id = await db.transaction(async (tx) => {

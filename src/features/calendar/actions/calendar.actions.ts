@@ -306,7 +306,8 @@ export async function createViewing(input: unknown): Promise<CalendarResult> {
         ),
       )
       .limit(1);
-    if (!agent) return failureFrom(ActionErrorCode.NOT_FOUND, "The selected agent is unavailable.");
+    if (!agent)
+      return failureFrom(ActionErrorCode.NOT_FOUND, "The selected person is unavailable.");
   }
 
   const viewingAgentId = agentUserId || context.userId;
@@ -388,7 +389,7 @@ export async function createViewing(input: unknown): Promise<CalendarResult> {
 
       return viewing.id;
     });
-    if (!id) return failure(conflict("The agent already has a viewing at that time."));
+    if (!id) return failure(conflict("They already have a viewing at that time."));
     refresh();
     return success({ id });
   } catch (error) {
@@ -512,7 +513,7 @@ export async function updateViewingStatus(input: unknown): Promise<CalendarResul
       });
       return true;
     });
-    if (!saved) return failure(conflict("The agent already has a viewing at that time."));
+    if (!saved) return failure(conflict("They already have a viewing at that time."));
     refresh();
     return success({ id: v.id });
   } catch (error) {
@@ -645,7 +646,7 @@ export async function updateCalendarEvent(input: unknown): Promise<CalendarResul
       });
       return true;
     });
-    if (!saved) return failure(conflict("The agent already has a viewing at that time."));
+    if (!saved) return failure(conflict("They already have a viewing at that time."));
     refresh();
     return success({ id: v.id });
   } catch (error) {

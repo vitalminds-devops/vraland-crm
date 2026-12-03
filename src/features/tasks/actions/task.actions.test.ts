@@ -110,7 +110,7 @@ it("refuses an assignee who stopped being active before the task was written", a
   mocks.permissions = ["records.view_all"];
   expect(await createTask({ ...input, assignedUserId: outsider })).toMatchObject({
     success: false,
-    error: { code: "VALIDATION_ERROR", message: "Select an active agent." },
+    error: { code: "VALIDATION_ERROR", message: "Choose someone active." },
   });
   expect(mocks.inserted).not.toHaveBeenCalled();
 });

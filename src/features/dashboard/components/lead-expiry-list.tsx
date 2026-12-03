@@ -55,7 +55,7 @@ export function LeadExpiryList({ items }: { items: DashboardData["leads"] }) {
                   {name}
                 </Link>
                 <p className="truncate text-[12.5px] text-muted-foreground">
-                  {[place.join(" — "), lead.agentName].filter(Boolean).join(" · ") || "No agent"}
+                  {[place.join(" — "), lead.agentName].filter(Boolean).join(" · ") || "Unassigned"}
                 </p>
               </div>
               <div className="w-32 shrink-0 text-right sm:w-40">

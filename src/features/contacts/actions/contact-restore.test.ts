@@ -142,7 +142,7 @@ it("refuses a new agent who is not active", async () => {
   mocks.reads = [[{ id: newAgent }], [archived]];
   expect(await restoreContact("contact", newAgent)).toMatchObject({
     success: false,
-    error: { message: "Select an active agent." },
+    error: { message: "Choose someone active." },
   });
   expect(mocks.updates).toEqual([]);
 });

@@ -19,7 +19,7 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
   async sales(filters) {
     const data = await getSalesReport(filters, EXPORT_LIMIT);
     return [
-      ["Opportunity", "Agent", "Property", "Close date", `Amount (${data.currency})`],
+      ["Opportunity", "Assigned to", "Property", "Close date", `Amount (${data.currency})`],
       ...data.closedDeals.map((deal) => [
         deal.title,
         deal.agentName,

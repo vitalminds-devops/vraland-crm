@@ -67,19 +67,19 @@ export function ReassignAgentButton({
         <DialogTrigger asChild>
           <Button variant="secondary" className="gap-2">
             <UserRoundCog aria-hidden="true" className="size-4" />
-            Reassign agent
+            Reassign
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="max-w-md">
-        <DialogTitle>Reassign agent</DialogTitle>
+        <DialogTitle>Reassign</DialogTitle>
         <DialogDescription>Commission moves too.</DialogDescription>
         <form onSubmit={submit} className="grid gap-4">
           <div className="grid gap-1.5">
-            <Label htmlFor="reassign-agent">Agent</Label>
+            <Label htmlFor="reassign-agent">Assign to</Label>
             <NativeSelect id="reassign-agent" name="agentUserId" required defaultValue="">
               <NativeSelectOption value="" disabled>
-                Choose an agent
+                Choose someone
               </NativeSelectOption>
               {choices.map((agent) => (
                 <NativeSelectOption key={agent.id} value={agent.id}>

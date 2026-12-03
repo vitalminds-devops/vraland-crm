@@ -78,10 +78,10 @@ it("shows assigned agents independently of broker assignment", () => {
     /<[^>]+>/g,
     "",
   );
-  expect(html).toContain("Agent: Ana Santos");
-  expect(html).toContain("Broker: Mira Lim");
-  expect(html).toContain("Agent: Unassigned");
-  expect(html).toContain("Broker: None");
+  expect(html).toContain("Assigned to: Ana Santos");
+  expect(html).toContain("Team lead: Mira Lim");
+  expect(html).toContain("Assigned to: Unassigned");
+  expect(html).toContain("Team lead: None");
 });
 
 it("passes page size through the page wrappers", () => {

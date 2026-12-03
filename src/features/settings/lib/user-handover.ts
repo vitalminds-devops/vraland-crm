@@ -215,7 +215,7 @@ export async function handOverWork(
     .where(and(eq(users.id, toUserId), eligibleAgent(organizationId)))
     .limit(1);
   if (!receiver)
-    throw new HandoverError("The person taking over must be an active agent or broker.");
+    throw new HandoverError("The person taking over must be active and able to be assigned.");
   // A team member taking over stops reporting to the person leaving; nobody is their own broker.
   const receiverBrokerId = receiver.brokerId === fromUserId ? null : receiver.brokerId;
   if (work.team) await checkTeamHandover(tx, organizationId, fromUserId, toUserId);
@@ -226,7 +226,7 @@ export async function handOverWork(
     (await brokersOthersWork(tx, organizationId, fromUserId))
   )
     throw new HandoverError(
-      "The person taking over can't be a broker for their records. Choose a broker.",
+      "The person taking over can't be team lead for their records. Choose someone who can.",
     );
 
   const now = new Date();

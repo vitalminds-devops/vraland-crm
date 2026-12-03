@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         "Date paid",
         "Opportunity",
         "Contact",
-        "Broker",
+        "Team lead",
         "Unit",
         "Type",
         "Method",

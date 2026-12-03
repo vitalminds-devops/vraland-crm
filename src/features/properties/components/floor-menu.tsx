@@ -126,7 +126,7 @@ export function FloorMenu({
                     </span>
                   )}
                   {canManage && (
-                    // A mouse shortcut; keyboard and screen readers use the Rename item below.
+                    // A pointer shortcut on each floor's row.
                     <span
                       aria-hidden="true"
                       title="Rename"
@@ -146,12 +146,6 @@ export function FloorMenu({
             <>
               <DropdownMenuSeparator className="my-0" />
               <div className="p-1">
-                {active && (
-                  <DropdownMenuItem onSelect={() => setRenaming(active)} className="min-h-9">
-                    <PenLine aria-hidden="true" />
-                    Rename {active.label}
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem onSelect={() => setAdding(true)} className="min-h-9 text-primary">
                   <Plus aria-hidden="true" />
                   Add floors

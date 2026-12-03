@@ -126,7 +126,7 @@ export default async function PaymentsPage({
           search={{
             value: q.search,
             label: "Search payments",
-            placeholder: "Search contact, broker, unit or invoice no.",
+            placeholder: "Search contact, team lead, unit or invoice no.",
           }}
         />
 
@@ -163,8 +163,8 @@ export default async function PaymentsPage({
                         </span>
                       ),
                       row.brokerFirstName
-                        ? `Broker: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim()
-                        : "No broker",
+                        ? `Team lead: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim()
+                        : "No team lead",
                       row.referenceNo ? `Invoice no. ${row.referenceNo}` : "No invoice no.",
                     ]}
                     figure={{

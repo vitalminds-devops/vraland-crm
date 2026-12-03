@@ -31,6 +31,8 @@ const blocks = [
 
 it("brings every built-in role holding its default broadest key up to its catalog defaults", () => {
   for (const slug of Object.keys(rolePermissionDefaults) as RoleSlug[]) {
+    // Sales Administrator came later (0091), with a copy of Administrator's grants.
+    if (slug === "sales-administrator") continue;
     const defaults = (rolePermissionDefaults[slug] as readonly string[]).filter((key) =>
       (permissionCatalog.records as readonly string[]).includes(key),
     );

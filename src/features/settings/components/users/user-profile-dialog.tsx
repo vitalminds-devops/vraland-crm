@@ -154,8 +154,8 @@ export function UserProfileDialog({
                 <DetailRow label="Phone">
                   {user.phone ?? <span className="text-muted-foreground">Not set</span>}
                 </DetailRow>
-                <DetailRow label="Broker">
-                  {brokerName ?? <span className="text-muted-foreground">No broker</span>}
+                <DetailRow label="Team lead">
+                  {brokerName ?? <span className="text-muted-foreground">No team lead</span>}
                 </DetailRow>
                 <DetailRow label="Last sign-in">
                   <span className="inline-flex items-center gap-1.5">

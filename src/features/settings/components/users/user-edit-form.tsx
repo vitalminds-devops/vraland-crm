@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/form-kit";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { notify } from "@/components/ui/toast";
-import { administratorRoleSlug, superAdministratorRoleSlug } from "@/lib/permissions/catalog";
+import { isAdministratorRoleSlug, superAdministratorRoleSlug } from "@/lib/permissions/catalog";
 import { resolveDataScope } from "@/lib/permissions/policy";
 import {
   applyPermissionOverrides,
@@ -132,7 +132,7 @@ export function UserEditForm({ users, user, roles, brokers, permissionEditor }: 
           id: user.brokerId,
           label: recorded
             ? `${displayName(recorded)}${recorded.status === "active" ? "" : " (inactive)"}`
-            : "Current broker (archived)",
+            : "Current team lead (archived)",
         }
       : null;
   const baseline = useMemo(() => draftFromUser(user), [user]);
@@ -220,10 +220,10 @@ export function UserEditForm({ users, user, roles, brokers, permissionEditor }: 
       notify("Select at least one role.", "error");
       return;
     }
-    const hasRoleSlug = (ids: string[], slug: string) =>
-      ids.some((id) => roles.some((role) => role.id === id && role.slug === slug));
-    const grantsAdmin = hasRoleSlug(draft.roleIds, administratorRoleSlug);
-    const hadAdmin = hasRoleSlug(baseline.roleIds, administratorRoleSlug);
+    const hasAdminRole = (ids: string[]) =>
+      ids.some((id) => roles.some((role) => role.id === id && isAdministratorRoleSlug(role.slug)));
+    const grantsAdmin = hasAdminRole(draft.roleIds);
+    const hadAdmin = hasAdminRole(baseline.roleIds);
     if (grantsAdmin && !hadAdmin) {
       setConfirm("administrator");
       return;
@@ -325,12 +325,12 @@ export function UserEditForm({ users, user, roles, brokers, permissionEditor }: 
                     ))}
                 </FormSelect>
               </FormField>
-              <FormField label="Broker">
+              <FormField label="Team lead">
                 <FormSelect
                   value={draft.brokerId}
                   onChange={(event) => set("brokerId", event.target.value)}
                 >
-                  <NativeSelectOption value="">No broker</NativeSelectOption>
+                  <NativeSelectOption value="">No team lead</NativeSelectOption>
                   {keptBroker && (
                     <NativeSelectOption value={keptBroker.id}>
                       {keptBroker.label}

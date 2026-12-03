@@ -1,18 +1,5 @@
 import "server-only";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  lte,
-  or,
-  sql,
-  type AnyColumn,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -35,7 +22,7 @@ import {
   users,
 } from "@/db/schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
-import { eligibleAgent } from "@/features/contacts/lib/assignment";
+import { eligibleAgent, userRoleNames } from "@/features/contacts/lib/assignment";
 import { grantedPropertyCondition } from "@/lib/permissions/property-access";
 import {
   dataScopeCondition,
@@ -47,6 +34,7 @@ import { canManageBilling } from "@/lib/permissions/policy";
 import { resolveMoveRole } from "../lib/stage-transitions";
 import { dealFirstMonthPaid, dealReservationPaid } from "@/features/billing/lib/deal-payment";
 import { leadNotArchived } from "../lib/lead-not-archived";
+import { ctsStageReached, dealHasBill } from "./deal-cts.queries";
 import { isContactsFirstDeal } from "../lib/first-deal";
 import { ensurePipelineStages } from "../lib/ensure-pipeline-stages";
 import { BOARD_COLUMN_LIMIT } from "../lib/board-limit";
@@ -61,9 +49,7 @@ const toStage = alias(pipelineStages, "to_stage");
 const brokerUser = alias(users, "broker_user");
 const leadCreator = alias(users, "lead_creator");
 /** A user's role names, so a card can say who someone is rather than a fixed title. */
-const roleNamesOf = (userId: AnyColumn) =>
-  sql<string | null>`(select string_agg(r.name, ', ' order by r.name)
-    from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ${userId})`;
+const roleNamesOf = userRoleNames;
 
 /** The loss reasons someone marking an opportunity Lost can pick. */
 function activeLostReasons(organizationId: string) {
@@ -435,6 +421,8 @@ export async function getDeal(id: string) {
       lostReasonName: lostReasons.name,
       reservationPaid: dealReservationPaid,
       firstMonthPaid: dealFirstMonthPaid,
+      ctsReady: ctsStageReached,
+      hasBill: dealHasBill,
     })
     .from(deals)
     .innerJoin(pipelineStages, eq(deals.stageId, pipelineStages.id))

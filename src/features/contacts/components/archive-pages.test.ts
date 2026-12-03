@@ -80,9 +80,9 @@ it("shows archived contacts as cards, with Restore or Expired", async () => {
   for (const text of [
     "CON-1",
     "No email",
-    "Agent: Unassigned",
+    "Assigned to: Unassigned",
     "Archived Nov 20, 2026",
-    "Agent: Ana Cruz",
+    "Assigned to: Ana Cruz",
     "Archived on an unknown date",
     "Restore contact",
     "Expired",

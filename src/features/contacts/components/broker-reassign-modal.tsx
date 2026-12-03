@@ -88,14 +88,14 @@ export function BrokerReassignModal({
     });
 
     if (brokerCounts.size === 0) {
-      return "No broker assigned";
+      return "No team lead";
     }
 
     if (brokerCounts.size === 1) {
       const [brokerId] = brokerCounts.keys();
       const count = brokerCounts.get(brokerId);
       const name = brokerNames.get(brokerId) || "Unknown";
-      return `Current broker: ${name} (${count} contact${count !== 1 ? "s" : ""})`;
+      return `Current team lead: ${name} (${count} contact${count !== 1 ? "s" : ""})`;
     }
 
     const summary = Array.from(brokerCounts.entries())
@@ -137,12 +137,12 @@ export function BrokerReassignModal({
     }
 
     if (!toBrokerId) {
-      notify("Select a broker.", "error");
+      notify("Select a team lead.", "error");
       return;
     }
 
     if (!wouldChange) {
-      notify("Already on this broker.", "error");
+      notify("Already on this team lead.", "error");
       return;
     }
 
@@ -199,7 +199,7 @@ export function BrokerReassignModal({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Current brokers
+                  Current team leads
                 </label>
                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                   {currentBrokerSummary}
@@ -208,7 +208,7 @@ export function BrokerReassignModal({
 
               <div>
                 <Label htmlFor="toBroker" className="block text-sm font-medium">
-                  To Broker <span className="text-red-500">*</span>
+                  To team lead <span className="text-red-500">*</span>
                 </Label>
                 <NativeSelect
                   id="toBroker"
@@ -217,7 +217,7 @@ export function BrokerReassignModal({
                   required
                   className="mt-1 w-full rounded-md border border-gray-300 p-2 dark:border-gray-700 dark:bg-gray-800"
                 >
-                  <NativeSelectOption value="">Select target broker</NativeSelectOption>
+                  <NativeSelectOption value="">Select a team lead</NativeSelectOption>
                   {availableBrokers.map((broker) => (
                     <NativeSelectOption key={broker.id} value={broker.id}>
                       {broker.firstName} {broker.lastName}
