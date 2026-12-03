@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-03
+
 ### Changed
 
 - On the contact form, picking who it's assigned to always says who the team lead will be ("Team lead: Mira Lim" or "No team lead"), set in Settings → Users.
