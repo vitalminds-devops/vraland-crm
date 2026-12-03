@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils/cn";
 import { groupDigits } from "@/lib/utils/group-digits";
 
 import type { OpportunityDraft } from "../queries/opportunity.queries";
+import { IdCameraButton } from "./id-camera";
 import { Field, fieldClass } from "./opportunity-field";
 
 /** Matches MAX_EXTRA_FILES on the server. */
@@ -29,6 +30,7 @@ function FileRow({
   multiple,
   onPick,
   picked = "",
+  action,
 }: {
   label: string;
   name: string;
@@ -36,6 +38,8 @@ function FileRow({
   multiple?: boolean;
   onPick?: (files: File[]) => void;
   picked?: string;
+  /** Another way to add the file, beside Upload. */
+  action?: React.ReactNode;
 }) {
   const required = onFile === false;
   return (
@@ -53,23 +57,26 @@ function FileRow({
           )
         )}
       </span>
-      <label className="relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted">
-        <Upload aria-hidden="true" className="size-3.5" />
-        {picked || onFile ? "Replace" : "Upload"}
-        {/* Required files are checked by the Next button: a hidden step cannot show the browser's prompt. */}
-        <input
-          type="file"
-          name={name}
-          aria-label={label}
-          accept=".pdf,.jpg,.jpeg,.png"
-          multiple={multiple}
-          className="sr-only"
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            onPick?.(files);
-          }}
-        />
-      </label>
+      <span className="flex shrink-0 items-center gap-2">
+        {action}
+        <label className="relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted">
+          <Upload aria-hidden="true" className="size-3.5" />
+          {picked || onFile ? "Replace" : "Upload"}
+          {/* Required files are checked by the Next button: a hidden step cannot show the browser's prompt. */}
+          <input
+            type="file"
+            name={name}
+            aria-label={label}
+            accept=".pdf,.jpg,.jpeg,.png"
+            multiple={multiple}
+            className="sr-only"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              onPick?.(files);
+            }}
+          />
+        </label>
+      </span>
     </div>
   );
 }
@@ -183,6 +190,7 @@ export function OpportunityDocumentsStep({
             onFile={draft.onFile.validId}
             picked={idFile?.name}
             onPick={(files) => onPickId(files[0] ?? null)}
+            action={<IdCameraButton onCapture={onPickId} />}
           />
           {(idFile || draft.onFile.validIdFile) && (
             <div className="pb-3">

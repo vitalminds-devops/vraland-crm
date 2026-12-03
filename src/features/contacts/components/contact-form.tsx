@@ -930,8 +930,7 @@ export function ContactForm({
                     </>
                   ) : (
                     "No team lead"
-                  )}{" "}
-                  · set in Settings → Users
+                  )}
                 </div>
               )}
             </FormField>
