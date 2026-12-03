@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-03
+
 ### Changed
 
 - Every page's summary figures (Dashboard, Billing, Payments, Tasks, My tasks, Marketing, My team, Lost opportunities, Settings and the Agents, Sales and Forecast reports) read as one strip: each figure divided from the next, its label (with a muted qualifier like "all time"), the value large and a short line under it; zeros are muted, and the filter in use is tinted with a line along its foot. Strips wrap without leaving empty grey cells.
