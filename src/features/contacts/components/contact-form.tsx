@@ -920,9 +920,18 @@ export function ContactForm({
                   </option>
                 ))}
               </FormSelect>
-              {brokerName && (
+              {/* The team lead comes with the person chosen (their Team lead in Settings → Users). */}
+              {selectedAgent && (
                 <div className="mt-1.5 text-xs text-[var(--text-muted)]">
-                  Team lead: {brokerName}
+                  {brokerName ? (
+                    <>
+                      Team lead:{" "}
+                      <span className="font-medium text-[var(--text)]">{brokerName}</span>
+                    </>
+                  ) : (
+                    "No team lead"
+                  )}{" "}
+                  · set in Settings → Users
                 </div>
               )}
             </FormField>
