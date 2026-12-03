@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
 ### Added
 
 - Addresses have a Country, Philippines by default, on the contact form and in Move to Opportunity. The Philippines keeps the province, city and barangay lists; any other country has typed Province or state, City and Postal code, and no barangay.
