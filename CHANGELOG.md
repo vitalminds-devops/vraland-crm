@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-04
+
 ### Changed
 
 - Edit bill fills in each unit's reservation fee and monthly amortization with the amounts in use: its own, or its share of the quoted terms.
