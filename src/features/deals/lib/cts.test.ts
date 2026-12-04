@@ -39,7 +39,7 @@ const input: CtsInput = {
   signing: { on: "2026-12-04", place: "Calapan City" },
 };
 
-it("fills the price, down payment and balance so they add up", () => {
+it("fills the price, the down payment (the reservation) and the balance after it", () => {
   const fields = ctsFields(input);
   expect(fields).toMatchObject({
     buyer_citizenship: "",
@@ -51,12 +51,12 @@ it("fills the price, down payment and balance so they add up", () => {
     price: "1,120,000.00",
     price_net: "1,000,000.00",
     reservation: "20,000.00",
-    down_payment: "60,000.00",
+    down_payment: "20,000.00",
     months: "2",
     months_words: "TWO",
     first_installment: "30,000.00",
     first_installment_words: "THIRTY THOUSAND",
-    balance: "1,040,000.00",
+    balance: "1,100,000.00",
     signing_day: "4th",
     signing_month: "December",
     signing_year: "2026",
@@ -241,19 +241,18 @@ it("states one unit's floor area, or the total for several", () => {
   expect(floorArea([])).toBe("");
 });
 
-it("lists the payment schedule, adding up to the purchase price", () => {
+it("lists the bill's payments as they are, with their total", () => {
   const fields = ctsFields({
     ...input,
     schedule: [
       { label: "Reservation", amount: "20000", dueOn: "2026-12-04" },
       { label: "Month 1", amount: "30000", dueOn: "2027-01-04" },
-      { label: "Balance", amount: "999", dueOn: "2027-02-04" },
+      { label: "Balance", amount: "1070000", dueOn: "2027-02-04" },
     ],
   });
   expect(fields.schedule).toEqual([
     { label: "Reservation", due: "December 4, 2026", amount: "20,000.00" },
     { label: "Month 1", due: "January 4, 2027", amount: "30,000.00" },
-    // The balance the contract states, not the bill row's, so the rows add up.
     { label: "Balance", due: "February 4, 2027", amount: "1,070,000.00" },
   ]);
   expect(fields.schedule_total).toBe("1,120,000.00");
@@ -299,14 +298,11 @@ it("centres a centred table in the preview by its indent", () => {
   expect(out).toContain('<w:tblInd w:w="1440" w:start="1440" w:type="dxa"/>');
 });
 
-it("states a zero balance when the monthly payments cover the price", () => {
+it("states a zero balance when the reservation covers the price", () => {
   const fields = ctsFields({
     ...input,
     bill: { itemsTotal: "100000", reservationDiscount: "0", vatAmount: "0" },
-    schedule: [
-      { label: "Reservation", amount: "20000" },
-      { label: "Month 1", amount: "80000" },
-    ],
+    schedule: [{ label: "Reservation", amount: "100000" }],
   });
   expect(fields).toMatchObject({ balance: "0.00", balance_words: "ZERO" });
   // No price at all leaves the template's blank.
@@ -327,10 +323,11 @@ it("takes parking out of the price and VAT, and keeps the units' share of each p
       { unitPrice: "1000000", vatRate: "12", parking: true },
     ],
     reservationDiscount: "0",
+    // The bill schedules its whole total: 4,000,000 plus 12% VAT.
     schedule: [
-      { label: "Reservation", amount: "40000" },
-      { label: "Month 1", amount: "40000" },
-      { label: "Balance", amount: "3920000" },
+      { label: "Reservation", amount: "44800" },
+      { label: "Month 1", amount: "44800" },
+      { label: "Balance", amount: "4390400" },
     ],
   });
   expect(result.bill).toEqual({
@@ -339,11 +336,28 @@ it("takes parking out of the price and VAT, and keeps the units' share of each p
     vatAmount: "360000.00",
   });
   // The units are three quarters of the price, so three quarters of every payment.
-  expect(result.schedule.map((row) => row.amount)).toEqual(["30000.00", "30000.00", "2940000.00"]);
+  expect(result.schedule.map((row) => row.amount)).toEqual(["33600.00", "33600.00", "3292800.00"]);
   const fields = ctsFields({ ...input, ...result });
   expect(fields).toMatchObject({
     price: "3,360,000.00",
-    reservation: "30,000.00",
-    first_installment: "30,000.00",
+    reservation: "33,600.00",
+    first_installment: "33,600.00",
   });
+});
+
+it("scales the payments to the purchase price, leaving out the miscellaneous fee", () => {
+  // A 4,800,000 unit billed with a 6.5% miscellaneous fee: 5,112,000 scheduled.
+  const result = withoutParking({
+    lines: [{ unitPrice: "4800000", vatRate: "0", parking: false }],
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "51120" },
+      { label: "Month 1", amount: "102240" },
+      { label: "Balance", amount: "4958640" },
+    ],
+  });
+  const total = result.schedule.reduce((sum, row) => sum + Number(row.amount), 0);
+  expect(total).toBe(4_800_000);
+  expect(result.schedule[0].amount).toBe("48000.00");
+  expect(ctsFields({ ...input, ...result }).schedule_total).toBe("4,800,000.00");
 });

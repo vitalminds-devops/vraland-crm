@@ -24,7 +24,7 @@ export const CTS_FIELDS = [
   ["price_net", "Purchase price less VAT"],
   ["vat_clause", "VAT-exempt, or inclusive of value-added tax"],
   ["reservation", "Reservation fee"],
-  ["down_payment", "Monthly payments' total"],
+  ["down_payment", "Down payment: the reservation"],
   ["months", "Number of monthly payments"],
   ["first_installment", "First monthly payment"],
   ["balance", "Balance after them"],
@@ -100,7 +100,8 @@ export function floorArea(units: { code: string; area: string | null }[]): strin
 /**
  * The bill and schedule with parking taken out, since the CTS sells the units alone: parking
  * lines (a slot, or a unit on a floor named Parking) drop from the price and VAT, and each
- * payment keeps the units' share, split as the bill's schedule shows it.
+ * payment keeps the units' share, split as the bill's schedule shows it, so the payments add
+ * up to the purchase price.
  */
 export function withoutParking(input: {
   /** The bill's lines; `parking` marks the ones the contract leaves out. */
@@ -115,7 +116,14 @@ export function withoutParking(input: {
     (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
     0,
   );
-  const split = splitSchedule(input.schedule, input.lines);
+  const split = splitSchedule(input.schedule, input.lines).map((part) => part.units);
+  // The bill also schedules the miscellaneous fee; the contract's schedule pays the purchase
+  // price, so each payment keeps the price's share, the last one taking the rounding.
+  const price = itemsTotal - cents(input.reservationDiscount) + vat;
+  const scheduled = split.reduce((sum, part) => sum + part, 0);
+  const amounts = scheduled ? split.map((part) => Math.round((part * price) / scheduled)) : split;
+  if (scheduled && amounts.length)
+    amounts[amounts.length - 1] += price - amounts.reduce((sum, part) => sum + part, 0);
   return {
     bill: {
       itemsTotal: (itemsTotal / 100).toFixed(2),
@@ -124,7 +132,7 @@ export function withoutParking(input: {
     },
     schedule: input.schedule.map((row, index) => ({
       ...row,
-      amount: (split[index].units / 100).toFixed(2),
+      amount: (amounts[index] / 100).toFixed(2),
     })),
   };
 }
@@ -200,9 +208,10 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
   const months = input.schedule.filter(
     (row) => row.label !== "Reservation" && row.label !== "Balance",
   );
-  const down = sum(months);
+  // The down payment is the reservation; the balance is the rest, paid by the schedule.
+  const down = reservation;
   const first = months.length ? toCents(months[0].amount) : 0;
-  const balance = Math.max(0, price - reservation - down);
+  const balance = Math.max(0, price - down);
   // shortcut: parking is left out of the unit description by its floor's name ("Parking");
   // give parking its own CTS fields when the contract needs to list it.
   const homes = input.units.filter((unit) => !isParkingFloor(unit.floor));
@@ -244,7 +253,7 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
       ? { balance: amount(balance / 100), balance_words: amountInWords(balance / 100) }
       : money("balance", 0)),
     ...signingFields(input.signing),
-    ...scheduleTable(input.schedule, balance),
+    ...scheduleTable(input.schedule),
   };
 }
 
@@ -255,26 +264,22 @@ const longDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-/**
- * The payment schedule table: the reservation and each monthly payment as billed (the units'
- * share), then the balance the contract states, so the rows add up to the purchase price.
- */
-function scheduleTable(
-  rows: CtsInput["schedule"],
-  balance: number,
-): { schedule: ScheduleLine[]; schedule_total: string } {
+/** The payment schedule table: each payment the bill schedules (the units' share), and their total. */
+function scheduleTable(rows: CtsInput["schedule"]): {
+  schedule: ScheduleLine[];
+  schedule_total: string;
+} {
   const due = (on?: string) => (on ? longDate.format(new Date(`${on}T00:00:00Z`)) : "");
-  const paid = rows.filter((row) => row.label !== "Balance" && toCents(row.amount));
-  const balanceRow = rows.find((row) => row.label === "Balance");
-  const lines: ScheduleLine[] = paid.map((row) => ({
-    label: row.label,
-    due: due(row.dueOn),
-    amount: amount(toCents(row.amount) / 100),
-  }));
-  if (balance)
-    lines.push({ label: "Balance", due: due(balanceRow?.dueOn), amount: amount(balance / 100) });
-  const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0) + balance;
-  return { schedule: lines, schedule_total: total ? amount(total / 100) : "" };
+  const paid = rows.filter((row) => toCents(row.amount));
+  const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0);
+  return {
+    schedule: paid.map((row) => ({
+      label: row.label,
+      due: due(row.dueOn),
+      amount: amount(toCents(row.amount) / 100),
+    })),
+    schedule_total: total ? amount(total / 100) : "",
+  };
 }
 
 function signingFields({ on, place }: CtsInput["signing"]) {
