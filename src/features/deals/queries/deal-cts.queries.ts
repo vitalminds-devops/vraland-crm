@@ -164,6 +164,7 @@ export async function getDealCts(id: string) {
     db
       .select({
         unitPrice: billItems.unitPrice,
+        miscellaneousFee: billItems.miscellaneousFee,
         vatRate: billItems.vatRate,
         unitLabel: billItems.unitLabel,
         unitId: billItems.unitId,

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A bill has a Computation sheet, laid out as the sales team's: buyer, project, tower, unit, unit type and floor area; the unit price (and parking), selling price, discount, net selling price, VAT and miscellaneous customer charges (MCC) to the total; then every scheduled payment with its amount, its share of the MCC (spread over the monthly payments) and its total. Print it or save it as a PDF.
+- The CTS payment schedule has Misc and Total columns, as on the computation sheet: each payment's price part, its share of the units' miscellaneous charges and what the buyer pays. Upload the new template for it to show.
+
 ## [0.27.1] - 2026-12-04
 
 ### Changed

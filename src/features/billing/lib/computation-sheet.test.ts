@@ -1,0 +1,47 @@
+import { expect, it } from "vitest";
+
+import { computationSheet, spreadMisc } from "./computation-sheet";
+
+it("builds the sales team's sheet: price, discount, charges and the schedule", () => {
+  // Their sample: 4,800,000 less 15%, 7% charges, a 180,000 reservation and six months.
+  const months = Array.from({ length: 6 }, (_, index) => ({
+    label: `Month ${index + 1}`,
+    dueOn: `2027-0${index + 1}-04`,
+    amount: "697600",
+  }));
+  const sheet = computationSheet({
+    lines: [{ unitPrice: "4800000", miscellaneousFee: "285600", vatRate: "0" }],
+    reservationDiscount: "720000",
+    schedule: [{ label: "Reservation", dueOn: "2026-12-04", amount: "180000" }, ...months],
+  });
+  expect(sheet).toMatchObject({
+    selling: 480_000_000,
+    discount: 72_000_000,
+    discountPercent: 15,
+    net: 408_000_000,
+    vat: 0,
+    misc: 28_560_000,
+    miscPercent: 7,
+    total: 436_560_000,
+  });
+  expect(sheet.rows[0]).toMatchObject({ price: 18_000_000, misc: 0, total: 18_000_000 });
+  expect(sheet.rows[1]).toMatchObject({ price: 65_000_000, misc: 4_760_000, total: 69_760_000 });
+  // The charges spread over the months add up to the whole.
+  expect(sheet.rows.reduce((sum, row) => sum + row.misc, 0)).toBe(28_560_000);
+});
+
+it("leaves the percentages out when there is nothing to take them of", () => {
+  const sheet = computationSheet({ lines: [], reservationDiscount: null, schedule: [] });
+  expect(sheet).toMatchObject({ discountPercent: null, miscPercent: null, total: 0, rows: [] });
+});
+
+it("spreads charges over the payments after the reservation, the last taking the rounding", () => {
+  const rows = [
+    { label: "Reservation" },
+    { label: "Month 1" },
+    { label: "Month 2" },
+    { label: "Month 3" },
+  ];
+  expect(spreadMisc(rows, 1000)).toEqual([0, 333, 333, 334]);
+  expect(spreadMisc([{ label: "Reservation" }], 1000)).toEqual([0]);
+});

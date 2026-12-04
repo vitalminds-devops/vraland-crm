@@ -1,0 +1,67 @@
+import { toCents } from "@/lib/utils/money";
+import { lineVat } from "./vat";
+
+/**
+ * The miscellaneous charges, in cents, spread evenly over the payments after the reservation, the
+ * last one taking the rounding; the reservation carries none. The computation sheet and the CTS
+ * both spread them this way.
+ */
+export function spreadMisc(rows: readonly { label: string }[], misc: number): number[] {
+  const later = rows.filter((row) => row.label !== "Reservation").length;
+  const each = later ? Math.floor(misc / later) : 0;
+  let seen = 0;
+  return rows.map((row) => {
+    if (row.label === "Reservation" || !later) return 0;
+    seen += 1;
+    return seen === later ? misc - each * (later - 1) : each;
+  });
+}
+
+const percent = (part: number, whole: number) =>
+  whole ? Math.round((part / whole) * 10000) / 100 : null;
+
+/**
+ * A bill as a computation sheet, in cents: the price, less the discount, plus VAT and the
+ * miscellaneous charges, then each scheduled payment split into its price part and its
+ * miscellaneous part. The miscellaneous charges spread evenly over the payments after the
+ * reservation (the last one taking the rounding), as the sales team's sheet shows them.
+ */
+export function computationSheet(input: {
+  lines: readonly { unitPrice: string; miscellaneousFee: string; vatRate?: string }[];
+  reservationDiscount: string | null;
+  schedule: readonly { label: string; dueOn: string; amount: string }[];
+}) {
+  const cents = (value: string | null | undefined) => toCents(value || 0) ?? 0;
+  const selling = input.lines.reduce((sum, line) => sum + cents(line.unitPrice), 0);
+  const discount = cents(input.reservationDiscount);
+  const net = selling - discount;
+  const vat = Math.round(
+    input.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate) * 100, 0),
+  );
+  const misc = input.lines.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0);
+
+  const spread = spreadMisc(input.schedule, misc);
+  const rows = input.schedule.map((row, index) => {
+    const amount = cents(row.amount);
+    const rowMisc = Math.min(amount, spread[index]);
+    return {
+      label: row.label,
+      dueOn: row.dueOn,
+      price: amount - rowMisc,
+      misc: rowMisc,
+      total: amount,
+    };
+  });
+
+  return {
+    selling,
+    discount,
+    discountPercent: percent(discount, selling),
+    net,
+    vat,
+    misc,
+    miscPercent: percent(misc, net),
+    total: net + vat + misc,
+    rows,
+  };
+}

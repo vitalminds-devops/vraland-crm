@@ -5,6 +5,7 @@ import {
   Ticket,
   Wallet,
   type LucideIcon,
+  Calculator,
 } from "lucide-react";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -165,6 +166,16 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 />
               )}
               {bill.billId && <PrintBillButton />}
+              {bill.billId && (
+                <ButtonLink
+                  href={`/billing/${bill.dealId}/computation`}
+                  variant="secondary"
+                  className="gap-2"
+                >
+                  <Calculator aria-hidden="true" className="size-4" />
+                  Computation sheet
+                </ButtonLink>
+              )}
               <ButtonLink href={`/deals/${bill.dealId}`} variant="secondary" className="gap-2">
                 <ExternalLink aria-hidden="true" className="size-4" />
                 View opportunity
