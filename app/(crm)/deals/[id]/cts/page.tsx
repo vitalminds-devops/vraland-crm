@@ -4,16 +4,25 @@ import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { UrlParamSelect } from "@/components/common/url-param-select";
 import { CtsPreview, PrintCtsButton } from "@/features/deals/components/cts-preview";
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
-export default async function DealCtsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DealCtsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ line?: string | string[] }>;
+}) {
   await requirePagePermission("deals.view");
-  const { id } = await params;
+  const [{ id }, { line }] = await Promise.all([params, searchParams]);
   const deal = await getDealCtsHeader(id);
-  if (!deal?.hasBill) notFound();
-  const file = `/api/deals/${id}/cts`;
+  if (!deal?.lines.length) notFound();
+  // One contract per unit or parking slot on the bill; the first unless one is picked.
+  const chosen = deal.lines.find((option) => option.id === line) ?? deal.lines[0];
+  const file = `/api/deals/${id}/cts?line=${chosen.id}`;
 
   return (
     <PageContainer>
@@ -22,6 +31,9 @@ export default async function DealCtsPage({ params }: { params: Promise<{ id: st
         description={`${deal.code} · ${deal.title}`}
         actions={
           <>
+            {deal.lines.length > 1 && (
+              <UrlParamSelect name="line" label="Unit" options={deal.lines} value={chosen.id} />
+            )}
             <PrintCtsButton />
             <a
               href={file}
@@ -36,7 +48,7 @@ export default async function DealCtsPage({ params }: { params: Promise<{ id: st
         }
       />
       <div className="mt-6">
-        <CtsPreview src={file} />
+        <CtsPreview key={file} src={file} />
       </div>
     </PageContainer>
   );

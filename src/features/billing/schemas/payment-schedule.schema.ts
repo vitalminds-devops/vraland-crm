@@ -14,6 +14,8 @@ export const scheduleRowSchema = z.object({
 
 export const paymentScheduleSchema = z.object({
   dealId: z.uuid(),
+  /** The unit or parking slot (bill line) the schedule is for. */
+  billItemId: z.uuid(),
   rows: z
     .array(scheduleRowSchema)
     .min(1, "Add at least one payment.")

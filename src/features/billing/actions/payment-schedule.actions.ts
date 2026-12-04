@@ -3,7 +3,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { auditLogs, billScheduleRows, bills } from "@/db/schema";
+import { auditLogs, billItems, billScheduleRows, bills } from "@/db/schema";
 import { permissionDenied } from "@/lib/errors";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requireAuthorizationContext } from "@/lib/permissions/authorization";
@@ -17,19 +17,22 @@ import {
   validationFailureFromZod,
   type ActionResult,
 } from "@/lib/types/action-result";
-import { formatAmount, toAmount, toCents } from "@/lib/utils/money";
-import { billTotal } from "../lib/deal-payment";
+import { formatAmount, toAmount } from "@/lib/utils/money";
+import { lineTotals } from "../lib/bill-lines";
 import { scheduleCents } from "../lib/payment-schedule";
 import { paymentScheduleSchema } from "../schemas/payment-schedule.schema";
 
-/** Replaces the bill's payment schedule; its rows must add up to the bill total. */
+/**
+ * Replaces one unit's or parking slot's payment schedule; its rows must add up to what that bill
+ * line comes to.
+ */
 export async function savePaymentSchedule(input: unknown): Promise<ActionResult<{ id: string }>> {
   const context = await requireAuthorizationContext();
   if (!canManageBilling(context))
     return failure(permissionDenied("You don't have permission to manage billing."));
   const parsed = paymentScheduleSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
-  const { dealId } = parsed.data;
+  const { dealId, billItemId } = parsed.data;
   const rows = parsed.data.rows.map((row) => ({ ...row, amount: toAmount(row.amount) }));
 
   try {
@@ -38,15 +41,28 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
     const outcome = await db.transaction(async (tx) => {
       // Locked so a bill edit can't change the total between the check and the write.
       const [bill] = await tx
-        .select({ id: bills.id, total: billTotal })
+        .select({ id: bills.id, reservationDiscount: bills.reservationDiscount })
         .from(bills)
         .where(and(eq(bills.dealId, dealId), eq(bills.organizationId, context.organizationId)))
         .for("update");
       if (!bill) return { kind: "missing" as const };
-      if (scheduleCents(rows) !== toCents(bill.total))
+      const lines = await tx
+        .select({
+          id: billItems.id,
+          unitPrice: billItems.unitPrice,
+          vatRate: billItems.vatRate,
+          miscellaneousFee: billItems.miscellaneousFee,
+        })
+        .from(billItems)
+        .where(eq(billItems.billId, bill.id))
+        .orderBy(asc(billItems.position));
+      const index = lines.findIndex((line) => line.id === billItemId);
+      if (index < 0) return { kind: "missing" as const };
+      const lineTotal = lineTotals(lines, bill.reservationDiscount)[index].total;
+      if (scheduleCents(rows) !== lineTotal)
         return {
           kind: "refused" as const,
-          message: `The payments must add up to the bill total, ${formatAmount(bill.total)}.`,
+          message: `The payments must add up to ${formatAmount(lineTotal / 100)}.`,
         };
 
       const previous = await tx
@@ -56,14 +72,14 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
           amount: billScheduleRows.amount,
         })
         .from(billScheduleRows)
-        .where(eq(billScheduleRows.billId, bill.id))
+        .where(eq(billScheduleRows.billItemId, billItemId))
         .orderBy(asc(billScheduleRows.position));
       if (JSON.stringify(previous) === JSON.stringify(rows)) return { kind: "saved" as const };
 
-      await tx.delete(billScheduleRows).where(eq(billScheduleRows.billId, bill.id));
+      await tx.delete(billScheduleRows).where(eq(billScheduleRows.billItemId, billItemId));
       await tx
         .insert(billScheduleRows)
-        .values(rows.map((row, position) => ({ billId: bill.id, position, ...row })));
+        .values(rows.map((row, position) => ({ billId: bill.id, billItemId, position, ...row })));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
@@ -71,7 +87,7 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
         entityType: "bill_schedule",
         entityId: bill.id,
         oldValues: previous.length ? { rows: previous } : null,
-        newValues: { dealId, rows },
+        newValues: { dealId, billItemId, rows },
       });
       return { kind: "saved" as const };
     });

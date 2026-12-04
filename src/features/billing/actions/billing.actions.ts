@@ -2,7 +2,7 @@
 
 import { formatAmount, formatMoney, toAmount, toCents } from "@/lib/utils/money";
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -36,6 +36,7 @@ import {
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
 import { lineVat } from "../lib/vat";
+import { keptLineIds, lineTotals } from "../lib/bill-lines";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requireAuthorizationContext } from "@/lib/permissions/authorization";
@@ -188,23 +189,47 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
               createdBy: context.userId,
             })
             .returning({ id: bills.id });
-      await tx.delete(billItems).where(eq(billItems.billId, saved.id));
       // A line keeps its unit or slot only when it is still this opportunity's.
       const dealUnits = new Set(deal.unitIds);
       const dealSlots = new Set(deal.parkingSlotIds ?? []);
-      await tx.insert(billItems).values(
-        value.items.map((item, position) => ({
-          billId: saved.id,
-          position,
-          unitId: item.unitId && dealUnits.has(item.unitId) ? item.unitId : null,
-          parkingSlotId:
-            item.parkingSlotId && dealSlots.has(item.parkingSlotId) ? item.parkingSlotId : null,
-          unitLabel: item.unitLabel,
-          unitPrice: toAmount(item.unitPrice),
-          miscellaneousFee: toAmount(item.miscellaneousFee),
-          vatRate: toAmount(item.vatRate),
-        })),
+      const items = value.items.map((item, position) => ({
+        billId: saved.id,
+        position,
+        unitId: item.unitId && dealUnits.has(item.unitId) ? item.unitId : null,
+        parkingSlotId:
+          item.parkingSlotId && dealSlots.has(item.parkingSlotId) ? item.parkingSlotId : null,
+        unitLabel: item.unitLabel,
+        unitPrice: toAmount(item.unitPrice),
+        miscellaneousFee: toAmount(item.miscellaneousFee),
+        vatRate: toAmount(item.vatRate),
+      }));
+      // A line that still bills the same unit or slot keeps its id, and with it its own schedule
+      // and payments; a removed line's payments become unassigned.
+      const kept = keptLineIds(
+        await tx
+          .select({
+            id: billItems.id,
+            unitId: billItems.unitId,
+            parkingSlotId: billItems.parkingSlotId,
+            unitLabel: billItems.unitLabel,
+          })
+          .from(billItems)
+          .where(eq(billItems.billId, saved.id)),
+        items,
       );
+      const keptIds = kept.filter((id): id is string => Boolean(id));
+      await tx
+        .delete(billItems)
+        .where(
+          keptIds.length
+            ? and(eq(billItems.billId, saved.id), notInArray(billItems.id, keptIds))
+            : eq(billItems.billId, saved.id),
+        );
+      for (const [index, item] of items.entries()) {
+        const id = kept[index];
+        if (id) await tx.update(billItems).set(item).where(eq(billItems.id, id));
+        else await tx.insert(billItems).values(item);
+      }
 
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
@@ -287,6 +312,7 @@ export async function recordPayment(
           id: bills.id,
           dealId: bills.dealId,
           total: billTotal,
+          reservationDiscount: bills.reservationDiscount,
         })
         .from(bills)
         .where(and(eq(bills.id, value.billId), eq(bills.organizationId, context.organizationId)))
@@ -302,13 +328,51 @@ export async function recordPayment(
         .from(bills)
         .innerJoin(deals, eq(deals.id, bills.dealId))
         .where(eq(bills.id, bill.id));
-      const balance = Number(bill.total) - Number(paid);
+      let balance = Number(bill.total) - Number(paid);
+      let fee = Number(reservationFee ?? 0);
+      let feePaid = Number(reservationPaid ?? 0);
+      let monthly = Number(monthlyAmount ?? 0);
+      // Each unit or parking slot is paid on its own: its balance, and its share of the fees.
+      const lines = await tx
+        .select({
+          id: billItems.id,
+          unitPrice: billItems.unitPrice,
+          vatRate: billItems.vatRate,
+          miscellaneousFee: billItems.miscellaneousFee,
+        })
+        .from(billItems)
+        .where(eq(billItems.billId, bill.id))
+        .orderBy(asc(billItems.position));
+      // A bill of one line needs no pick.
+      const index =
+        lines.length === 1 && !value.billItemId
+          ? 0
+          : lines.findIndex((line) => line.id === value.billItemId);
+      const billItemId = lines[index]?.id ?? null;
+      if (lines.length) {
+        if (index < 0)
+          return { kind: "refused" as const, message: "Select the unit this payment is for." };
+        const totals = lineTotals(lines, bill.reservationDiscount).map((line) => line.total);
+        const part = totals[index];
+        const whole = totals.reduce((sum, total) => sum + total, 0);
+        const [line] = await tx
+          .select({
+            paid: sql<string>`coalesce(sum(${payments.amount}), 0)`,
+            reservation: sql<string>`coalesce(sum(${payments.amount}) filter (where ${payments.classification} = 'reservation'), 0)`,
+          })
+          .from(payments)
+          .where(and(eq(payments.billItemId, lines[index].id), isNull(payments.deletedAt)));
+        balance = part / 100 - Number(line.paid);
+        fee = whole ? (fee * part) / whole : 0;
+        monthly = whole ? (monthly * part) / whole : 0;
+        feePaid = Number(line.reservation);
+      }
       if (toCents(value.amount) > toCents(balance))
         return {
           kind: "refused" as const,
           message:
             balance <= 0
-              ? "This bill is already fully paid."
+              ? "This is already fully paid."
               : `The payment is more than the ${formatAmount(balance)} balance.`,
         };
       if (value.classification === "full_payment" && toCents(value.amount) < toCents(balance))
@@ -317,10 +381,7 @@ export async function recordPayment(
           message: `A full payment must cover the whole ${formatAmount(balance)} balance. Use Monthly for part of it.`,
         };
       // A Reservation may go above the fee but must cover what is left of it (or the balance, if smaller).
-      const reservationDue = Math.min(
-        Number(reservationFee ?? 0) - Number(reservationPaid ?? 0),
-        balance,
-      );
+      const reservationDue = Math.min(fee - feePaid, balance);
       if (value.classification === "reservation" && toCents(value.amount) < toCents(reservationDue))
         return {
           kind: "refused" as const,
@@ -328,12 +389,12 @@ export async function recordPayment(
         };
       if (value.classification === "monthly") {
         // Monthly payments start only after the reservation fee (or any reservation, if none is set) is paid.
-        if (toCents(reservationDue) > 0 || !(Number(reservationPaid) > 0))
+        if (toCents(reservationDue) > 0 || !(feePaid > 0))
           return {
             kind: "refused" as const,
             message: "Pay the reservation fee before recording a monthly payment.",
           };
-        const monthlyDue = Math.min(Number(monthlyAmount ?? 0), balance);
+        const monthlyDue = Math.min(monthly, balance);
         if (toCents(value.amount) < toCents(monthlyDue))
           return {
             kind: "refused" as const,
@@ -375,6 +436,7 @@ export async function recordPayment(
         .values({
           organizationId: context.organizationId,
           billId: bill.id,
+          billItemId,
           amount: toAmount(value.amount),
           paidOn: value.paidOn,
           method: value.method,
@@ -393,6 +455,7 @@ export async function recordPayment(
         entityId: payment.id,
         newValues: {
           billId: bill.id,
+          billItemId,
           dealId: bill.dealId,
           amount: toAmount(value.amount),
           paidOn: value.paidOn,

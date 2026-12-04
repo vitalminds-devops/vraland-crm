@@ -9,7 +9,6 @@ import {
   type ScheduleRow,
   type ScheduleStatus,
 } from "../lib/payment-schedule";
-import { splitSchedule } from "../lib/parking-lines";
 import { EditScheduleButton } from "./payment-schedule-dialog";
 
 const statusBadge: Record<ScheduleStatus, { label: string; tone: DotBadgeTone }> = {
@@ -20,46 +19,50 @@ const statusBadge: Record<ScheduleStatus, { label: string; tone: DotBadgeTone }>
 };
 
 /**
- * The bill's payment schedule with each row's status, paying the earliest rows first. With parking
- * on the bill, each payment also shows its units and parking parts, as the CTS splits it.
+ * One unit's or parking slot's payment schedule, with each row's status from what was paid on
+ * it, the earliest rows first.
  */
 export function PaymentSchedulePanel({
   dealId,
-  rows,
-  saved,
-  suggested,
-  total,
-  paid,
+  section,
   canManage,
-  lines,
 }: {
   dealId: string;
-  rows: readonly ScheduleRow[];
-  saved: boolean;
-  suggested: readonly ScheduleRow[];
-  total: string;
-  paid: string;
+  section: {
+    id: string;
+    label: string;
+    total: string;
+    paid: string;
+    schedule: readonly ScheduleRow[];
+    suggested: readonly ScheduleRow[];
+    saved: boolean;
+  };
   canManage: boolean;
-  /** The bill's lines, to split each payment into units and parking. */
-  lines: readonly { unitPrice: string; parking?: boolean }[];
 }) {
+  const { schedule: rows, saved, total, paid } = section;
   const statuses = scheduleStatuses(rows, paid, manilaToday());
-  const split = lines.some((line) => line.parking) ? splitSchedule(rows, lines) : null;
   const mismatch = saved && scheduleCents(rows) !== toCents(total);
   return (
     <Panel
-      title="Payment schedule"
-      meta={`${rows.length} ${rows.length === 1 ? "payment" : "payments"}${saved ? "" : " · Suggested"}`}
+      title={section.label}
+      meta={`Paid ${peso(paid)} of ${peso(total)}${saved ? "" : " · Suggested"}`}
       actions={
         canManage && (
-          <EditScheduleButton dealId={dealId} rows={rows} suggested={suggested} total={total} />
+          <EditScheduleButton
+            dealId={dealId}
+            billItemId={section.id}
+            label={section.label}
+            rows={rows}
+            suggested={section.suggested}
+            total={total}
+          />
         )
       }
       flush
     >
       {mismatch && (
         <p className="border-b border-border/40 px-4 py-2.5 text-[12.5px] text-red-700 dark:text-red-400">
-          Doesn&apos;t add up to the bill total.
+          Doesn&apos;t add up to the total.
         </p>
       )}
       {rows.length ? (
@@ -88,16 +91,7 @@ export function PaymentSchedulePanel({
                   <tr key={index}>
                     <td className="px-4 py-2.5 whitespace-nowrap">{calendarDate(row.dueOn)}</td>
                     <td className="px-4 py-2.5 break-words">{row.label}</td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                      {peso(row.amount)}
-                      {split && (
-                        <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
-                          Units {peso(split[index].units / 100)}
-                          <br />
-                          Parking {peso(split[index].parking / 100)}
-                        </span>
-                      )}
-                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">{peso(row.amount)}</td>
                     <td className="px-4 py-2.5 text-right">
                       <DotBadge tone={badge.tone}>{badge.label}</DotBadge>
                     </td>

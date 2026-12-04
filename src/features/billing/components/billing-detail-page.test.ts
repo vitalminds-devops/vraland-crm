@@ -4,13 +4,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import DealBillingPage from "../../../../app/(crm)/billing/[dealId]/page";
 import { billApplicantSchema } from "../schemas/bill-applicant.schema";
 
-const fixture = vi.hoisted(() => ({ saved: false, canManage: true }));
+const fixture = vi.hoisted(() => ({ saved: false, canManage: true, assigned: true }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
 vi.mock("@/features/billing/actions/billing.actions", () => ({ saveBill: vi.fn() }));
 vi.mock("@/features/billing/actions/payment-schedule.actions", () => ({
   savePaymentSchedule: vi.fn(),
+}));
+vi.mock("@/features/billing/actions/payment-assignment.actions", () => ({
+  assignPayment: vi.fn(),
 }));
 vi.mock("@/components/common/back-button", () => ({
   BackButton: () => createElement("a", { href: "/billing" }, "Back to billing"),
@@ -41,26 +44,41 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     billId: fixture.saved ? "bill" : null,
     canManage: fixture.canManage,
     lines: ["2A", "2C", "2B", "2D", "2E"].map((unit) => ({
+      id: fixture.saved ? `line-${unit}` : undefined,
       unitLabel: `Unit ${unit} · Tower 1 · Fairfield Heights`,
       unitPrice: "2000000",
       miscellaneousFee: "0",
     })),
+    // Each unit has its own schedule and payments once the bill is saved.
+    sections: fixture.saved
+      ? ["2A", "2C", "2B", "2D", "2E"].map((unit, index) => ({
+          id: `line-${unit}`,
+          label: `Unit ${unit} · Tower 1 · Fairfield Heights`,
+          parking: false,
+          total: "2000000",
+          paid: index === 0 && fixture.assigned ? "1250000" : "0",
+          discount: "0",
+          reservationFee: null,
+          monthlyAmortization: null,
+          schedule: [
+            { label: "Reservation", dueOn: "2026-11-17", amount: "1250000" },
+            { label: "Month 1", dueOn: "2026-11-30", amount: "750000" },
+          ],
+          suggested: [],
+          saved: true,
+        }))
+      : [],
     applicantAsOf: "2026-11-18",
     applicantDetails: billApplicantSchema.parse({
       lastName: "DOE",
       firstName: "JOHN",
       completeAddress: "Liboron, Catigbian, Bohol, 6343, Philippines",
     }),
-    schedule: [
-      { label: "Reservation", dueOn: "2026-11-17", amount: "1250000" },
-      { label: "Month 1", dueOn: "2026-11-30", amount: "8750000" },
-    ],
-    suggestedSchedule: [],
-    scheduleSaved: true,
     payments: fixture.saved
       ? [
           {
             id: "payment",
+            billItemId: fixture.assigned ? "line-2A" : null,
             amount: "1250000",
             classification: "reservation",
             method: "bank_transfer",
@@ -75,6 +93,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
 beforeEach(() => {
   fixture.saved = false;
   fixture.canManage = true;
+  fixture.assigned = true;
 });
 async function render() {
   return renderToStaticMarkup(
@@ -113,7 +132,8 @@ it("shows saved totals, payment history and edit controls without a create form"
     "Edit bill",
     "Record payment",
     "Invoice no. INV-2026-001",
-    "Payment schedule",
+    "Unit 2A · Tower 1",
+    "Paid ₱1,250,000.00 of ₱2,000,000.00",
     "Edit schedule",
     "Overdue",
   ])
@@ -143,4 +163,12 @@ it("keeps bill creation hidden from viewers", async () => {
   expect(html).toContain("No bill yet.");
   expect(html).not.toContain("Save bill");
   expect(html).not.toContain("Create bill");
+});
+
+it("shows a payment from before units were billed apart as Not assigned, to assign it", async () => {
+  fixture.saved = true;
+  fixture.assigned = false;
+  const html = await render();
+  expect(html).toContain("Not assigned");
+  expect(html).toContain("Assign to unit");
 });

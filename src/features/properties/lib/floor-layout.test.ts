@@ -343,8 +343,10 @@ it("lists a unit's rooms with their sizes, doors left out, in the palette's orde
     ],
   });
   expect(rooms.map((r) => `${r.kind} ${r.size}`)).toEqual([
-    "bedroom 3.5 × 5.7 m",
-    "kitchen 4.6 × 3.2 m",
+    "bedroom 19.7 sqm",
+    "kitchen 14.7 sqm",
   ]);
-  expect(formatRoomSize(3, 4)).toBe("3 × 4 m");
+  expect(formatRoomSize(3, 4)).toBe("12 sqm");
+  expect(formatRoomSize(2.5, 2)).toBe("5 sqm");
+  expect(formatRoomSize(2.93, 4.71)).toBe("13.8 sqm");
 });

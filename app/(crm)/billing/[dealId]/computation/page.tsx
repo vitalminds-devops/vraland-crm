@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
+import { UrlParamSelect } from "@/components/common/url-param-select";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { VraMark } from "@/components/common/vra-mark";
@@ -7,6 +8,7 @@ import { PrintBillButton } from "@/features/billing/components/print-bill-button
 import { computationSheet } from "@/features/billing/lib/computation-sheet";
 import { amount } from "@/features/billing/lib/format";
 import { splitLines } from "@/features/billing/lib/parking-lines";
+import { vatRates } from "@/features/billing/lib/vat";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import { getSheetUnits } from "@/features/billing/queries/computation-sheet.queries";
 import { formatContactName } from "@/features/contacts/lib/helpers";
@@ -27,23 +29,28 @@ const unique = (values: (string | null)[]) =>
 
 export default async function ComputationSheetPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ dealId: string }>;
+  searchParams: Promise<{ line?: string | string[] }>;
 }) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
   if (!canViewBilling(context)) redirect("/forbidden");
-  const { dealId } = await params;
+  const [{ dealId }, { line }] = await Promise.all([params, searchParams]);
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
 
+  // One sheet per unit or parking slot, each with its own schedule; the first unless one is picked.
+  const section = bill.sections.find((option) => option.id === line) ?? bill.sections[0];
+  const lines = section ? bill.lines.filter((option) => option.id === section.id) : bill.lines;
   const sheet = computationSheet({
-    lines: bill.lines,
-    reservationDiscount: bill.reservationDiscount,
-    schedule: bill.schedule,
+    lines,
+    reservationDiscount: section ? section.discount : bill.reservationDiscount,
+    schedule: section?.schedule ?? [],
   });
-  const split = splitLines(bill.lines);
-  const unitIds = bill.lines.flatMap((line) => (line.unitId && !line.parking ? [line.unitId] : []));
+  const split = splitLines(lines);
+  const unitIds = lines.flatMap((option) => (option.unitId ? [option.unitId] : []));
   const sheetUnits = await getSheetUnits(unitIds);
   const applicant = bill.applicantDetails;
   const buyer =
@@ -74,6 +81,14 @@ export default async function ComputationSheetPage({
           description={`${bill.dealCode} · ${buyer || bill.title}`}
           actions={
             <>
+              {bill.sections.length > 1 && section && (
+                <UrlParamSelect
+                  name="line"
+                  label="Unit"
+                  options={bill.sections.map((option) => ({ id: option.id, label: option.label }))}
+                  value={section.id}
+                />
+              )}
               <PrintBillButton label="Print / Save as PDF" />
               <BackButton fallbackHref={`/billing/${dealId}`} label="Back to bill" />
             </>
@@ -102,7 +117,9 @@ export default async function ComputationSheetPage({
           <dt>Floor Area:</dt>
           <dd>{area ? `${Number(area.toFixed(2))} sq m` : ""}</dd>
           <dt>Unit No.:</dt>
-          <dd style={{ gridColumn: "span 3" }}>{unique(sheetUnits.map((unit) => unit.code))}</dd>
+          <dd style={{ gridColumn: "span 3" }}>
+            {unique(sheetUnits.map((unit) => unit.code)) || lines[0]?.unitLabel}
+          </dd>
         </dl>
 
         <div className={styles.band} aria-hidden="true" />
@@ -132,7 +149,7 @@ export default async function ComputationSheetPage({
             </tr>
             <tr>
               <td>Add:</td>
-              <td>12% VAT if applicable</td>
+              <td>{vatRates(lines) || "No"} VAT</td>
               <td>{sheet.vat ? peso(sheet.vat) : ""}</td>
             </tr>
             <tr>

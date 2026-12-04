@@ -20,14 +20,22 @@ let nextKey = 0;
 const keyed = (rows: readonly ScheduleRow[]): Row[] =>
   rows.map((row) => ({ ...row, key: nextKey++ }));
 
-/** Edits a bill's payment schedule row by row, starting from the saved or suggested one. */
+/**
+ * Edits one unit's or parking slot's payment schedule row by row, starting from the saved or
+ * suggested one.
+ */
 export function EditScheduleButton({
   dealId,
+  billItemId,
+  label,
   rows: initial,
   suggested,
   total,
 }: {
   dealId: string;
+  /** The bill line (unit or parking slot) it schedules. */
+  billItemId: string;
+  label: string;
   rows: readonly ScheduleRow[];
   /** The schedule made from the quoted terms, for Reset. */
   suggested: readonly ScheduleRow[];
@@ -62,8 +70,8 @@ export function EditScheduleButton({
       <Modal
         open={open}
         onOpenChange={setOpen}
-        title="Payment schedule"
-        description={`Bill total: ${peso(total)}`}
+        title={`Payment schedule · ${label}`}
+        description={`Total: ${peso(total)}`}
         className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
       >
         <form
@@ -74,6 +82,7 @@ export function EditScheduleButton({
             start(async () => {
               const result = await savePaymentSchedule({
                 dealId,
+                billItemId,
                 rows: rows.map(({ label, dueOn, amount }) => ({ label, dueOn, amount })),
               });
               if (!result.success) {
@@ -191,7 +200,7 @@ export function EditScheduleButton({
               ? `Adds up to ${peso(total)}.`
               : difference > 0
                 ? `${peso(difference / 100)} left to schedule.`
-                : `${peso(-difference / 100)} over the bill total.`}
+                : `${peso(-difference / 100)} over the total.`}
           </p>
           {error && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">

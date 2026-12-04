@@ -106,6 +106,8 @@ export const payments = pgTable(
     billId: uuid("bill_id")
       .notNull()
       .references(() => bills.id, { onDelete: "restrict" }),
+    /** The unit or parking slot this pays for; null for payments from before, until assigned. */
+    billItemId: uuid("bill_item_id").references(() => billItems.id, { onDelete: "set null" }),
     amount: numeric({ precision: 18, scale: 2 }).notNull(),
     paidOn: date("paid_on").notNull(),
     /** One of `paymentMethods` in the billing schema. */
@@ -125,6 +127,7 @@ export const payments = pgTable(
   },
   (t) => [
     index("payments_bill_id_idx").on(t.billId),
+    index("payments_bill_item_id_idx").on(t.billItemId),
     index("payments_org_paid_on_idx").on(t.organizationId, t.paidOn),
   ],
 );
@@ -137,11 +140,16 @@ export const billScheduleRows = pgTable(
     billId: uuid("bill_id")
       .notNull()
       .references(() => bills.id, { onDelete: "cascade" }),
+    /** The unit or parking slot this schedules; null for a whole-bill schedule from before. */
+    billItemId: uuid("bill_item_id").references(() => billItems.id, { onDelete: "cascade" }),
     position: integer().default(0).notNull(),
     label: varchar({ length: 60 }).notNull(),
     dueOn: date("due_on").notNull(),
     amount: numeric({ precision: 18, scale: 2 }).notNull(),
     createdAt,
   },
-  (t) => [index("bill_schedule_rows_bill_id_idx").on(t.billId, t.position)],
+  (t) => [
+    index("bill_schedule_rows_bill_id_idx").on(t.billId, t.position),
+    index("bill_schedule_rows_bill_item_id_idx").on(t.billItemId),
+  ],
 );

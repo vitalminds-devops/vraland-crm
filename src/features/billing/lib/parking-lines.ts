@@ -30,23 +30,3 @@ export function splitLines<T extends { unitPrice: string; parking?: boolean }>(
     part.reduce((sum, line) => sum + (toCents(line.unitPrice) ?? 0), 0);
   return { units, parking, unitsTotal: total(units), parkingTotal: total(parking) };
 }
-
-/**
- * Each scheduled payment split into its units and parking parts, in cents, by their share of the
- * billed price (units at ₱9M of ₱12M pay ¾ of every payment). Rounding goes to the last payment,
- * so each part adds up exactly. The bill's schedule and the CTS both split this way.
- */
-export function splitSchedule(
-  rows: readonly { amount: string }[],
-  lines: readonly { unitPrice: string; parking?: boolean }[],
-): { units: number; parking: number }[] {
-  const { unitsTotal, parkingTotal } = splitLines(lines);
-  const all = unitsTotal + parkingTotal;
-  const share = all ? unitsTotal / all : 1;
-  const cents = rows.map((row) => toCents(row.amount) ?? 0);
-  const units = cents.map((amount) => Math.round(amount * share));
-  const unitsDue = Math.round(cents.reduce((sum, amount) => sum + amount, 0) * share);
-  if (units.length)
-    units[units.length - 1] += unitsDue - units.reduce((sum, part) => sum + part, 0);
-  return cents.map((amount, index) => ({ units: units[index], parking: amount - units[index] }));
-}

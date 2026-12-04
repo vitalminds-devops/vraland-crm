@@ -92,6 +92,7 @@ beforeEach(() => {
         from: () => chain,
         innerJoin: () => chain,
         where: () => chain,
+        orderBy: () => chain,
         for: () => {
           mock.locks.push("bill");
           return chain;
@@ -185,6 +186,7 @@ it.each(["save", "record", "remove"])(
         [{ dealId: input.dealId }],
         [{ id: "bill", dealId: input.dealId, total: "1000" }],
         [{ paid: "0", reservationPaid: "100" }],
+        [], // No bill lines: a bill from before lines.
       ];
       result = await recordPayment(paymentInput, transactionSlip());
     } else {
@@ -210,6 +212,7 @@ it.each(["save", "record", "remove"])(
         [{ dealId: input.dealId }],
         [{ id: "bill", dealId: input.dealId, total: "1000" }],
         [{ paid: "0", reservationPaid: "100" }],
+        [], // No bill lines: a bill from before lines.
       ];
       result = await recordPayment(paymentInput, transactionSlip());
     } else {
@@ -359,6 +362,7 @@ it.each([
     [{ dealId: input.dealId }],
     [{ id: "bill", dealId: input.dealId, total: "1000" }],
     [{ paid: "0", reservationPaid: "100" }],
+    [], // No bill lines: a bill from before lines.
     stages,
   ];
   expect(await recordPayment({ ...paymentInput, classification }, transactionSlip())).toMatchObject(
@@ -384,6 +388,7 @@ it.each([
     [{ dealId: input.dealId }],
     [{ id: "bill", dealId: input.dealId, total: "1000" }],
     [{ paid: prior, reservationFee: "500", reservationPaid: prior }],
+    [], // No bill lines: a bill from before lines.
     stages,
   ];
   const result = await recordPayment(
@@ -426,6 +431,7 @@ it.each([
     [{ dealId: input.dealId }],
     [{ id: "bill", dealId: input.dealId, total: "1000" }],
     [{ paid: reservationPaid, reservationFee, reservationPaid, monthlyAmount: "300" }],
+    [], // No bill lines: a bill from before lines.
     stages,
   ];
   const result = await recordPayment({ ...paymentInput, amount }, transactionSlip());
@@ -440,6 +446,7 @@ const fullPaymentReads = () => [
   [{ dealId: input.dealId }],
   [{ id: "bill", dealId: input.dealId, total: "1000" }],
   [{ paid: "0", reservationPaid: "100" }],
+  [], // No bill lines: a bill from before lines.
   stages,
 ];
 
@@ -509,6 +516,7 @@ it("leaves the stage alone when the payment does not match the deal's stage", as
     [{ dealId: input.dealId }],
     [{ id: "bill", dealId: input.dealId, total: "1000" }],
     [{ paid: "0", reservationPaid: "100" }],
+    [], // No bill lines: a bill from before lines.
     stages,
   ];
   expect(await recordPayment(paymentInput, transactionSlip())).toMatchObject({
@@ -657,8 +665,43 @@ it("keeps a line's unit only when the unit is this opportunity's", async () => {
     ],
   });
   expect(result.success).toBe(true);
-  expect(mock.writes.find((write) => write.table === billItems)?.values).toMatchObject([
+  expect(
+    mock.writes.filter((write) => write.table === billItems).map((write) => write.values),
+  ).toMatchObject([
     { unitId: own, parkingSlotId: null },
     { unitId: null, parkingSlotId: null },
   ]);
+});
+
+it("pays one unit: checked against its own balance, and saved to it", async () => {
+  const line = "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+  const twoLines = () => [
+    [{ dealId: input.dealId }],
+    [{ id: "bill", dealId: input.dealId, total: "2000", reservationDiscount: "0" }],
+    [{ paid: "100", reservationPaid: "100" }],
+    [
+      { id: line, unitPrice: "1000", vatRate: "0", miscellaneousFee: "0" },
+      { id: "other", unitPrice: "1000", vatRate: "0", miscellaneousFee: "0" },
+    ],
+    // This unit's own payments so far.
+    [{ paid: "100", reservation: "100" }],
+    stages,
+  ];
+  mock.reads = twoLines();
+  expect(
+    await recordPayment({ ...paymentInput, billItemId: line, amount: 901 }, transactionSlip()),
+  ).toMatchObject({
+    success: false,
+    error: { message: "The payment is more than the ₱900.00 balance." },
+  });
+  mock.reads = twoLines();
+  expect(
+    (await recordPayment({ ...paymentInput, billItemId: line }, transactionSlip())).success,
+  ).toBe(true);
+  expect(mock.writes.find((write) => write.table === payments)?.values.billItemId).toBe(line);
+  mock.reads = twoLines();
+  expect(await recordPayment(paymentInput, transactionSlip())).toMatchObject({
+    success: false,
+    error: { message: "Select the unit this payment is for." },
+  });
 });

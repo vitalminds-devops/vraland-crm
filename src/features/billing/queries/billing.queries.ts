@@ -29,6 +29,8 @@ import {
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
 import { defaultSchedule } from "../lib/payment-schedule";
+import { lineTotals, shareAmount, shareSchedule } from "../lib/bill-lines";
+import { toAmount, toCents } from "@/lib/utils/money";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
 import { isContactsFirstDeal } from "@/features/deals/lib/first-deal";
 import { billApplicantSchema } from "../schemas/bill-applicant.schema";
@@ -147,6 +149,8 @@ const dealRows = () =>
 
 type DealRow = Awaited<ReturnType<typeof dealRows>>[number];
 export type BillLine = {
+  /** The saved line's id; suggested lines have none yet. */
+  id?: string;
   unitLabel: string;
   unitPrice: string;
   miscellaneousFee: string;
@@ -191,6 +195,7 @@ async function billLinesFor(
       ? db
           .select({
             billId: billItems.billId,
+            id: billItems.id,
             unitLabel: billItems.unitLabel,
             unitPrice: billItems.unitPrice,
             miscellaneousFee: billItems.miscellaneousFee,
@@ -500,6 +505,7 @@ export async function getDealBilling(dealId: string) {
     ? await db
         .select({
           id: payments.id,
+          billItemId: payments.billItemId,
           amount: payments.amount,
           paidOn: payments.paidOn,
           method: payments.method,
@@ -521,6 +527,7 @@ export async function getDealBilling(dealId: string) {
     row.billId
       ? db
           .select({
+            billItemId: billScheduleRows.billItemId,
             label: billScheduleRows.label,
             dueOn: billScheduleRows.dueOn,
             amount: billScheduleRows.amount,
@@ -535,19 +542,57 @@ export async function getDealBilling(dealId: string) {
     paymentRows.find((payment) => payment.classification === "reservation")?.paidOn ??
     paymentRows[0]?.paidOn ??
     manilaToday();
-  const suggestedSchedule = defaultSchedule({
-    total: row.total,
-    reservationFee: row.reservationFee,
-    monthlyAmortization: row.monthlyAmortization,
-    startOn,
+  const billLines = lines.get(row.dealId) ?? [];
+  const asRow = (scheduled: (typeof savedSchedule)[number]) => ({
+    label: scheduled.label,
+    dueOn: scheduled.dueOn,
+    amount: scheduled.amount,
+  });
+  // A whole-bill schedule saved before each line had its own: each line's part of it.
+  const shared = savedSchedule.filter((scheduled) => !scheduled.billItemId).map(asRow);
+  const parts = lineTotals(billLines, row.reservationDiscount);
+  const totals = parts.map((line) => line.total);
+  const whole = totals.reduce((sum, total) => sum + total, 0);
+  // Each unit and parking slot is billed on its own: its schedule, payments and balance.
+  const sections = billLines.flatMap((line, index) => {
+    if (!line.id) return [];
+    const total = totals[index];
+    const reservationFee = shareAmount(row.reservationFee, total, whole);
+    const monthlyAmortization = shareAmount(row.monthlyAmortization, total, whole);
+    const suggested = shared.length
+      ? shareSchedule(shared, total, whole)
+      : defaultSchedule({
+          total: toAmount(total / 100),
+          reservationFee,
+          monthlyAmortization,
+          startOn,
+        });
+    const own = savedSchedule.filter((scheduled) => scheduled.billItemId === line.id).map(asRow);
+    const paid = paymentRows
+      .filter((payment) => payment.billItemId === line.id)
+      .reduce((sum, payment) => sum + toCents(payment.amount), 0);
+    return [
+      {
+        id: line.id,
+        label: line.unitLabel,
+        parking: Boolean(line.parking),
+        total: toAmount(total / 100),
+        paid: toAmount(paid / 100),
+        /** Its share of the bill's discount and of the quoted fees. */
+        discount: toAmount(parts[index].discount / 100),
+        reservationFee,
+        monthlyAmortization,
+        schedule: own.length ? own : suggested,
+        suggested,
+        saved: own.length > 0,
+      },
+    ];
   });
   return {
     ...row,
-    lines: lines.get(row.dealId) ?? [],
+    lines: billLines,
+    sections,
     payments: paymentRows,
-    schedule: savedSchedule.length ? savedSchedule : suggestedSchedule,
-    suggestedSchedule,
-    scheduleSaved: savedSchedule.length > 0,
     canManage: canManageBilling(context),
     applicantDetails,
     applicantAsOf: manilaDate(savedRows[0]?.createdAt ?? new Date()),
@@ -682,12 +727,16 @@ export async function listPayments(input: { page: number; pageSize: number; sear
   };
 }
 
-/** Bills in the user's data access that still have a balance, for the "Record payment" picker. */
+/**
+ * Bills in the user's data access that still have a balance, for the "Record payment" picker,
+ * each with its units and parking slots that still owe something.
+ */
 export async function listOpenBills() {
   const context = await paymentsContext();
-  return db
+  const open = await db
     .select({
       id: bills.id,
+      reservationDiscount: bills.reservationDiscount,
       dealCode: deals.dealCode,
       unitLabel: bills.itemsLabel,
       firstName: contacts.firstName,
@@ -716,4 +765,53 @@ export async function listOpenBills() {
     )
     .orderBy(asc(deals.dealCode))
     .limit(500);
+  const billIds = open.map((bill) => bill.id);
+  const [items, paidRows] = billIds.length
+    ? await Promise.all([
+        db
+          .select({
+            id: billItems.id,
+            billId: billItems.billId,
+            unitLabel: billItems.unitLabel,
+            unitPrice: billItems.unitPrice,
+            vatRate: billItems.vatRate,
+            miscellaneousFee: billItems.miscellaneousFee,
+          })
+          .from(billItems)
+          .where(inArray(billItems.billId, billIds))
+          .orderBy(asc(billItems.position)),
+        db
+          .select({
+            billItemId: payments.billItemId,
+            paid: sql<string>`sum(${payments.amount})`,
+            reservationPaid: sql<string>`coalesce(sum(${payments.amount}) filter (where ${payments.classification} = 'reservation'), 0)`,
+          })
+          .from(payments)
+          .where(and(inArray(payments.billId, billIds), isNull(payments.deletedAt)))
+          .groupBy(payments.billItemId),
+      ])
+    : [[], []];
+  const paidOn = new Map(paidRows.map((row) => [row.billItemId, row]));
+  return open.map((bill) => {
+    const own = items.filter((item) => item.billId === bill.id);
+    const totals = lineTotals(own, bill.reservationDiscount).map((line) => line.total);
+    const whole = totals.reduce((sum, total) => sum + total, 0);
+    const lines = own.flatMap((item, index) => {
+      const paid = paidOn.get(item.id);
+      const balance = totals[index] - toCents(paid?.paid ?? 0);
+      return balance > 0
+        ? [
+            {
+              id: item.id,
+              unitLabel: item.unitLabel,
+              balance: toAmount(balance / 100),
+              reservationFee: shareAmount(bill.reservationFee, totals[index], whole),
+              monthlyAmortization: shareAmount(bill.monthlyAmortization, totals[index], whole),
+              reservationPaid: paid?.reservationPaid ?? "0",
+            },
+          ]
+        : [];
+    });
+    return { ...bill, lines };
+  });
 }

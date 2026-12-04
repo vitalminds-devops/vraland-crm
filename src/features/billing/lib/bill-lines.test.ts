@@ -1,0 +1,48 @@
+import { expect, it } from "vitest";
+import { keptLineIds, lineTotals, shareAmount, shareSchedule } from "./bill-lines";
+
+it("totals each line, sharing the discount by price so the lines add up to the bill", () => {
+  const lines = lineTotals(
+    [
+      { unitPrice: "3000000", vatRate: "1", miscellaneousFee: "70000" },
+      { unitPrice: "1000000", vatRate: "0", miscellaneousFee: "0" },
+      { unitPrice: "0", vatRate: "0", miscellaneousFee: "500" },
+    ],
+    "100000.01",
+  );
+  expect(lines.map((line) => line.discount)).toEqual([7_500_001, 2_500_000, 0]);
+  expect(lines[0]).toMatchObject({ vat: 3_000_000, misc: 7_000_000, total: 302_499_999 });
+  const bill = 400_000_000 - 10_000_001 + 3_000_000 + 7_050_000;
+  expect(lines.reduce((sum, line) => sum + line.total, 0)).toBe(bill);
+});
+
+it("shares an amount and a schedule by a line's part, the last payment taking the rounding", () => {
+  expect(shareAmount("90000", 1, 3)).toBe("30000.00");
+  expect(shareAmount(null, 1, 3)).toBeNull();
+  const rows = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "100.00" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "100.00" },
+  ];
+  expect(shareSchedule(rows, 6667, 20000).map((row) => row.amount)).toEqual(["33.34", "33.33"]);
+});
+
+it("keeps a line's id while it bills the same unit, slot or label", () => {
+  const line = (unitId: string | null, parkingSlotId: string | null, unitLabel = "x") => ({
+    unitId,
+    parkingSlotId,
+    unitLabel,
+  });
+  const saved = [
+    { id: "a", ...line("u1", null) },
+    { id: "b", ...line(null, "p1") },
+    { id: "c", ...line(null, null, "Storage") },
+  ];
+  expect(
+    keptLineIds(saved, [
+      line(null, "p1"),
+      line("u2", null),
+      line("u1", null),
+      line(null, null, "Storage"),
+    ]),
+  ).toEqual(["b", null, "a", "c"]);
+});

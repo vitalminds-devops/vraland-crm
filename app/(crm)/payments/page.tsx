@@ -82,19 +82,23 @@ export default async function PaymentsPage({
             </a>
             {canManage && (
               <RecordPaymentButton
-                bills={openBills.map((bill) => ({
-                  id: bill.id,
-                  // First segment only ("Unit 1A"); the full label overflows the dialog.
-                  // Multi-unit labels are joined with " + " (billing.actions.ts).
-                  label: `${lead(bill)} · ${bill.unitLabel.split(/ · | \+ /)[0]}${bill.unitLabel.includes(" + ") ? "…" : ""} · ${peso(bill.balance)}`,
-                  balance: bill.balance,
-                  suggested: paymentSuggestions({
-                    reservationFee: bill.reservationFee,
-                    monthlyAmortization: bill.monthlyAmortization,
-                    balance: Number(bill.balance),
-                    payments: [{ amount: bill.reservationPaid, classification: "reservation" }],
-                  }),
-                }))}
+                bills={openBills.flatMap((bill) =>
+                  // One choice per unit or parking slot still owing; a bill from before lines, whole.
+                  (bill.lines.length ? bill.lines : [{ ...bill, id: undefined }]).map((line) => ({
+                    id: line.id ?? bill.id,
+                    billId: bill.id,
+                    billItemId: line.id,
+                    // First segment only ("Unit 1A"); the full label overflows the dialog.
+                    label: `${lead(bill)} · ${line.unitLabel.split(/ · | \+ /)[0]} · ${peso(line.balance)}`,
+                    balance: line.balance,
+                    suggested: paymentSuggestions({
+                      reservationFee: line.reservationFee,
+                      monthlyAmortization: line.monthlyAmortization,
+                      balance: Number(line.balance),
+                      payments: [{ amount: line.reservationPaid, classification: "reservation" }],
+                    }),
+                  })),
+                )}
               />
             )}
           </div>

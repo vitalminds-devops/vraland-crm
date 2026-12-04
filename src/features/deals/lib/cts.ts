@@ -3,7 +3,6 @@ import PizZip from "pizzip";
 
 import { amount } from "@/features/billing/lib/format";
 import { spreadMisc } from "@/features/billing/lib/computation-sheet";
-import { isParkingFloor, splitSchedule } from "@/features/billing/lib/parking-lines";
 import { amountInWords, numberInWords } from "@/lib/utils/money-words";
 import { toCents } from "@/lib/utils/money";
 
@@ -33,7 +32,13 @@ export const CTS_FIELDS = [
     "schedule",
     "Payment schedule rows: {#schedule}{label} {due} {amount} {misc} {total}{/schedule}",
   ],
+  [
+    "has_vat",
+    "Shows a part only with VAT: {#has_vat}…{/has_vat}, or without it: {^has_vat}…{/has_vat}",
+  ],
   ["schedule_total", "Payment schedule total: the purchase price"],
+  ["schedule_net_total", "Payment schedule total before VAT"],
+  ["schedule_vat_total", "VAT in the schedule"],
   ["schedule_misc_total", "Miscellaneous charges in the schedule"],
   ["schedule_grand_total", "Everything the schedule pays"],
   ["signing_day", "Day made, as in 4th"],
@@ -110,28 +115,32 @@ export function floorArea(units: { code: string; area: string | null }[]): strin
 }
 
 /**
- * The bill and schedule with parking taken out, since the CTS sells the units alone: parking
- * lines (a slot, or a unit on a floor named Parking) drop from the price and VAT, and each
- * payment keeps the units' share, split as the bill's schedule shows it, so the payments add
- * up to the purchase price.
+ * The bill and schedule for one CTS. A CTS is made per bill line (a unit or a parking slot), so
+ * the other lines drop from the price and VAT, and the discount is shared between the lines by
+ * price. `schedule` is the line's own; its payments are scaled to the purchase price (leaving the
+ * miscellaneous fee out), so they add up to it.
  */
-export function withoutParking(input: {
-  /** The bill's lines; `parking` marks the ones the contract leaves out. */
-  lines: { unitPrice: string; vatRate: string; miscellaneousFee: string; parking: boolean }[];
+export function forLine(input: {
+  /** The bill's lines; `chosen` marks the one this contract sells. */
+  lines: { unitPrice: string; vatRate: string; miscellaneousFee: string; chosen: boolean }[];
   reservationDiscount: string;
   schedule: CtsInput["schedule"];
 }): Pick<CtsInput, "bill" | "schedule"> {
-  const units = input.lines.filter((line) => !line.parking);
   const cents = (value: string) => toCents(value);
-  const itemsTotal = units.reduce((sum, line) => sum + cents(line.unitPrice), 0);
-  const vat = units.reduce(
+  const sold = input.lines.filter((line) => line.chosen);
+  const itemsTotal = sold.reduce((sum, line) => sum + cents(line.unitPrice), 0);
+  const allTotal = input.lines.reduce((sum, line) => sum + cents(line.unitPrice), 0);
+  const discount = allTotal
+    ? Math.round((cents(input.reservationDiscount) * itemsTotal) / allTotal)
+    : 0;
+  const vat = sold.reduce(
     (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
     0,
   );
-  const split = splitSchedule(input.schedule, input.lines).map((part) => part.units);
+  const split = input.schedule.map((row) => cents(row.amount));
   // The bill also schedules the miscellaneous fee; the contract's schedule pays the purchase
   // price, so each payment keeps the price's share, the last one taking the rounding.
-  const price = itemsTotal - cents(input.reservationDiscount) + vat;
+  const price = itemsTotal - discount + vat;
   const scheduled = split.reduce((sum, part) => sum + part, 0);
   const amounts = scheduled ? split.map((part) => Math.round((part * price) / scheduled)) : split;
   if (scheduled && amounts.length)
@@ -139,10 +148,10 @@ export function withoutParking(input: {
   return {
     bill: {
       itemsTotal: (itemsTotal / 100).toFixed(2),
-      reservationDiscount: input.reservationDiscount,
+      reservationDiscount: (discount / 100).toFixed(2),
       vatAmount: (vat / 100).toFixed(2),
       miscellaneousFee: (
-        units.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0) / 100
+        sold.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0) / 100
       ).toFixed(2),
     },
     schedule: input.schedule.map((row, index) => ({
@@ -212,11 +221,16 @@ const joined = (values: (string | null)[]) =>
  * and those rows, so the contract's figures always add up.
  */
 /** One row of the contract's payment schedule table. */
-/** `amount` pays the price; `misc` the miscellaneous charges; `total` is both. */
+/**
+ * `amount` pays the price, `net` and `vat` being its parts before VAT and VAT; `misc` pays the
+ * miscellaneous charges; `total` is the price and the charges.
+ */
 export type ScheduleLine = {
   label: string;
   due: string;
   amount: string;
+  net: string;
+  vat: string;
   misc: string;
   total: string;
 };
@@ -234,9 +248,6 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
   const down = reservation;
   const first = months.length ? toCents(months[0].amount) : 0;
   const balance = Math.max(0, price - down);
-  // shortcut: parking is left out of the unit description by its floor's name ("Parking");
-  // give parking its own CTS fields when the contract needs to list it.
-  const homes = input.units.filter((unit) => !isParkingFloor(unit.floor));
   // A zero amount (no monthly payments yet) leaves the template's blank line, not "ZERO PESOS".
   const money = (name: string, cents: number) => ({
     [name]: cents ? amount(cents / 100) : "",
@@ -253,10 +264,10 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
     buyer_phone: input.buyer.phone,
     buyer_email: input.buyer.email,
     buyer_tin: input.buyer.tin,
-    unit_type: joined(homes.map((unit) => unit.type)),
-    unit_code: joined(homes.map((unit) => unit.code)),
-    floor: joined(homes.map((unit) => unit.floor)),
-    floor_area: floorArea(homes),
+    unit_type: joined(input.units.map((unit) => unit.type)),
+    unit_code: joined(input.units.map((unit) => unit.code)),
+    floor: joined(input.units.map((unit) => unit.floor)),
+    floor_area: floorArea(input.units),
     ...money("price", price),
     ...money("price_net", net),
     // A bill with no VAT (0%, the default) is a VAT-exempt sale.
@@ -275,7 +286,12 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
       ? { balance: amount(balance / 100), balance_words: amountInWords(balance / 100) }
       : money("balance", 0)),
     ...signingFields(input.signing),
-    ...scheduleTable(input.schedule, toCents(input.bill.miscellaneousFee)),
+    has_vat: toCents(input.bill.vatAmount) ? "yes" : "",
+    ...scheduleTable(
+      input.schedule,
+      toCents(input.bill.miscellaneousFee),
+      toCents(input.bill.vatAmount),
+    ),
   };
 }
 
@@ -289,14 +305,17 @@ const longDate = new Intl.DateTimeFormat("en-US", {
 /**
  * The payment schedule table: each payment the bill schedules (the units' share of the price),
  * the miscellaneous charges spread over the payments after the reservation as the computation
- * sheet does, what each payment comes to, and the totals.
+ * sheet does, the VAT in each, what each payment comes to, and the totals.
  */
 function scheduleTable(
   rows: CtsInput["schedule"],
   misc: number,
+  vat: number,
 ): {
   schedule: ScheduleLine[];
   schedule_total: string;
+  schedule_net_total: string;
+  schedule_vat_total: string;
   schedule_misc_total: string;
   schedule_grand_total: string;
 } {
@@ -306,15 +325,22 @@ function scheduleTable(
   const spread = spreadMisc(paid, misc);
   const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0);
   const miscTotal = spread.reduce((sum, part) => sum + part, 0);
+  // Each payment carries VAT in the price's proportion, the last one taking the rounding.
+  const vats = paid.map((row) => (total ? Math.round((toCents(row.amount) * vat) / total) : 0));
+  if (vats.length) vats[vats.length - 1] += vat - vats.reduce((sum, part) => sum + part, 0);
   return {
     schedule: paid.map((row, index) => ({
       label: row.label,
       due: due(row.dueOn),
       amount: amount(toCents(row.amount) / 100),
+      net: amount((toCents(row.amount) - vats[index]) / 100),
+      vat: peso(vats[index]),
       misc: peso(spread[index]),
       total: amount((toCents(row.amount) + spread[index]) / 100),
     })),
     schedule_total: peso(total),
+    schedule_net_total: peso(paid.length ? total - vat : 0),
+    schedule_vat_total: peso(paid.length ? vat : 0),
     schedule_misc_total: peso(miscTotal),
     schedule_grand_total: peso(total + miscTotal),
   };

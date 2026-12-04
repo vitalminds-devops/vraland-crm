@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each unit and parking slot on a bill gets its own CTS: pick it on the CTS page. The contract states that line's price, VAT, charges, its share of the discount and of each payment.
+- With VAT, the CTS payment schedule shows a VAT column. Upload the new template for it to show.
+- Each unit and parking slot on a bill has its own payment schedule, payments and balance. Record payment asks which unit it's for; payments from before show Not assigned until you assign them. Needs `npm run db:migrate`.
+- The computation sheet is per unit or parking slot too: pick it on the sheet.
+
+### Changed
+
+- The opportunity's units show their prices, in tidy tiles with parking marked.
+- Rooms on a floor plan show their area in sqm.
+- The CTS notice addresses read one item per line, evenly spaced (new template).
+
+### Fixed
+
+- The computation sheet shows the bill's own VAT rates (or No VAT) instead of always 12%.
+
 ## [0.28.1] - 2026-12-04
 
 ### Changed

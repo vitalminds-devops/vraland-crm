@@ -6,21 +6,28 @@ import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 
-/** The opportunity's Contract to Sell: its development's template with every field filled in. */
+/**
+ * The opportunity's Contract to Sell for one bill line (`?line=`, a unit or parking slot): its
+ * development's template with every field filled in.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const record = await loadFileRecord(id, getDealCts).catch((error: unknown) => {
-    // The data couldn't be read (a database not yet migrated, for one), not the template.
-    logError("CTS data read failed", error, { operation: "deal_cts_read", dealId: id });
-    return new NextResponse("Couldn't read this opportunity's details. Try again.", {
-      status: 500,
-    });
-  });
+  const url = new URL(request.url);
+  const line = url.searchParams.get("line");
+  const record = await loadFileRecord(id, (dealId) => getDealCts(dealId, line)).catch(
+    (error: unknown) => {
+      // The data couldn't be read (a database not yet migrated, for one), not the template.
+      logError("CTS data read failed", error, { operation: "deal_cts_read", dealId: id });
+      return new NextResponse("Couldn't read this opportunity's details. Try again.", {
+        status: 500,
+      });
+    },
+  );
   if (record instanceof NextResponse) return record;
 
   try {
     const template = await getDocumentStorage().get(record.storageKey);
-    const preview = new URL(request.url).searchParams.has("preview");
+    const preview = url.searchParams.has("preview");
     const file = fillCts(template, ctsFields(record.input), { preview });
     return new NextResponse(new Uint8Array(file), {
       headers: {

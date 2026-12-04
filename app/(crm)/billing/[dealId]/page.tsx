@@ -18,6 +18,7 @@ import { DotBadge } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
+import { AssignPaymentSelect } from "@/features/billing/components/assign-payment-select";
 import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
 import { PrintBillButton } from "@/features/billing/components/print-bill-button";
 import {
@@ -37,7 +38,7 @@ import styles from "./print.module.css";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 import { splitLines } from "@/features/billing/lib/parking-lines";
-import { lineVat } from "@/features/billing/lib/vat";
+import { lineVat, vatRates } from "@/features/billing/lib/vat";
 
 /** One line of a panel's list: a label on the left and its amount or value on the right. */
 function Line({
@@ -111,10 +112,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const netPrice = sellingPrice - discount;
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
   const vat = bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0);
-  // The lines' VAT rates, shown beside the VAT as the miscellaneous fee shows its percent.
-  const vatRates = [...new Set(bill.lines.map((line) => Number(line.vatRate) || 0).filter(Boolean))]
-    .map((rate) => `${rate}%`)
-    .join(", ");
+  const rates = vatRates(bill.lines);
   const miscPercent = netPrice > 0 ? Math.round((miscFee / netPrice) * 10000) / 100 : null;
   const address = applicant.completeAddress;
   // Line labels repeat the project, which already has its own row.
@@ -148,6 +146,31 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     bill.dealStatus !== "lost" &&
     bill.dealStatus !== "cancelled";
   const paidLabel = paidPercent > 0 && paidPercent < 1 ? "<1" : String(Math.round(paidPercent));
+  const sections = bill.sections.map((section) => ({
+    ...section,
+    label: shortLabel(section.label),
+  }));
+  const sectionLabel = new Map(sections.map((section) => [section.id, section.label]));
+  // What Record payment offers: each unit or parking slot that still owes something.
+  const payable = sections.flatMap((section) => {
+    const owed = Number(section.total) - Number(section.paid);
+    if (owed <= 0) return [];
+    return [
+      {
+        id: section.id,
+        billId: bill.billId!,
+        billItemId: section.id,
+        label: `${section.label} · ${peso(owed)}`,
+        balance: String(owed),
+        suggested: paymentSuggestions({
+          reservationFee: section.reservationFee,
+          monthlyAmortization: section.monthlyAmortization,
+          balance: owed,
+          payments: bill.payments.filter((payment) => payment.billItemId === section.id),
+        }),
+      },
+    ];
+  });
 
   return (
     <PageContainer className={`max-w-6xl ${bill.billId ? styles.bill : ""}`}>
@@ -159,7 +182,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             <div className="flex flex-wrap items-center gap-2">
               {canRecord && (
                 <RecordPaymentButton
-                  billId={bill.billId!}
+                  billId={bill.sections.length ? undefined : bill.billId!}
                   balance={String(balance)}
                   suggested={paymentSuggestions({
                     reservationFee: bill.reservationFee,
@@ -167,6 +190,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                     balance,
                     payments: bill.payments,
                   })}
+                  // Each unit and parking slot is paid on its own.
+                  bills={bill.sections.length ? payable : undefined}
+                  pick="Unit"
                 />
               )}
               {bill.billId && <PrintBillButton />}
@@ -339,7 +365,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               )}
               {vat > 0 && (
                 <div>
-                  <dt>VAT{vatRates ? ` (${vatRates})` : ""}</dt>
+                  <dt>VAT{rates ? ` (${rates})` : ""}</dt>
                   <dd>{peso(vat)}</dd>
                 </div>
               )}
@@ -500,9 +526,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   {discount > 0 && (
                     <Line label="Reservation discount" value={`−${peso(discount)}`} />
                   )}
-                  {vat > 0 && (
-                    <Line label={`VAT${vatRates ? ` · ${vatRates}` : ""}`} value={peso(vat)} />
-                  )}
+                  {vat > 0 && <Line label={`VAT${rates ? ` · ${rates}` : ""}`} value={peso(vat)} />}
                   <Line
                     label={`Miscellaneous fee${miscPercent === null ? "" : ` · ${miscPercent}%`}`}
                     value={peso(miscFee)}
@@ -526,18 +550,14 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               </Panel>
             )}
 
-            {bill.billId && (
+            {sections.map((section) => (
               <PaymentSchedulePanel
+                key={section.id}
                 dealId={bill.dealId}
-                rows={bill.schedule}
-                saved={bill.scheduleSaved}
-                suggested={bill.suggestedSchedule}
-                total={bill.total ?? "0"}
-                paid={bill.paid}
+                section={section}
                 canManage={bill.canManage}
-                lines={bill.lines}
               />
-            )}
+            ))}
 
             {hasQuote && (
               <Panel title="Quoted terms" meta="As agreed" flush>
@@ -631,6 +651,21 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                               {payment.notes}
                             </p>
                           )}
+                          {sections.length > 0 &&
+                            (payment.billItemId && sectionLabel.has(payment.billItemId) ? (
+                              <p className="mt-0.5 text-[12px] font-medium">
+                                {sectionLabel.get(payment.billItemId)}
+                              </p>
+                            ) : (
+                              <>
+                                <p className="mt-0.5 text-[12px] font-medium text-amber-700 dark:text-amber-400">
+                                  Not assigned
+                                </p>
+                                {bill.canManage && (
+                                  <AssignPaymentSelect paymentId={payment.id} lines={sections} />
+                                )}
+                              </>
+                            ))}
                           {payment.transactionSlipDocumentId && (
                             <a
                               href={`/api/payments/${payment.id}/slip`}

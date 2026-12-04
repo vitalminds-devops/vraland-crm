@@ -90,17 +90,23 @@ export function RecordPaymentButton({
   billId,
   balance,
   bills,
+  pick = "Bill",
   size,
   suggested,
 }: {
   billId?: string;
   balance?: string;
+  /** What the payment can be for: a bill, or one unit or parking slot on it (`billItemId`). */
   bills?: {
     id: string;
+    billId: string;
+    billItemId?: string;
     label: string;
     balance: string;
     suggested?: Partial<Record<string, string | null>>;
   }[];
+  /** The picker's label: "Bill", or "Unit" when the options are one bill's units. */
+  pick?: string;
   size?: ButtonProps["size"];
   /** Amounts to fill in when a payment type is picked: reservation still due, a month, the balance. */
   suggested?: Partial<Record<string, string | null>>;
@@ -143,7 +149,7 @@ export function RecordPaymentButton({
         className="gap-2 whitespace-nowrap"
         onClick={() => {
           setError(undefined);
-          setSelected(billId ?? "");
+          setSelected(billId ?? (bills?.length === 1 ? bills[0].id : ""));
           setMethod("");
           setAmount("");
           setKind("");
@@ -195,9 +201,11 @@ export function RecordPaymentButton({
                     return;
                   }
                 }
+                const option = bills?.find((b) => b.id === selected);
                 const result = await recordPayment(
                   {
-                    billId: selected,
+                    billId: option?.billId ?? selected,
+                    billItemId: option?.billItemId,
                     amount: form.get("amount"),
                     paidOn: form.get("paidOn"),
                     method: form.get("method"),
@@ -233,7 +241,7 @@ export function RecordPaymentButton({
         >
           {bills && (
             <label className={field}>
-              <span className={fieldLabel}>Bill</span>
+              <span className={fieldLabel}>{pick}</span>
               <NativeSelect
                 required
                 value={selected}
@@ -243,7 +251,7 @@ export function RecordPaymentButton({
                 }}
               >
                 <NativeSelectOption value="" disabled>
-                  {bills.length ? "Select a bill" : "No bill has a balance"}
+                  {bills.length ? `Select a ${pick.toLowerCase()}` : "Nothing has a balance"}
                 </NativeSelectOption>
                 {bills.map((bill) => (
                   <NativeSelectOption key={bill.id} value={bill.id}>

@@ -75,6 +75,8 @@ export const billSchema = z.object({
 
 export const paymentSchema = z.object({
   billId: z.uuid({ error: "Select the bill this payment is for." }),
+  /** The unit or parking slot (bill line) it pays for; bills from before lines have none. */
+  billItemId: z.uuid({ error: "Select the unit this payment is for." }).optional(),
   amount: z.coerce
     .number({ error: "Enter the amount paid." })
     .min(0.01, "Enter the amount paid.")
@@ -113,3 +115,8 @@ export const paymentMethodLabels: Record<(typeof paymentMethods)[number], string
   check: "Check",
   online: "Online",
 };
+
+export const assignPaymentSchema = z.object({
+  paymentId: z.uuid(),
+  billItemId: z.uuid({ error: "Select the unit this payment is for." }),
+});

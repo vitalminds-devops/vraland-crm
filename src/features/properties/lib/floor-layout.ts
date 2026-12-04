@@ -254,9 +254,9 @@ export function designFacts(design: UnitDesign): { floorArea: number; bedrooms: 
 }
 
 /** How many of each room a design has (doors aren't rooms), in the order they first appear. */
-/** A room's own width and depth: "2.9 × 4.7 m", to a tenth of a metre. */
+/** A room's floor area: "5 sqm", to a tenth of a square metre. */
 export function formatRoomSize(w: number, h: number): string {
-  return `${Number(w.toFixed(1))} × ${Number(h.toFixed(1))} m`;
+  return `${Number((w * h).toFixed(1))} sqm`;
 }
 
 /** A unit's rooms (doors left out) in the palette's order, each with its size. */

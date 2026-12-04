@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
   billItems,
@@ -10,6 +11,7 @@ import {
   deals,
   developments,
   floors,
+  parkingSlots,
   payments,
   pipelineStages,
   properties,
@@ -19,11 +21,12 @@ import {
 import { billApplicantSchema } from "@/features/billing/schemas/bill-applicant.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
 import { manilaToday } from "@/lib/utils/manila-time";
-import { toAmount, toCents } from "@/lib/utils/money";
+import { toAmount } from "@/lib/utils/money";
+import { lineTotals, shareAmount, shareSchedule } from "@/features/billing/lib/bill-lines";
 import { defaultSchedule } from "@/features/billing/lib/payment-schedule";
-import { isParkingFloor, isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
+import { isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
-import { latestBuyer, unitArea, withoutParking, type CtsInput } from "../lib/cts";
+import { forLine, latestBuyer, unitArea, type CtsInput } from "../lib/cts";
 
 /**
  * Whether the opportunity can have its CTS made: its development has a template and it has
@@ -93,14 +96,51 @@ async function withAreas(rows: UnitRow[]): Promise<CtsInput["units"]> {
   });
 }
 
-/** The template and every value its fields take, or null when the CTS can't be made yet. */
-export async function getDealCts(id: string) {
+const slotFloors = alias(floors, "slot_floors");
+
+/**
+ * A bill's lines for the CTS, each a contract of its own: a unit, a parking slot or any other
+ * line. A unit of another development is left out of `choosable`, since this development's
+ * template doesn't sell it, but still counts in the bill's money.
+ */
+async function ctsLines(billId: string, developmentId: string | null) {
+  const rows = await db
+    .select({
+      id: billItems.id,
+      unitLabel: billItems.unitLabel,
+      unitPrice: billItems.unitPrice,
+      miscellaneousFee: billItems.miscellaneousFee,
+      vatRate: billItems.vatRate,
+      unitId: billItems.unitId,
+      unitDevelopmentId: sql<
+        string | null
+      >`coalesce(${units.developmentId}, ${properties.developmentId})`,
+      slotCode: parkingSlots.identifier,
+      slotFloor: slotFloors.label,
+    })
+    .from(billItems)
+    .leftJoin(units, eq(billItems.unitId, units.id))
+    .leftJoin(properties, eq(units.propertyId, properties.id))
+    .leftJoin(parkingSlots, eq(billItems.parkingSlotId, parkingSlots.id))
+    .leftJoin(slotFloors, eq(parkingSlots.floorId, slotFloors.id))
+    .where(eq(billItems.billId, billId))
+    .orderBy(asc(billItems.position));
+  return rows.map((row) => ({
+    ...row,
+    choosable: !row.unitId || row.unitDevelopmentId === developmentId,
+  }));
+}
+
+/**
+ * The template and every value its fields take for one bill line (the first when `lineId` isn't
+ * one of them), or null when the CTS can't be made yet.
+ */
+export async function getDealCts(id: string, lineId?: string | null) {
   const context = await requirePermission("deals.view");
   if (!(await canAccessResource(context, { type: "deal", id }))) return null;
   const [record] = await db
     .select({
       code: deals.dealCode,
-      unitIds: deals.unitIds,
       developmentId: deals.developmentId,
       reservationFee: deals.reservationFee,
       monthlyAmortization: deals.monthlyAmortization,
@@ -116,7 +156,7 @@ export async function getDealCts(id: string) {
     .limit(1);
   if (!record?.storageKey) return null;
 
-  const [[buyer], unitRows, lines, savedSchedule, paid] = await Promise.all([
+  const [[buyer], lines, savedSchedule, paid] = await Promise.all([
     db
       .select({
         firstName: contacts.firstName,
@@ -139,44 +179,10 @@ export async function getDealCts(id: string) {
       .where(eq(dealContacts.dealId, id))
       .orderBy(desc(dealContacts.isPrimary))
       .limit(1),
-    record.unitIds.length
-      ? db
-          .select({
-            id: units.id,
-            developmentId: sql<
-              string | null
-            >`coalesce(${units.developmentId}, ${properties.developmentId})`,
-            code: units.identifier,
-            floor: floors.label,
-            floorLayout: floors.layout,
-            type: unitTypes.name,
-            own: units.floorArea,
-            typeArea: unitTypes.floorArea,
-            typeDesign: unitTypes.layout,
-          })
-          .from(units)
-          .innerJoin(floors, eq(units.floorId, floors.id))
-          .innerJoin(properties, eq(units.propertyId, properties.id))
-          .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
-          .where(inArray(units.id, record.unitIds))
-          .orderBy(asc(floors.level), asc(units.identifier))
-      : [],
+    ctsLines(record.bill.id, record.developmentId),
     db
       .select({
-        unitPrice: billItems.unitPrice,
-        miscellaneousFee: billItems.miscellaneousFee,
-        vatRate: billItems.vatRate,
-        unitLabel: billItems.unitLabel,
-        unitId: billItems.unitId,
-        parkingSlotId: billItems.parkingSlotId,
-        floor: floors.label,
-      })
-      .from(billItems)
-      .leftJoin(units, eq(billItems.unitId, units.id))
-      .leftJoin(floors, eq(units.floorId, floors.id))
-      .where(eq(billItems.billId, record.bill.id)),
-    db
-      .select({
+        billItemId: billScheduleRows.billItemId,
         label: billScheduleRows.label,
         amount: billScheduleRows.amount,
         dueOn: billScheduleRows.dueOn,
@@ -192,29 +198,46 @@ export async function getDealCts(id: string) {
   ]);
   // The schedule the bill shows: the one staff saved, else the one suggested from the quoted
   // terms, counted from the reservation, as on the Billing page.
-  const schedule = savedSchedule.length
-    ? savedSchedule
-    : defaultSchedule({
-        total: toAmount(
-          (toCents(record.bill.itemsTotal) -
-            toCents(record.bill.reservationDiscount) +
-            toCents(record.bill.vatAmount) +
-            toCents(record.bill.miscellaneousFee)) /
-            100,
-        ),
-        reservationFee: record.reservationFee,
-        monthlyAmortization: record.monthlyAmortization,
-        startOn:
-          paid.find((payment) => payment.classification === "reservation")?.paidOn ??
-          paid[0]?.paidOn ??
-          manilaToday(),
-      });
-
-  // The CTS sells this development's units only: no parking, in the list or the money.
-  const sold = unitRows.filter(
-    (unit) => unit.developmentId === record.developmentId && !isParkingFloor(unit.floor),
-  );
-  const soldIds = new Set(sold.map((unit) => unit.id));
+  const choices = lines.filter((line) => line.choosable);
+  const chosen = choices.find((line) => line.id === lineId) ?? choices[0];
+  if (!chosen) return null;
+  // The line's own schedule, as Billing shows it: the one staff saved, else its part of a
+  // whole-bill schedule from before, else one made from its part of the quoted terms.
+  const totals = lineTotals(lines, record.bill.reservationDiscount).map((line) => line.total);
+  const whole = totals.reduce((sum, total) => sum + total, 0);
+  const part = totals[lines.indexOf(chosen)];
+  const own = savedSchedule.filter((row) => row.billItemId === chosen.id);
+  const shared = savedSchedule.filter((row) => !row.billItemId);
+  const schedule = own.length
+    ? own
+    : shared.length
+      ? shareSchedule(shared, part, whole)
+      : defaultSchedule({
+          total: toAmount(part / 100),
+          reservationFee: shareAmount(record.reservationFee, part, whole),
+          monthlyAmortization: shareAmount(record.monthlyAmortization, part, whole),
+          startOn:
+            paid.find((payment) => payment.classification === "reservation")?.paidOn ??
+            paid[0]?.paidOn ??
+            manilaToday(),
+        });
+  const unitRows = chosen.unitId
+    ? await db
+        .select({
+          id: units.id,
+          code: units.identifier,
+          floor: floors.label,
+          floorLayout: floors.layout,
+          type: unitTypes.name,
+          own: units.floorArea,
+          typeArea: unitTypes.floorArea,
+          typeDesign: unitTypes.layout,
+        })
+        .from(units)
+        .innerJoin(floors, eq(units.floorId, floors.id))
+        .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
+        .where(eq(units.id, chosen.unitId))
+    : [];
   const applicant = billApplicantSchema.safeParse(record.bill.applicantDetails ?? {}).data;
   const name = (first?: string | null, middle?: string | null, last?: string | null) =>
     [first, middle, last].filter(Boolean).join(" ");
@@ -248,33 +271,57 @@ export async function getDealCts(id: string) {
       ),
       spouse: buyer?.spouseName ?? "",
     },
-    units: await withAreas(sold),
-    ...withoutParking({
-      // Parking, as the bill splits it; a unit of another development isn't sold here either.
-      lines: lines.map((line) => ({
-        ...line,
-        parking: isParkingLine(line) || Boolean(line.unitId && !soldIds.has(line.unitId)),
-      })),
+    units: unitRows.length
+      ? await withAreas(unitRows)
+      : [
+          {
+            type: chosen.slotCode ? "Parking" : null,
+            code: chosen.slotCode ?? chosen.unitLabel,
+            floor: chosen.slotFloor,
+            area: null,
+          },
+        ],
+    ...forLine({
+      lines: lines.map((line) => ({ ...line, chosen: line.id === chosen.id })),
       reservationDiscount: record.bill.reservationDiscount,
       schedule,
     }),
     signing: { on: manilaToday(), place: record.city ?? "" },
   };
-  return { storageKey: record.storageKey, fileName: `CTS ${record.code}.docx`, input };
+  return {
+    storageKey: record.storageKey,
+    fileName: `CTS ${record.code} ${unitRows[0]?.code ?? chosen.slotCode ?? chosen.unitLabel}.docx`,
+    input,
+  };
 }
 
-/** What the CTS preview page shows around the contract, or null when it can't be made yet. */
+/**
+ * What the CTS preview page shows around the contract, with the bill lines it can be made for,
+ * or null when it can't be made yet.
+ */
 export async function getDealCtsHeader(id: string) {
   const context = await requirePermission("deals.view");
   if (!(await canAccessResource(context, { type: "deal", id }))) return null;
   const [row] = await db
-    .select({ code: deals.dealCode, title: deals.title, hasBill: dealHasBill })
+    .select({
+      code: deals.dealCode,
+      title: deals.title,
+      developmentId: deals.developmentId,
+      billId: bills.id,
+    })
     .from(deals)
     .innerJoin(pipelineStages, eq(deals.stageId, pipelineStages.id))
     .innerJoin(developments, eq(deals.developmentId, developments.id))
+    .innerJoin(bills, eq(bills.dealId, deals.id))
     .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsStageReached))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  const lines = (await ctsLines(row.billId, row.developmentId)).filter((line) => line.choosable);
+  return {
+    code: row.code,
+    title: row.title,
+    lines: lines.map((line) => ({ id: line.id, label: line.unitLabel })),
+  };
 }
 
 /**

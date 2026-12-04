@@ -38,7 +38,7 @@ export function Panel({
         <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/40 px-4 py-2.5">
           <h2 className="text-[14px] font-semibold">{title}</h2>
           {(meta || actions) && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 [&>button]:whitespace-nowrap">
               {meta && (
                 <span className="text-[12px] text-muted-foreground tabular-nums">{meta}</span>
               )}

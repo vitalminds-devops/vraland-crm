@@ -1,0 +1,81 @@
+import { toAmount, toCents } from "@/lib/utils/money";
+import type { ScheduleRow } from "./payment-schedule";
+import { lineVat } from "./vat";
+
+const cents = (value: string | number | null | undefined) => toCents(value ?? 0) ?? 0;
+
+/**
+ * What each bill line (a unit or parking slot) comes to, in cents: its price, its share of the
+ * discount, its VAT and miscellaneous fee, and their total. The discount is shared by price, the
+ * last priced line taking the rounding, so the lines add up to the bill.
+ */
+export function lineTotals(
+  lines: readonly {
+    unitPrice: string | number;
+    vatRate?: string | number | null;
+    miscellaneousFee: string | number;
+  }[],
+  reservationDiscount: string | number | null,
+) {
+  const prices = lines.map((line) => cents(line.unitPrice));
+  const all = prices.reduce((sum, price) => sum + price, 0);
+  const discount = cents(reservationDiscount);
+  const last = prices.findLastIndex((price) => price > 0);
+  let given = 0;
+  return lines.map((line, index) => {
+    const share =
+      !all || index > last
+        ? 0
+        : index === last
+          ? discount - given
+          : Math.round((discount * prices[index]) / all);
+    given += share;
+    const vat = Math.round(lineVat(line.unitPrice, line.vatRate) * 100);
+    const misc = cents(line.miscellaneousFee);
+    return {
+      price: prices[index],
+      discount: share,
+      vat,
+      misc,
+      total: prices[index] - share + vat + misc,
+    };
+  });
+}
+
+/** `part` of `whole` of an amount, to the centavo, as a numeric column stores it. */
+export const shareAmount = (value: string | null, part: number, whole: number) =>
+  value === null || !whole ? value : toAmount(Math.round((cents(value) * part) / whole) / 100);
+
+/**
+ * A line's part of a whole-bill schedule: each payment scaled to `part` of `whole` (in cents),
+ * the last one taking the rounding so the rows add up to `part`.
+ */
+export function shareSchedule(rows: readonly ScheduleRow[], part: number, whole: number) {
+  const scaled = rows.map((row) => (whole ? Math.round((cents(row.amount) * part) / whole) : 0));
+  if (scaled.length)
+    scaled[scaled.length - 1] += part - scaled.reduce((sum, value) => sum + value, 0);
+  return rows.map((row, index) => ({ ...row, amount: toAmount(scaled[index] / 100) }));
+}
+
+type LineKey = { unitId: string | null; parkingSlotId: string | null; unitLabel: string };
+const sameThing = (a: LineKey, b: LineKey) =>
+  a.unitId || b.unitId
+    ? a.unitId === b.unitId
+    : a.parkingSlotId || b.parkingSlotId
+      ? a.parkingSlotId === b.parkingSlotId
+      : a.unitLabel === b.unitLabel;
+
+/**
+ * For each line being saved, the id of the saved line that bills the same unit, slot or (for a
+ * line with neither) label, so it keeps its schedule and payments; null for a new line.
+ */
+export function keptLineIds(
+  saved: readonly (LineKey & { id: string })[],
+  next: readonly LineKey[],
+) {
+  const free = [...saved];
+  return next.map((line) => {
+    const index = free.findIndex((old) => sameThing(old, line));
+    return index < 0 ? null : free.splice(index, 1)[0].id;
+  });
+}

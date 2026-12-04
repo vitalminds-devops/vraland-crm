@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { isParkingFloor, isParkingLine, splitLines, splitSchedule } from "./parking-lines";
+import { isParkingFloor, isParkingLine, splitLines } from "./parking-lines";
 
 it("tells parking floors by name", () => {
   expect(isParkingFloor("Parking")).toBe(true);
@@ -27,26 +27,4 @@ it("calls a slot, a unit on a parking floor, or an old Parking line parking", ()
   expect(isParkingLine({ unitLabel: "Unit 2A", unitId: "u", floor: "2nd Floor" })).toBe(false);
   expect(isParkingLine({ unitLabel: "Parking (2 slots) · Tower 1" })).toBe(true);
   expect(isParkingLine({ unitLabel: "Parkview Tower" })).toBe(false);
-});
-
-it("splits each payment by the units' and parking's share of the price, adding up exactly", () => {
-  const lines = [
-    { unitPrice: "9000000", parking: false },
-    { unitPrice: "3000000", parking: true },
-  ];
-  const split = splitSchedule(
-    [{ amount: "60000" }, { amount: "20000" }, { amount: "80000" }, { amount: "1" }],
-    lines,
-  );
-  expect(split.slice(0, 3)).toEqual([
-    { units: 4_500_000, parking: 1_500_000 },
-    { units: 1_500_000, parking: 500_000 },
-    { units: 6_000_000, parking: 2_000_000 },
-  ]);
-  const units = split.reduce((sum, row) => sum + row.units, 0);
-  expect(units).toBe(Math.round(16_000_100 * 0.75));
-  // Without parking, every payment is the units'.
-  expect(splitSchedule([{ amount: "100" }], [{ unitPrice: "5" }])).toEqual([
-    { units: 10_000, parking: 0 },
-  ]);
 });

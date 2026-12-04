@@ -443,6 +443,12 @@ export async function getDeal(id: string) {
             code: units.identifier,
             status: units.status,
             floorLabel: floors.label,
+            // What it was billed at, else its own price.
+            price: sql<string | null>`coalesce((
+              select bill_items.unit_price from bill_items
+              join bills on bills.id = bill_items.bill_id
+              where bills.deal_id = ${id} and bill_items.unit_id = ${units.id} limit 1
+            ), ${units.price})`,
           })
           .from(units)
           .leftJoin(floors, eq(units.floorId, floors.id))
@@ -451,7 +457,15 @@ export async function getDeal(id: string) {
       : [],
     record.deal.parkingSlotIds.length
       ? db
-          .select({ id: parkingSlots.id, code: parkingSlots.identifier })
+          .select({
+            id: parkingSlots.id,
+            code: parkingSlots.identifier,
+            price: sql<string | null>`coalesce((
+              select bill_items.unit_price from bill_items
+              join bills on bills.id = bill_items.bill_id
+              where bills.deal_id = ${id} and bill_items.parking_slot_id = ${parkingSlots.id} limit 1
+            ), ${parkingSlots.price})`,
+          })
           .from(parkingSlots)
           .where(inArray(parkingSlots.id, record.deal.parkingSlotIds))
           .orderBy(asc(parkingSlots.identifier))

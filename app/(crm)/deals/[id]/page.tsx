@@ -16,6 +16,7 @@ import {
   AddOpportunityButton,
   ChangeUnitsButton,
 } from "@/features/deals/components/opportunity-units";
+import { isParkingFloor } from "@/features/billing/lib/parking-lines";
 import { unitStatusLabel, unitStatusToneFor } from "@/features/properties/lib/unit-codes";
 import { getDeal, getDealOptions } from "@/features/deals/queries/deal.queries";
 import { dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
@@ -117,13 +118,25 @@ export default async function DealPage({
           >
             {data.units.length ? (
               <div className="space-y-2.5">
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                   {data.units.map((unit) => (
                     <li
                       key={unit.id}
-                      className={`rounded-md border px-2.5 py-1.5 ${unitStatusToneFor(unit.status)}`}
+                      className={`rounded-lg border px-3 py-2 ${unitStatusToneFor(unit.status)}`}
                     >
-                      <p className="text-[13px] font-semibold">Unit {unit.code}</p>
+                      <p className="flex items-baseline justify-between gap-3">
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
+                          {isParkingFloor(unit.floorLabel) && (
+                            <Car aria-hidden="true" className="size-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">Unit {unit.code}</span>
+                        </span>
+                        {unit.price && (
+                          <span className="text-[13px] font-semibold tabular-nums">
+                            {money(unit.price, d.currency)}
+                          </span>
+                        )}
+                      </p>
                       <p className="text-[12px] opacity-80">
                         {[unit.floorLabel, unitStatusLabel(unit.status)]
                           .filter(Boolean)
@@ -132,20 +145,32 @@ export default async function DealPage({
                     </li>
                   ))}
                   {data.parking.map((slot) => (
-                    <li
-                      key={slot.id}
-                      className="flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1.5"
-                    >
-                      <Car aria-hidden="true" className="size-3.5 text-muted-foreground" />
-                      <span className="text-[13px] font-semibold">{slot.code}</span>
+                    <li key={slot.id} className="rounded-lg border border-border/60 px-3 py-2">
+                      <p className="flex items-baseline justify-between gap-3">
+                        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
+                          <Car
+                            aria-hidden="true"
+                            className="size-3.5 shrink-0 text-muted-foreground"
+                          />
+                          <span className="truncate">{slot.code}</span>
+                        </span>
+                        {slot.price && (
+                          <span className="text-[13px] font-semibold tabular-nums">
+                            {money(slot.price, d.currency)}
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-[12px] text-muted-foreground">Parking</p>
                     </li>
                   ))}
                 </ul>
-                {data.parking.length > 0 && d.parkingAmount && (
-                  <p className="text-[12px] text-muted-foreground tabular-nums">
-                    Parking {money(d.parkingAmount, d.currency)}
-                  </p>
-                )}
+                {data.parking.length > 0 &&
+                  !data.parking.some((slot) => slot.price) &&
+                  d.parkingAmount && (
+                    <p className="text-[12px] text-muted-foreground tabular-nums">
+                      Parking {money(d.parkingAmount, d.currency)}
+                    </p>
+                  )}
               </div>
             ) : (
               <Empty>
