@@ -9,6 +9,7 @@ import { toCents } from "@/lib/utils/money";
 export const CTS_FIELDS = [
   ["buyer_name", "Buyer's full name"],
   ["buyer_citizenship", "Citizenship"],
+  ["buyer_spouse", "Spouse, when married"],
   ["buyer_address", "Address"],
   ["buyer_phone", "Mobile number"],
   ["buyer_email", "Email"],
@@ -24,12 +25,18 @@ export const CTS_FIELDS = [
   ["months", "Number of monthly payments"],
   ["first_installment", "First monthly payment"],
   ["balance", "Balance after them"],
+  ["signing_day", "Day made, as in 4th"],
+  ["signing_month", "Month made"],
+  ["signing_year", "Year made"],
+  ["signing_place", "Where: the development's city"],
 ] as const;
 
 export type CtsInput = {
   buyer: {
     name: string;
     citizenship: string;
+    /** Empty when not married. */
+    spouse: string;
     address: string;
     phone: string;
     email: string;
@@ -38,7 +45,33 @@ export type CtsInput = {
   units: { type: string | null; code: string; floor: string | null; area: string | null }[];
   bill: { itemsTotal: string; reservationDiscount: string; vatAmount: string };
   schedule: { label: string; amount: string }[];
+  /** The day it is made (`yyyy-MM-dd`) and where: the development's city. */
+  signing: { on: string; place: string };
 };
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** 1 → "1st", 2 → "2nd", 11 → "11th", 23 → "23rd". */
+export function ordinal(day: number): string {
+  const teen = day % 100 >= 11 && day % 100 <= 13;
+  const suffix = teen
+    ? "th"
+    : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th");
+  return `${day}${suffix}`;
+}
 
 const joined = (values: (string | null)[]) =>
   [...new Set(values.filter((value): value is string => !!value))].join(", ");
@@ -66,6 +99,8 @@ export function ctsFields(input: CtsInput): Record<string, string> {
   return {
     buyer_name: input.buyer.name,
     buyer_citizenship: input.buyer.citizenship || "Filipino",
+    // A line to write on when there is no spouse on file, as the template had.
+    buyer_spouse: input.buyer.spouse || "_______________",
     buyer_address: input.buyer.address,
     buyer_phone: input.buyer.phone,
     buyer_email: input.buyer.email,
@@ -82,6 +117,17 @@ export function ctsFields(input: CtsInput): Record<string, string> {
     months_words: numberInWords(months.length),
     ...money("first_installment", first),
     ...money("balance", Math.max(0, price - reservation - down)),
+    ...signingFields(input.signing),
+  };
+}
+
+function signingFields({ on, place }: CtsInput["signing"]) {
+  const [year, month, day] = on.split("-").map(Number);
+  return {
+    signing_day: ordinal(day),
+    signing_month: MONTHS[month - 1] ?? "",
+    signing_year: String(year),
+    signing_place: place,
   };
 }
 

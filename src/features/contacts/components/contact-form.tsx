@@ -228,6 +228,7 @@ export function ContactForm({
   const canEditDeal = initialDeal ? canUpdateDeal : canCreateDeal;
   const showDealFields = canEditDeal && hasUsableStage;
   const agentUserId = useWatch({ control, name: "agentUserId" });
+  const civilStatus = useWatch({ control, name: "civilStatus" });
   const birthDate = useWatch({ control, name: "birthDate" });
   const [today] = useState(manilaToday);
   const age = ageOn(birthDate, today);
@@ -551,6 +552,17 @@ export function ContactForm({
               </FormSelect>
             </FormField>
           </FormRow>
+          {civilStatus === "Married" && (
+            <FormField label="Spouse's name" error={errors.spouseName?.message}>
+              <Input
+                {...register("spouseName")}
+                maxLength={180}
+                className={`${formInputClass} uppercase placeholder:normal-case`}
+                autoCapitalize="characters"
+                placeholder="First, middle and last name"
+              />
+            </FormField>
+          )}
           <div className="space-y-2">
             <label className="text-[14px] font-medium text-[var(--text)]">Contact channels</label>
             <p className="text-[12px] text-[var(--text-muted)]">Tick how to reach this contact.</p>

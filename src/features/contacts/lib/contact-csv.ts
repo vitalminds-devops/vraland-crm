@@ -173,6 +173,7 @@ export function parseContactCsvRow(row: Record<string, string>) {
       birthDate: null,
       gender: null,
       civilStatus: null,
+      spouseName: null,
       citizenship: null,
       landline: null,
       prcLicenseNumber: null,

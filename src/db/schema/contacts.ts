@@ -34,6 +34,8 @@ export const contacts = pgTable(
     birthDate: date("birth_date"),
     gender: varchar({ length: 20 }),
     civilStatus: varchar("civil_status", { length: 20 }),
+    /** Asked for when the contact is married. */
+    spouseName: varchar("spouse_name", { length: 180 }),
     citizenship: varchar({ length: 80 }),
     tinNumber: varchar("tin_number", { length: 50 }),
     landline: varchar({ length: 50 }),

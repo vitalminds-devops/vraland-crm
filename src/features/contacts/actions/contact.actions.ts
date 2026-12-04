@@ -231,6 +231,10 @@ const duplicateCheckSchema = z.object({
   contactId: z.uuid().optional(),
 });
 
+/** Only a married contact keeps a spouse; another status clears it. */
+const spouseOf = (value: Pick<ContactInput, "civilStatus" | "spouseName">) =>
+  value.civilStatus === "Married" ? (value.spouseName ?? null) : null;
+
 export async function checkContactDuplicate(
   raw: z.input<typeof duplicateCheckSchema>,
 ): Promise<DuplicateCheckResult> {
@@ -387,6 +391,7 @@ async function insertContactRow(
         birthDate: value.birthDate,
         gender: value.gender,
         civilStatus: value.civilStatus,
+        spouseName: spouseOf(value),
         citizenship: value.citizenship,
         landline: value.landline,
         prcLicenseNumber: value.prcLicenseNumber,
@@ -528,6 +533,7 @@ function contactAuditRow(stored: Record<string, unknown>): Record<string, unknow
     birthDate: stored.birthDate ?? null,
     gender: stored.gender ?? null,
     civilStatus: stored.civilStatus ?? null,
+    spouseName: stored.spouseName ?? null,
     citizenship: stored.citizenship ?? null,
     landline: stored.landline ?? null,
     prcLicenseNumber: stored.prcLicenseNumber ?? null,
@@ -588,6 +594,7 @@ function contactAuditInput(
     birthDate: value.birthDate ?? null,
     gender: value.gender ?? null,
     civilStatus: value.civilStatus ?? null,
+    spouseName: spouseOf(value),
     citizenship: value.citizenship ?? null,
     landline: value.landline ?? null,
     prcLicenseNumber: value.prcLicenseNumber ?? null,
@@ -705,6 +712,7 @@ export async function updateContact(id: string, input: ContactInput): Promise<Co
           birthDate: value.birthDate,
           gender: value.gender,
           civilStatus: value.civilStatus,
+          spouseName: spouseOf(value),
           citizenship: value.citizenship,
           landline: value.landline,
           prcLicenseNumber: value.prcLicenseNumber,

@@ -16,6 +16,7 @@ import {
   users,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
+import { administratorRoleSlugs } from "@/lib/permissions/catalog";
 import { canGrantUnitAccess, hasUnrestrictedInventoryAccess } from "@/lib/permissions/policy";
 import {
   grantableUserCondition,
@@ -446,7 +447,10 @@ async function listOrganizationGrantees(organizationId: string) {
           join roles r on r.id = ur.role_id
           where ur.user_id = ${users.id}
             and r.organization_id = ${organizationId}
-            and r.slug in ('super-administrator', 'administrator')
+            and r.slug in (${sql.join(
+              administratorRoleSlugs.map((slug) => sql`${slug}`),
+              sql`, `,
+            )})
         )`,
       ),
     );

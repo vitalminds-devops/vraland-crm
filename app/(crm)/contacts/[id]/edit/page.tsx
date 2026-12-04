@@ -24,6 +24,7 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
     birthDate: r.birthDate,
     gender: r.gender as ContactInput["gender"],
     civilStatus: r.civilStatus as ContactInput["civilStatus"],
+    spouseName: r.spouseName,
     citizenship: r.citizenship,
     landline: r.landline,
     prcLicenseNumber: r.prcLicenseNumber,

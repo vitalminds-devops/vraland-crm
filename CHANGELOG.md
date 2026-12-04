@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A married contact has a Spouse's name, asked for on the contact form when Civil status is Married and shown on the contact's page. Another status clears it. The CTS fills it in with {buyer_spouse}.
+- A CTS template can fill in when and where it is made: {signing_day} (4th), {signing_month}, {signing_year} and {signing_place} (the development's city), from the day Generate CTS is used.
+- The CRM can be installed as an app: Install in Chrome or Edge on a computer or Android, or Share → Add to Home Screen on an iPhone. It opens in its own window with the VRA mark as its icon.
+
+### Fixed
+
+- A property's Give access to everyone now leaves out Sales and Accounting Administrators, as it does Administrators: they already see every property.
+
 ## [0.24.0] - 2026-12-03
 
 ### Added

@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { billApplicantSchema } from "@/features/billing/schemas/bill-applicant.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
+import { manilaToday } from "@/lib/utils/manila-time";
 import type { CtsInput } from "../lib/cts";
 
 /**
@@ -42,6 +43,7 @@ export async function getDealCts(id: string) {
       code: deals.dealCode,
       unitIds: deals.unitIds,
       storageKey: developments.ctsTemplateStorageKey,
+      city: developments.city,
       bill: bills,
     })
     .from(deals)
@@ -59,6 +61,7 @@ export async function getDealCts(id: string) {
         middleName: contacts.middleName,
         lastName: contacts.lastName,
         citizenship: contacts.citizenship,
+        spouseName: contacts.spouseName,
         addressLine1: contacts.currentAddressLine1,
         barangay: contacts.currentBarangay,
         city: contacts.currentCity,
@@ -103,6 +106,7 @@ export async function getDealCts(id: string) {
         name(applicant?.firstName, applicant?.middleName, applicant?.lastName) ||
         name(buyer?.firstName, buyer?.middleName, buyer?.lastName),
       citizenship: applicant?.citizenship || buyer?.citizenship || "",
+      spouse: buyer?.spouseName ?? "",
       address:
         applicant?.completeAddress ||
         joined(buyer?.addressLine1, buyer?.barangay, buyer?.city, buyer?.province),
@@ -113,6 +117,7 @@ export async function getDealCts(id: string) {
     units: unitRows,
     bill: record.bill,
     schedule,
+    signing: { on: manilaToday(), place: record.city ?? "" },
   };
   return { storageKey: record.storageKey, fileName: `CTS ${record.code}.docx`, input };
 }

@@ -28,6 +28,7 @@ export type ContactDetailView = {
   birthDate: string | null;
   gender: string | null;
   civilStatus: string | null;
+  spouseName?: string | null;
   citizenship: string | null;
   landline: string | null;
   prcLicenseNumber?: string | null;
@@ -135,6 +136,7 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
         },
         { label: "Gender", value: c.gender },
         { label: "Civil status", value: c.civilStatus },
+        { label: "Spouse", value: c.spouseName ?? null },
         { label: "Citizenship", value: c.citizenship },
         { label: "PRC license", value: c.prcLicenseNumber ?? null },
         { label: "Business name", value: c.companyName },

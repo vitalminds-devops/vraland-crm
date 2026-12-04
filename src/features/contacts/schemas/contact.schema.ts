@@ -63,6 +63,7 @@ function contactSchemaFor(editing: boolean) {
         .transform((value) => value || null),
       gender: optionalChoice(genderOptions),
       civilStatus: optionalChoice(civilStatusOptions),
+      spouseName: optionalText(180),
       citizenship: optionalText(80),
       landline: optionalText(50),
       prcLicenseNumber: optionalText(50),

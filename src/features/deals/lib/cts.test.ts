@@ -1,12 +1,13 @@
 import PizZip from "pizzip";
 import { expect, it } from "vitest";
 
-import { ctsFields, ctsTemplateError, fillCts, type CtsInput } from "./cts";
+import { ctsFields, ctsTemplateError, fillCts, ordinal, type CtsInput } from "./cts";
 
 const input: CtsInput = {
   buyer: {
     name: "Ana Cruz",
     citizenship: "",
+    spouse: "",
     address: "Calapan",
     phone: "0917",
     email: "",
@@ -23,12 +24,14 @@ const input: CtsInput = {
     { label: "Month 2", amount: "30000" },
     { label: "Balance", amount: "1040000" },
   ],
+  signing: { on: "2026-12-04", place: "Calapan City" },
 };
 
 it("fills the price, down payment and balance so they add up", () => {
   const fields = ctsFields(input);
   expect(fields).toMatchObject({
     buyer_citizenship: "Filipino",
+    buyer_spouse: "_______________",
     unit_type: "Studio",
     unit_code: "103, 104",
     floor: "1st floor",
@@ -42,6 +45,10 @@ it("fills the price, down payment and balance so they add up", () => {
     first_installment: "30,000.00",
     first_installment_words: "THIRTY THOUSAND",
     balance: "1,040,000.00",
+    signing_day: "4th",
+    signing_month: "December",
+    signing_year: "2026",
+    signing_place: "Calapan City",
   });
 });
 
@@ -69,4 +76,26 @@ it("rejects files that aren't fillable Word templates", () => {
   expect(ctsTemplateError(docx("{buyer_name}"))).toBeNull();
   expect(ctsTemplateError(new Uint8Array([1, 2, 3]))).toBe("Choose a Word file (.docx).");
   expect(ctsTemplateError(docx("{buyer_name"))).toMatch(/^Fix these fields/);
+});
+
+it("writes the day as contracts do", () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal)).toEqual([
+    "1st",
+    "2nd",
+    "3rd",
+    "4th",
+    "11th",
+    "12th",
+    "13th",
+    "21st",
+    "22nd",
+    "23rd",
+    "31st",
+  ]);
+});
+
+it("names a married buyer's spouse", () => {
+  expect(ctsFields({ ...input, buyer: { ...input.buyer, spouse: "BEN CRUZ" } }).buyer_spouse).toBe(
+    "BEN CRUZ",
+  );
 });
