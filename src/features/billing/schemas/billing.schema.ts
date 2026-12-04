@@ -34,6 +34,20 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || null);
 
+/** An amount that may be left blank (null). */
+const optionalMoney = z
+  .union([
+    z.literal(""),
+    z.null(),
+    z.coerce
+      .number({ error: "Enter an amount, or leave it blank." })
+      .min(0, "The amount cannot be negative.")
+      .max(MAX_AMOUNT)
+      .refine(centavos, CENTAVOS_MESSAGE),
+  ])
+  .optional()
+  .transform((value) => (typeof value === "number" ? value : null));
+
 export const billItemSchema = z.object({
   unitId: z.uuid().nullish(),
   parkingSlotId: z.uuid().nullish(),
@@ -54,6 +68,9 @@ export const billItemSchema = z.object({
     .max(100, "The VAT rate cannot be more than 100%.")
     .refine(centavos, CENTAVOS_MESSAGE)
     .default(0),
+  /** This unit's own reservation fee and monthly amortization; blank takes its share. */
+  reservationFee: optionalMoney,
+  monthlyAmortization: optionalMoney,
 });
 
 export const billSchema = z.object({

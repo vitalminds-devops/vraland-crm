@@ -81,6 +81,9 @@ export const billItems = pgTable(
       .notNull(),
     /** VAT as a percent of the unit price; 0 means none. */
     vatRate: numeric("vat_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+    /** This line's own quoted terms; null takes its share of the opportunity's. */
+    reservationFee: numeric("reservation_fee", { precision: 18, scale: 2 }),
+    monthlyAmortization: numeric("monthly_amortization", { precision: 18, scale: 2 }),
     /** The unit or slot this line bills; it keeps its billed price when the pick changes. */
     unitId: uuid("unit_id").references(() => units.id, { onDelete: "set null" }),
     parkingSlotId: uuid("parking_slot_id").references(() => parkingSlots.id, {

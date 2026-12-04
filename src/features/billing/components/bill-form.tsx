@@ -132,6 +132,8 @@ export function BillForm({
               ...line,
               miscellaneousFee: line.miscellaneousFee || 0,
               vatRate: line.vatRate || 0,
+              reservationFee: line.reservationFee ?? "",
+              monthlyAmortization: line.monthlyAmortization ?? "",
             })),
             reservationDiscount: reservationDiscount || 0,
             notes,
@@ -255,6 +257,27 @@ export function BillForm({
                     <X className="size-4" />
                   </Button>
                 )}
+                {/* This unit's own terms, under its price; blank takes its share of the quote. */}
+                <label className="grid min-w-0 gap-1.5 @min-[44rem]:col-start-2">
+                  <span className="text-[12.5px] text-muted-foreground">Reservation (₱)</span>
+                  <MoneyInput
+                    value={line.reservationFee ?? ""}
+                    onValueChange={(value) =>
+                      setLine(index, "reservationFee")({ target: { value } })
+                    }
+                    placeholder="Auto"
+                  />
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="text-[12.5px] text-muted-foreground">Monthly (₱)</span>
+                  <MoneyInput
+                    value={line.monthlyAmortization ?? ""}
+                    onValueChange={(value) =>
+                      setLine(index, "monthlyAmortization")({ target: { value } })
+                    }
+                    placeholder="Auto"
+                  />
+                </label>
               </fieldset>
             );
           })}

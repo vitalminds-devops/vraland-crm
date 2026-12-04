@@ -58,3 +58,15 @@ it("accepts centavos but rejects a third decimal place", () => {
     billItemSchema.safeParse({ unitLabel: "1A", unitPrice: 999.999, miscellaneousFee: 0 }).success,
   ).toBe(false);
 });
+
+it("keeps a unit's own reservation fee and monthly amortization, blank meaning none", () => {
+  const item = { unitLabel: "Unit 1A", unitPrice: 1000, miscellaneousFee: 0 };
+  expect(
+    billItemSchema.parse({ ...item, reservationFee: "20000", monthlyAmortization: "" }),
+  ).toMatchObject({ reservationFee: 20000, monthlyAmortization: null });
+  expect(billItemSchema.parse(item)).toMatchObject({
+    reservationFee: null,
+    monthlyAmortization: null,
+  });
+  expect(billItemSchema.safeParse({ ...item, reservationFee: "-1" }).success).toBe(false);
+});

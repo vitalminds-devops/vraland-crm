@@ -111,6 +111,8 @@ async function ctsLines(billId: string, developmentId: string | null) {
       unitPrice: billItems.unitPrice,
       miscellaneousFee: billItems.miscellaneousFee,
       vatRate: billItems.vatRate,
+      reservationFee: billItems.reservationFee,
+      monthlyAmortization: billItems.monthlyAmortization,
       unitId: billItems.unitId,
       unitDevelopmentId: sql<
         string | null
@@ -214,8 +216,9 @@ export async function getDealCts(id: string, lineId?: string | null) {
       ? shareSchedule(shared, part, whole)
       : defaultSchedule({
           total: toAmount(part / 100),
-          reservationFee: shareAmount(record.reservationFee, part, whole),
-          monthlyAmortization: shareAmount(record.monthlyAmortization, part, whole),
+          reservationFee: chosen.reservationFee ?? shareAmount(record.reservationFee, part, whole),
+          monthlyAmortization:
+            chosen.monthlyAmortization ?? shareAmount(record.monthlyAmortization, part, whole),
           startOn:
             paid.find((payment) => payment.classification === "reservation")?.paidOn ??
             paid[0]?.paidOn ??

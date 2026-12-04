@@ -161,6 +161,9 @@ export type BillLine = {
   parkingSlotId?: string | null;
   /** A parking slot, or a unit on a floor named Parking: billed apart from the units. */
   parking?: boolean;
+  /** Its own reservation fee and monthly amortization; null takes its share of the quoted terms. */
+  reservationFee?: string | null;
+  monthlyAmortization?: string | null;
 };
 
 /**
@@ -202,6 +205,8 @@ async function billLinesFor(
             vatRate: billItems.vatRate,
             unitId: billItems.unitId,
             parkingSlotId: billItems.parkingSlotId,
+            reservationFee: billItems.reservationFee,
+            monthlyAmortization: billItems.monthlyAmortization,
           })
           .from(billItems)
           .where(inArray(billItems.billId, billIds))
@@ -216,6 +221,8 @@ async function billLinesFor(
             propertyTitle: properties.title,
             developmentName: developments.name,
             price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
+            reservationFee: unitTypes.reservationFee,
+            monthlyAmortization: unitTypes.monthlyAmortization,
           })
           .from(units)
           .innerJoin(properties, eq(units.propertyId, properties.id))
@@ -230,6 +237,8 @@ async function billLinesFor(
             id: parkingSlots.id,
             code: parkingSlots.identifier,
             price: parkingSlots.price,
+            reservationFee: parkingSlots.reservationFee,
+            monthlyAmortization: parkingSlots.monthlyAmortization,
           })
           .from(parkingSlots)
           .innerJoin(properties, eq(parkingSlots.propertyId, properties.id))
@@ -299,6 +308,8 @@ async function billLinesFor(
           .join(" · "),
         unitPrice: prices[index] ?? "",
         miscellaneousFee: "",
+        reservationFee: unit.reservationFee,
+        monthlyAmortization: unit.monthlyAmortization,
       }));
       // One line per parking slot, named by its identifier, at the price quoted for it.
       const slots = (row.parkingSlotIds ?? [])
@@ -314,6 +325,8 @@ async function billLinesFor(
           unitLabel: [`Parking ${slot.code}`, row.propertyTitle].filter(Boolean).join(" · "),
           unitPrice: slotPrices[index] ?? "",
           miscellaneousFee: "",
+          reservationFee: slot.reservationFee,
+          monthlyAmortization: slot.monthlyAmortization,
         }),
       );
       // Opportunities from before slots were listed have a parking amount and a count but no slots;
@@ -557,8 +570,9 @@ export async function getDealBilling(dealId: string) {
   const sections = billLines.flatMap((line, index) => {
     if (!line.id) return [];
     const total = totals[index];
-    const reservationFee = shareAmount(row.reservationFee, total, whole);
-    const monthlyAmortization = shareAmount(row.monthlyAmortization, total, whole);
+    const reservationFee = line.reservationFee ?? shareAmount(row.reservationFee, total, whole);
+    const monthlyAmortization =
+      line.monthlyAmortization ?? shareAmount(row.monthlyAmortization, total, whole);
     const suggested = shared.length
       ? shareSchedule(shared, total, whole)
       : defaultSchedule({
@@ -776,6 +790,8 @@ export async function listOpenBills() {
             unitPrice: billItems.unitPrice,
             vatRate: billItems.vatRate,
             miscellaneousFee: billItems.miscellaneousFee,
+            reservationFee: billItems.reservationFee,
+            monthlyAmortization: billItems.monthlyAmortization,
           })
           .from(billItems)
           .where(inArray(billItems.billId, billIds))
@@ -805,8 +821,11 @@ export async function listOpenBills() {
               id: item.id,
               unitLabel: item.unitLabel,
               balance: toAmount(balance / 100),
-              reservationFee: shareAmount(bill.reservationFee, totals[index], whole),
-              monthlyAmortization: shareAmount(bill.monthlyAmortization, totals[index], whole),
+              reservationFee:
+                item.reservationFee ?? shareAmount(bill.reservationFee, totals[index], whole),
+              monthlyAmortization:
+                item.monthlyAmortization ??
+                shareAmount(bill.monthlyAmortization, totals[index], whole),
               reservationPaid: paid?.reservationPaid ?? "0",
             },
           ]

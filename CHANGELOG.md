@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each unit and parking slot on a bill can have its own reservation fee and monthly amortization (Edit bill). Blank takes its share of the quoted terms. Needs `npm run db:migrate`.
+
 ## [0.29.0] - 2026-12-04
 
 ### Added

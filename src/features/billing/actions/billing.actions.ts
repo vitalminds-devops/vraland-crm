@@ -202,6 +202,8 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
         unitPrice: toAmount(item.unitPrice),
         miscellaneousFee: toAmount(item.miscellaneousFee),
         vatRate: toAmount(item.vatRate),
+        reservationFee: toAmount(item.reservationFee),
+        monthlyAmortization: toAmount(item.monthlyAmortization),
       }));
       // A line that still bills the same unit or slot keeps its id, and with it its own schedule
       // and payments; a removed line's payments become unassigned.
@@ -339,6 +341,8 @@ export async function recordPayment(
           unitPrice: billItems.unitPrice,
           vatRate: billItems.vatRate,
           miscellaneousFee: billItems.miscellaneousFee,
+          reservationFee: billItems.reservationFee,
+          monthlyAmortization: billItems.monthlyAmortization,
         })
         .from(billItems)
         .where(eq(billItems.billId, bill.id))
@@ -363,8 +367,20 @@ export async function recordPayment(
           .from(payments)
           .where(and(eq(payments.billItemId, lines[index].id), isNull(payments.deletedAt)));
         balance = part / 100 - Number(line.paid);
-        fee = whole ? (fee * part) / whole : 0;
-        monthly = whole ? (monthly * part) / whole : 0;
+        // The line's own terms, else its share of the opportunity's.
+        const own = lines[index];
+        fee =
+          own.reservationFee !== null
+            ? Number(own.reservationFee)
+            : whole
+              ? (fee * part) / whole
+              : 0;
+        monthly =
+          own.monthlyAmortization !== null
+            ? Number(own.monthlyAmortization)
+            : whole
+              ? (monthly * part) / whole
+              : 0;
         feePaid = Number(line.reservation);
       }
       if (toCents(value.amount) > toCents(balance))
