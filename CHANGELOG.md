@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-04
+
 ### Added
 
 - A married contact has a Spouse's name, asked for on the contact form when Civil status is Married and shown on the contact's page. Another status clears it. The CTS fills it in with {buyer_spouse}.
