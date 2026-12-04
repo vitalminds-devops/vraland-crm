@@ -111,6 +111,10 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const netPrice = sellingPrice - discount;
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
   const vat = bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0);
+  // The lines' VAT rates, shown beside the VAT as the miscellaneous fee shows its percent.
+  const vatRates = [...new Set(bill.lines.map((line) => Number(line.vatRate) || 0).filter(Boolean))]
+    .map((rate) => `${rate}%`)
+    .join(", ");
   const miscPercent = netPrice > 0 ? Math.round((miscFee / netPrice) * 10000) / 100 : null;
   const address = applicant.completeAddress;
   // Line labels repeat the project, which already has its own row.
@@ -335,7 +339,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               )}
               {vat > 0 && (
                 <div>
-                  <dt>VAT</dt>
+                  <dt>VAT{vatRates ? ` (${vatRates})` : ""}</dt>
                   <dd>{peso(vat)}</dd>
                 </div>
               )}
@@ -496,7 +500,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   {discount > 0 && (
                     <Line label="Reservation discount" value={`−${peso(discount)}`} />
                   )}
-                  {vat > 0 && <Line label="VAT" value={peso(vat)} />}
+                  {vat > 0 && (
+                    <Line label={`VAT${vatRates ? ` · ${vatRates}` : ""}`} value={peso(vat)} />
+                  )}
                   <Line
                     label={`Miscellaneous fee${miscPercent === null ? "" : ` · ${miscPercent}%`}`}
                     value={peso(miscFee)}

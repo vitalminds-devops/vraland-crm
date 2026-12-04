@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- A bill shows its VAT rate beside the VAT, as it does the miscellaneous fee's percent (VAT · 12%).
+
 ## [0.28.0] - 2026-12-04
 
 ### Added
