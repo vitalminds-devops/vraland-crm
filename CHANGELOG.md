@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-04
+
 ### Changed
 
 - On the CTS, the down payment is the reservation, and the balance is the purchase price less it, paid by the schedule. The schedule table lists the bill's payments as they are, scaled to the purchase price (the bill also schedules the miscellaneous fee), so its total is the units' price.
