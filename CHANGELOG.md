@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-04
+
 ### Added
 
 - The CTS can list the payment schedule from the bill as a table (payment, due date, amount, then the total): the reservation and each monthly payment as billed for the units, and the balance the contract states, so the rows add up to the purchase price. Template fields: {#schedule}{label} {due} {amount}{/schedule} and {schedule_total}.
