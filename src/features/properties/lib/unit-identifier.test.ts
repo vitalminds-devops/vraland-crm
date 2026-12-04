@@ -78,3 +78,23 @@ it("renames a floor's units to a numbering in their current order", () => {
   // Custom endings that run out leave the floor alone.
   expect(floorRenames(units, { ...numbers, style: "custom", endings: ["01"] }, 2)).toBeNull();
 });
+
+it("names units by letter alone, and renames a lettered floor to it", () => {
+  const plain: UnitIdentifier = { ...custom, style: "plain", endings: [] };
+  expect(floorCodes(plain, 2, 3)).toEqual(["A", "B", "C"]);
+  expect(codeAt(plain, 10, 27)).toBe("AA");
+  expect(nextFreeCode(plain, 1, new Set(["A", "B"]))).toBe("C");
+  expect(
+    floorRenames(
+      [
+        { id: "u1", code: "1A" },
+        { id: "u2", code: "1B" },
+      ],
+      plain,
+      1,
+    ),
+  ).toEqual([
+    { id: "u1", code: "A" },
+    { id: "u2", code: "B" },
+  ]);
+});

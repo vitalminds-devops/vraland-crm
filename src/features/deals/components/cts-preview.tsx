@@ -1,9 +1,10 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
+import { ownLevelFormats } from "../lib/list-numbers";
 
 const FRAME_ID = "cts-preview";
 
@@ -13,6 +14,9 @@ const FRAME_ID = "cts-preview";
  */
 const printCss = (width: string, height: string) => `
   body { margin: 0; }
+  /* A paragraph's own size is the browser's 16px, not its text's: as each line's minimum it made
+     some lines taller than others. Its text keeps its own size; blank spacer lines keep theirs. */
+  section.docx p:has(span:not(:empty)) { font-size: 0; }
   @page { size: ${width} ${height}; margin: 0; }
   @media print {
     html { zoom: 1 !important; }
@@ -57,55 +61,76 @@ export function PrintCtsButton() {
 
 /**
  * The filled-in contract as Word lays it out, page by page. It renders in a frame so printing
- * shows only the contract, never the app around it.
+ * shows only the contract, never the app around it. Every time the page is shown it is made
+ * again from the latest details, even when the app kept the page from an earlier visit.
  */
 export function CtsPreview({ src }: { src: string }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [problem, setProblem] = useState("Couldn't make the CTS. Try again.");
 
-  const render = async (frame: HTMLIFrameElement) => {
-    const doc = frame.contentDocument;
-    if (!doc?.body || doc.body.dataset.rendered) return;
-    doc.body.dataset.rendered = "1";
-    try {
-      const response = await fetch(src, { cache: "no-store" });
-      if (!response.ok) throw new Error(await response.text());
-      const { renderAsync } = await import("docx-preview");
-      await renderAsync(await response.blob(), doc.body, doc.head, {
-        ignoreLastRenderedPageBreak: true,
-        hideWrapperOnPrint: true,
-      });
-      fitPages(doc);
-      const page = doc.querySelector<HTMLElement>("section.docx");
-      const style = doc.createElement("style");
-      style.textContent = printCss(page?.style.width || "8.5in", page?.style.minHeight || "11in");
-      doc.head.append(style);
-      // Shrink the pages to fit a phone; printing resets it.
-      const fit = Math.min(1, frame.clientWidth / ((page?.offsetWidth ?? 816) + 32));
-      doc.documentElement.style.zoom = String(fit);
-      frame.style.height = `${Math.ceil(doc.documentElement.scrollHeight * fit)}px`;
-      setStatus("ready");
-    } catch {
-      setStatus("failed");
-    }
-  };
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    let live = true;
+    void (async () => {
+      try {
+        // A new address each time, so nothing between here and the server hands back an old file.
+        const response = await fetch(`${src}?at=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) {
+          // The server says why: the template's fields, or the opportunity's details.
+          const reason = (await response.text()).trim();
+          if (live && reason && response.status !== 404) setProblem(reason);
+          throw new Error(reason);
+        }
+        const [{ renderAsync }, file] = await Promise.all([
+          import("docx-preview"),
+          response.blob(),
+        ]);
+        const doc = frame.contentDocument;
+        if (!live || !doc?.body) return;
+        // Clear the last contract before drawing the new one.
+        doc.head.replaceChildren();
+        doc.body.replaceChildren();
+        doc.documentElement.style.zoom = "";
+        await renderAsync(file, doc.body, doc.head, {
+          ignoreLastRenderedPageBreak: true,
+          hideWrapperOnPrint: true,
+        });
+        if (!live) return;
+        for (const sheet of doc.querySelectorAll("style"))
+          sheet.textContent = ownLevelFormats(sheet.textContent ?? "");
+        const page = doc.querySelector<HTMLElement>("section.docx");
+        const style = doc.createElement("style");
+        style.textContent = printCss(page?.style.width || "8.5in", page?.style.minHeight || "11in");
+        doc.head.append(style);
+        // After the styles, which change line heights: fit what they leave too long.
+        fitPages(doc);
+        // Shrink the pages to fit a phone; printing resets it.
+        const fit = Math.min(1, frame.clientWidth / ((page?.offsetWidth ?? 816) + 32));
+        doc.documentElement.style.zoom = String(fit);
+        frame.style.height = `${Math.ceil(doc.documentElement.scrollHeight * fit)}px`;
+        setStatus("ready");
+      } catch {
+        if (live) setStatus("failed");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [src]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/40">
       {status !== "ready" && (
         <p className="p-6 text-center text-[13px] text-muted-foreground" role="status">
-          {status === "loading"
-            ? "Filling in the contract…"
-            : "Couldn't make the CTS. Check the template's fields."}
+          {status === "loading" ? "Filling in the contract…" : problem}
         </p>
       )}
       <iframe
+        ref={frameRef}
         id={FRAME_ID}
         title="Contract to Sell preview"
-        // The empty frame's document is ready at once; filling it from the ref avoids a load
-        // event that can fire before hydration.
-        ref={(frame) => {
-          if (frame) void render(frame);
-        }}
         className={cn("block w-full border-0", status !== "ready" && "h-0")}
       />
     </div>

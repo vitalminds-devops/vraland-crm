@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
+import { formatMoneyShort } from "@/lib/utils/money";
 import type { ReactNode } from "react";
 import {
   type UnitTypeFacts,
@@ -78,8 +79,14 @@ export function DesignAssetsPanel({
               <PaletteItem
                 pieceKey={type.id}
                 title={type.name}
+                // Names may repeat (two 2BR designs), so the price tells them apart.
                 detail={
-                  formatArea(type.floorArea === null ? null : Number(type.floorArea)) ?? undefined
+                  [
+                    formatArea(type.floorArea === null ? null : Number(type.floorArea)),
+                    type.price ? formatMoneyShort(type.price) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || undefined
                 }
                 art={<UnitThumbnail design={type.layout} className="size-9" />}
                 onAdd={() => onAdd(type.id)}

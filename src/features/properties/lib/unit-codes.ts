@@ -36,7 +36,7 @@ export function floorLabel(level: number): string {
 }
 
 /** 1 -> A, 26 -> Z, 27 -> AA. */
-function letterFor(index: number): string {
+export function letterFor(index: number): string {
   let remaining = index;
   let code = "";
   while (remaining > 0) {

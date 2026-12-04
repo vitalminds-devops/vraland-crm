@@ -105,10 +105,11 @@ it("needs Manage prices to set amounts, but not to design a type", async () => {
 it("pins reserved and sold units to the old type price before a new price is saved", async () => {
   const id = "0b6f1d4e-2c41-4a8e-9b11-5d3e2f7a9c10";
   await saveUnitType({ id, propertyId, name: "2BR", price: "3300000", layout });
-  // First the held units take the old price, then the type changes, then units on sale follow it.
+  // First the held units take the old price, then the type changes. Units on sale with no price
+  // of their own follow it; one priced on its own keeps that price.
   expect(db.sets[0]).toEqual({ price: "3000000.00" });
   expect(db.sets[1]).toMatchObject({ price: "3300000.00" });
-  expect(db.sets[2]).toEqual({ price: null });
+  expect(db.sets.some((set) => "price" in set && set.price === null)).toBe(false);
 
   // The same price, or a type that had none, pins nothing.
   db.sets = [];

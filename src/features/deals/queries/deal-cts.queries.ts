@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  billItems,
   billScheduleRows,
   bills,
   contacts,
@@ -10,13 +11,15 @@ import {
   developments,
   floors,
   pipelineStages,
+  properties,
   unitTypes,
   units,
 } from "@/db/schema";
 import { billApplicantSchema } from "@/features/billing/schemas/bill-applicant.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
 import { manilaToday } from "@/lib/utils/manila-time";
-import type { CtsInput } from "../lib/cts";
+import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
+import { latestBuyer, unitArea, withoutParking, type CtsInput } from "../lib/cts";
 
 /**
  * Whether the opportunity can have its CTS made: its development has a template and it has
@@ -34,6 +37,58 @@ export const dealHasBill = sql<boolean>`exists (select 1 from bills where bills.
 
 const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ");
 
+type UnitRow = {
+  id: string;
+  code: string;
+  floor: string;
+  floorLayout: FloorLayout | null;
+  type: string | null;
+  own: string | null;
+  typeArea: string | null;
+  typeDesign: UnitDesign | null;
+};
+
+/**
+ * Each unit's type and floor area for the CTS. A unit placed on its floor plan from a type but
+ * never linked to it still takes that type, and its area comes from wherever one is recorded.
+ */
+async function withAreas(rows: UnitRow[]): Promise<CtsInput["units"]> {
+  const placed = rows.map((row) => row.floorLayout?.units.find((spot) => spot.unitId === row.id));
+  const typeIds = [
+    ...new Set(placed.flatMap((spot, index) => (spot && !rows[index].type ? [spot.typeId] : []))),
+  ];
+  const drawnTypes = typeIds.length
+    ? new Map(
+        (
+          await db
+            .select({
+              id: unitTypes.id,
+              name: unitTypes.name,
+              floorArea: unitTypes.floorArea,
+              layout: unitTypes.layout,
+            })
+            .from(unitTypes)
+            .where(inArray(unitTypes.id, typeIds))
+        ).map((type) => [type.id, type]),
+      )
+    : new Map();
+  return rows.map((row, index) => {
+    const spot = placed[index];
+    const drawnType = !row.type && spot ? drawnTypes.get(spot.typeId) : undefined;
+    return {
+      code: row.code,
+      floor: row.floor,
+      type: row.type ?? drawnType?.name ?? null,
+      area: unitArea({
+        own: row.own,
+        typeArea: row.typeArea ?? drawnType?.floorArea ?? null,
+        placement: spot ? { w: spot.w, h: spot.h } : null,
+        typeDesign: row.typeDesign ?? drawnType?.layout ?? null,
+      }),
+    };
+  });
+}
+
 /** The template and every value its fields take, or null when the CTS can't be made yet. */
 export async function getDealCts(id: string) {
   const context = await requirePermission("deals.view");
@@ -42,6 +97,9 @@ export async function getDealCts(id: string) {
     .select({
       code: deals.dealCode,
       unitIds: deals.unitIds,
+      developmentId: deals.developmentId,
+      parkingReservationFee: deals.parkingReservationFee,
+      parkingMonthly: deals.parkingMonthlyAmortization,
       storageKey: developments.ctsTemplateStorageKey,
       city: developments.city,
       bill: bills,
@@ -54,7 +112,7 @@ export async function getDealCts(id: string) {
     .limit(1);
   if (!record?.storageKey) return null;
 
-  const [[buyer], unitRows, schedule] = await Promise.all([
+  const [[buyer], unitRows, lines, schedule] = await Promise.all([
     db
       .select({
         firstName: contacts.firstName,
@@ -62,6 +120,7 @@ export async function getDealCts(id: string) {
         lastName: contacts.lastName,
         citizenship: contacts.citizenship,
         spouseName: contacts.spouseName,
+        civilStatus: contacts.civilStatus,
         addressLine1: contacts.currentAddressLine1,
         barangay: contacts.currentBarangay,
         city: contacts.currentCity,
@@ -69,6 +128,7 @@ export async function getDealCts(id: string) {
         phone: contacts.mobilePhone1,
         email: contacts.email,
         tin: contacts.tinNumber,
+        updatedAt: contacts.updatedAt,
       })
       .from(dealContacts)
       .innerJoin(contacts, eq(dealContacts.contactId, contacts.id))
@@ -78,45 +138,90 @@ export async function getDealCts(id: string) {
     record.unitIds.length
       ? db
           .select({
+            id: units.id,
+            developmentId: sql<
+              string | null
+            >`coalesce(${units.developmentId}, ${properties.developmentId})`,
             code: units.identifier,
             floor: floors.label,
+            floorLayout: floors.layout,
             type: unitTypes.name,
-            area: sql<string | null>`coalesce(${units.floorArea}, ${unitTypes.floorArea})`,
+            own: units.floorArea,
+            typeArea: unitTypes.floorArea,
+            typeDesign: unitTypes.layout,
           })
           .from(units)
           .innerJoin(floors, eq(units.floorId, floors.id))
+          .innerJoin(properties, eq(units.propertyId, properties.id))
           .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
           .where(inArray(units.id, record.unitIds))
           .orderBy(asc(floors.level), asc(units.identifier))
       : [],
     db
-      .select({ label: billScheduleRows.label, amount: billScheduleRows.amount })
+      .select({
+        unitPrice: billItems.unitPrice,
+        vatRate: billItems.vatRate,
+        unitId: billItems.unitId,
+        parkingSlotId: billItems.parkingSlotId,
+      })
+      .from(billItems)
+      .where(eq(billItems.billId, record.bill.id)),
+    db
+      .select({
+        label: billScheduleRows.label,
+        amount: billScheduleRows.amount,
+        dueOn: billScheduleRows.dueOn,
+      })
       .from(billScheduleRows)
       .where(eq(billScheduleRows.billId, record.bill.id))
       .orderBy(asc(billScheduleRows.position)),
   ]);
 
-  // The bill's applicant details are what was checked at reservation; the contact fills the gaps.
+  // The CTS sells this development's units only: no parking, in the list or the money.
+  const sold = unitRows.filter(
+    (unit) => unit.developmentId === record.developmentId && !/parking/i.test(unit.floor),
+  );
   const applicant = billApplicantSchema.safeParse(record.bill.applicantDetails ?? {}).data;
   const name = (first?: string | null, middle?: string | null, last?: string | null) =>
     [first, middle, last].filter(Boolean).join(" ");
+  const fromContact = {
+    name: name(buyer?.firstName, buyer?.middleName, buyer?.lastName),
+    citizenship: buyer?.citizenship ?? "",
+    address: joined(buyer?.addressLine1, buyer?.barangay, buyer?.city, buyer?.province),
+    phone: buyer?.phone ?? "",
+    email: buyer?.email ?? "",
+    tin: buyer?.tin ?? "",
+    civilStatus: buyer?.civilStatus ?? "",
+  };
   const input: CtsInput = {
     buyer: {
-      name:
-        name(applicant?.firstName, applicant?.middleName, applicant?.lastName) ||
-        name(buyer?.firstName, buyer?.middleName, buyer?.lastName),
-      citizenship: applicant?.citizenship || buyer?.citizenship || "",
+      ...latestBuyer(
+        { details: fromContact, savedAt: buyer?.updatedAt ?? new Date(0) },
+        applicant && record.bill.applicantDetails
+          ? {
+              details: {
+                name: name(applicant.firstName, applicant.middleName, applicant.lastName),
+                citizenship: applicant.citizenship,
+                address: applicant.completeAddress,
+                phone: applicant.mobileNumber,
+                email: applicant.emailAddress,
+                tin: applicant.tinNumber,
+                civilStatus: applicant.civilStatus,
+              },
+              savedAt: record.bill.updatedAt,
+            }
+          : null,
+      ),
       spouse: buyer?.spouseName ?? "",
-      address:
-        applicant?.completeAddress ||
-        joined(buyer?.addressLine1, buyer?.barangay, buyer?.city, buyer?.province),
-      phone: applicant?.mobileNumber || buyer?.phone || "",
-      email: applicant?.emailAddress || buyer?.email || "",
-      tin: applicant?.tinNumber || buyer?.tin || "",
     },
-    units: unitRows,
-    bill: record.bill,
-    schedule,
+    units: await withAreas(sold),
+    ...withoutParking({
+      lines,
+      unitIds: new Set(sold.map((unit) => unit.id)),
+      reservationDiscount: record.bill.reservationDiscount,
+      schedule,
+      parking: { reservationFee: record.parkingReservationFee, monthly: record.parkingMonthly },
+    }),
     signing: { on: manilaToday(), place: record.city ?? "" },
   };
   return { storageKey: record.storageKey, fileName: `CTS ${record.code}.docx`, input };

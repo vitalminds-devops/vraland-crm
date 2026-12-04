@@ -1,7 +1,7 @@
 "use server";
 
 import { toAmount } from "@/lib/utils/money";
-import { and, count, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, count, eq, isNull, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { ActionErrorCode } from "@/lib/errors/action-error";
 import { revalidateProperty } from "../lib/revalidate-property";
@@ -27,9 +27,7 @@ import { designFacts, REPRICED_STATUSES } from "../lib/floor-layout";
 import { unitDetailsSchema, unitTypeSchema } from "../schemas/floor-layout.schema";
 
 /** Adds a unit type with its design, or updates one when `id` is given. */
-export async function saveUnitType(
-  input: unknown,
-): Promise<ActionResult<{ id: string; repriced: number }>> {
+export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: string }>> {
   const context = await requirePermission("properties.manage_units");
   const parsed = unitTypeSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
@@ -117,22 +115,8 @@ export async function saveUnitType(
             .values({ ...fields, propertyId: property.id })
             .returning({ id: unitTypes.id });
       if (!row) return null;
-      // A type's price is the price of its units: those still on sale drop their own price and
-      // follow it. Reserved and sold units keep the price they were sold at.
-      const repriced =
-        fields.price === null
-          ? []
-          : await tx
-              .update(units)
-              .set({ price: null })
-              .where(
-                and(
-                  eq(units.unitTypeId, row.id),
-                  eq(units.propertyId, property.id),
-                  inArray(units.status, [...REPRICED_STATUSES]),
-                ),
-              )
-              .returning({ id: units.id });
+      // Units with no price of their own follow the type's; one set on a unit (a corner 2BR
+      // priced higher than the rest) stays, so types never undo per-unit pricing.
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
@@ -145,17 +129,14 @@ export async function saveUnitType(
           bedrooms: fields.bedrooms,
           floorArea: fields.floorArea,
           price: fields.price,
-          unitsRepriced: repriced.length,
         },
       });
-      return { id: row.id, repriced: repriced.length };
+      return { id: row.id };
     });
     if (!saved) return notFoundFailure("Unit type");
     revalidateProperty(property.id);
     return success(saved);
   } catch (error) {
-    if ((error as { cause?: { code?: string } })?.cause?.code === "23505")
-      return validationFailure("This property already has a unit type with that name.");
     logError("Unit type save failed", error, { operation: "unit_type_save" });
     return databaseFailure("Couldn't save the unit type.");
   }

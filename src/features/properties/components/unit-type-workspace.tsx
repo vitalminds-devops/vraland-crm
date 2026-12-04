@@ -120,13 +120,8 @@ export function UnitTypeWorkspace({
         layout: design,
       });
       if (!result.success) return void notify(result.error.message, "error");
-      const { id, repriced } = result.data;
-      notify(
-        `${type ? "Unit type saved." : "Unit type added."}${
-          repriced ? ` ${repriced} ${repriced === 1 ? "unit uses" : "units use"} its price.` : ""
-        }`,
-        "success",
-      );
+      const { id } = result.data;
+      notify(type ? "Unit type saved." : "Unit type added.", "success");
       onSaved({
         id,
         name: name.trim(),

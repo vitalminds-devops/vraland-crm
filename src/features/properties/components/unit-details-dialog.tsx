@@ -124,7 +124,9 @@ function UnitDetailsDialog({
                   <option value="">No type</option>
                   {unitTypes.map((option) => (
                     <option key={option.id} value={option.id}>
+                      {/* Names may repeat (two 2BR designs), so the price tells them apart. */}
                       {option.name}
+                      {option.price ? ` · ${formatMoney(option.price)}` : ""}
                     </option>
                   ))}
                 </FormSelect>

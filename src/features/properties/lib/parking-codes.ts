@@ -22,7 +22,13 @@ export function floorParkingCode(
   level: number,
   position: number,
 ): string {
-  const style = numbering.style === "custom" ? "number" : numbering.style;
+  // Parking stays unique across floors: custom counts, and letters alone keep their floor (P2A).
+  const style =
+    numbering.style === "custom"
+      ? "number"
+      : numbering.style === "plain"
+        ? "letter"
+        : numbering.style;
   return `P${codeAt({ ...numbering, style }, level, position)}`;
 }
 

@@ -1,11 +1,11 @@
-import { unitCode } from "./unit-codes";
+import { letterFor, unitCode } from "./unit-codes";
 
 /**
  * How a property numbers its units, chosen once when its floors are set up:
- * letters (2A, 2B), numbers (201, 202) or custom endings (201, 203 … 217).
+ * letters (2A, 2B), letters alone (A, B), numbers (201, 202) or custom endings (201, 203 … 217).
  */
 export type UnitIdentifier = {
-  style: "letter" | "number" | "custom";
+  style: "letter" | "plain" | "number" | "custom";
   /** Units created on each new floor, for letters and numbers. */
   unitsPerFloor: number;
   /** The unit endings in order, for custom: ["01", "03", "05"]. */
@@ -71,6 +71,8 @@ export function codeAt(numbering: UnitIdentifier, level: number, position: numbe
   }
   // Two digits keep floor 10 apart from floor 1: 1001, not 101.
   if (numbering.style === "number") return `${level}${String(position).padStart(2, "0")}`;
+  // Letters alone repeat from floor to floor; a unit is told apart by its floor, as on the plan.
+  if (numbering.style === "plain") return letterFor(position);
   return unitCode(level, position);
 }
 
@@ -97,6 +99,7 @@ export function nextFreeCode(
 /** The ways a property can number its units, for choosing one. */
 export const identifierStyles = [
   { value: "letter", label: "Letters", example: "2A, 2B, 2C" },
+  { value: "plain", label: "Letters only", example: "A, B, C" },
   { value: "number", label: "Numbers", example: "201, 202, 203" },
   { value: "custom", label: "Custom", example: "201, 203 … 217" },
 ] as const;

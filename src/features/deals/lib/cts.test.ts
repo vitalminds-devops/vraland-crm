@@ -1,13 +1,25 @@
 import PizZip from "pizzip";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { ctsFields, ctsTemplateError, fillCts, ordinal, type CtsInput } from "./cts";
+import {
+  civilStatusPhrase,
+  ctsFields,
+  ctsTemplateError,
+  fillCts,
+  latestBuyer,
+  ordinal,
+  unitArea,
+  floorArea,
+  withoutParking,
+  type CtsInput,
+} from "./cts";
 
 const input: CtsInput = {
   buyer: {
     name: "Ana Cruz",
     citizenship: "",
     spouse: "",
+    civilStatus: "",
     address: "Calapan",
     phone: "0917",
     email: "",
@@ -30,12 +42,12 @@ const input: CtsInput = {
 it("fills the price, down payment and balance so they add up", () => {
   const fields = ctsFields(input);
   expect(fields).toMatchObject({
-    buyer_citizenship: "Filipino",
-    buyer_spouse: "_______________",
+    buyer_citizenship: "",
+    buyer_spouse: "",
     unit_type: "Studio",
     unit_code: "103, 104",
     floor: "1st floor",
-    floor_area: "36.5 sq m",
+    floor_area: "103 36.5 sq m",
     price: "1,120,000.00",
     price_net: "1,000,000.00",
     reservation: "20,000.00",
@@ -98,4 +110,207 @@ it("names a married buyer's spouse", () => {
   expect(ctsFields({ ...input, buyer: { ...input.buyer, spouse: "BEN CRUZ" } }).buyer_spouse).toBe(
     "BEN CRUZ",
   );
+});
+
+describe("the buyer as last edited", () => {
+  const details = (name: string, address = "") => ({
+    name,
+    citizenship: "",
+    address,
+    phone: "",
+    email: "",
+    tin: "",
+    civilStatus: "",
+  });
+  const older = new Date("2026-12-01T00:00:00Z");
+  const newer = new Date("2026-12-04T00:00:00Z");
+
+  it("takes the contact when it was edited after the bill", () => {
+    expect(
+      latestBuyer(
+        { details: details("ANA CRUZ-REYES", "Lalud"), savedAt: newer },
+        { details: details("ANA CRUZ", "Calapan"), savedAt: older },
+      ),
+    ).toMatchObject({ name: "ANA CRUZ-REYES", address: "Lalud" });
+  });
+
+  it("takes the bill's details when they were saved last, and fills gaps from the contact", () => {
+    expect(
+      latestBuyer(
+        { details: details("ANA CRUZ", "Lalud"), savedAt: older },
+        { details: details("ANA M. CRUZ"), savedAt: newer },
+      ),
+    ).toMatchObject({ name: "ANA M. CRUZ", address: "Lalud" });
+  });
+
+  it("uses the contact alone when the bill has no applicant details", () => {
+    expect(latestBuyer({ details: details("ANA CRUZ"), savedAt: older }, null).name).toBe(
+      "ANA CRUZ",
+    );
+  });
+});
+
+it("says a buyer's civil status as a contract does", () => {
+  expect(civilStatusPhrase("Single", "")).toBe("single");
+  expect(civilStatusPhrase("Married", "BEN CRUZ")).toBe("married to BEN CRUZ");
+  expect(civilStatusPhrase("Married", "")).toBe("married");
+  expect(civilStatusPhrase("Widowed", "")).toBe("widowed");
+  expect(civilStatusPhrase("", "")).toBe("");
+});
+
+it("drops an empty field and its comma where the template wraps it", () => {
+  const template = docx(
+    "{buyer_name}{#buyer_citizenship}, {buyer_citizenship}{/buyer_citizenship}, of legal age{#buyer_civil_status}, {buyer_civil_status}{/buyer_civil_status}, with address",
+  );
+  const read = (buyer: Partial<CtsInput["buyer"]>) =>
+    new PizZip(fillCts(template, ctsFields({ ...input, buyer: { ...input.buyer, ...buyer } })))
+      .file("word/document.xml")!
+      .asText()
+      .replace(/<[^>]+>/g, "");
+  expect(read({ civilStatus: "Single" })).toBe("Ana Cruz, of legal age, single, with address");
+  expect(read({ citizenship: "Filipino", civilStatus: "Married", spouse: "BEN CRUZ" })).toBe(
+    "Ana Cruz, Filipino, of legal age, married to BEN CRUZ, with address",
+  );
+  expect(read({})).toBe("Ana Cruz, of legal age, with address");
+});
+
+it("doesn't repeat Philippines the template writes after the address", () => {
+  const address = (value: string) =>
+    ctsFields({ ...input, buyer: { ...input.buyer, address: value } }).buyer_address;
+  expect(address("Ibaba East, Calapan City, 5200, Philippines")).toBe(
+    "Ibaba East, Calapan City, 5200",
+  );
+  expect(address("Calapan City")).toBe("Calapan City");
+});
+
+it("finds a unit's floor area wherever it is recorded", () => {
+  const none = { own: null, typeArea: null };
+  expect(unitArea({ ...none, own: "36.50", typeArea: "40" })).toBe("36.50");
+  expect(unitArea({ ...none, typeArea: "40" })).toBe("40");
+  expect(unitArea({ ...none, placement: { w: 8, h: 6.5 } })).toBe("52.00");
+  expect(unitArea({ ...none, typeDesign: { width: 8, depth: 6 } })).toBe("48.00");
+  expect(unitArea(none)).toBeNull();
+});
+
+it("calls a sale with no VAT on its bill VAT-exempt", () => {
+  const vat = (vatAmount: string) =>
+    ctsFields({ ...input, bill: { ...input.bill, vatAmount } }).vat_clause;
+  expect(vat("0")).toBe("VAT-exempt");
+  expect(vat("120000")).toBe("inclusive of value-added tax (“VAT”)");
+});
+
+it("leaves zero amounts and no monthly payments empty, so the template's blanks show", () => {
+  const fields = ctsFields({ ...input, schedule: [] });
+  expect(fields).toMatchObject({
+    down_payment: "",
+    down_payment_words: "",
+    first_installment: "",
+    months: "",
+    months_words: "",
+    price: "1,120,000.00",
+  });
+});
+
+it("leaves units on a parking floor out of the unit description", () => {
+  const fields = ctsFields({
+    ...input,
+    units: [
+      { type: "2BR", code: "117", floor: "Parking", area: null },
+      { type: "2BR", code: "2A", floor: "2nd Floor", area: "56" },
+    ],
+  });
+  expect(fields).toMatchObject({ unit_code: "2A", floor: "2nd Floor", floor_area: "56 sq m" });
+});
+
+it("takes parking out of the price, VAT and payments", () => {
+  const result = withoutParking({
+    lines: [
+      { unitPrice: "3000000", vatRate: "12", unitId: "2A", parkingSlotId: null },
+      { unitPrice: "800000", vatRate: "12", unitId: null, parkingSlotId: "slot-1" },
+    ],
+    unitIds: new Set(["2A"]),
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "25000" },
+      { label: "Month 1", amount: "18000" },
+      { label: "Month 2", amount: "18000" },
+      { label: "Balance", amount: "3000000" },
+    ],
+    parking: { reservationFee: "5000", monthly: "3000" },
+  });
+  expect(result.bill).toEqual({
+    itemsTotal: "3000000.00",
+    reservationDiscount: "0",
+    vatAmount: "360000.00",
+  });
+  expect(result.schedule.map((row) => row.amount)).toEqual([
+    "20000.00",
+    "15000.00",
+    "15000.00",
+    "3000000",
+  ]);
+  // So the contract's down payment and balance are the units' alone.
+  const fields = ctsFields({ ...input, ...result });
+  expect(fields).toMatchObject({
+    price: "3,360,000.00",
+    reservation: "20,000.00",
+    down_payment: "30,000.00",
+    first_installment: "15,000.00",
+    balance: "3,310,000.00",
+  });
+});
+
+it("keeps only the listed units' share of each payment", () => {
+  const result = withoutParking({
+    lines: [
+      { unitPrice: "3000000", vatRate: "0", unitId: "2A", parkingSlotId: null },
+      { unitPrice: "3000000", vatRate: "0", unitId: "117", parkingSlotId: null },
+    ],
+    unitIds: new Set(["2A"]),
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "40000" },
+      { label: "Month 1", amount: "30000" },
+    ],
+    parking: { reservationFee: null, monthly: null },
+  });
+  expect(result.bill.itemsTotal).toBe("3000000.00");
+  expect(result.schedule.map((row) => row.amount)).toEqual(["20000.00", "15000.00"]);
+});
+
+it("states one unit's floor area, or the total for several", () => {
+  expect(floorArea([{ code: "2A", area: "56" }])).toBe("56 sq m");
+  expect(
+    floorArea([
+      { code: "2A", area: "56" },
+      { code: "2B", area: "56" },
+      { code: "3E", area: "60.5" },
+    ]),
+  ).toBe("172.5 sq m");
+  // With one unknown, a total would be wrong: name the known ones.
+  expect(
+    floorArea([
+      { code: "2A", area: "56" },
+      { code: "2B", area: null },
+    ]),
+  ).toBe("2A 56 sq m");
+  expect(floorArea([])).toBe("");
+});
+
+it("lists the payment schedule, adding up to the purchase price", () => {
+  const fields = ctsFields({
+    ...input,
+    schedule: [
+      { label: "Reservation", amount: "20000", dueOn: "2026-12-04" },
+      { label: "Month 1", amount: "30000", dueOn: "2027-01-04" },
+      { label: "Balance", amount: "999", dueOn: "2027-02-04" },
+    ],
+  });
+  expect(fields.schedule).toEqual([
+    { label: "Reservation", due: "December 4, 2026", amount: "20,000.00" },
+    { label: "Month 1", due: "January 4, 2027", amount: "30,000.00" },
+    // The balance the contract states, not the bill row's, so the rows add up.
+    { label: "Balance", due: "February 4, 2027", amount: "1,070,000.00" },
+  ]);
+  expect(fields.schedule_total).toBe("1,120,000.00");
 });

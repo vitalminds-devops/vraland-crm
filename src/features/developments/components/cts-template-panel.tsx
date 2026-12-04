@@ -125,6 +125,10 @@ export function CtsTemplatePanel({
           Amounts in words: add <span className="font-mono">_words</span>, as in{" "}
           <span className="font-mono">{"{price_words}"}</span>.
         </p>
+        <p className="mt-1 text-muted-foreground">
+          Leave out an empty one with its comma:{" "}
+          <span className="font-mono">{"{#buyer_spouse}, {buyer_spouse}{/buyer_spouse}"}</span>.
+        </p>
       </details>
     </Panel>
   );

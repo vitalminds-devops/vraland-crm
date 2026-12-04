@@ -5,6 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The CTS can list the payment schedule from the bill as a table (payment, due date, amount, then the total): the reservation and each monthly payment as billed for the units, and the balance the contract states, so the rows add up to the purchase price. Template fields: {#schedule}{label} {due} {amount}{/schedule} and {schedule_total}.
+- A property's units can be named by letter alone (A, B, C), a new choice beside Letters (2A, 2B), Numbers and Custom when naming units in Design. Parking named by floor keeps its floor (P2A).
+
+### Changed
+
+- The CTS states the total floor area when it covers several units (three 56 sq m units read 168 sq m); when one of them has no area, it names each known one instead.
+- The CTS covers the development's units only: parking slots, and units on a floor named Parking, are left out of the unit list, the purchase price and VAT, and the reservation, down payment, first installment and balance (parking's quoted share of each payment comes off).
+- The CTS preview, print and PDF keep every line of a paragraph evenly spaced; before, some lines sat further apart than others.
+- The CTS keeps the template's own wording and only fills its blanks: a blank the CRM has no value for (a spouse, a phone, a down payment of zero) keeps its original line, and "Filipino" stays as written unless the contact's citizenship says otherwise.
+- The CTS says a sale is VAT-exempt when its bill has no VAT (0%, the default), and "inclusive of value-added tax" only when it has some, with the new {vat_clause} field.
+- A property can have several unit types with the same name, such as two "2BR" designs at different prices. The unit's Price & type list and the floor designer show each type's price beside its name to tell them apart.
+
+### Fixed
+
+- The CTS preview, print and PDF number sub-items as the contract does (3.03, 4.01), not 03.03 and 04.01.
+- Units of the same type can have different prices: a price set on a unit (Price & type) is no longer wiped when its unit type is saved. Units without their own price still follow the type's.
+- The CTS finds a unit's type and floor area wherever they are recorded: the unit's own area, its type's, the size it is drawn on its floor plan, or its type's drawing. A unit placed from a type on the floor plan but never linked to it now shows that type.
+- Generate CTS always makes the contract again from the latest details, even when going back and opening it a second time; before, the app could show the copy it made the first time.
+- The CTS no longer repeats "Philippines, Philippines" when the buyer's address already ends with the country.
+- The CTS says a buyer's civil status as it is: "single", "married to [spouse]", "widowed" and so on, with the new {buyer_civil_status} field, instead of "married to" for everyone. A field that is empty can be left out with its comma (as the Fairfield template now does for citizenship and civil status).
+- When Generate CTS can't make the contract, the preview says why (the opportunity's details couldn't be read, or the template's fields) instead of always blaming the template.
+- An empty field on the CTS stays empty: a blank citizenship no longer becomes "Filipino", and no spouse no longer draws a line.
+- Generate CTS uses the buyer's latest details: when the contact was edited after the bill was saved, its name, address, phone, email, TIN and citizenship win over the bill's applicant details, and the other way round.
+
 ## [0.25.0] - 2026-12-04
 
 ### Added

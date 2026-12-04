@@ -13,7 +13,7 @@ export const floorSetupSchema = z
     fromLevel: level,
     toLevel: level,
     skipFloors: z.array(level).max(50),
-    style: z.enum(["letter", "number", "custom"]),
+    style: z.enum(["letter", "plain", "number", "custom"]),
     endings: z
       .array(z.string().regex(/^[0-9A-Z]{1,4}$/))
       .max(MAX_UNITS_PER_FLOOR, `Use at most ${MAX_UNITS_PER_FLOOR} unit identifiers per floor.`),

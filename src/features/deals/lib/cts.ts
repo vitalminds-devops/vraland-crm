@@ -9,6 +9,7 @@ import { toCents } from "@/lib/utils/money";
 export const CTS_FIELDS = [
   ["buyer_name", "Buyer's full name"],
   ["buyer_citizenship", "Citizenship"],
+  ["buyer_civil_status", "single, or married to the spouse"],
   ["buyer_spouse", "Spouse, when married"],
   ["buyer_address", "Address"],
   ["buyer_phone", "Mobile number"],
@@ -20,11 +21,14 @@ export const CTS_FIELDS = [
   ["floor_area", "Floor area"],
   ["price", "Purchase price, VAT included"],
   ["price_net", "Purchase price less VAT"],
+  ["vat_clause", "VAT-exempt, or inclusive of value-added tax"],
   ["reservation", "Reservation fee"],
   ["down_payment", "Monthly payments' total"],
   ["months", "Number of monthly payments"],
   ["first_installment", "First monthly payment"],
   ["balance", "Balance after them"],
+  ["schedule", "Payment schedule rows: {#schedule}{label} {due} {amount}{/schedule}"],
+  ["schedule_total", "Payment schedule total"],
   ["signing_day", "Day made, as in 4th"],
   ["signing_month", "Month made"],
   ["signing_year", "Year made"],
@@ -37,6 +41,8 @@ export type CtsInput = {
     citizenship: string;
     /** Empty when not married. */
     spouse: string;
+    /** As on the contact: Single, Married, …; empty when not set. */
+    civilStatus: string;
     address: string;
     phone: string;
     email: string;
@@ -44,7 +50,8 @@ export type CtsInput = {
   };
   units: { type: string | null; code: string; floor: string | null; area: string | null }[];
   bill: { itemsTotal: string; reservationDiscount: string; vatAmount: string };
-  schedule: { label: string; amount: string }[];
+  /** The bill's payment schedule; `dueOn` is `yyyy-MM-dd`. */
+  schedule: { label: string; amount: string; dueOn?: string }[];
   /** The day it is made (`yyyy-MM-dd`) and where: the development's city. */
   signing: { on: string; place: string };
 };
@@ -73,6 +80,123 @@ export function ordinal(day: number): string {
   return `${day}${suffix}`;
 }
 
+/**
+ * The floor area the contract states: one unit's, or the total for several (2A, 2B and 2E at
+ * 56 sq m each are 168 sq m). When a unit has none, a total would be wrong, so each known one
+ * is named instead: "2A 56 sq m, 2B 60 sq m".
+ */
+export function floorArea(units: { code: string; area: string | null }[]): string {
+  const sqm = (value: number) => `${Number(value.toFixed(2))} sq m`;
+  if (units.length === 1) return units[0].area ? sqm(Number(units[0].area)) : "";
+  if (units.length && units.every((unit) => unit.area))
+    return sqm(units.reduce((sum, unit) => sum + Number(unit.area), 0));
+  return units
+    .filter((unit) => unit.area)
+    .map((unit) => `${unit.code} ${sqm(Number(unit.area))}`)
+    .join(", ");
+}
+
+/**
+ * The bill and schedule with parking taken out, since the CTS sells the units alone: parking
+ * lines drop from the price and VAT, and parking's share of the reservation fee and of each
+ * monthly payment (as quoted on the opportunity) comes off those rows.
+ */
+export function withoutParking(input: {
+  lines: {
+    unitPrice: string;
+    vatRate: string;
+    unitId: string | null;
+    parkingSlotId: string | null;
+  }[];
+  /** The units the contract lists; a line for any other unit (one on a parking floor) is left out. */
+  unitIds: ReadonlySet<string>;
+  reservationDiscount: string;
+  schedule: CtsInput["schedule"];
+  parking: { reservationFee: string | null; monthly: string | null };
+}): Pick<CtsInput, "bill" | "schedule"> {
+  const homes = input.lines.filter((line) => !line.parkingSlotId);
+  const units = homes.filter((line) => !line.unitId || input.unitIds.has(line.unitId));
+  const cents = (value: string | null) => toCents(value ?? 0);
+  const itemsTotal = units.reduce((sum, line) => sum + cents(line.unitPrice), 0);
+  const vat = units.reduce(
+    (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
+    0,
+  );
+  // Units left out (on a parking floor) carried their part of each payment too: keep the listed
+  // units' share of what's left once parking's is taken off.
+  const allHomes = homes.reduce((sum, line) => sum + cents(line.unitPrice), 0);
+  const share = allHomes ? itemsTotal / allHomes : 1;
+  const less = (row: { label: string; amount: string }, parking: number) => ({
+    ...row,
+    amount: ((Math.max(0, cents(row.amount) - parking) * share) / 100).toFixed(2),
+  });
+  return {
+    bill: {
+      itemsTotal: (itemsTotal / 100).toFixed(2),
+      reservationDiscount: input.reservationDiscount,
+      vatAmount: (vat / 100).toFixed(2),
+    },
+    schedule: input.schedule.map((row) =>
+      row.label === "Reservation"
+        ? less(row, cents(input.parking.reservationFee))
+        : row.label === "Balance"
+          ? row
+          : less(row, cents(input.parking.monthly)),
+    ),
+  };
+}
+
+/**
+ * A unit's floor area in square metres, as a string: its own, else its type's, else the size it
+ * is drawn on its floor plan, else its type's drawing. Null when none of them has one.
+ */
+export function unitArea(unit: {
+  own: string | null;
+  typeArea: string | null;
+  placement?: { w: number; h: number } | null;
+  typeDesign?: { width: number; depth: number } | null;
+}): string | null {
+  if (unit.own) return unit.own;
+  if (unit.typeArea) return unit.typeArea;
+  const drawn =
+    unit.placement ?? (unit.typeDesign && { w: unit.typeDesign.width, h: unit.typeDesign.depth });
+  return drawn && drawn.w > 0 && drawn.h > 0 ? (drawn.w * drawn.h).toFixed(2) : null;
+}
+
+type BuyerDetails = Omit<CtsInput["buyer"], "spouse">;
+
+/** How a contract says it: "single", "married to BEN CRUZ"; empty when not set. */
+export function civilStatusPhrase(status: string, spouse: string): string {
+  if (!status) return "";
+  if (status === "Married") return spouse ? `married to ${spouse}` : "married";
+  return status.toLowerCase();
+}
+
+/**
+ * The buyer as last edited: the contact and the bill's applicant details are both editable, so
+ * whichever was saved more recently wins each field, and the other fills any it leaves empty.
+ */
+export function latestBuyer(
+  contact: { details: BuyerDetails; savedAt: Date },
+  applicant: { details: BuyerDetails; savedAt: Date } | null,
+): BuyerDetails {
+  if (!applicant) return contact.details;
+  const [newer, older] =
+    applicant.savedAt > contact.savedAt
+      ? [applicant.details, contact.details]
+      : [contact.details, applicant.details];
+  const field = (key: keyof BuyerDetails) => newer[key] || older[key];
+  return {
+    name: field("name"),
+    citizenship: field("citizenship"),
+    address: field("address"),
+    phone: field("phone"),
+    email: field("email"),
+    tin: field("tin"),
+    civilStatus: field("civilStatus"),
+  };
+}
+
 const joined = (values: (string | null)[]) =>
   [...new Set(values.filter((value): value is string => !!value))].join(", ");
 
@@ -81,7 +205,10 @@ const joined = (values: (string | null)[]) =>
  * Monthly rows make the down payment; the balance is what the price leaves after the reservation
  * and those rows, so the contract's figures always add up.
  */
-export function ctsFields(input: CtsInput): Record<string, string> {
+/** One row of the contract's payment schedule table. */
+export type ScheduleLine = { label: string; due: string; amount: string };
+
+export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine[]> {
   const net = toCents(input.bill.itemsTotal) - toCents(input.bill.reservationDiscount);
   const price = net + toCents(input.bill.vatAmount);
   const sum = (rows: { amount: string }[]) =>
@@ -92,33 +219,74 @@ export function ctsFields(input: CtsInput): Record<string, string> {
   );
   const down = sum(months);
   const first = months.length ? toCents(months[0].amount) : 0;
+  // shortcut: parking is left out of the unit description by its floor's name ("Parking");
+  // give parking its own CTS fields when the contract needs to list it.
+  const homes = input.units.filter((unit) => !/parking/i.test(unit.floor ?? ""));
+  // A zero amount (no monthly payments yet) leaves the template's blank line, not "ZERO PESOS".
   const money = (name: string, cents: number) => ({
-    [name]: amount(cents / 100),
-    [`${name}_words`]: amountInWords(cents / 100),
+    [name]: cents ? amount(cents / 100) : "",
+    [`${name}_words`]: cents ? amountInWords(cents / 100) : "",
   });
   return {
     buyer_name: input.buyer.name,
-    buyer_citizenship: input.buyer.citizenship || "Filipino",
-    // A line to write on when there is no spouse on file, as the template had.
-    buyer_spouse: input.buyer.spouse || "_______________",
-    buyer_address: input.buyer.address,
+    // An empty field stays empty: nothing is guessed or drawn in.
+    buyer_citizenship: input.buyer.citizenship,
+    buyer_spouse: input.buyer.spouse,
+    buyer_civil_status: civilStatusPhrase(input.buyer.civilStatus, input.buyer.spouse),
+    // Templates write "…, Philippines" after the address, so an address ending in it would repeat.
+    buyer_address: input.buyer.address.replace(/,?\s*Philippines\s*$/i, ""),
     buyer_phone: input.buyer.phone,
     buyer_email: input.buyer.email,
     buyer_tin: input.buyer.tin,
-    unit_type: joined(input.units.map((unit) => unit.type)),
-    unit_code: joined(input.units.map((unit) => unit.code)),
-    floor: joined(input.units.map((unit) => unit.floor)),
-    floor_area: joined(input.units.map((unit) => (unit.area ? `${Number(unit.area)} sq m` : null))),
+    unit_type: joined(homes.map((unit) => unit.type)),
+    unit_code: joined(homes.map((unit) => unit.code)),
+    floor: joined(homes.map((unit) => unit.floor)),
+    floor_area: floorArea(homes),
     ...money("price", price),
     ...money("price_net", net),
+    // A bill with no VAT (0%, the default) is a VAT-exempt sale.
+    vat_clause: toCents(input.bill.vatAmount)
+      ? "inclusive of value-added tax (“VAT”)"
+      : "VAT-exempt",
     ...money("reservation", reservation),
     ...money("down_payment", down),
-    months: String(months.length),
-    months_words: numberInWords(months.length),
+    // No monthly payments on the schedule leaves the template's own wording.
+    months: months.length ? String(months.length) : "",
+    months_words: months.length ? numberInWords(months.length) : "",
     ...money("first_installment", first),
     ...money("balance", Math.max(0, price - reservation - down)),
     ...signingFields(input.signing),
+    ...scheduleTable(input.schedule, Math.max(0, price - reservation - down)),
   };
+}
+
+const longDate = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/**
+ * The payment schedule table: the reservation and each monthly payment as billed (the units'
+ * share), then the balance the contract states, so the rows add up to the purchase price.
+ */
+function scheduleTable(
+  rows: CtsInput["schedule"],
+  balance: number,
+): { schedule: ScheduleLine[]; schedule_total: string } {
+  const due = (on?: string) => (on ? longDate.format(new Date(`${on}T00:00:00Z`)) : "");
+  const paid = rows.filter((row) => row.label !== "Balance" && toCents(row.amount));
+  const balanceRow = rows.find((row) => row.label === "Balance");
+  const lines: ScheduleLine[] = paid.map((row) => ({
+    label: row.label,
+    due: due(row.dueOn),
+    amount: amount(toCents(row.amount) / 100),
+  }));
+  if (balance)
+    lines.push({ label: "Balance", due: due(balanceRow?.dueOn), amount: amount(balance / 100) });
+  const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0) + balance;
+  return { schedule: lines, schedule_total: total ? amount(total / 100) : "" };
 }
 
 function signingFields({ on, place }: CtsInput["signing"]) {
@@ -164,7 +332,7 @@ export function ctsTemplateError(template: Uint8Array): string | null {
 }
 
 /** The template with every `{field}` filled in, as a Word file. */
-export function fillCts(template: Uint8Array, fields: Record<string, string>): Buffer {
+export function fillCts(template: Uint8Array, fields: ReturnType<typeof ctsFields>): Buffer {
   const doc = compile(template);
   doc.render(fields);
   return doc.toBuffer();

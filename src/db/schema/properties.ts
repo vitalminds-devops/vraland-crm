@@ -173,7 +173,8 @@ export const unitTypes = pgTable(
     createdAt,
     updatedAt,
   },
-  (t) => [unique().on(t.propertyId, t.name)],
+  // Names may repeat: a property can have two "2BR" designs at different prices.
+  (t) => [index("unit_types_property_idx").on(t.propertyId)],
 );
 
 export const floors = pgTable(

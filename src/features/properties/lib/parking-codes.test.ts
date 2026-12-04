@@ -36,3 +36,14 @@ it("renames slots in order, by floor or across the property", () => {
   // Across the property they keep the order given (floor by floor); P2 already fits.
   expect(slotRenames(slots, letters, null)).toEqual([{ id: "b", code: "P1" }]);
 });
+
+it("keeps parking named by floor when units go by letter alone", () => {
+  const plain = {
+    style: "plain" as const,
+    unitsPerFloor: 0,
+    endings: [],
+    skipFloors: [],
+    parking: "floor" as const,
+  };
+  expect(nextSlotCode(plain, 2, [])).toBe("P2A");
+});
