@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-04
+
 ### Changed
 
 - A bill's payment schedule shows, under each payment with parking on the bill, its units and parking parts (Units ₱45,000 · Parking ₱15,000), split by their share of the price. The CTS splits each payment the same way, so its schedule matches the bill's Units parts.
