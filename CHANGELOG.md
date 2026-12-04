@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-04
+
 ### Added
 
 - Each unit and parking slot on a bill gets its own CTS: pick it on the CTS page. The contract states that line's price, VAT, charges, its share of the discount and of each payment.
