@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Edit bill fills in each unit's reservation fee and monthly amortization with the amounts in use: its own, or its share of the quoted terms.
+
+### Fixed
+
+- An opportunity with a parking slot opens again; it showed "Couldn't load this page".
+
 ## [0.30.0] - 2026-12-04
 
 ### Added

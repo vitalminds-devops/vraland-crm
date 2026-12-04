@@ -555,7 +555,7 @@ export async function getDealBilling(dealId: string) {
     paymentRows.find((payment) => payment.classification === "reservation")?.paidOn ??
     paymentRows[0]?.paidOn ??
     manilaToday();
-  const billLines = lines.get(row.dealId) ?? [];
+  const listed = lines.get(row.dealId) ?? [];
   const asRow = (scheduled: (typeof savedSchedule)[number]) => ({
     label: scheduled.label,
     dueOn: scheduled.dueOn,
@@ -563,16 +563,22 @@ export async function getDealBilling(dealId: string) {
   });
   // A whole-bill schedule saved before each line had its own: each line's part of it.
   const shared = savedSchedule.filter((scheduled) => !scheduled.billItemId).map(asRow);
-  const parts = lineTotals(billLines, row.reservationDiscount);
+  const parts = lineTotals(listed, row.reservationDiscount);
   const totals = parts.map((line) => line.total);
   const whole = totals.reduce((sum, total) => sum + total, 0);
+  // Each line's terms as they apply: its own, else its share of the quoted ones. Edit bill shows
+  // them filled in, so saving keeps them as the line's own.
+  const billLines = listed.map((line, index) => ({
+    ...line,
+    reservationFee: line.reservationFee ?? shareAmount(row.reservationFee, totals[index], whole),
+    monthlyAmortization:
+      line.monthlyAmortization ?? shareAmount(row.monthlyAmortization, totals[index], whole),
+  }));
   // Each unit and parking slot is billed on its own: its schedule, payments and balance.
   const sections = billLines.flatMap((line, index) => {
     if (!line.id) return [];
     const total = totals[index];
-    const reservationFee = line.reservationFee ?? shareAmount(row.reservationFee, total, whole);
-    const monthlyAmortization =
-      line.monthlyAmortization ?? shareAmount(row.monthlyAmortization, total, whole);
+    const { reservationFee = null, monthlyAmortization = null } = line;
     const suggested = shared.length
       ? shareSchedule(shared, total, whole)
       : defaultSchedule({

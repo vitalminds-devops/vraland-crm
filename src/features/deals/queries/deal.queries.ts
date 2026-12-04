@@ -447,7 +447,7 @@ export async function getDeal(id: string) {
             price: sql<string | null>`coalesce((
               select bill_items.unit_price from bill_items
               join bills on bills.id = bill_items.bill_id
-              where bills.deal_id = ${id} and bill_items.unit_id = ${units.id} limit 1
+              where bills.deal_id = ${id} and bill_items.unit_id = units.id limit 1
             ), ${units.price})`,
           })
           .from(units)
@@ -463,7 +463,7 @@ export async function getDeal(id: string) {
             price: sql<string | null>`coalesce((
               select bill_items.unit_price from bill_items
               join bills on bills.id = bill_items.bill_id
-              where bills.deal_id = ${id} and bill_items.parking_slot_id = ${parkingSlots.id} limit 1
+              where bills.deal_id = ${id} and bill_items.parking_slot_id = parking_slots.id limit 1
             ), ${parkingSlots.price})`,
           })
           .from(parkingSlots)
