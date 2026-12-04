@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-04
+
 ### Added
 
 - A bill has a Computation sheet, laid out as the sales team's: buyer, project, tower, unit, unit type and floor area; the unit price (and parking), selling price, discount, net selling price, VAT and miscellaneous customer charges (MCC) to the total; then every scheduled payment with its amount, its share of the MCC (spread over the monthly payments) and its total. Print it or save it as a PDF.
