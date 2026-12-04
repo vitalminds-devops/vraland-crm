@@ -34,7 +34,7 @@ import { canManageBilling } from "@/lib/permissions/policy";
 import { resolveMoveRole } from "../lib/stage-transitions";
 import { dealFirstMonthPaid, dealReservationPaid } from "@/features/billing/lib/deal-payment";
 import { leadNotArchived } from "../lib/lead-not-archived";
-import { ctsStageReached, dealHasBill } from "./deal-cts.queries";
+import { ctsStageReached, dealHasBill, dealValueSplit } from "./deal-cts.queries";
 import { isContactsFirstDeal } from "../lib/first-deal";
 import { ensurePipelineStages } from "../lib/ensure-pipeline-stages";
 import { BOARD_COLUMN_LIMIT } from "../lib/board-limit";
@@ -529,6 +529,7 @@ export async function getDeal(id: string) {
     ]);
   return {
     ...record,
+    valueSplit: await dealValueSplit(id),
     contacts: contactRows,
     agents: agentRows,
     history,

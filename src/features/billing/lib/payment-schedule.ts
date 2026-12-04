@@ -19,7 +19,10 @@ export function addMonths(date: string, months: number): string {
 }
 
 /** Every row re-dated one month apart, the first on `firstDue`; labels and amounts stay. */
-export function monthlyDates<T extends { dueOn: string }>(rows: readonly T[], firstDue: string): T[] {
+export function monthlyDates<T extends { dueOn: string }>(
+  rows: readonly T[],
+  firstDue: string,
+): T[] {
   return rows.map((row, index) => ({ ...row, dueOn: addMonths(firstDue, index) }));
 }
 
@@ -27,8 +30,10 @@ const amount = (cents: number) => toAmount(cents / 100);
 
 /**
  * The schedule a bill starts with: the reservation fee on `startOn`, then the monthly amortization
- * each month after until the total is covered, the last month taking what is left. Without a
- * monthly amount, or past the row limit, the rest is one Balance row.
+ * each month after until the total is covered, the last month taking what is left. The
+ * reservation counts toward the first month, which is the monthly amount less the fee (and when
+ * the fee is more than a month, the rest comes off the next). Without a monthly amount, or past
+ * the row limit, the rest is one Balance row.
  */
 export function defaultSchedule(input: {
   total: string | null;
@@ -39,20 +44,31 @@ export function defaultSchedule(input: {
   const rows: ScheduleRow[] = [];
   let left = toCents(input.total) ?? 0;
   const fee = Math.min(left, toCents(input.reservationFee) ?? 0);
-  if (fee > 0) {
-    rows.push({ label: "Reservation", dueOn: input.startOn, amount: amount(fee) });
-    left -= fee;
-  }
+  if (fee > 0) rows.push({ label: "Reservation", dueOn: input.startOn, amount: amount(fee) });
+  // Paid ahead with the reservation, so it comes off the first months.
+  let credit = fee;
   const monthly = toCents(input.monthlyAmortization) ?? 0;
-  for (let n = 1; monthly > 0 && left > 0 && rows.length < MAX_SCHEDULE_ROWS - 1; n++) {
-    const cents = Math.min(monthly, left);
-    rows.push({ label: `Month ${n}`, dueOn: addMonths(input.startOn, n), amount: amount(cents) });
-    left -= cents;
+  let months = 0;
+  while (monthly > 0 && left > 0 && rows.length < MAX_SCHEDULE_ROWS - 1) {
+    months += 1;
+    const due = Math.min(monthly, left);
+    left -= due;
+    const covered = Math.min(credit, due);
+    credit -= covered;
+    if (due > covered)
+      rows.push({
+        label: `Month ${months}`,
+        dueOn: addMonths(input.startOn, months),
+        amount: amount(due - covered),
+      });
   }
-  if (left > 0) {
-    const months = rows.filter((row) => row.label !== "Reservation").length;
-    rows.push({ label: "Balance", dueOn: addMonths(input.startOn, months + 1), amount: amount(left) });
-  }
+  const balance = left - credit;
+  if (balance > 0)
+    rows.push({
+      label: "Balance",
+      dueOn: addMonths(input.startOn, months + 1),
+      amount: amount(balance),
+    });
   return rows;
 }
 

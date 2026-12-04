@@ -18,7 +18,7 @@ describe("addMonths", () => {
 });
 
 describe("defaultSchedule", () => {
-  it("puts the reservation first, then monthly rows, the last taking the rest", () => {
+  it("puts the reservation first, takes it off the first month, the last taking the rest", () => {
     const rows = defaultSchedule({
       total: "100000",
       reservationFee: "20000",
@@ -27,11 +27,42 @@ describe("defaultSchedule", () => {
     });
     expect(rows).toEqual([
       { label: "Reservation", dueOn: "2026-12-01", amount: "20000.00" },
-      { label: "Month 1", dueOn: "2027-01-01", amount: "30000.00" },
+      { label: "Month 1", dueOn: "2027-01-01", amount: "10000.00" },
       { label: "Month 2", dueOn: "2027-02-01", amount: "30000.00" },
-      { label: "Month 3", dueOn: "2027-03-01", amount: "20000.00" },
+      { label: "Month 3", dueOn: "2027-03-01", amount: "30000.00" },
+      { label: "Month 4", dueOn: "2027-04-01", amount: "10000.00" },
     ]);
     expect(scheduleCents(rows)).toBe(10_000_000);
+  });
+
+  it("carries a reservation larger than a month into the next", () => {
+    const rows = defaultSchedule({
+      total: "100000",
+      reservationFee: "50000",
+      monthlyAmortization: "30000",
+      startOn: "2026-12-01",
+    });
+    expect(rows.map((row) => [row.label, row.amount])).toEqual([
+      ["Reservation", "50000.00"],
+      ["Month 2", "10000.00"],
+      ["Month 3", "30000.00"],
+      ["Month 4", "10000.00"],
+    ]);
+    expect(scheduleCents(rows)).toBe(10_000_000);
+  });
+
+  it("takes the reservation off the balance when there is no monthly amount", () => {
+    expect(
+      defaultSchedule({
+        total: "100000",
+        reservationFee: "20000",
+        monthlyAmortization: null,
+        startOn: "2026-12-01",
+      }).map((row) => [row.label, row.amount]),
+    ).toEqual([
+      ["Reservation", "20000.00"],
+      ["Balance", "80000.00"],
+    ]);
   });
 
   it("makes one Balance row without a monthly amount", () => {

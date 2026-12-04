@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   billItems,
@@ -10,6 +10,7 @@ import {
   deals,
   developments,
   floors,
+  payments,
   pipelineStages,
   properties,
   unitTypes,
@@ -18,6 +19,9 @@ import {
 import { billApplicantSchema } from "@/features/billing/schemas/bill-applicant.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
 import { manilaToday } from "@/lib/utils/manila-time";
+import { toAmount, toCents } from "@/lib/utils/money";
+import { defaultSchedule } from "@/features/billing/lib/payment-schedule";
+import { isParkingFloor, isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
 import { latestBuyer, unitArea, withoutParking, type CtsInput } from "../lib/cts";
 
@@ -98,8 +102,8 @@ export async function getDealCts(id: string) {
       code: deals.dealCode,
       unitIds: deals.unitIds,
       developmentId: deals.developmentId,
-      parkingReservationFee: deals.parkingReservationFee,
-      parkingMonthly: deals.parkingMonthlyAmortization,
+      reservationFee: deals.reservationFee,
+      monthlyAmortization: deals.monthlyAmortization,
       storageKey: developments.ctsTemplateStorageKey,
       city: developments.city,
       bill: bills,
@@ -112,7 +116,7 @@ export async function getDealCts(id: string) {
     .limit(1);
   if (!record?.storageKey) return null;
 
-  const [[buyer], unitRows, lines, schedule] = await Promise.all([
+  const [[buyer], unitRows, lines, savedSchedule, paid] = await Promise.all([
     db
       .select({
         firstName: contacts.firstName,
@@ -161,10 +165,14 @@ export async function getDealCts(id: string) {
       .select({
         unitPrice: billItems.unitPrice,
         vatRate: billItems.vatRate,
+        unitLabel: billItems.unitLabel,
         unitId: billItems.unitId,
         parkingSlotId: billItems.parkingSlotId,
+        floor: floors.label,
       })
       .from(billItems)
+      .leftJoin(units, eq(billItems.unitId, units.id))
+      .leftJoin(floors, eq(units.floorId, floors.id))
       .where(eq(billItems.billId, record.bill.id)),
     db
       .select({
@@ -175,12 +183,37 @@ export async function getDealCts(id: string) {
       .from(billScheduleRows)
       .where(eq(billScheduleRows.billId, record.bill.id))
       .orderBy(asc(billScheduleRows.position)),
+    db
+      .select({ paidOn: payments.paidOn, classification: payments.classification })
+      .from(payments)
+      .where(and(eq(payments.billId, record.bill.id), isNull(payments.deletedAt)))
+      .orderBy(asc(payments.paidOn), asc(payments.createdAt)),
   ]);
+  // The schedule the bill shows: the one staff saved, else the one suggested from the quoted
+  // terms, counted from the reservation, as on the Billing page.
+  const schedule = savedSchedule.length
+    ? savedSchedule
+    : defaultSchedule({
+        total: toAmount(
+          (toCents(record.bill.itemsTotal) -
+            toCents(record.bill.reservationDiscount) +
+            toCents(record.bill.vatAmount) +
+            toCents(record.bill.miscellaneousFee)) /
+            100,
+        ),
+        reservationFee: record.reservationFee,
+        monthlyAmortization: record.monthlyAmortization,
+        startOn:
+          paid.find((payment) => payment.classification === "reservation")?.paidOn ??
+          paid[0]?.paidOn ??
+          manilaToday(),
+      });
 
   // The CTS sells this development's units only: no parking, in the list or the money.
   const sold = unitRows.filter(
-    (unit) => unit.developmentId === record.developmentId && !/parking/i.test(unit.floor),
+    (unit) => unit.developmentId === record.developmentId && !isParkingFloor(unit.floor),
   );
+  const soldIds = new Set(sold.map((unit) => unit.id));
   const applicant = billApplicantSchema.safeParse(record.bill.applicantDetails ?? {}).data;
   const name = (first?: string | null, middle?: string | null, last?: string | null) =>
     [first, middle, last].filter(Boolean).join(" ");
@@ -216,11 +249,13 @@ export async function getDealCts(id: string) {
     },
     units: await withAreas(sold),
     ...withoutParking({
-      lines,
-      unitIds: new Set(sold.map((unit) => unit.id)),
+      // Parking, as the bill splits it; a unit of another development isn't sold here either.
+      lines: lines.map((line) => ({
+        ...line,
+        parking: isParkingLine(line) || Boolean(line.unitId && !soldIds.has(line.unitId)),
+      })),
       reservationDiscount: record.bill.reservationDiscount,
       schedule,
-      parking: { reservationFee: record.parkingReservationFee, monthly: record.parkingMonthly },
     }),
     signing: { on: manilaToday(), place: record.city ?? "" },
   };
@@ -239,4 +274,34 @@ export async function getDealCtsHeader(id: string) {
     .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsStageReached))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * The opportunity's value as units and parking, from its bill's lines (a unit on a floor named
+ * Parking counts as parking), so it reads as the bill and the CTS do. Null without a bill or
+ * without parking.
+ */
+export async function dealValueSplit(dealId: string) {
+  const lines = await db
+    .select({
+      unitPrice: billItems.unitPrice,
+      unitLabel: billItems.unitLabel,
+      unitId: billItems.unitId,
+      parkingSlotId: billItems.parkingSlotId,
+      floor: floors.label,
+    })
+    .from(bills)
+    .innerJoin(billItems, eq(billItems.billId, bills.id))
+    .leftJoin(units, eq(billItems.unitId, units.id))
+    .leftJoin(floors, eq(units.floorId, floors.id))
+    .where(eq(bills.dealId, dealId));
+  const split = splitLines(
+    lines.map((line) => ({
+      unitPrice: line.unitPrice,
+      parking: isParkingLine(line),
+    })),
+  );
+  return split.parking.length
+    ? { units: (split.unitsTotal / 100).toFixed(2), parking: (split.parkingTotal / 100).toFixed(2) }
+    : null;
 }

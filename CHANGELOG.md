@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- A bill's payment schedule shows, under each payment with parking on the bill, its units and parking parts (Units ₱45,000 · Parking ₱15,000), split by their share of the price. The CTS splits each payment the same way, so its schedule matches the bill's Units parts.
+- Units and parking show apart, as the CTS sells the units alone: a bill groups its items under Units and Parking with a subtotal each, and its totals show both before the selling price; an opportunity's Value shows the split under it (Units ₱9,000,000 · Parking ₱3,000,000). Parking is a parking slot, or a unit on a floor named Parking, the same everywhere.
+- The CTS states a balance of zero ("ZERO PESOS (PhP0.00)") when the monthly payments cover the whole price, instead of leaving 3.03's blank; it stays blank only when there is no price.
+- A bill's suggested payment schedule counts the reservation toward the first month: Month 1 is the monthly amortization less the reservation fee (any rest comes off the next month), so the payments still add up to the total. Schedules saved by hand are unchanged. The CTS follows.
+
+### Fixed
+
+- The CTS payment schedule sits right under "…the following:", centred on the page, in Word and in the preview, print and PDF (the preview had ignored table placement).
+- The CTS payment schedule lists the same payments the bill shows: the saved schedule, or, until one is saved, the one suggested from the quoted reservation fee and monthly amortization. Before, an unsaved schedule showed only the balance.
+
 ## [0.26.0] - 2026-12-04
 
 ### Added

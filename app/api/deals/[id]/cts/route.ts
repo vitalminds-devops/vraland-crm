@@ -7,7 +7,7 @@ import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 
 /** The opportunity's Contract to Sell: its development's template with every field filled in. */
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const record = await loadFileRecord(id, getDealCts).catch((error: unknown) => {
     // The data couldn't be read (a database not yet migrated, for one), not the template.
@@ -20,7 +20,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   try {
     const template = await getDocumentStorage().get(record.storageKey);
-    const file = fillCts(template, ctsFields(record.input));
+    const preview = new URL(request.url).searchParams.has("preview");
+    const file = fillCts(template, ctsFields(record.input), { preview });
     return new NextResponse(new Uint8Array(file), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

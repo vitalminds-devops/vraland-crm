@@ -76,7 +76,7 @@ export function CtsPreview({ src }: { src: string }) {
     void (async () => {
       try {
         // A new address each time, so nothing between here and the server hands back an old file.
-        const response = await fetch(`${src}?at=${Date.now()}`, { cache: "no-store" });
+        const response = await fetch(`${src}?preview&at=${Date.now()}`, { cache: "no-store" });
         if (!response.ok) {
           // The server says why: the template's fields, or the opportunity's details.
           const reason = (await response.text()).trim();

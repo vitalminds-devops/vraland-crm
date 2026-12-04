@@ -2,6 +2,7 @@ import Docxtemplater from "docxtemplater";
 import PizZip from "pizzip";
 
 import { amount } from "@/features/billing/lib/format";
+import { isParkingFloor, splitSchedule } from "@/features/billing/lib/parking-lines";
 import { amountInWords, numberInWords } from "@/lib/utils/money-words";
 import { toCents } from "@/lib/utils/money";
 
@@ -98,51 +99,33 @@ export function floorArea(units: { code: string; area: string | null }[]): strin
 
 /**
  * The bill and schedule with parking taken out, since the CTS sells the units alone: parking
- * lines drop from the price and VAT, and parking's share of the reservation fee and of each
- * monthly payment (as quoted on the opportunity) comes off those rows.
+ * lines (a slot, or a unit on a floor named Parking) drop from the price and VAT, and each
+ * payment keeps the units' share, split as the bill's schedule shows it.
  */
 export function withoutParking(input: {
-  lines: {
-    unitPrice: string;
-    vatRate: string;
-    unitId: string | null;
-    parkingSlotId: string | null;
-  }[];
-  /** The units the contract lists; a line for any other unit (one on a parking floor) is left out. */
-  unitIds: ReadonlySet<string>;
+  /** The bill's lines; `parking` marks the ones the contract leaves out. */
+  lines: { unitPrice: string; vatRate: string; parking: boolean }[];
   reservationDiscount: string;
   schedule: CtsInput["schedule"];
-  parking: { reservationFee: string | null; monthly: string | null };
 }): Pick<CtsInput, "bill" | "schedule"> {
-  const homes = input.lines.filter((line) => !line.parkingSlotId);
-  const units = homes.filter((line) => !line.unitId || input.unitIds.has(line.unitId));
-  const cents = (value: string | null) => toCents(value ?? 0);
+  const units = input.lines.filter((line) => !line.parking);
+  const cents = (value: string) => toCents(value);
   const itemsTotal = units.reduce((sum, line) => sum + cents(line.unitPrice), 0);
   const vat = units.reduce(
     (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
     0,
   );
-  // Units left out (on a parking floor) carried their part of each payment too: keep the listed
-  // units' share of what's left once parking's is taken off.
-  const allHomes = homes.reduce((sum, line) => sum + cents(line.unitPrice), 0);
-  const share = allHomes ? itemsTotal / allHomes : 1;
-  const less = (row: { label: string; amount: string }, parking: number) => ({
-    ...row,
-    amount: ((Math.max(0, cents(row.amount) - parking) * share) / 100).toFixed(2),
-  });
+  const split = splitSchedule(input.schedule, input.lines);
   return {
     bill: {
       itemsTotal: (itemsTotal / 100).toFixed(2),
       reservationDiscount: input.reservationDiscount,
       vatAmount: (vat / 100).toFixed(2),
     },
-    schedule: input.schedule.map((row) =>
-      row.label === "Reservation"
-        ? less(row, cents(input.parking.reservationFee))
-        : row.label === "Balance"
-          ? row
-          : less(row, cents(input.parking.monthly)),
-    ),
+    schedule: input.schedule.map((row, index) => ({
+      ...row,
+      amount: (split[index].units / 100).toFixed(2),
+    })),
   };
 }
 
@@ -219,9 +202,10 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
   );
   const down = sum(months);
   const first = months.length ? toCents(months[0].amount) : 0;
+  const balance = Math.max(0, price - reservation - down);
   // shortcut: parking is left out of the unit description by its floor's name ("Parking");
   // give parking its own CTS fields when the contract needs to list it.
-  const homes = input.units.filter((unit) => !/parking/i.test(unit.floor ?? ""));
+  const homes = input.units.filter((unit) => !isParkingFloor(unit.floor));
   // A zero amount (no monthly payments yet) leaves the template's blank line, not "ZERO PESOS".
   const money = (name: string, cents: number) => ({
     [name]: cents ? amount(cents / 100) : "",
@@ -254,9 +238,13 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
     months: months.length ? String(months.length) : "",
     months_words: months.length ? numberInWords(months.length) : "",
     ...money("first_installment", first),
-    ...money("balance", Math.max(0, price - reservation - down)),
+    // A balance of zero is an answer (the monthly payments cover the price): say so, unless
+    // there is no price at all.
+    ...(price
+      ? { balance: amount(balance / 100), balance_words: amountInWords(balance / 100) }
+      : money("balance", 0)),
     ...signingFields(input.signing),
-    ...scheduleTable(input.schedule, Math.max(0, price - reservation - down)),
+    ...scheduleTable(input.schedule, balance),
   };
 }
 
@@ -331,9 +319,43 @@ export function ctsTemplateError(template: Uint8Array): string | null {
   }
 }
 
-/** The template with every `{field}` filled in, as a Word file. */
-export function fillCts(template: Uint8Array, fields: ReturnType<typeof ctsFields>): Buffer {
+/**
+ * The template with every `{field}` filled in, as a Word file. For the in-app preview, each table's
+ * placement is also written the way the preview library reads it (it ignores Word's indent and
+ * centring), so tables sit where Word puts them; the Word download stays as Word writes it.
+ */
+export function fillCts(
+  template: Uint8Array,
+  fields: ReturnType<typeof ctsFields>,
+  { preview = false }: { preview?: boolean } = {},
+): Buffer {
   const doc = compile(template);
   doc.render(fields);
+  if (preview) {
+    const zip = doc.getZip();
+    const xml = zip.file("word/document.xml")!.asText();
+    const pageWidth = Number(xml.match(/<w:pgSz w:w="(\d+)"/)?.[1] ?? 12240);
+    const margins = xml.match(/<w:pgMar [^>]*w:right="(\d+)"[^>]*w:left="(\d+)"/);
+    const textWidth = pageWidth - Number(margins?.[1] ?? 1440) - Number(margins?.[2] ?? 1440);
+    zip.file(
+      "word/document.xml",
+      xml
+        .replace(
+          /<w:tblInd w:w="(\d+)" w:type="dxa"\/>/g,
+          (_, width: string) => `<w:tblInd w:w="${width}" w:start="${width}" w:type="dxa"/>`,
+        )
+        // A centred table of known width: the indent that centres it in the text area.
+        .replace(/<w:tblPr>(?:(?!<\/w:tblPr>)[\s\S])*<\/w:tblPr>/g, (props) => {
+          const width = props.match(/<w:tblW w:w="(\d+)" w:type="dxa"\/>/)?.[1];
+          if (!width || !props.includes('<w:jc w:val="center"/>') || props.includes("<w:tblInd"))
+            return props;
+          const start = Math.max(0, Math.round((textWidth - Number(width)) / 2));
+          return props.replace(
+            "</w:tblPr>",
+            `<w:tblInd w:w="${start}" w:start="${start}" w:type="dxa"/></w:tblPr>`,
+          );
+        }),
+    );
+  }
   return doc.toBuffer();
 }

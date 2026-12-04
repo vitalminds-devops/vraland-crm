@@ -158,7 +158,16 @@ export default async function DealPage({
 
           <Panel title="Summary" flush>
             <dl className="grid divide-y divide-border/40 border-b border-border/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <Figure label="Value" value={money(d.amount, d.currency)} />
+              <Figure
+                label="Value"
+                value={money(d.amount, d.currency)}
+                parts={
+                  data.valueSplit && [
+                    ["Units", money(data.valueSplit.units, d.currency)],
+                    ["Parking", money(data.valueSplit.parking, d.currency)],
+                  ]
+                }
+              />
               <Figure label="Expected commission" value={money(d.expectedCommission, d.currency)} />
               <Figure label="Probability" value={`${Number(d.probability)}%`} />
             </dl>
@@ -326,13 +335,32 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 /** One key figure in the Summary strip. */
-function Figure({ label: caption, value }: { label: string; value: string | null }) {
+function Figure({
+  label: caption,
+  value,
+  parts,
+}: {
+  label: string;
+  value: string | null;
+  /** How the value splits, one muted line each: label left, amount right. */
+  parts?: [label: string, amount: string | null][] | null;
+}) {
   return (
     <div className="px-4 py-3">
       <dt className="text-[12.5px] text-muted-foreground">{caption}</dt>
       <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
         {value || <span className="font-normal text-muted-foreground/60">—</span>}
       </dd>
+      {parts && (
+        <dd className="mt-1.5 grid max-w-64 gap-0.5 text-[12.5px] text-muted-foreground tabular-nums">
+          {parts.map(([part, amount]) => (
+            <span key={part} className="flex justify-between gap-4">
+              <span>{part}</span>
+              <span>{amount}</span>
+            </span>
+          ))}
+        </dd>
+      )}
     </div>
   );
 }

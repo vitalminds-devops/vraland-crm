@@ -222,62 +222,6 @@ it("leaves units on a parking floor out of the unit description", () => {
   expect(fields).toMatchObject({ unit_code: "2A", floor: "2nd Floor", floor_area: "56 sq m" });
 });
 
-it("takes parking out of the price, VAT and payments", () => {
-  const result = withoutParking({
-    lines: [
-      { unitPrice: "3000000", vatRate: "12", unitId: "2A", parkingSlotId: null },
-      { unitPrice: "800000", vatRate: "12", unitId: null, parkingSlotId: "slot-1" },
-    ],
-    unitIds: new Set(["2A"]),
-    reservationDiscount: "0",
-    schedule: [
-      { label: "Reservation", amount: "25000" },
-      { label: "Month 1", amount: "18000" },
-      { label: "Month 2", amount: "18000" },
-      { label: "Balance", amount: "3000000" },
-    ],
-    parking: { reservationFee: "5000", monthly: "3000" },
-  });
-  expect(result.bill).toEqual({
-    itemsTotal: "3000000.00",
-    reservationDiscount: "0",
-    vatAmount: "360000.00",
-  });
-  expect(result.schedule.map((row) => row.amount)).toEqual([
-    "20000.00",
-    "15000.00",
-    "15000.00",
-    "3000000",
-  ]);
-  // So the contract's down payment and balance are the units' alone.
-  const fields = ctsFields({ ...input, ...result });
-  expect(fields).toMatchObject({
-    price: "3,360,000.00",
-    reservation: "20,000.00",
-    down_payment: "30,000.00",
-    first_installment: "15,000.00",
-    balance: "3,310,000.00",
-  });
-});
-
-it("keeps only the listed units' share of each payment", () => {
-  const result = withoutParking({
-    lines: [
-      { unitPrice: "3000000", vatRate: "0", unitId: "2A", parkingSlotId: null },
-      { unitPrice: "3000000", vatRate: "0", unitId: "117", parkingSlotId: null },
-    ],
-    unitIds: new Set(["2A"]),
-    reservationDiscount: "0",
-    schedule: [
-      { label: "Reservation", amount: "40000" },
-      { label: "Month 1", amount: "30000" },
-    ],
-    parking: { reservationFee: null, monthly: null },
-  });
-  expect(result.bill.itemsTotal).toBe("3000000.00");
-  expect(result.schedule.map((row) => row.amount)).toEqual(["20000.00", "15000.00"]);
-});
-
 it("states one unit's floor area, or the total for several", () => {
   expect(floorArea([{ code: "2A", area: "56" }])).toBe("56 sq m");
   expect(
@@ -313,4 +257,93 @@ it("lists the payment schedule, adding up to the purchase price", () => {
     { label: "Balance", due: "February 4, 2027", amount: "1,070,000.00" },
   ]);
   expect(fields.schedule_total).toBe("1,120,000.00");
+});
+
+it("writes table indents the preview can read, only for the preview", () => {
+  const template = docx("{buyer_name}");
+  const zip = new PizZip(template);
+  const xml = zip.file("word/document.xml")!.asText();
+  zip.file(
+    "word/document.xml",
+    xml.replace(
+      "</w:body>",
+      '<w:tbl><w:tblPr><w:tblInd w:w="1800" w:type="dxa"/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body>',
+    ),
+  );
+  const withTable = zip.generate({ type: "uint8array" });
+  const read = (preview: boolean) =>
+    new PizZip(fillCts(withTable, ctsFields(input), { preview }))
+      .file("word/document.xml")!
+      .asText();
+  expect(read(true)).toContain('<w:tblInd w:w="1800" w:start="1800" w:type="dxa"/>');
+  expect(read(false)).toContain('<w:tblInd w:w="1800" w:type="dxa"/>');
+});
+
+it("centres a centred table in the preview by its indent", () => {
+  const zip = new PizZip(docx("{buyer_name}"));
+  const xml = zip.file("word/document.xml")!.asText();
+  zip.file(
+    "word/document.xml",
+    xml.replace(
+      "</w:body>",
+      '<w:tbl><w:tblPr><w:tblW w:w="7200" w:type="dxa"/><w:jc w:val="center"/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+        '<w:sectPr><w:pgSz w:w="12240" w:h="20160"/><w:pgMar w:top="1360" w:right="1080" w:bottom="1300" w:left="1080"/></w:sectPr></w:body>',
+    ),
+  );
+  const out = new PizZip(
+    fillCts(zip.generate({ type: "uint8array" }), ctsFields(input), { preview: true }),
+  )
+    .file("word/document.xml")!
+    .asText();
+  // (12240 − 1080 − 1080 − 7200) ÷ 2
+  expect(out).toContain('<w:tblInd w:w="1440" w:start="1440" w:type="dxa"/>');
+});
+
+it("states a zero balance when the monthly payments cover the price", () => {
+  const fields = ctsFields({
+    ...input,
+    bill: { itemsTotal: "100000", reservationDiscount: "0", vatAmount: "0" },
+    schedule: [
+      { label: "Reservation", amount: "20000" },
+      { label: "Month 1", amount: "80000" },
+    ],
+  });
+  expect(fields).toMatchObject({ balance: "0.00", balance_words: "ZERO" });
+  // No price at all leaves the template's blank.
+  expect(
+    ctsFields({
+      ...input,
+      bill: { itemsTotal: "0", reservationDiscount: "0", vatAmount: "0" },
+      schedule: [],
+    }).balance,
+  ).toBe("");
+});
+
+it("takes parking out of the price and VAT, and keeps the units' share of each payment", () => {
+  const result = withoutParking({
+    lines: [
+      { unitPrice: "3000000", vatRate: "12", parking: false },
+      // A parking slot, or a unit on a floor named Parking.
+      { unitPrice: "1000000", vatRate: "12", parking: true },
+    ],
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "40000" },
+      { label: "Month 1", amount: "40000" },
+      { label: "Balance", amount: "3920000" },
+    ],
+  });
+  expect(result.bill).toEqual({
+    itemsTotal: "3000000.00",
+    reservationDiscount: "0",
+    vatAmount: "360000.00",
+  });
+  // The units are three quarters of the price, so three quarters of every payment.
+  expect(result.schedule.map((row) => row.amount)).toEqual(["30000.00", "30000.00", "2940000.00"]);
+  const fields = ctsFields({ ...input, ...result });
+  expect(fields).toMatchObject({
+    price: "3,360,000.00",
+    reservation: "30,000.00",
+    first_installment: "30,000.00",
+  });
 });

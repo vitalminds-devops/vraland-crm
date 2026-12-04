@@ -6,6 +6,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import { BackButton } from "@/components/common/back-button";
@@ -34,6 +35,7 @@ import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./print.module.css";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
+import { splitLines } from "@/features/billing/lib/parking-lines";
 import { lineVat } from "@/features/billing/lib/vat";
 
 /** One line of a panel's list: a label on the left and its amount or value on the right. */
@@ -96,6 +98,14 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const badge = billStatusBadge[bill.status];
   const balance = Number(bill.total ?? 0) - Number(bill.paid);
   const sellingPrice = bill.lines.reduce((sum, line) => sum + Number(line.unitPrice), 0);
+  // Units and parking apart, as the CTS sells the units alone.
+  const split = splitLines(bill.lines);
+  const groups = split.parking.length
+    ? [
+        { name: "Units", lines: split.units, total: split.unitsTotal / 100 },
+        { name: "Parking", lines: split.parking, total: split.parkingTotal / 100 },
+      ]
+    : [{ name: "", lines: bill.lines, total: sellingPrice }];
   const discount = Number(bill.reservationDiscount ?? 0);
   const netPrice = sellingPrice - discount;
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
@@ -219,11 +229,28 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 </tr>
               </thead>
               <tbody>
-                {bill.lines.map((line, index) => (
-                  <tr key={index}>
-                    <td>{shortLabel(line.unitLabel)}</td>
-                    <td>{peso(line.unitPrice)}</td>
-                  </tr>
+                {groups.map((group) => (
+                  <Fragment key={group.name}>
+                    {group.name && (
+                      <tr>
+                        <th scope="rowgroup" colSpan={2} style={{ textAlign: "left" }}>
+                          {group.name}
+                        </th>
+                      </tr>
+                    )}
+                    {group.lines.map((line, index) => (
+                      <tr key={index}>
+                        <td>{shortLabel(line.unitLabel)}</td>
+                        <td>{peso(line.unitPrice)}</td>
+                      </tr>
+                    ))}
+                    {group.name && (
+                      <tr style={{ fontWeight: 600 }}>
+                        <td>{group.name} subtotal</td>
+                        <td>{peso(group.total)}</td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -267,6 +294,18 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               )}
             </div>
             <dl className={styles.totals}>
+              {split.parking.length > 0 && (
+                <>
+                  <div>
+                    <dt>Units</dt>
+                    <dd>{peso(split.unitsTotal / 100)}</dd>
+                  </div>
+                  <div>
+                    <dt>Parking</dt>
+                    <dd>{peso(split.parkingTotal / 100)}</dd>
+                  </div>
+                </>
+              )}
               <div>
                 <dt>Selling price</dt>
                 <dd>{peso(sellingPrice)}</dd>
@@ -424,12 +463,24 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 flush
               >
                 <dl className="divide-y divide-border/40">
-                  {bill.lines.map((line, index) => (
-                    <Line
-                      key={index}
-                      label={shortLabel(line.unitLabel)}
-                      value={peso(line.unitPrice)}
-                    />
+                  {groups.map((group) => (
+                    <Fragment key={group.name}>
+                      {group.name && (
+                        <div className="bg-muted/30 px-4 py-1.5 text-[12px] font-medium text-muted-foreground">
+                          {group.name}
+                        </div>
+                      )}
+                      {group.lines.map((line, index) => (
+                        <Line
+                          key={index}
+                          label={shortLabel(line.unitLabel)}
+                          value={peso(line.unitPrice)}
+                        />
+                      ))}
+                      {group.name && (
+                        <Line label={`${group.name} subtotal`} value={peso(group.total)} />
+                      )}
+                    </Fragment>
                   ))}
                   {discount > 0 && (
                     <Line label="Reservation discount" value={`−${peso(discount)}`} />
@@ -467,6 +518,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 total={bill.total ?? "0"}
                 paid={bill.paid}
                 canManage={bill.canManage}
+                lines={bill.lines}
               />
             )}
 

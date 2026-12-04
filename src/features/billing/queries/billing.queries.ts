@@ -11,6 +11,7 @@ import {
   deals,
   developments,
   documents,
+  floors,
   payments,
   pipelineStages,
   properties,
@@ -32,6 +33,7 @@ import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
 import { isContactsFirstDeal } from "@/features/deals/lib/first-deal";
 import { billApplicantSchema } from "../schemas/bill-applicant.schema";
 import { suggestedParkingPrices, suggestedUnitPrices } from "../lib/suggested-prices";
+import { isParkingLine } from "../lib/parking-lines";
 import {
   billPaid,
   billTotal,
@@ -153,6 +155,8 @@ export type BillLine = {
   /** The unit or slot the line bills, carried through the form so its price stays with it. */
   unitId?: string | null;
   parkingSlotId?: string | null;
+  /** A parking slot, or a unit on a floor named Parking: billed apart from the units. */
+  parking?: boolean;
 };
 
 /**
@@ -203,12 +207,14 @@ async function billLinesFor(
           .select({
             id: units.id,
             code: units.identifier,
+            floorLabel: floors.label,
             propertyTitle: properties.title,
             developmentName: developments.name,
             price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
           })
           .from(units)
           .innerJoin(properties, eq(units.propertyId, properties.id))
+          .innerJoin(floors, eq(units.floorId, floors.id))
           .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
           .leftJoin(developments, eq(properties.developmentId, developments.id))
           .where(and(inArray(units.id, unitIds), eq(properties.organizationId, organizationId)))
@@ -229,6 +235,23 @@ async function billLinesFor(
   ]);
   const slotById = new Map(slotRows.map((slot) => [slot.id, slot]));
   const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
+  // The floor each billed unit is on, to tell units on a Parking floor apart.
+  const savedUnitIds = [...new Set(itemRows.flatMap((item) => (item.unitId ? [item.unitId] : [])))];
+  const floorOf = new Map([
+    ...unitRows.map((unit) => [unit.id, unit.floorLabel] as const),
+    ...(savedUnitIds.length
+      ? await db
+          .select({ id: units.id, floorLabel: floors.label })
+          .from(units)
+          .innerJoin(floors, eq(units.floorId, floors.id))
+          .where(inArray(units.id, savedUnitIds))
+      : []
+    ).map((unit) => [unit.id, unit.floorLabel] as const),
+  ]);
+  const parkingLine = (line: BillLine): BillLine => ({
+    ...line,
+    parking: isParkingLine({ ...line, floor: line.unitId ? floorOf.get(line.unitId) : null }),
+  });
 
   return new Map(
     rows.map((row) => {
@@ -238,7 +261,7 @@ async function billLinesFor(
         return [
           row.dealId,
           saved.length
-            ? saved
+            ? saved.map(parkingLine)
             : [
                 {
                   unitLabel: row.unitLabel ?? "",
@@ -306,7 +329,7 @@ async function billLinesFor(
       return [
         row.dealId,
         suggested.length
-          ? suggested
+          ? suggested.map(parkingLine)
           : [
               {
                 unitLabel:

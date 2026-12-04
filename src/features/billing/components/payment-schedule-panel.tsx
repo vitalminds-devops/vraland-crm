@@ -9,6 +9,7 @@ import {
   type ScheduleRow,
   type ScheduleStatus,
 } from "../lib/payment-schedule";
+import { splitSchedule } from "../lib/parking-lines";
 import { EditScheduleButton } from "./payment-schedule-dialog";
 
 const statusBadge: Record<ScheduleStatus, { label: string; tone: DotBadgeTone }> = {
@@ -18,7 +19,10 @@ const statusBadge: Record<ScheduleStatus, { label: string; tone: DotBadgeTone }>
   upcoming: { label: "Upcoming", tone: "gray" },
 };
 
-/** The bill's payment schedule with each row's status, paying the earliest rows first. */
+/**
+ * The bill's payment schedule with each row's status, paying the earliest rows first. With parking
+ * on the bill, each payment also shows its units and parking parts, as the CTS splits it.
+ */
 export function PaymentSchedulePanel({
   dealId,
   rows,
@@ -27,6 +31,7 @@ export function PaymentSchedulePanel({
   total,
   paid,
   canManage,
+  lines,
 }: {
   dealId: string;
   rows: readonly ScheduleRow[];
@@ -35,8 +40,11 @@ export function PaymentSchedulePanel({
   total: string;
   paid: string;
   canManage: boolean;
+  /** The bill's lines, to split each payment into units and parking. */
+  lines: readonly { unitPrice: string; parking?: boolean }[];
 }) {
   const statuses = scheduleStatuses(rows, paid, manilaToday());
+  const split = lines.some((line) => line.parking) ? splitSchedule(rows, lines) : null;
   const mismatch = saved && scheduleCents(rows) !== toCents(total);
   return (
     <Panel
@@ -80,7 +88,16 @@ export function PaymentSchedulePanel({
                   <tr key={index}>
                     <td className="px-4 py-2.5 whitespace-nowrap">{calendarDate(row.dueOn)}</td>
                     <td className="px-4 py-2.5 break-words">{row.label}</td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">{peso(row.amount)}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      {peso(row.amount)}
+                      {split && (
+                        <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
+                          Units {peso(split[index].units / 100)}
+                          <br />
+                          Parking {peso(split[index].parking / 100)}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-right">
                       <DotBadge tone={badge.tone}>{badge.label}</DotBadge>
                     </td>
