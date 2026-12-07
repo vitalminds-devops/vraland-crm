@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The dashboard has a period picker for payments collected, new contacts and the pipeline's won and lost: Month to date, Year to date, or a whole year from 2026 on (each new year is added when it starts).
+
+### Changed
+
+- VAT starts at a default on each bill line: 12% for parking and for units from ₱3.6M, 0% below. It follows the price until you set another rate.
+- Saving a bill remakes the payment schedule of each unit whose price, VAT, fee, discount share, reservation fee or monthly amortization changed. Units you didn't change keep their schedule.
+
 ## [0.31.0] - 2026-12-07
 
 ### Changed

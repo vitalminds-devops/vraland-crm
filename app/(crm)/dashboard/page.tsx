@@ -16,7 +16,8 @@ import { formatMoneyShort } from "@/lib/utils/money";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import type { DataScope } from "@/lib/permissions/catalog";
 import { cn } from "@/lib/utils/cn";
-import { startOfManilaMonth } from "@/lib/utils/manila-time";
+import { UrlParamSelect } from "@/components/common/url-param-select";
+import { dashboardPeriod, dashboardPeriods, periodStart } from "@/features/dashboard/lib/period";
 
 /** A list panel, built as data so its position in the row can decide its span. */
 /** One figure in the key figures strip. */
@@ -45,21 +46,29 @@ function scopePhrase(organizationWide: boolean, scope: DataScope) {
   }
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string | string[] }>;
+}) {
   await requirePagePermission("dashboard.view");
-  const data = await getDashboardData();
+  const now = new Date();
+  const period = dashboardPeriod((await searchParams).period, now);
+  const data = await getDashboardData(period);
   const { sections } = data;
   const where = scopePhrase(data.organizationWide, data.scope);
 
   const count = (n: number, one: string, many: string) =>
     `${n.toLocaleString()} ${n === 1 ? one : many}`;
   const money = (amount: number) => formatMoneyShort(amount, data.currency) ?? "";
-  // "Dec" and "1 Dec": this month, in Manila time.
-  const monthName = new Intl.DateTimeFormat("en-GB", {
-    month: "short",
-    timeZone: "Asia/Manila",
-  }).format(startOfManilaMonth());
-  const monthStartLabel = `1 ${monthName}`;
+  // "Dec" and "1 Dec" for this month, "2026" and "1 Jan" for this year, in Manila time.
+  const from = periodStart(period, now);
+  const short = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "Asia/Manila" }).format(from);
+  const monthName = period === "month" ? short({ month: "short" }) : short({ year: "numeric" });
+  // A chosen year counts all of it; the running periods count since they began.
+  const periodDetail =
+    typeof period === "number" ? `in ${period}` : `since 1 ${short({ month: "short" })}`;
   const figureGroups: { key: string; label: string; figures: Figure[] }[] = [
     {
       key: "payments",
@@ -111,7 +120,7 @@ export default async function DashboardPage() {
               label: "New contacts",
               qualifier: monthName,
               value: data.kpis.newContacts.toLocaleString(),
-              detail: `since ${monthStartLabel}`,
+              detail: periodDetail,
               href: "/contacts",
             },
           ]
@@ -190,7 +199,18 @@ export default async function DashboardPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Dashboard" description={where.charAt(0).toUpperCase() + where.slice(1)} />
+      <PageHeader
+        title="Dashboard"
+        description={where.charAt(0).toUpperCase() + where.slice(1)}
+        actions={
+          <UrlParamSelect
+            name="period"
+            label="Period"
+            options={dashboardPeriods(now)}
+            value={String(period)}
+          />
+        }
+      />
 
       {panelCount === 0 ? (
         <Card className="mt-6 px-6 py-12 text-center">

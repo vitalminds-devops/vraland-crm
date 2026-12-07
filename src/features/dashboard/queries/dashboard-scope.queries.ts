@@ -11,17 +11,19 @@ import {
   contactScopeCondition,
   dealScopeCondition,
 } from "@/lib/permissions/scope";
-import {
-  manilaDate,
-  startOfManilaDay,
-  startOfManilaMonth,
-  startOfManilaWeek,
-} from "@/lib/utils/manila-time";
+import { startOfManilaDay, startOfManilaMonth, startOfManilaWeek } from "@/lib/utils/manila-time";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
+import { periodStart, type DashboardPeriod } from "../lib/period";
 
-/** Dates, permissions and the visibility conditions every dashboard section reads. */
-export function dashboardScope(context: AuthorizationContext) {
+/**
+ * Dates, permissions and the visibility conditions every dashboard section reads. `period` sets
+ * what the period figures count: this month so far, or this year so far.
+ */
+export function dashboardScope(context: AuthorizationContext, period: DashboardPeriod = "month") {
   const now = new Date();
+  const periodFrom = periodStart(period, now);
+  const nextPeriodFrom = periodStart(period, now, 1);
+  const previousPeriodFrom = periodStart(period, now, -1);
   const monthStart = startOfManilaMonth(now);
   const nextMonthStart = startOfManilaMonth(now, 1);
   const previousMonthStart = startOfManilaMonth(now, -1);
@@ -30,8 +32,6 @@ export function dashboardScope(context: AuthorizationContext) {
   const closingWindowEnd = addDays(now, 30);
   const tomorrowStart = startOfManilaDay(now, 1);
   const weekStart = startOfManilaWeek(now);
-  // The last Manila calendar day of this month, for date columns.
-  const monthEndDate = manilaDate(addDays(nextMonthStart, -1));
   const organizationWide = hasOrganizationWideAccess(context);
 
   const canViewDeals = context.permissions.has("deals.view");
@@ -69,6 +69,10 @@ export function dashboardScope(context: AuthorizationContext) {
   return {
     context,
     now,
+    period,
+    periodFrom,
+    nextPeriodFrom,
+    previousPeriodFrom,
     monthStart,
     nextMonthStart,
     previousMonthStart,
@@ -77,7 +81,6 @@ export function dashboardScope(context: AuthorizationContext) {
     closingWindowEnd,
     tomorrowStart,
     weekStart,
-    monthEndDate,
     organizationWide,
     canViewDeals,
     canViewContacts,

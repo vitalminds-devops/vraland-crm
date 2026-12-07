@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { keptLineIds, lineTotals, shareAmount, shareSchedule } from "./bill-lines";
+import { keptLineIds, lineTotals, retermedLineIds, shareAmount, shareSchedule } from "./bill-lines";
 
 it("totals each line, sharing the discount by price so the lines add up to the bill", () => {
   const lines = lineTotals(
@@ -45,4 +45,28 @@ it("keeps a line's id while it bills the same unit, slot or label", () => {
       line(null, null, "Storage"),
     ]),
   ).toEqual(["b", null, "a", "c"]);
+});
+
+it("finds the kept lines whose figures changed, so their schedules are made again", () => {
+  const line = {
+    unitPrice: "1000000.00",
+    vatRate: "0",
+    miscellaneousFee: "0",
+    reservationFee: null,
+    monthlyAmortization: "20000.00",
+  };
+  const before = [
+    { id: "a", ...line },
+    { id: "b", ...line },
+    { id: "c", ...line },
+  ];
+  const after = [
+    { id: "a", ...line }, // unchanged
+    { id: "b", ...line, monthlyAmortization: "25000" }, // new monthly
+    { id: "c", ...line, unitPrice: 1200000 }, // new price
+    { id: null, ...line }, // new line: nothing saved yet
+  ];
+  expect(retermedLineIds(before, "0", after, "0")).toEqual(["b", "c"]);
+  // A new discount shares out differently, so every line comes to something else.
+  expect(retermedLineIds(before, "0", before, "30000")).toEqual(["a", "b", "c"]);
 });

@@ -10,8 +10,8 @@ import type { DashboardScope } from "./dashboard-scope.queries";
 /** Contacts and the organization's currency. */
 export async function peopleRows({
   context,
-  monthStart,
-  nextMonthStart,
+  periodFrom,
+  nextPeriodFrom,
   newContactCondition,
   activeLeadCondition,
 }: DashboardScope) {
@@ -28,8 +28,8 @@ export async function peopleRows({
       .where(
         and(
           newContactCondition,
-          gte(contacts.createdAt, monthStart),
-          lt(contacts.createdAt, nextMonthStart),
+          gte(contacts.createdAt, periodFrom),
+          lt(contacts.createdAt, nextPeriodFrom),
         ),
       ),
   ]);

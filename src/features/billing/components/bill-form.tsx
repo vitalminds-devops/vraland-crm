@@ -12,7 +12,7 @@ import { groupDigits } from "@/lib/utils/group-digits";
 import { manilaDate } from "@/lib/utils/manila-time";
 import { saveBill } from "../actions/billing.actions";
 import { peso } from "../lib/format";
-import { lineVat } from "../lib/vat";
+import { defaultVatRate, lineVat } from "../lib/vat";
 import { Modal } from "./payment-dialogs";
 import type { BillLine } from "../queries/billing.queries";
 import { billApplicantSchema, type BillApplicant } from "../schemas/bill-applicant.schema";
@@ -208,7 +208,23 @@ export function BillForm({
                     required
                     disabled={priceLocked}
                     value={line.unitPrice}
-                    onValueChange={(value) => setLine(index, "unitPrice")({ target: { value } })}
+                    onValueChange={(value) =>
+                      setLines((current) =>
+                        current.map((each, i) =>
+                          i === index
+                            ? {
+                                ...each,
+                                unitPrice: value,
+                                // VAT follows the price's default until someone sets another rate.
+                                vatRate:
+                                  Number(each.vatRate ?? 0) === Number(defaultVatRate(each))
+                                    ? defaultVatRate({ ...each, unitPrice: value })
+                                    : each.vatRate,
+                              }
+                            : each,
+                        ),
+                      )
+                    }
                     placeholder="e.g. 2,300,000"
                   />
                 </label>

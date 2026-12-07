@@ -79,3 +79,37 @@ export function keptLineIds(
     return index < 0 ? null : free.splice(index, 1)[0].id;
   });
 }
+
+type Terms = {
+  unitPrice: string | number;
+  vatRate?: string | number | null;
+  miscellaneousFee: string | number;
+  reservationFee?: string | number | null;
+  monthlyAmortization?: string | number | null;
+};
+
+/**
+ * The kept lines whose saved schedule no longer fits after a bill edit: what the line comes to
+ * changed (its price, VAT, fee or share of the discount), or its reservation fee or monthly
+ * amortization did. Their schedules are made again from the new figures.
+ */
+export function retermedLineIds(
+  before: readonly (Terms & { id: string })[],
+  beforeDiscount: string | number | null,
+  after: readonly (Terms & { id: string | null })[],
+  afterDiscount: string | number | null,
+) {
+  const old = lineTotals(before, beforeDiscount);
+  const now = lineTotals(after, afterDiscount);
+  const same = (a?: string | number | null, b?: string | number | null) =>
+    toCents(a ?? null) === toCents(b ?? null);
+  return after.flatMap((line, index) => {
+    const was = line.id ? before.findIndex((old) => old.id === line.id) : -1;
+    if (was < 0) return [];
+    const unchanged =
+      old[was].total === now[index].total &&
+      same(before[was].reservationFee, line.reservationFee) &&
+      same(before[was].monthlyAmortization, line.monthlyAmortization);
+    return unchanged ? [] : [line.id as string];
+  });
+}

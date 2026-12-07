@@ -30,6 +30,7 @@ import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
 import { defaultSchedule } from "../lib/payment-schedule";
 import { lineTotals, shareAmount, shareSchedule } from "../lib/bill-lines";
+import { defaultVatRate } from "../lib/vat";
 import { toAmount, toCents } from "@/lib/utils/money";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
 import { isContactsFirstDeal } from "@/features/deals/lib/first-deal";
@@ -347,7 +348,7 @@ async function billLinesFor(
       return [
         row.dealId,
         suggested.length
-          ? suggested.map(parkingLine)
+          ? suggested.map(parkingLine).map((line) => ({ ...line, vatRate: defaultVatRate(line) }))
           : [
               {
                 unitLabel:

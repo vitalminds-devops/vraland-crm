@@ -8,6 +8,7 @@ import { db } from "@/db";
 import {
   auditLogs,
   billItems,
+  billScheduleRows,
   bills,
   dealStageChangeRequests,
   deals,
@@ -36,7 +37,7 @@ import {
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
 import { lineVat } from "../lib/vat";
-import { keptLineIds, lineTotals } from "../lib/bill-lines";
+import { keptLineIds, lineTotals, retermedLineIds } from "../lib/bill-lines";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requireAuthorizationContext } from "@/lib/permissions/authorization";
@@ -207,18 +208,21 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
       }));
       // A line that still bills the same unit or slot keeps its id, and with it its own schedule
       // and payments; a removed line's payments become unassigned.
-      const kept = keptLineIds(
-        await tx
-          .select({
-            id: billItems.id,
-            unitId: billItems.unitId,
-            parkingSlotId: billItems.parkingSlotId,
-            unitLabel: billItems.unitLabel,
-          })
-          .from(billItems)
-          .where(eq(billItems.billId, saved.id)),
-        items,
-      );
+      const before = await tx
+        .select({
+          id: billItems.id,
+          unitId: billItems.unitId,
+          parkingSlotId: billItems.parkingSlotId,
+          unitLabel: billItems.unitLabel,
+          unitPrice: billItems.unitPrice,
+          vatRate: billItems.vatRate,
+          miscellaneousFee: billItems.miscellaneousFee,
+          reservationFee: billItems.reservationFee,
+          monthlyAmortization: billItems.monthlyAmortization,
+        })
+        .from(billItems)
+        .where(eq(billItems.billId, saved.id));
+      const kept = keptLineIds(before, items);
       const keptIds = kept.filter((id): id is string => Boolean(id));
       await tx
         .delete(billItems)
@@ -232,6 +236,16 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
         if (id) await tx.update(billItems).set(item).where(eq(billItems.id, id));
         else await tx.insert(billItems).values(item);
       }
+      // A unit whose figures changed gets its schedule made again from them: its saved one would
+      // no longer add up, or would keep the old reservation and monthly amounts.
+      const retermed = retermedLineIds(
+        before,
+        existing?.reservationDiscount ?? "0",
+        items.map((item, index) => ({ ...item, id: kept[index] })),
+        toAmount(reservationDiscount),
+      );
+      if (retermed.length)
+        await tx.delete(billScheduleRows).where(inArray(billScheduleRows.billItemId, retermed));
 
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
@@ -250,6 +264,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           vatAmount: fields.vatAmount,
           total: toAmount(total),
           applicantDetailsUpdated: value.applicantDetails !== undefined,
+          schedulesRemade: retermed,
         },
       });
       const propertyIds = await syncBillingInventory(tx, context, deal);

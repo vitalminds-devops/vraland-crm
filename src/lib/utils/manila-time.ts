@@ -43,6 +43,11 @@ export function startOfManilaMonth(date = new Date(), monthOffset = 0) {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + monthOffset, 1) - OFFSET);
 }
 
+/** The instant Manila's year containing `date` starts, `yearOffset` years later. */
+export function startOfManilaYear(date = new Date(), yearOffset = 0) {
+  return new Date(Date.UTC(shifted(date).getUTCFullYear() + yearOffset, 0, 1) - OFFSET);
+}
+
 /** The instant Manila's week (Monday first) containing `date` starts. */
 export function startOfManilaWeek(date = new Date()) {
   const daysSinceMonday = (shifted(date).getUTCDay() + 6) % 7;

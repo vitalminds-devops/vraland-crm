@@ -73,6 +73,10 @@ const fixture = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/permissions/authorization", () => ({ requirePagePermission: vi.fn() }));
+vi.mock("@/components/common/url-param-select", () => ({
+  UrlParamSelect: ({ value }: { value: string }) =>
+    createElement("select", { "data-period": value }),
+}));
 vi.mock("@/features/dashboard/queries/dashboard.queries", () => ({
   getDashboardData: async () => ({
     ...fixture.data,
@@ -109,8 +113,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function render() {
-  return renderToStaticMarkup(await DashboardPage());
+async function render(period?: string) {
+  return renderToStaticMarkup(await DashboardPage({ searchParams: Promise.resolve({ period }) }));
 }
 
 it("puts upcoming work before charts and distinguishes sales values from payments", async () => {
@@ -205,4 +209,19 @@ it("shows the pipeline: open stages as bars, then won, lost and win rate", async
   for (const text of ["Open now", "Leads", "Closed · 7", "November", "All time", "Win rate", "14%"])
     expect(html).toContain(text);
   expect(html).not.toContain("Opportunities by stage");
+});
+
+it("counts the period figures from 1 January with Year to date", async () => {
+  const html = await render("year");
+  expect(html).toContain('data-period="year"');
+  const text = html.replace(/<[^>]+>/g, " ");
+  expect(text).toMatch(/Payments collected\s+·\s+2026/);
+  expect(text).toMatch(/New contacts\s+·\s+2026/);
+  expect(text).toContain("since 1 Jan");
+});
+
+it("counts the whole of a chosen year", async () => {
+  const text = (await render("2026")).replace(/<[^>]+>/g, " ");
+  expect(text).toMatch(/New contacts\s+·\s+2026/);
+  expect(text).toContain("in 2026");
 });

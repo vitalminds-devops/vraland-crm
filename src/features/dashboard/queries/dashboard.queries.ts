@@ -11,11 +11,12 @@ import { peopleRows } from "./dashboard-people.queries";
 import { salesRows } from "./dashboard-sales.queries";
 import { workRows } from "./dashboard-work.queries";
 import { inventoryRows } from "./dashboard-inventory.queries";
+import type { DashboardPeriod } from "../lib/period";
 
-export async function getDashboardData() {
+export async function getDashboardData(period: DashboardPeriod = "month") {
   const context = await requirePermission("dashboard.view");
   await ensurePipelineStages(context.organizationId);
-  const scope = dashboardScope(context);
+  const scope = dashboardScope(context, period);
   const { now, organizationWide, canViewTasks, canViewCalendar } = scope;
   const [people, sales, work, inventory] = await Promise.all([
     peopleRows(scope),
@@ -80,7 +81,7 @@ export async function getDashboardData() {
         : 0,
     },
     revenueSeries: revenueSeries(closedSalesRows, forecastRows, now),
-    pipeline: pipelineSummary(stageRows, closedRows[0], now),
+    pipeline: pipelineSummary(stageRows, closedRows[0], now, period),
     priorities,
     leads: leadRows.map((row) => ({
       id: row.id,

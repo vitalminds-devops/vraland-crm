@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
+import { periodName, type DashboardPeriod } from "./period";
 
 /** The most tasks and viewings This week lists. */
 export const AGENDA_LIMIT = 8;
@@ -45,7 +46,7 @@ export type ClosedPeriod = { label: string; won: number; lost: number; value: nu
 
 /**
  * The Pipeline panel: open opportunities per open stage (closed stages left out), and won and
- * lost for this month, last month and all time, each named for its switch.
+ * lost for this period (month or year), the one before and all time, each named for its switch.
  */
 export function pipelineSummary(
   stages: { name: string; value: number; closed: boolean }[],
@@ -63,11 +64,9 @@ export function pipelineSummary(
       }
     | undefined,
   now: Date,
+  period: DashboardPeriod = "month",
 ) {
-  const month = (offset: number) =>
-    new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Asia/Manila" }).format(
-      startOfManilaMonth(now, offset),
-    );
+  const month = (offset: number) => periodName(period, now, offset);
   const c = closed ?? {
     wonMonth: 0,
     lostMonth: 0,
