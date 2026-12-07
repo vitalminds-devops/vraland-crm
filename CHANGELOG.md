@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-07
+
 ### Changed
 
 - MCC is paid off within the monthly term; the Balance carries none. The computation sheet and CTS follow.
