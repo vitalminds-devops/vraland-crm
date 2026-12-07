@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-07
+
 ### Added
 
 - Payment schedules can be built for a chosen number of months at the regular monthly amount, followed by the remaining Balance. Reservation stays separate, and the saved term appears on the computation sheet.
