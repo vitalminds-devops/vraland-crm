@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-07
+
+### Added
+
+- Parking identifiers can use exact custom names such as L2, L3 and VIP1, entered in order in the Unit identifier dialog.
+
+### Fixed
+
+- Suggested payment schedules start Month 1 at the full monthly amount one month after Reservation. The reservation reduces the remaining balance, without reducing or skipping the first monthly installment.
+
 ## [0.33.1] - 2026-12-07
 
 ### Fixed

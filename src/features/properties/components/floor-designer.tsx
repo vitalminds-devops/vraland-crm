@@ -136,7 +136,11 @@ export function FloorDesigner({
   // Parking slots number themselves the same way: across the property (P1, P2…) or by floor.
   const slots = pieces.filter((piece) => piece.kind === "slot");
   const resolvedSlots = resolvePlacements({
-    placements: slots.map((piece) => ({ id: piece.id, unitId: piece.slotId ?? null })),
+    placements: slots.map((piece) => ({
+      id: piece.id,
+      unitId: piece.slotId ?? null,
+      code: piece.code,
+    })),
     floorUnits: floorSlots,
     previouslyPlaced: (floor.layout?.parking ?? []).flatMap((slot) =>
       slot.slotId ? [slot.slotId] : [],
@@ -189,24 +193,37 @@ export function FloorDesigner({
     setSize({ ...size, [key]: Math.min(200, Math.max(minSize[key], metres)) });
   // A new numbering renames this floor's units on the plan, in their current order, and its
   // parking too when parking goes by floor.
-  const renumber = (next: UnitIdentifier) => {
+  const renumber = (next: UnitIdentifier, savedParking?: { id: string; code: string }[]) => {
     const order = [...placed].sort((a, b) =>
       (codes.get(a.id) ?? "").localeCompare(codes.get(b.id) ?? "", undefined, { numeric: true }),
     );
     const fresh = floorCodes(next, floor.level, order.length);
     const codeOf = new Map(order.map((piece, index) => [piece.id, fresh[index]]));
-    if (next.parking === "floor")
-      for (const rename of slotRenames(
+    if (savedParking) {
+      const saved = new Map(savedParking.map((slot) => [slot.id, slot.code]));
+      for (const piece of slots) {
+        const code = piece.slotId ? saved.get(piece.slotId) : undefined;
+        if (code) codeOf.set(piece.id, code);
+      }
+    } else if (next.parking === "floor" || next.parking === "custom") {
+      const changes = slotRenames(
         slots.map((piece) => ({ id: piece.id, code: codes.get(piece.id) ?? "" })),
         next,
         floor.level,
-      ))
-        codeOf.set(rename.id, rename.code);
+        otherSlotCodes,
+      );
+      if (!changes) {
+        notify("Add enough unused parking names for every slot on this floor.", "error");
+        return false;
+      }
+      for (const rename of changes) codeOf.set(rename.id, rename.code);
+    }
     setPieces(
       pieces.map((piece) =>
         codeOf.get(piece.id) ? { ...piece, code: codeOf.get(piece.id) } : piece,
       ),
     );
+    return true;
   };
   const sizedTo = (piece: Piece) => markSized(piece, typeById.get(piece.typeId ?? "")?.layout);
   const change = (next: Piece) =>

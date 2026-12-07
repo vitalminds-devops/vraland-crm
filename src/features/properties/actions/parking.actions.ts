@@ -92,11 +92,15 @@ export async function addParkingSlot(
         .from(properties)
         .where(eq(properties.id, propertyId));
       const numbering = property?.numbering ?? legacyIdentifier;
-      let next = "";
-      const added: string[] = [];
+      const codes: string[] = [];
       for (let made = 0; made < count; made += 1) {
-        next = nextSlotCode(numbering, level, taken);
-        taken.push(next);
+        const next = nextSlotCode(numbering, level, [...taken, ...codes]);
+        if (next === null)
+          return { error: "Not enough unused parking names. Add more in Unit identifier." };
+        codes.push(next);
+      }
+      const added: string[] = [];
+      for (const next of codes) {
         const [slot] = await tx
           .insert(parkingSlots)
           .values({ propertyId: propertyId, floorId, identifier: next })
@@ -113,12 +117,13 @@ export async function addParkingSlot(
       }
       await placeOnDesignedFloor(tx, floorId, added);
       await syncParkingCount(tx, propertyId);
-      return next;
+      return { code: codes[codes.length - 1] };
     });
+    if (code.error) return { success: false, message: code.error };
     revalidateProperty(propertyId);
     return {
       success: true,
-      message: count === 1 ? `Parking ${code} added.` : `${count} parking slots added.`,
+      message: count === 1 ? `Parking ${code.code} added.` : `${count} parking slots added.`,
     };
   } catch (error) {
     return failed(error);

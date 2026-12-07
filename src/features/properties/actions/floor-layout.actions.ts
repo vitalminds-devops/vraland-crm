@@ -281,6 +281,10 @@ export async function saveFloorLayout(
           ),
           nextCode: (taken) => nextSlotCode(numbering, floor.level, [...otherCodes, ...taken]),
         });
+        if (slotsResolved.full)
+          throw new LayoutError(
+            "All custom parking names are used. Add more parking names in Unit identifier.",
+          );
         if (slotsResolved.removed.length) {
           const blocker = await parkingRemovalBlocker(tx, slotsResolved.removed);
           if (blocker) throw new LayoutError(blocker);

@@ -13,6 +13,7 @@ import {
   failure,
   notFoundFailure,
   success,
+  validationFailure,
 } from "@/lib/types/action-result";
 import { canWriteProperty } from "../queries/property-scope.queries";
 import { revalidateProperty } from "../lib/revalidate-property";
@@ -25,9 +26,13 @@ import { floorRenames, legacyIdentifier } from "../lib/unit-identifier";
  * so the whole property reads the same (201, 202… on every floor; P1, P2… or P2A, P2B…). Units and
  * slots keep their reservations and bills.
  */
-export async function applyIdentifiersToAllFloors(
-  propertyId: string,
-): Promise<ActionResult<{ renamed: number; skipped: string[] }>> {
+export async function applyIdentifiersToAllFloors(propertyId: string): Promise<
+  ActionResult<{
+    renamed: number;
+    skipped: string[];
+    parkingRenames: { id: string; code: string }[];
+  }>
+> {
   const context = await requirePermission("properties.manage_units");
   if (!z.uuid().safeParse(propertyId).success) return notFoundFailure("Property");
   if (!(await canWriteProperty(context, propertyId))) return failure(outOfScope());
@@ -87,12 +92,13 @@ export async function applyIdentifiersToAllFloors(
       const levelOf = new Map(floorRows.map((floor) => [floor.id, floor.level]));
       const slotChanges =
         numbering.parking === "floor"
-          ? floorRows.flatMap((floor) =>
-              slotRenames(
-                slotRows.filter((slot) => slot.floorId === floor.id),
-                numbering,
-                floor.level,
-              ),
+          ? floorRows.flatMap(
+              (floor) =>
+                slotRenames(
+                  slotRows.filter((slot) => slot.floorId === floor.id),
+                  numbering,
+                  floor.level,
+                ) ?? [],
             )
           : slotRenames(
               [...slotRows].sort(
@@ -104,6 +110,11 @@ export async function applyIdentifiersToAllFloors(
               numbering,
               null,
             );
+      if (!slotChanges)
+        return {
+          kind: "invalid" as const,
+          error: "Add enough parking names for every slot in the property.",
+        };
       for (const rename of slotChanges)
         await tx
           .update(parkingSlots)
@@ -152,9 +163,15 @@ export async function applyIdentifiersToAllFloors(
             skipped,
           },
         });
-      return { renamed: renames.length, skipped };
+      return {
+        kind: "saved" as const,
+        renamed: renames.length,
+        skipped,
+        parkingRenames: slotChanges,
+      };
     });
     if (!outcome) return notFoundFailure("Property");
+    if (outcome.kind === "invalid") return validationFailure(outcome.error);
     revalidateProperty(propertyId);
     return success(outcome);
   } catch (error) {

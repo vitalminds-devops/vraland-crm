@@ -54,6 +54,19 @@ it("saves only the identifier style when no sections are sent", async () => {
   });
 });
 
+it("saves custom parking names without changing unit naming or sections", async () => {
+  expect(
+    (await saveUnitNaming({ propertyId, parking: "custom", parkingNames: ["L2", "L3"] })).success,
+  ).toBe(true);
+  expect(db.saved).toMatchObject({
+    unitIdentifier: { ...numbering, parking: "custom", parkingNames: ["L2", "L3"] },
+    sections: [sunrise],
+  });
+  db.current = { unitIdentifier: db.saved?.unitIdentifier, sections: [sunrise] };
+  expect((await saveUnitNaming({ propertyId, sections: [sunrise] })).success).toBe(true);
+  expect(db.saved?.unitIdentifier).toMatchObject({ parking: "custom", parkingNames: ["L2", "L3"] });
+});
+
 it("saves only sections when no style is sent, dropping a floor removed since", async () => {
   const both = { ...sunrise, floorIds: [floorA, floorGone] };
   const gone = { ...sunrise, id: "g2", name: "Old wing", side: "odd", floorIds: [floorGone] };

@@ -3,6 +3,7 @@ import { auditLogs, floors, parkingSlots, units } from "@/db/schema";
 import { syncParkingCount } from "../lib/parking-sync";
 import { addParkingSlot } from "./parking.actions";
 import { addFloor, addUnit } from "./unit.actions";
+import type { UnitIdentifier } from "../lib/unit-identifier";
 
 const id = "12345678-1234-4234-8234-123456789abc";
 
@@ -11,6 +12,7 @@ const mock = vi.hoisted(() => ({
   floorLevels: [] as number[],
   unitCodes: [] as string[],
   parkingCodes: [] as string[],
+  numbering: undefined as UnitIdentifier | undefined,
   inserted: [] as { table: unknown; rows: Record<string, unknown>[] }[],
 }));
 
@@ -27,7 +29,7 @@ function select(fields: Record<string, unknown> | undefined) {
       ];
     if (table === units) return mock.unitCodes.map((code) => ({ code }));
     if (table === parkingSlots) return mock.parkingCodes.map((code) => ({ code }));
-    return [{ id, title: "Tower 2", developmentId: "development" }];
+    return [{ id, title: "Tower 2", developmentId: "development", numbering: mock.numbering }];
   };
   const chain = {
     from: (from: unknown) => ((table = from), chain),
@@ -86,6 +88,7 @@ beforeEach(() => {
   mock.floorLevels = [];
   mock.unitCodes = [];
   mock.parkingCodes = [];
+  mock.numbering = undefined;
   mock.inserted = [];
 });
 
@@ -148,4 +151,19 @@ it("refuses more than 100 parking slots at once", async () => {
     success: false,
     message: "Enter between 1 and 100.",
   });
+});
+
+it("creates parking with custom names and rejects an exhausted list before inserting anything", async () => {
+  mock.numbering = {
+    style: "letter",
+    unitsPerFloor: 0,
+    endings: [],
+    skipFloors: [],
+    parking: "custom",
+    parkingNames: ["L2", "L3"],
+  };
+  expect((await addParkingSlot(id, id, 3)).success).toBe(false);
+  expect(rowsIn(parkingSlots)).toEqual([]);
+  expect((await addParkingSlot(id, id, 2)).success).toBe(true);
+  expect(rowsIn(parkingSlots).map((row) => row.identifier)).toEqual(["L2", "L3"]);
 });

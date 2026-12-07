@@ -37,7 +37,7 @@ export function UnitIdentifierButton({
   /** The floor being designed, so the examples and new codes use its number. */
   level: number;
   /** Renumbers this floor's units on the plan with the saved numbering. */
-  onApply: (next: UnitIdentifier) => void;
+  onApply: (next: UnitIdentifier, parkingRenames?: { id: string; code: string }[]) => boolean;
 }) {
   const [open, setOpen] = useState(false);
   const current = identifierStyles.find((option) => option.value === numbering.style);
@@ -76,12 +76,17 @@ function IdentifierDialog({
   propertyId: string;
   numbering: UnitIdentifier;
   level: number;
-  onApply: (next: UnitIdentifier) => void;
+  onApply: (next: UnitIdentifier, parkingRenames?: { id: string; code: string }[]) => boolean;
   onClose: () => void;
 }) {
   const [style, setStyle] = useState(numbering.style);
   const [endings, setEndings] = useState(numbering.endings.join(", "));
   const [parking, setParking] = useState(numbering.parking ?? "property");
+  const [parkingNames, setParkingNames] = useState((numbering.parkingNames ?? []).join(", "));
+  const typedParkingNames = parkingNames
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
   const [pending, startTransition] = useTransition();
   // Off renames this floor only; on renames every floor so the whole property reads the same.
   const [everyFloor, setEveryFloor] = useState(false);
@@ -102,7 +107,7 @@ function IdentifierDialog({
         <DialogOverlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
           <DialogPopup
             aria-describedby={undefined}
-            className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl"
           >
             <DialogTitle className="text-lg font-semibold">Unit identifier</DialogTitle>
             <p className="mt-1 text-[13px] text-muted-foreground">
@@ -112,7 +117,13 @@ function IdentifierDialog({
               className="mt-4 space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                const input = { propertyId, style, parking, endings: typedEndings };
+                const input = {
+                  propertyId,
+                  style,
+                  parking,
+                  parkingNames: parking === "custom" ? typedParkingNames : [],
+                  endings: typedEndings,
+                };
                 const checked = unitNamingSchema.safeParse(input);
                 if (!checked.success)
                   return notify(
@@ -125,25 +136,33 @@ function IdentifierDialog({
                     notify(result.error.message, "error");
                     return;
                   }
+                  let savedParking: { id: string; code: string }[] | undefined;
                   if (everyFloor) {
                     const applied = await applyIdentifiersToAllFloors(propertyId);
                     if (!applied.success) {
                       notify(applied.error.message, "error");
                       return;
                     }
+                    savedParking = applied.data.parkingRenames;
                     notify(
                       applied.data.skipped.length
                         ? `Identifier saved. Not enough endings for ${applied.data.skipped.join(", ")}.`
                         : "Identifier saved on every floor.",
                       applied.data.skipped.length ? "error" : "success",
                     );
-                  } else notify("Identifier saved.", "success");
-                  onApply({
-                    ...numbering,
-                    style,
-                    parking,
-                    endings: style === "custom" ? typedEndings : [],
-                  });
+                  }
+                  const applied = onApply(
+                    {
+                      ...numbering,
+                      style,
+                      parking,
+                      parkingNames: parking === "custom" ? typedParkingNames : [],
+                      endings: style === "custom" ? typedEndings : [],
+                    },
+                    savedParking,
+                  );
+                  if (!applied) return;
+                  if (!everyFloor) notify("Identifier saved.", "success");
                   onClose();
                 });
               }}
@@ -195,7 +214,7 @@ function IdentifierDialog({
                 <div
                   role="radiogroup"
                   aria-label="Parking identifier"
-                  className="grid gap-2 sm:grid-cols-2"
+                  className="grid gap-2 sm:grid-cols-3"
                 >
                   {(
                     [
@@ -209,6 +228,7 @@ function IdentifierDialog({
                           )
                           .join(", "),
                       },
+                      { value: "custom", label: "Custom", example: "L2, L3, VIP1" },
                     ] as const
                   ).map((option) => (
                     <label
@@ -236,6 +256,21 @@ function IdentifierDialog({
                     </label>
                   ))}
                 </div>
+                {parking === "custom" && (
+                  <label className="mt-2 grid gap-1.5 text-[13px] font-medium">
+                    Parking names, in order
+                    <Input
+                      value={parkingNames}
+                      onChange={(event) => setParkingNames(event.target.value)}
+                      placeholder="L2, L3, VIP1"
+                      disabled={pending}
+                    />
+                    <span className="text-xs font-normal text-muted-foreground">
+                      Separate names with commas. These are exact names, without a floor number
+                      added.
+                    </span>
+                  </label>
+                )}
               </fieldset>
               <label className="flex items-center gap-2 text-[13px]">
                 <input

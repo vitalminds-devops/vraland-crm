@@ -6,6 +6,14 @@ const floorA = "7a1d3e3c-0f43-4c39-9d3f-4f0d7d8b1a01";
 const floorB = "7a1d3e3c-0f43-4c39-9d3f-4f0d7d8b1a02";
 const group = { id: "g1", name: " Tower A ", color: "teal", floorIds: [floorA] };
 
+it("accepts exact parking names and rejects empty, duplicate or invalid custom names", () => {
+  const parse = (parkingNames: string[]) =>
+    unitNamingSchema.safeParse({ propertyId, parking: "custom", parkingNames });
+  expect(parse([" L2 ", "VIP-1"]).data?.parkingNames).toEqual(["L2", "VIP-1"]);
+  for (const names of [[], ["L2", "l2"], ["L2", "L2"], ["~reserved"], ["x".repeat(51)]])
+    expect(parse(names).success).toBe(false);
+});
+
 it("keeps named, coloured floor groups and needs endings for custom numbering", () => {
   const parsed = unitNamingSchema.parse({
     propertyId,

@@ -71,7 +71,10 @@ export async function saveUnitNaming(input: unknown): Promise<ActionResult> {
                 style: value.style,
                 endings: value.style === "custom" ? value.endings : [],
               }),
-              ...(value.parking && { parking: value.parking }),
+              ...(value.parking && {
+                parking: value.parking,
+                parkingNames: value.parking === "custom" ? value.parkingNames : [],
+              }),
             }
           : current.unitIdentifier;
       await tx

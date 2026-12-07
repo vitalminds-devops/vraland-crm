@@ -31,13 +31,40 @@ export const unitNamingSchema = z
   .object({
     propertyId: z.uuid(),
     style: z.enum(["letter", "plain", "number", "custom"]).optional(),
-    parking: z.enum(["property", "floor"]).optional(),
+    parking: z.enum(["property", "floor", "custom"]).optional(),
+    parkingNames: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(50)
+          .regex(
+            /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/,
+            "Use letters, numbers, spaces, dots, underscores or hyphens for parking names.",
+          ),
+      )
+      .max(1000)
+      .optional(),
     endings: z
       .array(z.string().regex(/^[0-9A-Z]{1,4}$/))
       .max(60)
       .default([]),
     sections: z.array(sectionSchema).max(30).optional(),
   })
+  .refine((value) => value.parking !== "custom" || Boolean(value.parkingNames?.length), {
+    path: ["parkingNames"],
+    message: "Enter the parking names in order.",
+  })
+  .refine(
+    (value) =>
+      new Set(value.parkingNames?.map((name) => name.toUpperCase())).size ===
+      (value.parkingNames?.length ?? 0),
+    {
+      path: ["parkingNames"],
+      message: "Each parking name must be unique.",
+    },
+  )
   .refine(
     (value) =>
       (value.sections ?? []).every((group) => group.side !== "pick" || group.endings.length > 0),

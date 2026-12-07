@@ -30,9 +30,9 @@ const amount = (cents: number) => toAmount(cents / 100);
 
 /**
  * The schedule a bill starts with: the reservation fee on `startOn`, then the monthly amortization
- * each month after until the total is covered, the last month taking what is left. The
- * reservation counts toward the first month, which is the monthly amount less the fee (and when
- * the fee is more than a month, the rest comes off the next). Without a monthly amount, or past
+ * each month after until the total is covered, the last month taking what is left. Reservation
+ * reduces the remaining balance; every monthly installment starts at the full monthly amount.
+ * Without a monthly amount, or past
  * the row limit, the rest is one Balance row.
  */
 export function defaultSchedule(input: {
@@ -45,29 +45,24 @@ export function defaultSchedule(input: {
   let left = toCents(input.total) ?? 0;
   const fee = Math.min(left, toCents(input.reservationFee) ?? 0);
   if (fee > 0) rows.push({ label: "Reservation", dueOn: input.startOn, amount: amount(fee) });
-  // Paid ahead with the reservation, so it comes off the first months.
-  let credit = fee;
+  left -= fee;
   const monthly = toCents(input.monthlyAmortization) ?? 0;
   let months = 0;
   while (monthly > 0 && left > 0 && rows.length < MAX_SCHEDULE_ROWS - 1) {
     months += 1;
     const due = Math.min(monthly, left);
     left -= due;
-    const covered = Math.min(credit, due);
-    credit -= covered;
-    if (due > covered)
-      rows.push({
-        label: `Month ${months}`,
-        dueOn: addMonths(input.startOn, months),
-        amount: amount(due - covered),
-      });
+    rows.push({
+      label: `Month ${months}`,
+      dueOn: addMonths(input.startOn, months),
+      amount: amount(due),
+    });
   }
-  const balance = left - credit;
-  if (balance > 0)
+  if (left > 0)
     rows.push({
       label: "Balance",
       dueOn: addMonths(input.startOn, months + 1),
-      amount: amount(balance),
+      amount: amount(left),
     });
   return rows;
 }

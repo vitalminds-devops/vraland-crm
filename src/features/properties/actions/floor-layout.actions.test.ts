@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import type { UnitIdentifier } from "../lib/unit-identifier";
 import { activities, floors, parkingSlots, units } from "@/db/schema";
 import { saveFloorLayout } from "./floor-layout.actions";
 
@@ -33,6 +34,7 @@ const db = vi.hoisted(() => ({
   floorUnits: [] as { id: string; code: string }[],
   /** A second floor, level 5, to copy the layout onto. */
   copyFloor: false,
+  numbering: undefined as UnitIdentifier | undefined,
   /** A database error the next insert throws, as `cause`. */
   failInsert: null as { code: string; table: string } | null,
 }));
@@ -55,7 +57,12 @@ vi.mock("@/db", async () => {
         id: floorId,
         propertyId: "property",
         developmentId: null,
-        numbering: { style: "number", unitsPerFloor: 0, endings: [], skipFloors: [] },
+        numbering: db.numbering ?? {
+          style: "number",
+          unitsPerFloor: 0,
+          endings: [],
+          skipFloors: [],
+        },
         parkingTypes: [tandem],
       },
     ];
@@ -117,6 +124,7 @@ const updatesTo = (table: unknown) =>
 beforeEach(() => {
   db.writes = [];
   db.copyFloor = false;
+  db.numbering = undefined;
   db.failInsert = null;
   db.floorUnits = [
     { id: u1, code: "101" },
@@ -218,4 +226,31 @@ it("names parking slots when two would share an identifier", async () => {
   expect(!result.success && result.error.message).toBe(
     "Two parking slots would share an identifier. Rename one and try again.",
   );
+});
+
+it("refuses to save a layout when its custom parking names run out", async () => {
+  db.numbering = {
+    style: "number",
+    unitsPerFloor: 0,
+    endings: [],
+    skipFloors: [],
+    parking: "custom",
+    parkingNames: ["L2"],
+  };
+  const slot = { id: "s1", x: 0, y: 0, w: 2.5, h: 5, rotation: 0, slotId: null };
+  const result = await saveFloorLayout({
+    floorId,
+    copyToFloorIds: [],
+    layout: {
+      width: 40,
+      depth: 20,
+      spaces: [],
+      units: [],
+      parking: [slot, { ...slot, id: "s2", x: 3 }],
+    },
+  });
+  expect(!result.success && result.error.message).toContain("All custom parking names are used");
+  expect(
+    db.writes.filter((write) => write.op === "insert" && write.table === parkingSlots),
+  ).toEqual([]);
 });

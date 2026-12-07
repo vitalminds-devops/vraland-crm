@@ -3,6 +3,33 @@ import { compareParkingCodes, nextParkingCode, nextSlotCode, slotRenames } from 
 import type { UnitIdentifier } from "./unit-identifier";
 
 const letters: UnitIdentifier = { style: "letter", unitsPerFloor: 0, endings: [], skipFloors: [] };
+const custom: UnitIdentifier = {
+  ...letters,
+  parking: "custom",
+  parkingNames: ["L2", "L3", "VIP1"],
+};
+
+it("uses exact custom names, skips names already used and stops when they run out", () => {
+  expect(nextSlotCode(custom, 5, [])).toBe("L2");
+  expect(nextSlotCode(custom, null, ["l2"])).toBe("L3");
+  expect(nextSlotCode(custom, 5, ["L2", "L3", "VIP1"])).toBeNull();
+});
+
+it("renames existing slots with exact custom names and refuses a short list", () => {
+  const slots = [
+    { id: "a", code: "P1" },
+    { id: "b", code: "P2" },
+  ];
+  expect(slotRenames(slots, custom, null)).toEqual([
+    { id: "a", code: "L2" },
+    { id: "b", code: "L3" },
+  ]);
+  expect(slotRenames(slots, custom, 5, ["L2"])).toEqual([
+    { id: "a", code: "L3" },
+    { id: "b", code: "VIP1" },
+  ]);
+  expect(slotRenames(slots, custom, 5, ["L2", "L3"])).toBeNull();
+});
 
 it("numbers new parking slots after the ones taken", () => {
   expect(nextParkingCode([])).toBe("P1");

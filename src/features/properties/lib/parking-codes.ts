@@ -37,7 +37,11 @@ export function nextSlotCode(
   numbering: UnitIdentifier,
   level: number | null,
   taken: readonly string[],
-): string {
+): string | null {
+  if (numbering.parking === "custom") {
+    const used = new Set(taken.map((name) => name.toUpperCase()));
+    return numbering.parkingNames?.find((name) => !used.has(name.toUpperCase())) ?? null;
+  }
   if (numbering.parking !== "floor" || level === null) return nextParkingCode([...taken]);
   const used = new Set(taken);
   let position = 1;
@@ -53,11 +57,20 @@ export function slotRenames(
   slots: readonly { id: string; code: string }[],
   numbering: UnitIdentifier,
   level: number | null,
-): { id: string; code: string }[] {
+  taken: readonly string[] = [],
+): { id: string; code: string }[] | null {
   const ordered =
     level === null ? slots : [...slots].sort((a, b) => compareParkingCodes(a.code, b.code));
+  const used = new Set(taken.map((name) => name.toUpperCase()));
+  const names = numbering.parkingNames?.filter((name) => !used.has(name.toUpperCase())) ?? [];
+  if (numbering.parking === "custom" && names.length < ordered.length) return null;
   return ordered.flatMap((slot, index) => {
-    const code = level === null ? `P${index + 1}` : floorParkingCode(numbering, level, index + 1);
+    const code =
+      numbering.parking === "custom"
+        ? names[index]
+        : level === null
+          ? `P${index + 1}`
+          : floorParkingCode(numbering, level, index + 1);
     return slot.code === code ? [] : [{ id: slot.id, code }];
   });
 }
