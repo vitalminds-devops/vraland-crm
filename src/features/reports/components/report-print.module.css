@@ -1,0 +1,31 @@
+/* Printing a report (or saving it as a PDF) prints the report alone: no sidebar, top bar, tab
+   bar or toasts, on white A4 paper, without splitting a chart or a table row across pages. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  :global(body):has(.report),
+  :global(.crm-shell):has(.report) {
+    background: #fff;
+  }
+  :global(.crm-shell):has(.report) > aside,
+  :global(.crm-shell):has(.report) > :global(.fixed),
+  :global(.crm-shell):has(.report) :global(.crm-shell-header),
+  :global(.crm-shell):has(.report) :global(.crm-shell-content) > nav,
+  :global(body):has(.report) :global([data-sonner-toaster]) {
+    display: none !important;
+  }
+  :global(.crm-shell):has(.report) > :global(.crm-shell-content) {
+    padding: 0;
+  }
+  .report {
+    max-width: none;
+    padding: 0;
+  }
+  .report :global(svg),
+  .report :global(tr),
+  .report :global(figure) {
+    break-inside: avoid;
+  }
+}

@@ -28,10 +28,11 @@ export default async function AgentReportPage({
     (acc, agent) => ({
       activeLeads: acc.activeLeads + agent.activeLeads,
       closedDeals: acc.closedDeals + agent.closedDeals,
+      soldUnits: acc.soldUnits + agent.soldUnits,
       salesValue: acc.salesValue + agent.salesValue,
       activities: acc.activities + agent.activities,
     }),
-    { activeLeads: 0, closedDeals: 0, salesValue: 0, activities: 0 },
+    { activeLeads: 0, closedDeals: 0, soldUnits: 0, salesValue: 0, activities: 0 },
   );
 
   // Each agent's bar is measured against the top seller.
@@ -56,6 +57,11 @@ export default async function AgentReportPage({
           value={totals.closedDeals.toLocaleString()}
           detail="Won in the selected period."
           icon={CheckCircle2}
+        />
+        <StatCard
+          label="Units sold"
+          value={totals.soldUnits.toLocaleString()}
+          detail="Units in sale opportunities won in this period."
         />
         <StatCard
           label="Sales value"
@@ -93,6 +99,7 @@ export default async function AgentReportPage({
                     </span>
                   }
                   meta={[
+                    `${agent.soldUnits.toLocaleString()} units sold`,
                     `${agent.activeLeads.toLocaleString()} active leads`,
                     `${agent.deals.toLocaleString()} opportunities created`,
                     `${agent.activities.toLocaleString()} activities`,
@@ -120,7 +127,23 @@ export default async function AgentReportPage({
                       )}
                     </>
                   }
-                />
+                >
+                  {agent.soldUnitsByType.length > 0 && (
+                    <dl
+                      aria-label="Units sold by type"
+                      className="flex flex-wrap gap-x-5 gap-y-1 text-xs"
+                    >
+                      {agent.soldUnitsByType.map((item) => (
+                        <div key={item.type} className="flex items-baseline gap-1.5">
+                          <dt className="text-muted-foreground">{item.type}</dt>
+                          <dd className="font-medium tabular-nums">
+                            {item.count.toLocaleString()}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </ListRow>
               ))}
             </RowList>
           </div>

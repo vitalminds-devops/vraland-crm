@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-07
+
+### Added
+
+- The unit designer's Rooms palette includes Master bedroom, Walk-in closet, Master T&B, Common T&B and an internal Hallway, matching the additional room categories in the three-bedroom unit plan. Master bedrooms count toward the unit's bedroom total.
+- Reports can be printed or saved as a PDF (Print / Save as PDF): the report alone, on white paper, with its title and reporting period.
+- The agent leaderboard shows units sold in sale opportunities won in the selected period, with each agent's breakdown by unit type. The CSV export includes both.
+
+### Changed
+
+- Printing always uses the light theme, and page buttons never print.
+- Report filters use compact action buttons and give date fields more room; the reporting period and Manila time note wrap on small screens.
+
+### Fixed
+
+- Agent report totals add database counts as numbers instead of joining them as strings.
+
 ## [0.32.0] - 2026-12-07
 
 ### Added

@@ -7,13 +7,18 @@ import type { ParkingType } from "./parking-types";
 
 export const roomKinds = [
   "bedroom",
+  "master_bedroom",
   "bathroom",
+  "master_bathroom",
+  "common_bathroom",
   "kitchen",
   "living",
   "dining",
   "balcony",
   "closet",
+  "walk_in_closet",
   "foyer",
+  "hallway",
   "study",
   "laundry",
   "powder",
@@ -39,13 +44,18 @@ export type SpaceKind = (typeof spaceKinds)[number];
 
 export const roomLabels: Record<RoomKind, string> = {
   bedroom: "Bedroom",
+  master_bedroom: "Master bedroom",
   bathroom: "Bathroom",
+  master_bathroom: "Master T&B",
+  common_bathroom: "Common T&B",
   kitchen: "Kitchen",
   living: "Living",
   dining: "Dining",
   balcony: "Balcony",
   closet: "Closet",
+  walk_in_closet: "Walk-in closet",
   foyer: "Foyer",
+  hallway: "Hallway",
   study: "Study",
   laundry: "Laundry",
   powder: "Powder room",
@@ -68,13 +78,18 @@ export const spaceLabels: Record<SpaceKind, string> = {
 /** The size a piece takes when dropped, in metres. */
 export const roomSizes: Record<RoomKind, [number, number]> = {
   bedroom: [3, 3.5],
+  master_bedroom: [3.5, 4],
   bathroom: [1.5, 2],
+  master_bathroom: [1.5, 2],
+  common_bathroom: [1.5, 2],
   kitchen: [2.5, 2],
   living: [3.5, 3],
   dining: [2.5, 2.5],
   balcony: [3, 1.5],
   closet: [1.5, 1],
+  walk_in_closet: [2, 2],
   foyer: [1.5, 1.5],
+  hallway: [1, 2],
   study: [2.5, 2.5],
   laundry: [1.5, 1.5],
   powder: [1.2, 1.5],
@@ -249,7 +264,9 @@ export const REPRICED_STATUSES = ["available", "inactive"] as const;
 export function designFacts(design: UnitDesign): { floorArea: number; bedrooms: number } {
   return {
     floorArea: Number((design.width * design.depth).toFixed(2)),
-    bedrooms: design.rooms.filter((room) => room.kind === "bedroom").length,
+    bedrooms: design.rooms.filter(
+      (room) => room.kind === "bedroom" || room.kind === "master_bedroom",
+    ).length,
   };
 }
 

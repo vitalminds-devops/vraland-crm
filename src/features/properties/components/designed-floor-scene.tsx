@@ -459,6 +459,7 @@ function Room({ kind, w, h }: { kind: RoomKind; w: number; h: number }) {
   const top = -h / 2;
   switch (kind) {
     case "bedroom":
+    case "master_bedroom":
       return (
         <>
           <group position={[0, 0, top + 1.38 * fit(2.6, 2.9)]} scale={fit(2.6, 2.9)}>
@@ -473,6 +474,8 @@ function Room({ kind, w, h }: { kind: RoomKind; w: number; h: number }) {
         </>
       );
     case "bathroom":
+    case "master_bathroom":
+    case "common_bathroom":
       return (
         <>
           <Box position={[0, 0.03, 0]} size={[w - 0.05, 0.035, h - 0.05]} color="#c7c9c8" />
@@ -551,6 +554,7 @@ function Room({ kind, w, h }: { kind: RoomKind; w: number; h: number }) {
         </>
       );
     case "closet":
+    case "walk_in_closet":
       return (
         <>
           <Box position={[0, 0.95, top + 0.32]} size={[w - 0.2, 1.9, 0.6]} color="#cbb89c" />

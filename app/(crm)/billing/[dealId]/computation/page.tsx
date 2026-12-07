@@ -4,7 +4,7 @@ import { UrlParamSelect } from "@/components/common/url-param-select";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { VraMark } from "@/components/common/vra-mark";
-import { PrintBillButton } from "@/features/billing/components/print-bill-button";
+import { PrintButton } from "@/components/common/print-button";
 import { computationSheet } from "@/features/billing/lib/computation-sheet";
 import { amount } from "@/features/billing/lib/format";
 import { splitLines } from "@/features/billing/lib/parking-lines";
@@ -89,7 +89,7 @@ export default async function ComputationSheetPage({
                   value={section.id}
                 />
               )}
-              <PrintBillButton label="Print / Save as PDF" />
+              <PrintButton />
               <BackButton fallbackHref={`/billing/${dealId}`} label="Back to bill" />
             </>
           }

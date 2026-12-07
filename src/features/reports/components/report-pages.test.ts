@@ -105,6 +105,11 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             name: "Ana Santos",
             activeLeads: 15,
             closedDeals: 4,
+            soldUnits: 5,
+            soldUnitsByType: [
+              { type: "Studio", count: 3 },
+              { type: "2BR", count: 2 },
+            ],
             salesValue: 8000000,
             activities: 45,
             deals: 8,
@@ -115,6 +120,8 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             name: "Leo Reyes",
             activeLeads: 7,
             closedDeals: 2,
+            soldUnits: 0,
+            soldUnitsByType: [],
             salesValue: 4000000,
             activities: 21,
             deals: 5,
@@ -164,6 +171,11 @@ it("avoids hidden property filters on the agent report and explains its ratio", 
   expect(html).toContain("Won opportunities may belong to older contacts.");
   expect(html).toContain("Ranked by sales value");
   expect(html).toContain("Agents included");
+  expect(html).toContain("5 units sold");
+  expect(html).toContain('aria-label="Units sold by type"');
+  expect(html).toContain("Studio");
+  expect(html).toContain("2BR");
+  expect(html).toContain("0 units sold");
 });
 
 it("keeps the pipeline forecast ahead of the separately explained historical projection", async () => {
@@ -194,7 +206,10 @@ it("uses the same agent ratio label in the CSV", async () => {
     { params: Promise.resolve({ report: "agents" }) },
   );
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain("Won / leads (%)");
+  const csv = await response.text();
+  expect(csv).toContain("Won / leads (%)");
+  expect(csv).toContain('"Units sold","Units sold by type"');
+  expect(csv).toContain("Studio: 3; 2BR: 2");
 });
 
 it("no longer exports the removed lead conversion report", async () => {

@@ -62,6 +62,20 @@ it("reads a design's size and bedrooms", () => {
   );
 });
 
+it("counts the master bedroom alongside regular bedrooms", () => {
+  const kinds = [
+    "master_bedroom",
+    "bedroom",
+    "bedroom",
+    "walk_in_closet",
+    "master_bathroom",
+    "common_bathroom",
+    "hallway",
+  ] as const;
+  const rooms = kinds.map((kind, index) => ({ ...piece(String(index), 0, 0), kind }));
+  expect(designFacts({ width: 8, depth: 8, rooms }).bedrooms).toBe(3);
+});
+
 it("keeps placed units, fills from unplaced ones, then numbers new ones", () => {
   const result = resolvePlacements({
     placements: [
@@ -342,10 +356,7 @@ it("lists a unit's rooms with their sizes, doors left out, in the palette's orde
       room("b", "bedroom", 3.46, 5.7),
     ],
   });
-  expect(rooms.map((r) => `${r.kind} ${r.size}`)).toEqual([
-    "bedroom 19.7 sqm",
-    "kitchen 14.7 sqm",
-  ]);
+  expect(rooms.map((r) => `${r.kind} ${r.size}`)).toEqual(["bedroom 19.7 sqm", "kitchen 14.7 sqm"]);
   expect(formatRoomSize(3, 4)).toBe("12 sqm");
   expect(formatRoomSize(2.5, 2)).toBe("5 sqm");
   expect(formatRoomSize(2.93, 4.71)).toBe("13.8 sqm");

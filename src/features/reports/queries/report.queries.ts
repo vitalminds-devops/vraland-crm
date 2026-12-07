@@ -5,6 +5,7 @@ import {
   and,
   asc,
   count,
+  countDistinct,
   desc,
   eq,
   gte,
@@ -29,6 +30,8 @@ import {
   roles,
   userRoles,
   users,
+  units,
+  unitTypes,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { superAdministratorRoleSlug } from "@/lib/permissions/catalog";
@@ -345,7 +348,7 @@ export async function getAgentReport(filters: ReportFilters) {
   // The same data scope as the sales report, so a team lead sees their team in both.
   const userScope = organizationWide ? undefined : scopedAgentCondition(context);
   const scopedUserIds = db.select({ id: users.id }).from(users).where(userScope);
-  const [agentRows, leadRows, dealRows, activityRows] = await Promise.all([
+  const [agentRows, leadRows, dealRows, activityRows, soldUnitRows] = await Promise.all([
     db
       .select({
         id: users.id,
@@ -413,10 +416,42 @@ export async function getAgentReport(filters: ReportFilters) {
         ),
       )
       .groupBy(activities.actorUserId),
+    db
+      .select({
+        userId: deals.agentUserId,
+        type: sql<string>`coalesce(${unitTypes.name}, 'Unspecified')`,
+        count: countDistinct(units.id),
+      })
+      .from(deals)
+      .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
+      .innerJoin(properties, eq(units.propertyId, properties.id))
+      .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
+      .where(
+        and(
+          eq(deals.organizationId, context.organizationId),
+          eq(properties.organizationId, context.organizationId),
+          isNull(deals.deletedAt),
+          leadNotArchived,
+          eq(deals.status, "won"),
+          eq(deals.dealType, "sale"),
+          gte(deals.actualCloseDate, filters.from),
+          lt(deals.actualCloseDate, endExclusive(filters.to)),
+          organizationWide ? undefined : dealScopeFor(context),
+          filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
+        ),
+      )
+      .groupBy(deals.agentUserId, unitTypes.name)
+      .orderBy(asc(unitTypes.name)),
   ]);
   const leads = new Map(leadRows.map((row) => [row.userId, row]));
   const dealMetrics = new Map(dealRows.map((row) => [row.userId, row]));
   const activityMetrics = new Map(activityRows.map((row) => [row.userId, row]));
+  const soldUnitsByAgent = new Map<string | null, { type: string; count: number }[]>();
+  for (const row of soldUnitRows) {
+    const types = soldUnitsByAgent.get(row.userId) ?? [];
+    types.push({ type: row.type, count: number(row.count) });
+    soldUnitsByAgent.set(row.userId, types);
+  }
   const agents = agentRows
     // A deactivated or archived agent stays listed for a period they had results in.
     .filter(
@@ -430,12 +465,15 @@ export async function getAgentReport(filters: ReportFilters) {
     .map((agent) => {
       const lead = leads.get(agent.id);
       const deal = dealMetrics.get(agent.id);
+      const soldUnitsByType = soldUnitsByAgent.get(agent.id) ?? [];
       return {
         id: agent.id,
         name: `${agent.firstName} ${agent.lastName}`,
-        activeLeads: lead?.activeLeads ?? 0,
-        deals: deal?.deals ?? 0,
-        closedDeals: deal?.closed ?? 0,
+        activeLeads: number(lead?.activeLeads),
+        deals: number(deal?.deals),
+        closedDeals: number(deal?.closed),
+        soldUnits: soldUnitsByType.reduce((total, item) => total + item.count, 0),
+        soldUnitsByType,
         salesValue: number(deal?.sales),
         conversionRate: safeRate(deal?.closed ?? 0, lead?.leads ?? 0),
         activities: activityMetrics.get(agent.id)?.activities ?? 0,

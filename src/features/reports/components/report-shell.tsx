@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
+import { PrintButton } from "@/components/common/print-button";
 import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ReportFilters } from "../schemas/report-filter.schema";
+import styles from "./report-print.module.css";
 
 type Options = Awaited<ReturnType<typeof import("../queries/report.queries").getReportOptions>>;
 const tabs = [
@@ -45,21 +47,29 @@ export function ReportShell({
   const withFilters = (href: string) => `${href}?${query.toString()}`;
 
   return (
-    <PageContainer>
+    <PageContainer className={styles.report}>
       <PageHeader
         title={title}
         description={description}
         actions={
-          <a
-            href={`/api/reports/${active.split("/").pop()}/export?${query.toString()}`}
-            className={buttonVariants({ variant: "secondary" })}
-          >
-            <Download aria-hidden="true" className="mr-2 h-4 w-4" />
-            Export
-          </a>
+          <>
+            <a
+              href={`/api/reports/${active.split("/").pop()}/export?${query.toString()}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+              Export
+            </a>
+            <PrintButton />
+          </>
         }
       />
-      <nav aria-label="Report sections" className="mt-2">
+      {/* On paper the app's top bar is gone, so the report names itself. */}
+      <header className="hidden print:block">
+        <h1 className="text-xl font-semibold">{title}</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+      </header>
+      <nav aria-label="Report sections" className="mt-2 print:hidden">
         <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 sm:flex sm:flex-wrap">
           {tabs.map((tab) => {
             const current = tab.href === active;
@@ -84,7 +94,7 @@ export function ReportShell({
       <form
         method="get"
         aria-label="Report filters"
-        className={`mt-5 grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 ${extendedFilters ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}
+        className={`mt-5 grid items-end gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 print:hidden ${extendedFilters ? "xl:grid-cols-3" : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}
       >
         <Field label="Start date">
           <DatePicker name="from" defaultValue={filters.from} className={control} />
@@ -138,21 +148,28 @@ export function ReportShell({
             </Field>
           </>
         )}
-        <div className="flex items-end gap-2 [&>*]:flex-1">
-          <Button type="submit" variant="primary" className="h-10">
+        <div className="flex items-center gap-2 sm:justify-end">
+          <Button
+            type="submit"
+            variant="primary"
+            className="h-10 flex-1 whitespace-nowrap sm:flex-none"
+          >
             Apply filters
           </Button>
-          <ButtonLink href={active} variant="secondary" className="h-10">
+          <ButtonLink href={active} variant="secondary" className="h-10 flex-1 sm:flex-none">
             Reset
           </ButtonLink>
         </div>
       </form>
-      <p className="mt-4 text-sm text-muted-foreground">
-        Reporting period:{" "}
-        <span className="font-medium text-foreground">
-          {dateLabel(filters.from)} – {dateLabel(filters.to)}
+      <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs leading-relaxed text-muted-foreground">
+        <span>
+          Reporting period:{" "}
+          <span className="font-medium text-foreground tabular-nums">
+            {dateLabel(filters.from)} – {dateLabel(filters.to)}
+          </span>
+          .
         </span>
-        . Dates use Manila time.
+        <span>Dates use Manila time.</span>
       </p>
       <div className="mt-5">{children}</div>
     </PageContainer>

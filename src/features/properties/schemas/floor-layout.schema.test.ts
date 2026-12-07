@@ -1,8 +1,24 @@
 import { expect, it } from "vitest";
 import { floorLayoutSchema, unitDesignSchema, unitTypeSchema } from "./floor-layout.schema";
+import { roomSizes } from "../lib/floor-layout";
 
 const id = "88f50ab3-567a-4a37-9271-eaa92a221995";
 const room = { id: "r1", kind: "bedroom", x: 0, y: 0, w: 3, h: 3.5, rotation: 0 };
+
+it.each([
+  "master_bedroom",
+  "walk_in_closet",
+  "master_bathroom",
+  "common_bathroom",
+  "hallway",
+] as const)("accepts a %s room and keeps it within the unit walls", (kind) => {
+  const [w, h] = roomSizes[kind];
+  const design = { width: 8, depth: 8, rooms: [{ ...room, kind, w, h }] };
+  expect(unitDesignSchema.parse(design).rooms[0].kind).toBe(kind);
+  expect(
+    unitDesignSchema.safeParse({ ...design, rooms: [{ ...design.rooms[0], x: 8 }] }).success,
+  ).toBe(false);
+});
 
 it("accepts a design whose rooms fit inside the unit", () => {
   expect(unitDesignSchema.safeParse({ width: 8, depth: 6, rooms: [room] }).success).toBe(true);

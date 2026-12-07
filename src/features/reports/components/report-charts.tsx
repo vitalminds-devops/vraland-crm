@@ -59,7 +59,14 @@ export function SalesTrendChart({
             labelFormatter={(label) => reportMonth(String(label))}
             contentStyle={tooltipStyle}
           />
-          <Bar dataKey="value" name="Won sales" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+          {/* Drawn at once, so a printout never catches a bar half grown. */}
+          <Bar
+            dataKey="value"
+            name="Won sales"
+            fill="var(--primary)"
+            radius={[4, 4, 0, 0]}
+            isAnimationActive={false}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -110,6 +117,7 @@ export function ForecastChart({
             name="Total pipeline value"
             stroke="var(--brand-1)"
             strokeWidth={2}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -117,6 +125,7 @@ export function ForecastChart({
             name="Weighted sales forecast"
             stroke="var(--brand-3)"
             strokeWidth={2}
+            isAnimationActive={false}
           />
         </LineChart>
       </ResponsiveContainer>

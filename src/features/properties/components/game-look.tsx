@@ -13,9 +13,12 @@ type Finish = "wood" | "tile" | "checker" | "carpet" | "deck";
 
 const finishOf: Record<RoomKind, Finish> = {
   bedroom: "carpet",
+  master_bedroom: "carpet",
   maids: "carpet",
   door: "wood",
   bathroom: "tile",
+  master_bathroom: "tile",
+  common_bathroom: "tile",
   powder: "tile",
   laundry: "tile",
   kitchen: "checker",
@@ -24,7 +27,9 @@ const finishOf: Record<RoomKind, Finish> = {
   dining: "wood",
   study: "wood",
   closet: "wood",
+  walk_in_closet: "wood",
   foyer: "wood",
+  hallway: "wood",
   storage: "wood",
 };
 

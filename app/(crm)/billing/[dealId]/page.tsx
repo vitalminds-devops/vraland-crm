@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
 import { AssignPaymentSelect } from "@/features/billing/components/assign-payment-select";
 import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
-import { PrintBillButton } from "@/features/billing/components/print-bill-button";
+import { PrintButton } from "@/components/common/print-button";
 import {
   RecordPaymentButton,
   RemovePaymentButton,
@@ -195,7 +195,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   pick="Unit"
                 />
               )}
-              {bill.billId && <PrintBillButton />}
+              {bill.billId && <PrintButton label="Print bill" />}
               {bill.billId && (
                 <ButtonLink
                   href={`/billing/${bill.dealId}/computation`}
