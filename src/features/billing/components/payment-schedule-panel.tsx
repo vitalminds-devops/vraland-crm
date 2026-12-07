@@ -34,6 +34,7 @@ export function PaymentSchedulePanel({
     total: string;
     monthlyAmortization: string | null;
     misc: string;
+    vat: string;
     paid: string;
     schedule: readonly ScheduleRow[];
     suggested: readonly ScheduleRow[];
@@ -59,6 +60,7 @@ export function PaymentSchedulePanel({
             total={total}
             monthlyAmortization={section.monthlyAmortization}
             misc={section.misc}
+            vat={section.vat}
           />
         )
       }
