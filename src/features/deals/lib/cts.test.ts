@@ -247,7 +247,7 @@ it("lists the bill's payments as they are, with their total", () => {
   });
   expect(fields.schedule).toMatchObject([
     {
-      label: "Reservation",
+      label: "Deposit",
       due: "December 4, 2026",
       amount: "20,000.00",
       misc: "",
@@ -427,7 +427,7 @@ it("adds the miscellaneous fee to the payments after the reservation, with the t
   });
   expect(fields.schedule).toEqual([
     {
-      label: "Reservation",
+      label: "Deposit",
       due: "December 4, 2026",
       amount: "20,000.00",
       net: "20,000.00",

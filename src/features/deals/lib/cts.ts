@@ -330,7 +330,8 @@ function scheduleTable(
   if (vats.length) vats[vats.length - 1] += vat - vats.reduce((sum, part) => sum + part, 0);
   return {
     schedule: paid.map((row, index) => ({
-      label: row.label,
+      // The contract calls the reservation payment the Deposit.
+      label: row.label === "Reservation" ? "Deposit" : row.label,
       due: due(row.dueOn),
       amount: amount(toCents(row.amount) / 100),
       net: amount((toCents(row.amount) - vats[index]) / 100),

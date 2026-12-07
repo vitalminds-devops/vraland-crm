@@ -29,13 +29,13 @@ export function NotificationBell({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={unread.length ? `Notifications, ${unread.length} unread` : "Notifications"}
-        className="relative grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="relative grid size-11 place-items-center rounded-lg text-foreground/70 sm:size-9 sm:rounded-md sm:text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <Bell aria-hidden="true" className="size-4" />
+        <Bell aria-hidden="true" className="size-[1.375rem] sm:size-4" />
         {unread.length > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-semibold text-white tabular-nums ring-2 ring-background"
+            className="absolute top-1.5 right-1.5 grid h-4 sm:top-0.5 sm:right-0.5 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-semibold text-white tabular-nums ring-2 ring-background"
           >
             {unread.length > 9 ? "9+" : unread.length}
           </span>

@@ -553,15 +553,40 @@ export function ContactForm({
             </FormField>
           </FormRow>
           {civilStatus === "Married" && (
-            <FormField label="Spouse's name" error={errors.spouseName?.message}>
-              <Input
-                {...register("spouseName")}
-                maxLength={180}
-                className={`${formInputClass} uppercase placeholder:normal-case`}
-                autoCapitalize="characters"
-                placeholder="First, middle and last name"
-              />
-            </FormField>
+            // Apart, like the contact's own name, so the CTS states the spouse in order.
+            <>
+              <FormRow>
+                <FormField label="Spouse's last name" error={errors.spouseLastName?.message}>
+                  <Input
+                    {...register("spouseLastName")}
+                    maxLength={120}
+                    className={`${formInputClass} uppercase placeholder:normal-case`}
+                    autoCapitalize="characters"
+                    placeholder="Enter last name"
+                  />
+                </FormField>
+                <FormField label="Spouse's first name" error={errors.spouseFirstName?.message}>
+                  <Input
+                    {...register("spouseFirstName")}
+                    maxLength={120}
+                    className={`${formInputClass} uppercase placeholder:normal-case`}
+                    autoCapitalize="characters"
+                    placeholder="Enter first name"
+                  />
+                </FormField>
+              </FormRow>
+              <FormRow>
+                <FormField label="Spouse's middle name" error={errors.spouseMiddleName?.message}>
+                  <Input
+                    {...register("spouseMiddleName")}
+                    maxLength={120}
+                    className={`${formInputClass} uppercase placeholder:normal-case`}
+                    autoCapitalize="characters"
+                    placeholder="Optional"
+                  />
+                </FormField>
+              </FormRow>
+            </>
           )}
           <div className="space-y-2">
             <label className="text-[14px] font-medium text-[var(--text)]">Contact channels</label>

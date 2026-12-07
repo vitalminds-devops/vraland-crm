@@ -28,6 +28,8 @@ export function SalesByMonth({
     ),
   );
   const height = (value: number) => `${(value / top) * 100}%`;
+  // With nothing won or forecast, the axis has no scale to show.
+  const empty = data.every((point) => !point.closedSales && !point.forecast);
 
   return (
     <div className="space-y-5">
@@ -53,14 +55,14 @@ export function SalesByMonth({
 
       <figure
         aria-label="Sales by month"
-        className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2"
+        className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-2"
       >
         {/* Axis: the top, half way and zero. */}
         <div
           aria-hidden="true"
           className="relative h-56 text-right text-[11px] text-muted-foreground tabular-nums"
         >
-          {[1, 0.5, 0].map((share) => (
+          {(empty ? [0] : [1, 0.5, 0]).map((share) => (
             <span
               key={share}
               className="absolute right-0 -translate-y-1/2"
@@ -79,7 +81,12 @@ export function SalesByMonth({
               style={{ top: `${share * 100}%` }}
             />
           ))}
-          <ol className="relative flex h-full items-end gap-1.5 @min-[36rem]:gap-2.5">
+          {empty && (
+            <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[13px] text-muted-foreground">
+              No sales won or forecast yet.
+            </p>
+          )}
+          <ol className="relative flex h-full items-end gap-1 @min-[30rem]:gap-1.5 @min-[36rem]:gap-2.5">
             {data.map((point, index) => {
               const past = index <= CURRENT;
               const forecast = index >= CURRENT ? point.forecast : 0;
@@ -133,7 +140,10 @@ export function SalesByMonth({
           </ol>
         </div>
         <span />
-        <ol aria-hidden="true" className="mt-2 flex gap-1.5 @min-[36rem]:gap-2.5">
+        <ol
+          aria-hidden="true"
+          className="mt-2 flex gap-1 @min-[30rem]:gap-1.5 @min-[36rem]:gap-2.5"
+        >
           {data.map((point, index) => (
             <li
               key={point.month}
@@ -142,25 +152,28 @@ export function SalesByMonth({
                 index === CURRENT ? "font-semibold text-foreground" : "text-muted-foreground",
               )}
             >
-              {point.month.slice(0, 3)}
+              {/* Twelve months fit a phone as initials: J A S O N D. */}
+              <span className="@min-[30rem]:hidden">{point.month.slice(0, 1)}</span>
+              <span className="hidden @min-[30rem]:inline">{point.month.slice(0, 3)}</span>
             </li>
           ))}
         </ol>
       </figure>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-muted-foreground">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="size-3 rounded-sm bg-primary" /> Won
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3 rounded-sm bg-primary" /> Won
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-sm border border-dashed border-primary/70"
+          />
+          {/* A phone keeps the legend on one line; the figure above already says Forecast. */}
+          <span>
+            Forecast<span className="@max-[30rem]:hidden"> (weighted by close chance)</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="size-3 rounded-sm border border-dashed border-primary/70"
-            />
-            Forecast (weighted by close chance)
-          </span>
-        </div>
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="h-3.5 w-px bg-foreground/40" /> today
         </span>

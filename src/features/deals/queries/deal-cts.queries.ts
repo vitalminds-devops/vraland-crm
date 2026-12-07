@@ -28,19 +28,19 @@ import { isParkingLine, splitLines } from "@/features/billing/lib/parking-lines"
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
 import { forLine, latestBuyer, unitArea, type CtsInput } from "../lib/cts";
 
+export const dealHasBill = sql<boolean>`exists (select 1 from bills where bills.deal_id = ${deals.id})`;
+
 /**
- * Whether the opportunity can have its CTS made: its development has a template and it has
- * reached Reservation without being lost or cancelled. Needs `deals`, `developments` and
- * `pipelineStages` (its stage) in the query.
+ * Whether the opportunity offers its CTS: its development has a template, it isn't lost or
+ * cancelled, and it is billed or has reached Reservation (where the button shows until the bill
+ * is made). Needs `deals`, `developments` and `pipelineStages` (its stage) in the query.
  */
-export const ctsStageReached = sql<boolean>`coalesce(${developments.ctsTemplateStorageKey} is not null
+export const ctsAvailable = sql<boolean>`coalesce(${developments.ctsTemplateStorageKey} is not null
   and not (${pipelineStages.isLostStage} or ${pipelineStages.isCancelledStage})
-  and ${pipelineStages.position} >= (
+  and (${dealHasBill} or ${pipelineStages.position} >= (
     select reserved.position from pipeline_stages reserved
     where reserved.organization_id = ${deals.organizationId} and reserved.slug = 'reservation'
-  ), false)`;
-
-export const dealHasBill = sql<boolean>`exists (select 1 from bills where bills.deal_id = ${deals.id})`;
+  )), false)`;
 
 const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ");
 
@@ -154,7 +154,7 @@ export async function getDealCts(id: string, lineId?: string | null) {
     .innerJoin(pipelineStages, eq(deals.stageId, pipelineStages.id))
     .innerJoin(developments, eq(deals.developmentId, developments.id))
     .innerJoin(bills, eq(bills.dealId, deals.id))
-    .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsStageReached))
+    .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsAvailable))
     .limit(1);
   if (!record?.storageKey) return null;
 
@@ -316,7 +316,7 @@ export async function getDealCtsHeader(id: string) {
     .innerJoin(pipelineStages, eq(deals.stageId, pipelineStages.id))
     .innerJoin(developments, eq(deals.developmentId, developments.id))
     .innerJoin(bills, eq(bills.dealId, deals.id))
-    .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsStageReached))
+    .where(and(eq(deals.id, id), eq(deals.organizationId, context.organizationId), ctsAvailable))
     .limit(1);
   if (!row) return null;
   const lines = (await ctsLines(row.billId, row.developmentId)).filter((line) => line.choosable);

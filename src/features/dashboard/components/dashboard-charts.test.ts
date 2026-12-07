@@ -23,5 +23,25 @@ it("totals won behind and forecast ahead, and marks this month", () => {
   expect(text).toContain("₱2M");
   expect(html).toContain('aria-label="Nov 26: won ₱100.1M"');
   expect(html).toContain('aria-label="Sep 26: none"');
-  expect(html).toMatch(/font-semibold text-foreground">Dec</);
+  expect(html).toMatch(/font-semibold text-foreground">.*?>Dec</);
+});
+
+it("says when there are no sales instead of an empty scale", () => {
+  const data = [
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+  ].map((month) => ({ month, closedSales: 0, forecast: 0 }));
+  const html = renderToStaticMarkup(createElement(SalesByMonth, { data, currency: "PHP" }));
+  expect(html).toContain("No sales won or forecast yet.");
+  expect(html).not.toContain("₱0.5");
 });

@@ -433,7 +433,7 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
         {/* Single premium header: title on the left, utilities on the right */}
         <header
           className={cn(
-            "crm-shell-header sticky top-0 z-30 flex h-14 items-center gap-2 border-b sm:h-16 border-border bg-background/80 px-4 backdrop-blur-md transition-[background-color,box-shadow] duration-200 sm:gap-4 sm:px-5 lg:px-6",
+            "crm-shell-header sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b border-border bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:h-16 sm:pt-0 transition-[background-color,box-shadow] duration-200 sm:gap-4 sm:px-5 lg:px-6",
             scrolled ? "shadow-xs" : "",
           )}
         >

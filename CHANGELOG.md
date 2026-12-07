@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The CTS payment schedule names the reservation payment Deposit.
+- A married contact's spouse has separate last, first and middle names, so the CTS states the name in order. Existing spouse names move to First name. Needs `npm run db:migrate`.
+- A billed opportunity can generate its CTS at any stage (not lost or cancelled), not only from Reservation on.
+- Phones: the top bar's bell is easier to tap and the bar clears the status bar in the installed app. Sales by month fits all twelve months, says so when there are no sales, and keeps its legend on one line.
+
 ## [0.30.1] - 2026-12-04
 
 ### Changed
