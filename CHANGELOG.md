@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-07
+
 ### Added
 
 - The dashboard has a period picker for payments collected, new contacts and the pipeline's won and lost: Month to date, Year to date, or a whole year from 2026 on (each new year is added when it starts).
