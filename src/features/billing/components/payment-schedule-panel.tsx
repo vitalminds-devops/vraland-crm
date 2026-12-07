@@ -33,6 +33,7 @@ export function PaymentSchedulePanel({
     label: string;
     total: string;
     monthlyAmortization: string | null;
+    misc: string;
     paid: string;
     schedule: readonly ScheduleRow[];
     suggested: readonly ScheduleRow[];
@@ -57,6 +58,7 @@ export function PaymentSchedulePanel({
             suggested={section.suggested}
             total={total}
             monthlyAmortization={section.monthlyAmortization}
+            misc={section.misc}
           />
         )
       }

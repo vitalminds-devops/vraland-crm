@@ -2,12 +2,11 @@
 
 FROM node:22.20-alpine AS dependencies
 WORKDIR /app
-COPY package.json package-lock.json ./
 # Same npm as the developers' machines, so the lockfile they commit installs as-is.
-RUN npm install -g npm@11.19.1 \
-    && node --version \
-    && npm --version \
-    && npm ci --verbose --no-audit --no-fund
+RUN npm install -g npm@11.19.1
+COPY package.json package-lock.json ./
+# The npm cache survives between builds, so a lockfile change only downloads what changed.
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 FROM node:22.20-alpine AS builder
 WORKDIR /app
@@ -21,7 +20,8 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# Next's build cache survives between builds, so unchanged pages are not compiled again.
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # Database scripts, run by hand: docker build --target migrator -t vraland-crm-migrate .
 FROM dependencies AS migrator

@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Edit schedule shows each payment's MCC and Total. You enter the price; its MCC share is added on top.
+- Deployments build faster: package downloads and compiled pages are reused from the last build.
+
+### Removed
+
+- `deploy.sh`; deploy with `docker compose up -d --build app` instead.
+
 ## [0.35.0] - 2026-12-07
 
 ### Added

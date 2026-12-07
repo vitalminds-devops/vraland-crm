@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { computationSheet, spreadMisc } from "./computation-sheet";
+import { computationSheet, spreadMisc, withoutMisc } from "./computation-sheet";
 
 it("builds the sales team's sheet: price, discount, charges and the schedule", () => {
   // Their sample: 4,800,000 less 15%, 7% charges, a 180,000 reservation and six months.
@@ -44,4 +44,17 @@ it("spreads charges over the payments after the reservation, the last taking the
   ];
   expect(spreadMisc(rows, 1000)).toEqual([0, 333, 333, 334]);
   expect(spreadMisc([{ label: "Reservation" }], 1000)).toEqual([0]);
+});
+
+it("takes each row's MCC share out of its amount, leaving the reservation whole", () => {
+  const rows = [
+    { label: "Reservation", amount: "15000.00" },
+    { label: "Month 1", amount: "11722.50" },
+    { label: "Balance", amount: "100722.50" },
+  ];
+  expect(withoutMisc(rows, 144500).map((row) => row.amount)).toEqual([
+    "15000.00",
+    "11000.00",
+    "100000.00",
+  ]);
 });

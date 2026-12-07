@@ -17,6 +17,18 @@ export function spreadMisc(rows: readonly { label: string }[], misc: number): nu
   });
 }
 
+/** Each row with its MCC share (`misc`, in cents) taken out, leaving its price part. */
+export function withoutMisc<T extends { label: string; amount: string }>(
+  rows: readonly T[],
+  misc: number,
+): T[] {
+  const spread = spreadMisc(rows, misc);
+  return rows.map((row, index) => ({
+    ...row,
+    amount: (Math.max(0, (toCents(row.amount) ?? 0) - spread[index]) / 100).toFixed(2),
+  }));
+}
+
 const percent = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 10000) / 100 : null;
 

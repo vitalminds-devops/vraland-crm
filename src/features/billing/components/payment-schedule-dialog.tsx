@@ -11,25 +11,28 @@ import { notify } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import { toCents } from "@/lib/utils/money";
 import { savePaymentSchedule } from "../actions/payment-schedule.actions";
+import { spreadMisc, withoutMisc } from "../lib/computation-sheet";
 import { peso } from "../lib/format";
 import {
   addMonths,
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
   monthlyDates,
-  scheduleCents,
   type ScheduleRow,
 } from "../lib/payment-schedule";
 import { Modal } from "./payment-dialogs";
 
 type Row = ScheduleRow & { key: number };
+const scheduleGrid =
+  "grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_5.5rem_6.5rem_auto]";
 let nextKey = 0;
 const keyed = (rows: readonly ScheduleRow[]): Row[] =>
   rows.map((row) => ({ ...row, key: nextKey++ }));
 
 /**
  * Edits one unit's or parking slot's payment schedule row by row, starting from the saved or
- * suggested one.
+ * suggested one. Each row's amount is its price part; its MCC share is added on top, and the
+ * total is what is saved.
  */
 export function EditScheduleButton({
   dealId,
@@ -39,6 +42,7 @@ export function EditScheduleButton({
   suggested,
   total,
   monthlyAmortization,
+  misc,
 }: {
   dealId: string;
   /** The bill line (unit or parking slot) it schedules. */
@@ -49,6 +53,8 @@ export function EditScheduleButton({
   suggested: readonly ScheduleRow[];
   total: string;
   monthlyAmortization: string | null;
+  /** The miscellaneous charges (MCC), spread evenly over the payments after the reservation. */
+  misc: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -58,7 +64,10 @@ export function EditScheduleButton({
   const [monthly, setMonthly] = useState("");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const difference = (toCents(total) ?? 0) - scheduleCents(rows);
+  const miscCents = toCents(misc) ?? 0;
+  const rowMisc = spreadMisc(rows, miscCents);
+  const rowTotals = rows.map((row, index) => (toCents(row.amount) ?? 0) + rowMisc[index]);
+  const difference = (toCents(total) ?? 0) - rowTotals.reduce((sum, cents) => sum + cents, 0);
   const update = (key: number, change: Partial<ScheduleRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
@@ -70,7 +79,7 @@ export function EditScheduleButton({
         size="sm"
         className="gap-1.5"
         onClick={() => {
-          setRows(keyed(initial));
+          setRows(keyed(withoutMisc(initial, miscCents)));
           setFirstDue(initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "");
           setMonthCount(
             String(
@@ -83,8 +92,9 @@ export function EditScheduleButton({
           );
           setMonthly(
             monthlyAmortization ??
-              initial.find((row) => row.label !== "Reservation" && row.label !== "Balance")
-                ?.amount ??
+              withoutMisc(initial, miscCents).find(
+                (row) => row.label !== "Reservation" && row.label !== "Balance",
+              )?.amount ??
               "",
           );
           setError(undefined);
@@ -98,7 +108,7 @@ export function EditScheduleButton({
         onOpenChange={setOpen}
         title={`Payment schedule · ${label}`}
         description={`Total: ${peso(total)}`}
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto"
       >
         <form
           className="mt-4 grid gap-3"
@@ -109,7 +119,11 @@ export function EditScheduleButton({
               const result = await savePaymentSchedule({
                 dealId,
                 billItemId,
-                rows: rows.map(({ label, dueOn, amount }) => ({ label, dueOn, amount })),
+                rows: rows.map(({ label, dueOn }, index) => ({
+                  label,
+                  dueOn,
+                  amount: (rowTotals[index] / 100).toFixed(2),
+                })),
               });
               if (!result.success) {
                 setError(result.error.message);
@@ -179,7 +193,8 @@ export function EditScheduleButton({
                     // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
                     monthlyDates(
                       defaultSchedule({
-                        total,
+                        // Months are price parts; MCC is spread over them afterwards.
+                        total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
                         reservationFee: reservation?.amount ?? null,
                         monthlyAmortization: monthly,
                         startOn: firstDue,
@@ -200,11 +215,21 @@ export function EditScheduleButton({
             </p>
           </div>
           <ol className="grid gap-2">
-            {rows.map((row, index) => (
+            {rows.length > 0 && (
               <li
-                key={row.key}
-                className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_9rem_auto]"
+                aria-hidden="true"
+                className={cn(scheduleGrid, "hidden text-[12px] text-muted-foreground sm:grid")}
               >
+                <span>Payment</span>
+                <span>Due</span>
+                <span className="text-right">Price</span>
+                <span className="text-right">MCC</span>
+                <span className="text-right">Total</span>
+                <span className="w-9" />
+              </li>
+            )}
+            {rows.map((row, index) => (
+              <li key={row.key} className={scheduleGrid}>
                 <Input
                   aria-label={`Payment ${index + 1}`}
                   required
@@ -226,6 +251,16 @@ export function EditScheduleButton({
                   onValueChange={(amount) => update(row.key, { amount })}
                   className="text-right"
                 />
+                <p className="col-span-2 flex justify-between text-[12.5px] text-muted-foreground tabular-nums sm:contents">
+                  <span className="sm:self-center sm:text-right">
+                    <span className="sm:hidden">MCC </span>
+                    {peso(rowMisc[index] / 100)}
+                  </span>
+                  <span className="font-medium text-foreground sm:self-center sm:text-right">
+                    <span className="font-normal text-muted-foreground sm:hidden">Total </span>
+                    {peso(rowTotals[index] / 100)}
+                  </span>
+                </p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -267,7 +302,7 @@ export function EditScheduleButton({
               variant="ghost"
               size="sm"
               className="gap-1.5"
-              onClick={() => setRows(keyed(suggested))}
+              onClick={() => setRows(keyed(withoutMisc(suggested, miscCents)))}
             >
               <RotateCcw aria-hidden="true" className="size-3.5" /> Reset
             </Button>

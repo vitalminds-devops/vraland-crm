@@ -601,6 +601,8 @@ export async function getDealBilling(dealId: string) {
         paid: toAmount(paid / 100),
         /** Its share of the bill's discount and of the quoted fees. */
         discount: toAmount(parts[index].discount / 100),
+        /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
+        misc: toAmount(parts[index].misc / 100),
         reservationFee,
         monthlyAmortization,
         schedule: own.length ? own : suggested,

@@ -131,7 +131,7 @@ To add only executive test accounts to an existing organization, use the same en
 
 The stack (`docker-compose.yml`) runs one service, **app** (`vraland-crm`): the CRM, published on host port `3004` (container port `3000`; set `APP_PORT=3004`). Database migrations are run by hand (see above).
 
-To deploy on the server, run `./deploy.sh` from the repo folder (or `./deploy.sh v0.4.0` for a tag). It pulls the code, rebuilds, restarts the app and waits for the health check. It stops if files were edited on the server. Variables come from a `.env` file in that folder. Run migrations yourself before deploying.
+To deploy, pull the latest code on the server and run `docker compose up -d --build app` (or redeploy the stack in Portainer). Create the network once with `docker network create app-net`. Variables come from a `.env` file in that folder. Run migrations yourself before deploying.
 
 Uploaded documents and images are stored in the `documents` volume (`/app/.data`). Back it up together with the database:
 
