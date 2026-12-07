@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-07
+
+### Fixed
+
+- Bill editing updates VAT through the same money input used for prices and fees, and calculates the live total with the shared per-line totals, including parking VAT.
+
 ## [0.33.0] - 2026-12-07
 
 ### Added

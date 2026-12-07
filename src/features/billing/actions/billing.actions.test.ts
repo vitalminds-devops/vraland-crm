@@ -72,6 +72,27 @@ const input = {
   dealId: "88f50ab3-567a-4a37-9271-eaa92a221995",
   items: [{ unitLabel: "1A", unitPrice: 1000, miscellaneousFee: 0 }],
 };
+
+it("saves parking VAT in the bill totals and in the parking line", async () => {
+  const result = await saveBill({
+    ...input,
+    items: [
+      { unitLabel: "Unit 1A", unitPrice: 10000000, miscellaneousFee: 100500, vatRate: 0 },
+      { unitLabel: "Parking P1", unitPrice: 1000000, miscellaneousFee: 0, vatRate: 12 },
+    ],
+  });
+  expect(result.success).toBe(true);
+  expect(mock.writes.find((write) => write.table === bills)?.values).toMatchObject({
+    itemsTotal: "11000000.00",
+    miscellaneousFee: "100500.00",
+    vatAmount: "120000.00",
+  });
+  expect(
+    mock.writes.find(
+      (write) => write.table === billItems && write.values.unitLabel === "Parking P1",
+    )?.values.vatRate,
+  ).toBe("12.00");
+});
 beforeEach(() => {
   vi.clearAllMocks();
   mock.put.mockResolvedValue(undefined);

@@ -1,6 +1,20 @@
 import { expect, it } from "vitest";
 import { keptLineIds, lineTotals, retermedLineIds, shareAmount, shareSchedule } from "./bill-lines";
 
+it("includes changes to parking VAT in the whole bill total", () => {
+  const unit = { unitPrice: "10000000", vatRate: "0", miscellaneousFee: "100500" };
+  const parking = { unitPrice: "1000000", vatRate: "0", miscellaneousFee: "0" };
+  const total = (rate: string) =>
+    lineTotals([unit, { ...parking, vatRate: rate }], "50000").reduce(
+      (sum, line) => sum + line.total,
+      0,
+    ) / 100;
+  expect(total("0")).toBe(11_050_500);
+  expect(total("12")).toBe(11_170_500);
+  expect(total("6")).toBe(11_110_500);
+  expect(total("")).toBe(11_050_500);
+});
+
 it("totals each line, sharing the discount by price so the lines add up to the bill", () => {
   const lines = lineTotals(
     [

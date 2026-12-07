@@ -13,6 +13,7 @@ import { manilaDate } from "@/lib/utils/manila-time";
 import { saveBill } from "../actions/billing.actions";
 import { peso } from "../lib/format";
 import { defaultVatRate, lineVat } from "../lib/vat";
+import { lineTotals } from "../lib/bill-lines";
 import { Modal } from "./payment-dialogs";
 import type { BillLine } from "../queries/billing.queries";
 import { billApplicantSchema, type BillApplicant } from "../schemas/bill-applicant.schema";
@@ -101,19 +102,13 @@ export function BillForm({
   const asOf = initial.applicantAsOf ?? manilaDate();
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const setLine = (index: number, key: keyof BillLine) => (event: { target: { value: string } }) =>
+  const setLine = (index: number, key: keyof BillLine, value: string) =>
     setLines((current) =>
-      current.map((line, i) => (i === index ? { ...line, [key]: event.target.value } : line)),
+      current.map((line, i) => (i === index ? { ...line, [key]: value } : line)),
     );
   const removable = lines.length > 1 && !priceLocked;
-  const total = lines.reduce(
-    (sum, line) =>
-      sum +
-      (Number(line.unitPrice) || 0) +
-      lineVat(Number(line.unitPrice) || 0, line.vatRate) +
-      (Number(line.miscellaneousFee) || 0),
-    -(Number(reservationDiscount) || 0),
-  );
+  const total =
+    lineTotals(lines, reservationDiscount).reduce((sum, line) => sum + line.total, 0) / 100;
 
   return (
     <form
@@ -185,7 +180,7 @@ export function BillForm({
                       required
                       maxLength={220}
                       value={line.unitLabel}
-                      onChange={setLine(index, "unitLabel")}
+                      onChange={(event) => setLine(index, "unitLabel", event.target.value)}
                       placeholder="e.g. Unit 205 · Tower 1 · Fairfield Heights"
                     />
                   </label>
@@ -232,26 +227,16 @@ export function BillForm({
                   <span className={fieldLabel}>Miscellaneous fee (₱)</span>
                   <MoneyInput
                     value={line.miscellaneousFee}
-                    onValueChange={(value) =>
-                      setLine(index, "miscellaneousFee")({ target: { value } })
-                    }
+                    onValueChange={(value) => setLine(index, "miscellaneousFee", value)}
                     placeholder="e.g. 161,000"
                   />
                 </label>
                 <label className="grid min-w-0 gap-1.5">
                   <span className={fieldLabel}>VAT (%)</span>
-                  <Input
-                    inputMode="decimal"
+                  <MoneyInput
                     maxLength={6}
                     value={line.vatRate ?? "0"}
-                    onChange={(event) =>
-                      setLine(
-                        index,
-                        "vatRate",
-                      )({
-                        target: { value: event.target.value.replace(/[^\d.]/g, "") },
-                      })
-                    }
+                    onValueChange={(value) => setLine(index, "vatRate", value)}
                     placeholder="0"
                     className="tabular-nums"
                   />
@@ -278,9 +263,7 @@ export function BillForm({
                   <span className="text-[12.5px] text-muted-foreground">Reservation (₱)</span>
                   <MoneyInput
                     value={line.reservationFee ?? ""}
-                    onValueChange={(value) =>
-                      setLine(index, "reservationFee")({ target: { value } })
-                    }
+                    onValueChange={(value) => setLine(index, "reservationFee", value)}
                     placeholder="Auto"
                   />
                 </label>
@@ -288,9 +271,7 @@ export function BillForm({
                   <span className="text-[12.5px] text-muted-foreground">Monthly (₱)</span>
                   <MoneyInput
                     value={line.monthlyAmortization ?? ""}
-                    onValueChange={(value) =>
-                      setLine(index, "monthlyAmortization")({ target: { value } })
-                    }
+                    onValueChange={(value) => setLine(index, "monthlyAmortization", value)}
                     placeholder="Auto"
                   />
                 </label>
@@ -323,7 +304,9 @@ export function BillForm({
       </label>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-3 text-sm">
         <span className="font-medium">Bill total</span>
-        <span className="font-semibold tabular-nums">{peso(total)}</span>
+        <output aria-label="Bill total" aria-live="polite" className="font-semibold tabular-nums">
+          {peso(total)}
+        </output>
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
         Unit prices − reservation discount + VAT + miscellaneous fees.
