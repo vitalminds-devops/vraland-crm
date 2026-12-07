@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-07
+
 ### Added
 
 - Edit schedule shows a VAT column for units with VAT. Like MCC, VAT is added on top of each payment's price.
