@@ -95,6 +95,8 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
     if (outcome.kind === "missing") return notFoundFailure("Bill");
     if (outcome.kind === "refused") return validationFailure(outcome.message);
     revalidatePath(`/billing/${dealId}`);
+    revalidatePath(`/billing/${dealId}/computation`);
+    revalidatePath(`/deals/${dealId}/cts`);
     return success({ id: dealId });
   } catch (error) {
     logError("Payment schedule save failed", error, { operation: "billing_save_schedule" });

@@ -40,6 +40,8 @@ export function defaultSchedule(input: {
   reservationFee: string | null;
   monthlyAmortization: string | null;
   startOn: string;
+  /** A fixed monthly term; the remaining amount follows as Balance. */
+  months?: number;
 }): ScheduleRow[] {
   const rows: ScheduleRow[] = [];
   let left = toCents(input.total) ?? 0;
@@ -48,7 +50,12 @@ export function defaultSchedule(input: {
   left -= fee;
   const monthly = toCents(input.monthlyAmortization) ?? 0;
   let months = 0;
-  while (monthly > 0 && left > 0 && rows.length < MAX_SCHEDULE_ROWS - 1) {
+  while (
+    monthly > 0 &&
+    left > 0 &&
+    months < (input.months ?? MAX_SCHEDULE_ROWS) &&
+    rows.length < MAX_SCHEDULE_ROWS - 1
+  ) {
     months += 1;
     const due = Math.min(monthly, left);
     left -= due;

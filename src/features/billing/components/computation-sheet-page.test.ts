@@ -1,0 +1,67 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import ComputationSheetPage from "../../../../app/(crm)/billing/[dealId]/computation/page";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/billing/deal/computation",
+}));
+vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
+vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
+vi.mock("@/features/billing/queries/billing.queries", async () => {
+  const { defaultSchedule } = await import("../lib/payment-schedule");
+  const schedule = defaultSchedule({
+    total: "2461000",
+    reservationFee: "15000",
+    monthlyAmortization: "11000",
+    startOn: "2026-12-07",
+    months: 30,
+  });
+  return {
+    getDealBilling: async () => ({
+      dealCode: "DEAL-1",
+      title: "Unit 508",
+      developmentName: "Fairfield Heights",
+      propertyTitle: "Tower 1",
+      reservationDiscount: "0",
+      applicantDetails: { firstName: "Ana", lastName: "Santos" },
+      lines: [
+        {
+          id: "unit-508",
+          unitId: "508",
+          unitLabel: "Unit 508",
+          unitPrice: "2300000",
+          miscellaneousFee: "161000",
+          vatRate: "0",
+        },
+      ],
+      sections: [{ id: "unit-508", label: "Unit 508", discount: "0", schedule }],
+    }),
+  };
+});
+vi.mock("@/features/billing/queries/computation-sheet.queries", () => ({
+  getSheetUnits: async () => [{ code: "508", property: "Tower 1", type: "2 BR", area: "32" }],
+}));
+
+const render = async () =>
+  renderToStaticMarkup(
+    await ComputationSheetPage({
+      params: Promise.resolve({ dealId: "deal" }),
+      searchParams: Promise.resolve({ line: "unit-508" }),
+    }),
+  );
+const scheduleRows = (html: string) =>
+  html.match(/<tbody>[\s\S]*?<\/tbody>/g)?.[1].match(/<tr>[\s\S]*?<\/tr>/g);
+
+it("shows a saved 30-month term with Reservation and Balance outside the month count", async () => {
+  const html = await render();
+  const rows = scheduleRows(html);
+  expect(rows).toHaveLength(32);
+  expect(html).toContain("30 Months Downpayment");
+  expect(html).not.toContain("31 Months Downpayment");
+  expect(rows?.[0]).toContain("Reservation Deposit");
+  expect(rows?.[30]).toContain("<td>30</td>");
+  expect(rows?.[31]).toContain("<td>Balance</td>");
+  expect(rows?.[31]).toContain("2,116,000.00");
+  expect(html).toContain("2,461,000.00");
+});

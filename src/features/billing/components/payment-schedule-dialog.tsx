@@ -12,7 +12,14 @@ import { cn } from "@/lib/utils/cn";
 import { toCents } from "@/lib/utils/money";
 import { savePaymentSchedule } from "../actions/payment-schedule.actions";
 import { peso } from "../lib/format";
-import { addMonths, monthlyDates, scheduleCents, type ScheduleRow } from "../lib/payment-schedule";
+import {
+  addMonths,
+  defaultSchedule,
+  MAX_SCHEDULE_ROWS,
+  monthlyDates,
+  scheduleCents,
+  type ScheduleRow,
+} from "../lib/payment-schedule";
 import { Modal } from "./payment-dialogs";
 
 type Row = ScheduleRow & { key: number };
@@ -31,6 +38,7 @@ export function EditScheduleButton({
   rows: initial,
   suggested,
   total,
+  monthlyAmortization,
 }: {
   dealId: string;
   /** The bill line (unit or parking slot) it schedules. */
@@ -40,11 +48,14 @@ export function EditScheduleButton({
   /** The schedule made from the quoted terms, for Reset. */
   suggested: readonly ScheduleRow[];
   total: string;
+  monthlyAmortization: string | null;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [firstDue, setFirstDue] = useState("");
+  const [monthCount, setMonthCount] = useState("");
+  const [monthly, setMonthly] = useState("");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const difference = (toCents(total) ?? 0) - scheduleCents(rows);
@@ -61,6 +72,21 @@ export function EditScheduleButton({
         onClick={() => {
           setRows(keyed(initial));
           setFirstDue(initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "");
+          setMonthCount(
+            String(
+              Math.max(
+                1,
+                initial.filter((row) => row.label !== "Reservation" && row.label !== "Balance")
+                  .length,
+              ),
+            ),
+          );
+          setMonthly(
+            monthlyAmortization ??
+              initial.find((row) => row.label !== "Reservation" && row.label !== "Balance")
+                ?.amount ??
+              "",
+          );
           setError(undefined);
           setOpen(true);
         }}
@@ -117,6 +143,62 @@ export function EditScheduleButton({
               </Button>
             </div>
           )}
+          <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-end">
+            <label className="grid gap-1.5 text-[12.5px] font-medium">
+              Months
+              <Input
+                type="number"
+                min={1}
+                max={MAX_SCHEDULE_ROWS - 2}
+                step={1}
+                value={monthCount}
+                onChange={(event) => setMonthCount(event.target.value)}
+              />
+            </label>
+            <label className="grid min-w-0 gap-1.5 text-[12.5px] font-medium">
+              Monthly payment (₱)
+              <MoneyInput value={monthly} onValueChange={setMonthly} />
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                const months = Number(monthCount);
+                if (!Number.isInteger(months) || months < 1 || months > MAX_SCHEDULE_ROWS - 2) {
+                  setError(`Enter between 1 and ${MAX_SCHEDULE_ROWS - 2} months.`);
+                  return;
+                }
+                if ((toCents(monthly) ?? 0) <= 0 || !firstDue) {
+                  setError("Enter a monthly payment and a first due date.");
+                  return;
+                }
+                const reservation = rows.find((row) => row.label === "Reservation");
+                setRows(
+                  keyed(
+                    // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
+                    monthlyDates(
+                      defaultSchedule({
+                        total,
+                        reservationFee: reservation?.amount ?? null,
+                        monthlyAmortization: monthly,
+                        startOn: firstDue,
+                        months,
+                      }),
+                      firstDue,
+                    ),
+                  ),
+                );
+                setError(undefined);
+              }}
+            >
+              Set months
+            </Button>
+            <p className="text-xs text-muted-foreground sm:col-span-3">
+              Reservation stays separate. Any remaining amount becomes Balance after the last
+              monthly payment.
+            </p>
+          </div>
           <ol className="grid gap-2">
             {rows.map((row, index) => (
               <li

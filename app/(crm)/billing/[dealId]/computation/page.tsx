@@ -60,10 +60,14 @@ export default async function ComputationSheetPage({
   const area = sheetUnits.every((unit) => unit.area)
     ? sheetUnits.reduce((sum, unit) => sum + Number(unit.area), 0)
     : null;
-  const months = sheet.rows.filter((row) => row.label !== "Reservation").length;
+  const months = sheet.rows.filter(
+    (row) => row.label !== "Reservation" && row.label !== "Balance",
+  ).length;
   // The reservation is payment 0; the months count from 1.
   let counted = 0;
-  const numbers = sheet.rows.map((row) => (row.label === "Reservation" ? 0 : ++counted));
+  const numbers = sheet.rows.map((row) =>
+    row.label === "Reservation" ? 0 : row.label === "Balance" ? "" : ++counted,
+  );
   const totals = sheet.rows.reduce(
     (sum, row) => ({
       price: sum.price + row.price,

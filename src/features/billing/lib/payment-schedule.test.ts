@@ -18,6 +18,34 @@ describe("addMonths", () => {
 });
 
 describe("defaultSchedule", () => {
+  it("builds 30 full monthly payments and a remaining Balance after Reservation", () => {
+    const rows = defaultSchedule({
+      total: "2461000",
+      reservationFee: "15000",
+      monthlyAmortization: "11000",
+      startOn: "2026-12-07",
+      months: 30,
+    });
+    expect(rows).toHaveLength(32);
+    expect(rows[0]).toEqual({ label: "Reservation", amount: "15000.00", dueOn: "2026-12-07" });
+    expect(rows[1]).toEqual({ label: "Month 1", amount: "11000.00", dueOn: "2027-01-07" });
+    expect(rows[30]).toEqual({ label: "Month 30", amount: "11000.00", dueOn: "2029-06-07" });
+    expect(rows[31]).toEqual({ label: "Balance", amount: "2116000.00", dueOn: "2029-07-07" });
+    expect(scheduleCents(rows)).toBe(246100000);
+  });
+
+  it("stops when fully covered instead of adding payments beyond the total", () => {
+    const rows = defaultSchedule({
+      total: "20000",
+      reservationFee: "5000",
+      monthlyAmortization: "10000",
+      startOn: "2026-12-07",
+      months: 30,
+    });
+    expect(rows.map((row) => row.amount)).toEqual(["5000.00", "10000.00", "5000.00"]);
+    expect(rows.at(-1)?.label).toBe("Month 2");
+    expect(scheduleCents(rows)).toBe(2000000);
+  });
   it("puts the reservation first, then full monthly installments, the last taking the rest", () => {
     const rows = defaultSchedule({
       total: "100000",
