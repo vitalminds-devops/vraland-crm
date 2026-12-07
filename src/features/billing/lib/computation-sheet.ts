@@ -2,16 +2,20 @@ import { toCents } from "@/lib/utils/money";
 import { lineVat } from "./vat";
 
 /**
- * The miscellaneous charges, in cents, spread evenly over the payments after the reservation, the
- * last one taking the rounding; the reservation carries none. The computation sheet and the CTS
- * both spread them this way.
+ * The miscellaneous charges, in cents, spread evenly over the monthly payments, the last one
+ * taking the rounding, so they are paid off within the term. The reservation and the Balance carry
+ * none, unless there are no monthly payments; then the Balance carries them. The computation sheet
+ * and the CTS both spread them this way.
  */
 export function spreadMisc(rows: readonly { label: string }[], misc: number): number[] {
-  const later = rows.filter((row) => row.label !== "Reservation").length;
+  const monthly = rows.some((row) => row.label !== "Reservation" && row.label !== "Balance");
+  const carries = (row: { label: string }) =>
+    row.label !== "Reservation" && (!monthly || row.label !== "Balance");
+  const later = rows.filter(carries).length;
   const each = later ? Math.floor(misc / later) : 0;
   let seen = 0;
   return rows.map((row) => {
-    if (row.label === "Reservation" || !later) return 0;
+    if (!carries(row)) return 0;
     seen += 1;
     return seen === later ? misc - each * (later - 1) : each;
   });

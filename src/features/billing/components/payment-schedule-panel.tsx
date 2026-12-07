@@ -2,6 +2,7 @@ import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toCents } from "@/lib/utils/money";
+import { spreadMisc } from "../lib/computation-sheet";
 import { calendarDate, peso } from "../lib/format";
 import {
   scheduleCents,
@@ -20,7 +21,8 @@ const statusBadge: Record<ScheduleStatus, { label: string; tone: DotBadgeTone }>
 
 /**
  * One unit's or parking slot's payment schedule, with each row's status from what was paid on
- * it, the earliest rows first.
+ * it, the earliest rows first. Each payment is split into its price, VAT and MCC, as Edit schedule
+ * shows it.
  */
 export function PaymentSchedulePanel({
   dealId,
@@ -45,6 +47,10 @@ export function PaymentSchedulePanel({
   const { schedule: rows, saved, total, paid } = section;
   const statuses = scheduleStatuses(rows, paid, manilaToday());
   const mismatch = saved && scheduleCents(rows) !== toCents(total);
+  const vatCents = toCents(section.vat) ?? 0;
+  const rowVat = spreadMisc(rows, vatCents);
+  const rowMisc = spreadMisc(rows, toCents(section.misc) ?? 0);
+  const cell = "hidden px-4 py-2.5 text-right whitespace-nowrap sm:table-cell";
   return (
     <Panel
       title={section.label}
@@ -82,8 +88,19 @@ export function PaymentSchedulePanel({
                 <th scope="col" className="px-4 py-2 text-left font-normal">
                   Payment
                 </th>
+                <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
+                  Price
+                </th>
+                {vatCents > 0 && (
+                  <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
+                    VAT
+                  </th>
+                )}
+                <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
+                  MCC
+                </th>
                 <th scope="col" className="px-4 py-2 text-right font-normal">
-                  Amount
+                  Total
                 </th>
                 <th scope="col" className="px-4 py-2 text-right font-normal">
                   <span className="sr-only">Status</span>
@@ -97,7 +114,14 @@ export function PaymentSchedulePanel({
                   <tr key={index}>
                     <td className="px-4 py-2.5 whitespace-nowrap">{calendarDate(row.dueOn)}</td>
                     <td className="px-4 py-2.5 break-words">{row.label}</td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">{peso(row.amount)}</td>
+                    <td className={cell}>
+                      {peso(((toCents(row.amount) ?? 0) - rowVat[index] - rowMisc[index]) / 100)}
+                    </td>
+                    {vatCents > 0 && <td className={cell}>{peso(rowVat[index] / 100)}</td>}
+                    <td className={cell}>{peso(rowMisc[index] / 100)}</td>
+                    <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap">
+                      {peso(row.amount)}
+                    </td>
                     <td className="px-4 py-2.5 text-right">
                       <DotBadge tone={badge.tone}>{badge.label}</DotBadge>
                     </td>

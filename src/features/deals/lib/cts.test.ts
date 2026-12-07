@@ -415,7 +415,7 @@ it("splits each payment's VAT out of its amount when there is VAT", () => {
   expect(ctsFields({ ...input, bill: { ...input.bill, vatAmount: "0" } }).has_vat).toBe("");
 });
 
-it("adds the miscellaneous fee to the payments after the reservation, with the totals", () => {
+it("adds the miscellaneous fee to the monthly payments, not the Balance, with the totals", () => {
   const fields = ctsFields({
     ...input,
     bill: { ...input.bill, vatAmount: "0", miscellaneousFee: "1000.01" },
@@ -441,8 +441,8 @@ it("adds the miscellaneous fee to the payments after the reservation, with the t
       amount: "30,000.00",
       net: "30,000.00",
       vat: "",
-      misc: "500.00",
-      total: "30,500.00",
+      misc: "1,000.01",
+      total: "31,000.01",
     },
     {
       label: "Balance",
@@ -450,8 +450,8 @@ it("adds the miscellaneous fee to the payments after the reservation, with the t
       amount: "1,070,000.00",
       net: "1,070,000.00",
       vat: "",
-      misc: "500.01",
-      total: "1,070,500.01",
+      misc: "",
+      total: "1,070,000.00",
     },
   ]);
   expect(fields).toMatchObject({

@@ -46,11 +46,17 @@ it("spreads charges over the payments after the reservation, the last taking the
   expect(spreadMisc([{ label: "Reservation" }], 1000)).toEqual([0]);
 });
 
+it("pays the charges off within the monthly term, leaving the Balance without any", () => {
+  const rows = [{ label: "Reservation" }, { label: "Month 1" }, { label: "Month 2" }];
+  expect(spreadMisc([...rows, { label: "Balance" }], 1000)).toEqual([0, 500, 500, 0]);
+  expect(spreadMisc([{ label: "Reservation" }, { label: "Balance" }], 1000)).toEqual([0, 1000]);
+});
+
 it("takes each row's MCC share out of its amount, leaving the reservation whole", () => {
   const rows = [
     { label: "Reservation", amount: "15000.00" },
-    { label: "Month 1", amount: "11722.50" },
-    { label: "Balance", amount: "100722.50" },
+    { label: "Month 1", amount: "12445.00" },
+    { label: "Balance", amount: "100000.00" },
   ];
   expect(withoutMisc(rows, 144500).map((row) => row.amount)).toEqual([
     "15000.00",
