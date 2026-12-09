@@ -578,54 +578,6 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 canManage={bill.canManage}
               />
             ))}
-
-            {hasQuote && (
-              <Panel title="Quoted terms" meta="As agreed" flush>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[26rem] text-[13px] tabular-nums">
-                    <thead>
-                      <tr className="border-b border-border/40 text-[12px] text-muted-foreground">
-                        <th scope="col" className="px-4 py-2 text-left font-normal">
-                          <span className="sr-only">Item</span>
-                        </th>
-                        <th scope="col" className="px-4 py-2 text-right font-normal">
-                          Price
-                        </th>
-                        <th scope="col" className="px-4 py-2 text-right font-normal">
-                          Reservation
-                        </th>
-                        <th scope="col" className="px-4 py-2 text-right font-normal">
-                          Monthly
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/40">
-                      {quoted.rows.map((row) => (
-                        <tr
-                          key={row.label}
-                          className={
-                            row.label === "Total" ? "bg-muted/30 font-semibold" : undefined
-                          }
-                        >
-                          <th scope="row" className="px-4 py-2.5 text-left font-[inherit]">
-                            {row.label}
-                          </th>
-                          <td className="px-4 py-2.5 text-right">
-                            {row.price ? peso(row.price) : "—"}
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            {row.reservationFee ? peso(row.reservationFee) : "—"}
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Panel>
-            )}
           </div>
 
           <div className="min-w-0 space-y-4">
@@ -713,6 +665,54 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 </p>
               )}
             </Panel>
+
+            {hasQuote && (
+              <Panel title="Quoted terms" meta="As agreed" flush>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[12.5px] tabular-nums">
+                    <thead>
+                      <tr className="border-b border-border/40 text-[12px] text-muted-foreground">
+                        <th scope="col" className="py-2 pr-2 pl-4 text-left font-normal">
+                          <span className="sr-only">Item</span>
+                        </th>
+                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
+                          Price
+                        </th>
+                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
+                          Reservation
+                        </th>
+                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
+                          Monthly
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/40">
+                      {quoted.rows.map((row) => (
+                        <tr
+                          key={row.label}
+                          className={
+                            row.label === "Total" ? "bg-muted/30 font-semibold" : undefined
+                          }
+                        >
+                          <th scope="row" className="py-2.5 pr-2 pl-4 text-left font-[inherit]">
+                            {row.label}
+                          </th>
+                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
+                            {row.price ? peso(row.price) : "—"}
+                          </td>
+                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
+                            {row.reservationFee ? peso(row.reservationFee) : "—"}
+                          </td>
+                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
+                            {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            )}
 
             <Panel title="Details" flush>
               <dl className="divide-y divide-border/40">

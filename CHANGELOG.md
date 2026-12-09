@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Quoted terms sit in the bill page's right column, under Payments.
+
 ## [0.40.2] - 2026-12-09
 
 ### Fixed
