@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed
+
+- The VAT column in the payment schedule. VAT is part of each payment's Price again.
+
 ## [0.37.1] - 2026-12-07
 
 ### Changed

@@ -603,7 +603,6 @@ export async function getDealBilling(dealId: string) {
         discount: toAmount(parts[index].discount / 100),
         /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
         misc: toAmount(parts[index].misc / 100),
-        vat: toAmount(parts[index].vat / 100),
         reservationFee,
         monthlyAmortization,
         schedule: own.length ? own : suggested,

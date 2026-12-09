@@ -23,21 +23,16 @@ import {
 import { Modal } from "./payment-dialogs";
 
 type Row = ScheduleRow & { key: number };
-const scheduleGrid = (withVat: boolean) =>
-  cn(
-    "grid grid-cols-[1fr_auto] gap-2",
-    withVat
-      ? "sm:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_5.5rem_5.5rem_6.5rem_auto]"
-      : "sm:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_5.5rem_6.5rem_auto]",
-  );
+const scheduleGrid =
+  "grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem_5.5rem_6.5rem_auto]";
 let nextKey = 0;
 const keyed = (rows: readonly ScheduleRow[]): Row[] =>
   rows.map((row) => ({ ...row, key: nextKey++ }));
 
 /**
  * Edits one unit's or parking slot's payment schedule row by row, starting from the saved or
- * suggested one. Each row's amount is its price part; its VAT and MCC shares are added on top,
- * and the total is what is saved.
+ * suggested one. Each row's amount is its price part; its MCC share is added on top, and the
+ * total is what is saved.
  */
 export function EditScheduleButton({
   dealId,
@@ -48,7 +43,6 @@ export function EditScheduleButton({
   total,
   monthlyAmortization,
   misc,
-  vat,
 }: {
   dealId: string;
   /** The bill line (unit or parking slot) it schedules. */
@@ -61,8 +55,6 @@ export function EditScheduleButton({
   monthlyAmortization: string | null;
   /** The miscellaneous charges (MCC), spread evenly over the payments after the reservation. */
   misc: string;
-  /** The VAT, spread like the MCC; its column shows only when there is some. */
-  vat: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -73,15 +65,9 @@ export function EditScheduleButton({
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const miscCents = toCents(misc) ?? 0;
-  const vatCents = toCents(vat) ?? 0;
-  // VAT is spread over the payments the same way as the MCC.
-  const rowVat = spreadMisc(rows, vatCents);
   const rowMisc = spreadMisc(rows, miscCents);
-  const rowTotals = rows.map(
-    (row, index) => (toCents(row.amount) ?? 0) + rowVat[index] + rowMisc[index],
-  );
-  const prices = (from: readonly ScheduleRow[]) =>
-    withoutMisc(withoutMisc(from, miscCents), vatCents);
+  const rowTotals = rows.map((row, index) => (toCents(row.amount) ?? 0) + rowMisc[index]);
+  const prices = (from: readonly ScheduleRow[]) => withoutMisc(from, miscCents);
   const difference = (toCents(total) ?? 0) - rowTotals.reduce((sum, cents) => sum + cents, 0);
   const update = (key: number, change: Partial<ScheduleRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
@@ -107,9 +93,8 @@ export function EditScheduleButton({
           );
           setMonthly(
             monthlyAmortization ??
-              prices(initial).find(
-                (row) => row.label !== "Reservation" && row.label !== "Balance",
-              )?.amount ??
+              prices(initial).find((row) => row.label !== "Reservation" && row.label !== "Balance")
+                ?.amount ??
               "",
           );
           setError(undefined);
@@ -123,10 +108,7 @@ export function EditScheduleButton({
         onOpenChange={setOpen}
         title={`Payment schedule · ${label}`}
         description={`Total: ${peso(total)}`}
-        className={cn(
-          "max-h-[calc(100dvh-2rem)] overflow-y-auto",
-          vatCents ? "max-w-4xl" : "max-w-3xl",
-        )}
+        className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto"
       >
         <form
           className="mt-4 grid gap-3"
@@ -211,8 +193,8 @@ export function EditScheduleButton({
                     // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
                     monthlyDates(
                       defaultSchedule({
-                        // Months are price parts; VAT and MCC are spread over them afterwards.
-                        total: (((toCents(total) ?? 0) - vatCents - miscCents) / 100).toFixed(2),
+                        // Months are price parts; MCC is spread over them afterwards.
+                        total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
                         reservationFee: reservation?.amount ?? null,
                         monthlyAmortization: monthly,
                         startOn: firstDue,
@@ -236,22 +218,18 @@ export function EditScheduleButton({
             {rows.length > 0 && (
               <li
                 aria-hidden="true"
-                className={cn(
-                  scheduleGrid(vatCents > 0),
-                  "hidden text-[12px] text-muted-foreground sm:grid",
-                )}
+                className={cn(scheduleGrid, "hidden text-[12px] text-muted-foreground sm:grid")}
               >
                 <span>Payment</span>
                 <span>Due</span>
                 <span className="text-right">Price</span>
-                {vatCents > 0 && <span className="text-right">VAT</span>}
                 <span className="text-right">MCC</span>
                 <span className="text-right">Total</span>
                 <span className="w-9" />
               </li>
             )}
             {rows.map((row, index) => (
-              <li key={row.key} className={scheduleGrid(vatCents > 0)}>
+              <li key={row.key} className={scheduleGrid}>
                 <Input
                   aria-label={`Payment ${index + 1}`}
                   required
@@ -274,12 +252,6 @@ export function EditScheduleButton({
                   className="text-right"
                 />
                 <p className="col-span-2 flex justify-between gap-3 text-[12.5px] text-muted-foreground tabular-nums sm:contents">
-                  {vatCents > 0 && (
-                    <span className="sm:self-center sm:text-right">
-                      <span className="sm:hidden">VAT </span>
-                      {peso(rowVat[index] / 100)}
-                    </span>
-                  )}
                   <span className="sm:self-center sm:text-right">
                     <span className="sm:hidden">MCC </span>
                     {peso(rowMisc[index] / 100)}
