@@ -76,7 +76,8 @@ export function computationSheet(input: {
     net,
     vat,
     misc,
-    miscPercent: percent(misc, net),
+    // MCC is a rate of the unit price, before the discount.
+    miscPercent: percent(misc, selling),
     total: net + vat + misc,
     rows,
   };

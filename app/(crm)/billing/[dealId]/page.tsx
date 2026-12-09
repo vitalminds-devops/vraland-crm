@@ -113,7 +113,8 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
   const vat = bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0);
   const rates = vatRates(bill.lines);
-  const miscPercent = netPrice > 0 ? Math.round((miscFee / netPrice) * 10000) / 100 : null;
+  // MCC is a rate of the unit price, before the discount.
+  const miscPercent = sellingPrice > 0 ? Math.round((miscFee / sellingPrice) * 10000) / 100 : null;
   const address = applicant.completeAddress;
   // Line labels repeat the project, which already has its own row.
   const shortLabel = (label: string) =>

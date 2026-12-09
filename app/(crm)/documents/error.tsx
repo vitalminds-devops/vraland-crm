@@ -1,16 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/common/error-state";
 
 export default function Error({ retry }: { retry: () => void }) {
-  return (
-    <div className="grid min-h-96 place-items-center text-center">
-      <div>
-        <h2 className="font-semibold">Couldn’t load documents</h2>
-        <Button variant="secondary" className="mt-3" onClick={retry}>
-          Try again
-        </Button>
-      </div>
-    </div>
-  );
+  return <ErrorState title="Couldn’t load documents" retry={retry} />;
 }

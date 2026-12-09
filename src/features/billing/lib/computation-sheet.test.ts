@@ -21,13 +21,22 @@ it("builds the sales team's sheet: price, discount, charges and the schedule", (
     net: 408_000_000,
     vat: 0,
     misc: 28_560_000,
-    miscPercent: 7,
+    miscPercent: 5.95,
     total: 436_560_000,
   });
   expect(sheet.rows[0]).toMatchObject({ price: 18_000_000, misc: 0, total: 18_000_000 });
   expect(sheet.rows[1]).toMatchObject({ price: 65_000_000, misc: 4_760_000, total: 69_760_000 });
   // The charges spread over the months add up to the whole.
   expect(sheet.rows.reduce((sum, row) => sum + row.misc, 0)).toBe(28_560_000);
+});
+
+it("shows the MCC rate of the unit price, before the discount", () => {
+  const sheet = computationSheet({
+    lines: [{ unitPrice: "2300000", miscellaneousFee: "161000", vatRate: "0" }],
+    reservationDiscount: "16262.63",
+    schedule: [],
+  });
+  expect(sheet.miscPercent).toBe(7);
 });
 
 it("leaves the percentages out when there is nothing to take them of", () => {

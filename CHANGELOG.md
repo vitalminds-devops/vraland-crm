@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Error pages carry the VRA look: the VRA mark, a clear title and a Try again button.
+
+### Fixed
+
+- The MCC % on the computation sheet and bill is worked from the unit price, before the discount (7%, not 7.05%).
+
 ## [0.38.0] - 2026-12-09
 
 ### Removed
