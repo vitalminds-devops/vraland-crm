@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-09
+
 ### Changed
 
 - The bill lists House improvement as its own group with its own subtotal, apart from Units and Parking.
