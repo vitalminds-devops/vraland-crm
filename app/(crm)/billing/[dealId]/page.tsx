@@ -89,6 +89,17 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     parkingReservationFee: bill.parkingReservationFee,
     monthlyAmortization: bill.monthlyAmortization,
     parkingMonthlyAmortization: bill.parkingMonthlyAmortization,
+    // House improvement is billed on its own lines; their figures add to the quote.
+    houseImprovement: bill.lines
+      .filter((line) => line.houseImprovement)
+      .reduce(
+        (sum, line) => ({
+          price: sum.price + Number(line.unitPrice || 0),
+          reservationFee: sum.reservationFee + Number(line.reservationFee || 0),
+          monthlyAmortization: sum.monthlyAmortization + Number(line.monthlyAmortization || 0),
+        }),
+        { price: 0, reservationFee: 0, monthlyAmortization: 0 },
+      ),
   });
   const hasQuote = quoted.rows.some(
     (row) => row.price || row.reservationFee || row.monthlyAmortization,
@@ -101,13 +112,20 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const balance = Number(bill.total ?? 0) - Number(bill.paid);
   const sellingPrice = bill.lines.reduce((sum, line) => sum + Number(line.unitPrice), 0);
   // Units and parking apart, as the CTS sells the units alone.
+  // Units, House improvement and parking each get their own group and subtotal; a bill of one
+  // kind lists its lines with no group heading.
   const split = splitLines(bill.lines);
-  const groups = split.parking.length
-    ? [
-        { name: "Units", lines: split.units, total: split.unitsTotal / 100 },
-        { name: "Parking", lines: split.parking, total: split.parkingTotal / 100 },
-      ]
-    : [{ name: "", lines: bill.lines, total: sellingPrice }];
+  const sumOf = (lines: typeof bill.lines) =>
+    lines.reduce((sum, line) => sum + Number(line.unitPrice || 0), 0);
+  const kinds = [
+    { name: "Units", lines: split.units.filter((line) => !line.houseImprovement) },
+    { name: "House improvement", lines: split.units.filter((line) => line.houseImprovement) },
+    { name: "Parking", lines: split.parking },
+  ].filter((group) => group.lines.length);
+  const groups =
+    kinds.length > 1
+      ? kinds.map((group) => ({ ...group, total: sumOf(group.lines) }))
+      : [{ name: "", lines: bill.lines, total: sellingPrice }];
   const discount = Number(bill.reservationDiscount ?? 0);
   const netPrice = sellingPrice - discount;
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);

@@ -38,9 +38,10 @@ export function monthlyAmortizationLines(
 }
 
 /**
- * The quoted price and reservation fee, split into units and parking with their totals. The
- * opportunity saves the total price, the parking price, the total fee and the parking fee; the
- * units' share of each is what is left.
+ * The quoted price and reservation fee, split into units, parking and House improvement with
+ * their totals. The opportunity saves the total price, the parking price, the total fee and the
+ * parking fee; the units' share of each is what is left. House improvement is billed on lines of
+ * its own, so its figures come from those lines and add to the total.
  */
 export function quotedTerms(input: {
   amount: string | null;
@@ -49,6 +50,12 @@ export function quotedTerms(input: {
   parkingReservationFee: string | null;
   monthlyAmortization: string | null;
   parkingMonthlyAmortization: string | null;
+  /** The House improvement lines' price, reservation fee and monthly amortization, added up. */
+  houseImprovement?: {
+    price: number | string;
+    reservationFee: number | string;
+    monthlyAmortization: number | string;
+  } | null;
 }): { rows: QuotedRow[]; hasParking: boolean } {
   const total = toCents(input.amount);
   const parking = toCents(input.parkingAmount) ?? 0;
@@ -56,6 +63,14 @@ export function quotedTerms(input: {
   const parkingFee = toCents(input.parkingReservationFee) ?? 0;
   const parkingMonthly = toCents(input.parkingMonthlyAmortization) ?? 0;
   const hasParking = parking > 0 || parkingFee > 0 || parkingMonthly > 0;
+  const improvement = {
+    price: toCents(input.houseImprovement?.price ?? 0) ?? 0,
+    fee: toCents(input.houseImprovement?.reservationFee ?? 0) ?? 0,
+    monthly: toCents(input.houseImprovement?.monthlyAmortization ?? 0) ?? 0,
+  };
+  const hasImprovement = improvement.price > 0;
+  const plus = (value: number | null, extra: number) =>
+    value === null && !extra ? null : (value ?? 0) + extra;
   return {
     hasParking,
     rows: [
@@ -76,11 +91,27 @@ export function quotedTerms(input: {
               reservationFee: amount(parkingFee || null),
               monthlyAmortization: amount(parkingMonthly || null),
             },
+          ]
+        : []),
+      ...(hasImprovement
+        ? [
+            {
+              label: "House improvement",
+              price: amount(improvement.price),
+              reservationFee: amount(improvement.fee || null),
+              monthlyAmortization: amount(improvement.monthly || null),
+            },
+          ]
+        : []),
+      ...(hasParking || hasImprovement
+        ? [
             {
               label: "Total",
-              price: amount(total),
-              reservationFee: amount(feeTotal),
-              monthlyAmortization: amount(toCents(input.monthlyAmortization)),
+              price: amount(plus(total, improvement.price)),
+              reservationFee: amount(plus(feeTotal, improvement.fee)),
+              monthlyAmortization: amount(
+                plus(toCents(input.monthlyAmortization), improvement.monthly),
+              ),
             },
           ]
         : []),
