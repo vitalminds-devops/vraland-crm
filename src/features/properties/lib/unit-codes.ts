@@ -50,3 +50,7 @@ export function letterFor(index: number): string {
 export function unitCode(level: number, index: number): string {
   return `${level}${letterFor(index)}`;
 }
+
+/** Units as documents write them, type then identifier: "2BR – 412, 2BR – 413". */
+export const unitsWithType = (units: readonly { type: string | null; code: string }[]) =>
+  units.map((unit) => [unit.type, unit.code].filter(Boolean).join(" – ")).join(", ");

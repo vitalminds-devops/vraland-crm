@@ -20,7 +20,7 @@ import {
   monthlyDates,
   type ScheduleRow,
 } from "../lib/payment-schedule";
-import { Modal } from "./payment-dialogs";
+import { Modal } from "@/components/ui/modal";
 
 type Row = ScheduleRow & { key: number };
 const scheduleGrid =

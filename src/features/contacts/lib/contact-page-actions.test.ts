@@ -18,6 +18,7 @@ describe("contactPageActions", () => {
       canImport: false,
       canExport: false,
       canViewDocuments: false,
+      canMoveToOpportunity: false,
       canReassign: false,
       canOverrideWonLock: false,
     });
@@ -34,6 +35,11 @@ describe("contactPageActions", () => {
       canImport: true,
       canExport: false,
     });
+  });
+
+  it("offers Move to Opportunity only with deals.change_stage", () => {
+    expect(contactPageActions(context(["contacts.view"])).canMoveToOpportunity).toBe(false);
+    expect(contactPageActions(context(["deals.change_stage"])).canMoveToOpportunity).toBe(true);
   });
 
   it("needs organization-wide access to reassign brokers", () => {

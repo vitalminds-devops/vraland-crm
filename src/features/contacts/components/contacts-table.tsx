@@ -44,6 +44,7 @@ type ContactsTableProps = {
   canCreate?: boolean;
   canEdit?: boolean;
   canViewDocuments?: boolean;
+  canMoveToOpportunity?: boolean;
   canReassign?: boolean;
   onReassignBroker?: (contactId: string) => void;
 };
@@ -60,6 +61,7 @@ export function ContactsTable({
   canCreate = false,
   canEdit = false,
   canViewDocuments = false,
+  canMoveToOpportunity = false,
   canReassign = false,
   onReassignBroker,
 }: ContactsTableProps) {
@@ -147,6 +149,7 @@ export function ContactsTable({
               contact={contact}
               canEdit={canEdit}
               canViewDocuments={canViewDocuments}
+              canMoveToOpportunity={canMoveToOpportunity}
               canArchive={canArchive}
               canReassign={canReassign}
               onReassignBroker={onReassignBroker}

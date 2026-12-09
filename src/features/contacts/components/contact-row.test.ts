@@ -83,7 +83,15 @@ it("shows the stage as a bar with its outcome, and marks a new contact", () => {
         ...contact,
         createdAt: new Date().toISOString(),
         opportunities: [
-          { stage: "CTS Signed - Won", kind: "won", position: 4, reached: 4, place: "Fairfield" },
+          {
+            dealId: "won",
+            stage: "CTS Signed - Won",
+            slug: "cts-signed",
+            kind: "won",
+            position: 4,
+            reached: 4,
+            place: "Fairfield",
+          },
         ],
       },
     }),
@@ -102,8 +110,24 @@ it("shows every opportunity of a contact, each named by its development", () => 
       contact: {
         ...contact,
         opportunities: [
-          { stage: "Leads", kind: "open", position: 1, reached: 1, place: "Fairfield" },
-          { stage: "Closed - Lost", kind: "lost", position: 5, reached: 2, place: "Sotera" },
+          {
+            dealId: "lead",
+            stage: "Leads",
+            slug: "leads",
+            kind: "open",
+            position: 1,
+            reached: 1,
+            place: "Fairfield",
+          },
+          {
+            dealId: "lost",
+            stage: "Closed - Lost",
+            slug: "closed-lost",
+            kind: "lost",
+            position: 5,
+            reached: 2,
+            place: "Sotera",
+          },
         ],
       },
     }),
@@ -142,3 +166,37 @@ it("shows the team lead under the person assigned, and none for an unassigned co
   expect(unassigned).toContain("Assigned to: Unassigned");
   expect(unassigned).not.toContain("Mira Lim");
 });
+
+it.each([true, false])(
+  "offers Move to Opportunity on a lead only with permission (%s)",
+  (allowed) => {
+    const lead = {
+      dealId: "deal-1",
+      stage: "Leads",
+      slug: "leads",
+      kind: "open",
+      position: 1,
+      reached: 1,
+      place: null,
+    };
+    const html = renderToStaticMarkup(
+      createElement(ContactRow, {
+        contact: { ...contact, opportunities: [lead] },
+        canMoveToOpportunity: allowed,
+      }),
+    );
+    expect(html.includes('href="/deals/deal-1?opportunityDraft=deal-1"')).toBe(allowed);
+  // It takes Open's place, so a lead row still has one action.
+  expect(html.includes(">Open<")).toBe(!allowed);
+    const opportunity = renderToStaticMarkup(
+      createElement(ContactRow, {
+        contact: {
+          ...contact,
+          opportunities: [{ ...lead, stage: "Opportunity", slug: "opportunity" }],
+        },
+        canMoveToOpportunity: true,
+      }),
+    );
+    expect(opportunity).not.toContain("Move to Opportunity");
+  },
+);

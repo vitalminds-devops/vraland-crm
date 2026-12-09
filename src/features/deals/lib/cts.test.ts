@@ -52,6 +52,7 @@ it("fills the price, the down payment (the reservation) and the balance after it
     buyer_spouse: "",
     unit_type: "Studio",
     unit_code: "103, 104",
+    units: "Studio – 103, Studio – 104",
     floor: "1st floor",
     floor_area: "103 36.5 sq m",
     price: "1,120,000.00",

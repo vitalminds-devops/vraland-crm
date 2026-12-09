@@ -31,6 +31,7 @@ import { canAccessResource, requirePermission } from "@/lib/permissions/authoriz
 import { brokerRoleSlugs } from "@/lib/permissions/catalog";
 import { eligibleAgent, userRoleNames } from "../lib/assignment";
 import {
+  contactHasDealAt,
   contactStageName,
   contactStagePosition,
   contactStageProbability,
@@ -58,6 +59,8 @@ export async function listContacts(input: {
   dir?: string;
   pageSize?: number;
   broker?: string;
+  /** Only contacts with an opportunity at one of these stages, by slug. */
+  stages?: readonly string[];
 }) {
   const context = await requirePermission("contacts.view");
   const limit = [10, 25, 50, 100].includes(input.pageSize ?? 0) ? input.pageSize! : 20;
@@ -89,6 +92,7 @@ export async function listContacts(input: {
         : undefined,
     input.employment ? eq(contacts.employmentType, input.employment) : undefined,
     input.broker ? eq(contacts.brokerUserId, input.broker) : undefined,
+    input.stages?.length ? contactHasDealAt(input.stages) : undefined,
     search,
     scope,
   );

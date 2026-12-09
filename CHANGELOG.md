@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Paperwork in the sidebar, with a tab for each document the CRM fills in: AR, LOI and CTS. Each tab's Templates button opens its Word templates, to upload, replace or download.
+- AR tab: pick a buyer with an opportunity at Leads or Opportunity (or add one), pick the units and parking, whose reservation fees fill in the amount, then enter the payment as Record payment asks it (with the transaction slip for Online and Bank transfer) and download a filled acknowledgement receipt. An AR is always for the reservation. A new buyer's lead opens at Leads.
+- An AR reserves its units and parking for the lead, and Move to Opportunity starts with them filled in.
+- When the opportunity's bill is created, each AR becomes a recorded payment on its unit, with its slip and notes.
+- A contact's ARs are listed with their other documents. In Paperwork › AR, a buyer who has an AR shows View (a preview to print) and Download.
+- The AR stars the box of the payment method used, and prints the bank and branch only for a bank transfer.
+- CTS tab: the billed opportunities whose CTS can be generated, each with Generate CTS.
+- Contacts list: a Move to Opportunity button on each lead opens the Move to Opportunity form.
+- LOI tab: each buyer's letter of intent, filled from their AR (units, reservation fee, cash or check details), to view or download.
+- Run the database migrations (0098 to 0101) before using ARs and LOIs.
+
+- Unit types can have a House improvement (Add house improvement in the unit type designer) with its own price, reservation fee and monthly amortization. A unit of that type gets a separate House improvement line on the bill, with its own schedule and payments. Run migration 0102 first.
+
+### Changed
+
+- CTS templates moved from each development's page to Paperwork › CTS.
+
 ## [0.38.1] - 2026-12-09
 
 ### Changed

@@ -15,6 +15,7 @@ export type NavigationItem = {
     | "reports"
     | "billing"
     | "payments"
+    | "paperwork"
     | "team"
     | "settings";
   /** Shown when the user holds this permission, or any one of a list. */
@@ -116,6 +117,14 @@ export const crmNavigation: readonly NavigationItem[] = [
     icon: "payments",
     // Shown by `canViewBilling`: read-only without Manage bills and payments.
     permission: "billing.view",
+    section: "Management",
+  },
+  {
+    label: "Paperwork",
+    href: "/paperwork",
+    icon: "paperwork",
+    // AR for billing managers, CTS for whoever sees opportunities.
+    permission: ["billing.manage", "deals.view"],
     section: "Management",
   },
   {

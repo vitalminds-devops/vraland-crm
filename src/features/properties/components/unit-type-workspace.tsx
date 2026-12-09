@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +70,22 @@ export function UnitTypeWorkspace({
   const [monthlyAmortization, setMonthlyAmortization] = useState(
     from?.monthlyAmortization ? String(Number(from.monthlyAmortization)) : "",
   );
+  // A House improvement is optional: Add shows its amounts, Remove clears them.
+  const amount = (value: string | null | undefined) => (value ? String(Number(value)) : "");
+  const [houseImprovement, setHouseImprovement] = useState(from?.houseImprovementPrice != null);
+  const [hiPrice, setHiPrice] = useState(amount(from?.houseImprovementPrice));
+  const [hiReservationFee, setHiReservationFee] = useState(
+    amount(from?.houseImprovementReservationFee),
+  );
+  const [hiMonthlyAmortization, setHiMonthlyAmortization] = useState(
+    amount(from?.houseImprovementMonthlyAmortization),
+  );
+  const removeHouseImprovement = () => {
+    setHouseImprovement(false);
+    setHiPrice("");
+    setHiReservationFee("");
+    setHiMonthlyAmortization("");
+  };
   // Undo and redo cover rooms and size, like Design floor (Ctrl+Z, Ctrl+Shift+Z).
   const history = useLayoutHistory<UnitDesign>(() => from?.layout ?? defaultUnitDesign);
   const design = history.value;
@@ -110,6 +126,8 @@ export function UnitTypeWorkspace({
   };
   const save = () =>
     startTransition(async () => {
+      if (houseImprovement && !hiPrice)
+        return void notify("Enter the House improvement price, or remove it.", "error");
       const result = await saveUnitType({
         propertyId,
         id: type?.id,
@@ -117,6 +135,9 @@ export function UnitTypeWorkspace({
         price,
         reservationFee,
         monthlyAmortization,
+        houseImprovementPrice: hiPrice,
+        houseImprovementReservationFee: hiReservationFee,
+        houseImprovementMonthlyAmortization: hiMonthlyAmortization,
         layout: design,
       });
       if (!result.success) return void notify(result.error.message, "error");
@@ -130,6 +151,9 @@ export function UnitTypeWorkspace({
         price: price || null,
         reservationFee: reservationFee || null,
         monthlyAmortization: monthlyAmortization || null,
+        houseImprovementPrice: hiPrice || null,
+        houseImprovementReservationFee: hiPrice ? hiReservationFee || null : null,
+        houseImprovementMonthlyAmortization: hiPrice ? hiMonthlyAmortization || null : null,
         layout: design,
       });
     });
@@ -296,6 +320,56 @@ export function UnitTypeWorkspace({
                 </label>
               ))}
             </PanelSection>
+            {houseImprovement ? (
+              // Billed on its own line beside the unit's, with its own fees.
+              <PanelSection title="House improvement">
+                {(
+                  [
+                    ["Price", hiPrice, setHiPrice],
+                    ["Reservation fee", hiReservationFee, setHiReservationFee],
+                    ["Monthly amortization", hiMonthlyAmortization, setHiMonthlyAmortization],
+                  ] as const
+                ).map(([label, value, set]) => (
+                  <label key={label} className="grid gap-1 text-xs text-muted-foreground">
+                    {label}
+                    <MoneyInput
+                      value={value}
+                      onValueChange={set}
+                      placeholder="0.00"
+                      disabled={!canManagePrices}
+                      className={`${inputClass} tabular-nums`}
+                    />
+                  </label>
+                ))}
+                {canManagePrices && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start gap-1.5 text-muted-foreground"
+                    onClick={removeHouseImprovement}
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                    Remove house improvement
+                  </Button>
+                )}
+              </PanelSection>
+            ) : (
+              canManagePrices && (
+                <div className="px-3 pb-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full gap-1.5"
+                    onClick={() => setHouseImprovement(true)}
+                  >
+                    <Plus aria-hidden="true" className="size-3.5" />
+                    Add house improvement
+                  </Button>
+                </div>
+              )
+            )}
           </>
         )}
         <div className="mt-auto flex gap-2 border-t border-border p-3 lg:border-t-0">

@@ -134,6 +134,10 @@ type ContactFormProps = {
   currentUserId?: string;
   /** Current user's roles for assignment restrictions */
   currentRoles?: readonly string[];
+  /** Where a new contact goes once saved, with its ID added on the end; the list by default. */
+  nextHref?: string;
+  /** Where Cancel goes; the list by default. */
+  cancelHref?: string;
   options: {
     assignees: {
       id: string;
@@ -160,6 +164,8 @@ export function ContactForm({
   initialDeal = null,
   currentUserId,
   currentRoles = [],
+  nextHref,
+  cancelHref = "/contacts",
   options,
 }: ContactFormProps) {
   const router = useRouter();
@@ -405,7 +411,7 @@ export function ContactForm({
             return;
           }
         }
-        router.push("/contacts");
+        router.push(!contactId && nextHref ? `${nextHref}${result.data.id}` : "/contacts");
         router.refresh();
       } catch (error) {
         notify(
@@ -1014,7 +1020,7 @@ export function ContactForm({
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => router.push("/contacts")}
+            onClick={() => router.push(cancelHref)}
           >
             Cancel
           </Button>

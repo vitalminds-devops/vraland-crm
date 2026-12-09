@@ -295,6 +295,9 @@ async function loadInventory(
         price: unitTypes.price,
         reservationFee: unitTypes.reservationFee,
         monthlyAmortization: unitTypes.monthlyAmortization,
+        houseImprovementPrice: unitTypes.houseImprovementPrice,
+        houseImprovementReservationFee: unitTypes.houseImprovementReservationFee,
+        houseImprovementMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
         layout: unitTypes.layout,
       })
       .from(unitTypes)

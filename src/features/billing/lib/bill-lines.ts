@@ -57,10 +57,16 @@ export function shareSchedule(rows: readonly ScheduleRow[], part: number, whole:
   return rows.map((row, index) => ({ ...row, amount: toAmount(scaled[index] / 100) }));
 }
 
-type LineKey = { unitId: string | null; parkingSlotId: string | null; unitLabel: string };
+type LineKey = {
+  unitId: string | null;
+  parkingSlotId: string | null;
+  unitLabel: string;
+  houseImprovement?: boolean;
+};
+// A unit's own line and its House improvement line bill the same unit but are different lines.
 const sameThing = (a: LineKey, b: LineKey) =>
   a.unitId || b.unitId
-    ? a.unitId === b.unitId
+    ? a.unitId === b.unitId && Boolean(a.houseImprovement) === Boolean(b.houseImprovement)
     : a.parkingSlotId || b.parkingSlotId
       ? a.parkingSlotId === b.parkingSlotId
       : a.unitLabel === b.unitLabel;

@@ -17,7 +17,7 @@ const base = {
 
 it("prices each unit at the old fee rate and each parking slot on its own line", () => {
   const bill = rebuildBill(base);
-  expect(bill).toEqual({
+  expect(bill).toMatchObject({
     itemsLabel:
       "Unit 1A · Tower 2 · Fairfield + Unit 1B · Tower 2 · Fairfield + Parking P1 · Tower 2",
     itemsTotal: "5500000.00",
@@ -161,4 +161,47 @@ it("tells a new pick from the same one, in any order", () => {
   expect(
     selectionChanged(before, { propertyId: "q", unitIds: ["a", "b"], parkingSlotIds: ["s"] }),
   ).toBe(true);
+});
+
+it("bills a unit's House improvement on its own line, kept apart from the unit's", () => {
+  const units = [
+    {
+      id: "u1",
+      code: "1A",
+      price: "2500000",
+      houseImprovement: { price: "300000", reservationFee: "5000", monthlyAmortization: "10000" },
+    },
+  ];
+  const bill = rebuildBill({ ...base, units, slots: [] });
+  if ("error" in bill) throw new Error("refused");
+  expect(bill.lines).toMatchObject([
+    { unitId: "u1", houseImprovement: false, unitPrice: "2500000.00" },
+    {
+      unitId: "u1",
+      houseImprovement: true,
+      unitLabel: "House improvement · Unit 1A · Tower 2 · Fairfield",
+      unitPrice: "300000.00",
+      miscellaneousFee: "0.00",
+      reservationFee: "5000",
+      monthlyAmortization: "10000",
+    },
+  ]);
+  // A re-pick keeps each line's billed price: the unit's and the House improvement's.
+  const kept = rebuildBill({
+    ...base,
+    units,
+    slots: [],
+    keep: [
+      { unitId: "u1", unitLabel: "", unitPrice: "2400000", miscellaneousFee: "0" },
+      {
+        unitId: "u1",
+        houseImprovement: true,
+        unitLabel: "",
+        unitPrice: "280000",
+        miscellaneousFee: "0",
+      },
+    ],
+  });
+  if ("error" in kept) throw new Error("refused");
+  expect(kept.lines.map((line) => line.unitPrice)).toEqual(["2400000.00", "280000.00"]);
 });

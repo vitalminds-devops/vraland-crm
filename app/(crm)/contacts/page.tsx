@@ -75,6 +75,7 @@ export default async function ContactsPage({
           canCreate={actions.canCreate}
           canEdit={actions.canEdit}
           canViewDocuments={actions.canViewDocuments}
+          canMoveToOpportunity={actions.canMoveToOpportunity}
           canArchive={actions.canArchive}
           canReassign={actions.canReassign}
           isSuperAdmin={actions.canOverrideWonLock}

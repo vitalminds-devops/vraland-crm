@@ -14,6 +14,8 @@ export function contactPageActions(context: AuthorizationContext) {
     canImport: hasPermission(context, "contacts.import"),
     canExport: hasPermission(context, "contacts.export"),
     canViewDocuments: hasPermission(context, "requirements.view"),
+    // The Move to Opportunity form needs deals.change_stage.
+    canMoveToOpportunity: hasPermission(context, "deals.change_stage"),
     // reassignContactBroker needs the permission and "See all records".
     canReassign:
       hasPermission(context, "contacts.reassign_broker") && hasOrganizationWideAccess(context),

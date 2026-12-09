@@ -14,7 +14,7 @@ import { saveBill } from "../actions/billing.actions";
 import { peso } from "../lib/format";
 import { defaultVatRate, lineVat } from "../lib/vat";
 import { lineTotals } from "../lib/bill-lines";
-import { Modal } from "./payment-dialogs";
+import { Modal } from "@/components/ui/modal";
 import type { BillLine } from "../queries/billing.queries";
 import { billApplicantSchema, type BillApplicant } from "../schemas/bill-applicant.schema";
 import { applicantAge, applicantFields } from "../lib/bill-applicant";

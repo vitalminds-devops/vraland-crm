@@ -3,7 +3,7 @@
  * column is fixed, so the header, whose last cell is empty, lines up with the rows' buttons.
  */
 export const CONTACT_LIST_GRID =
-  "lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_6rem_8.5rem] lg:items-center lg:gap-x-5";
+  "lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_6rem_13rem] lg:items-center lg:gap-x-5";
 
 /** The stage bar's segments: Leads, Opportunity, Reservation, then Won. */
 export const STAGE_SEGMENTS = 4;

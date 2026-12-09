@@ -2,7 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, Archive, ChevronRight, FileText, Pencil, Users, AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  ArrowRight,
+  ChevronRight,
+  Eye,
+  FileText,
+  Pencil,
+  Users,
+} from "lucide-react";
 import {
   Dialog,
   DialogDescription,
@@ -130,6 +139,8 @@ type ContactRowProps = {
   contact: Contact;
   canEdit?: boolean;
   canViewDocuments?: boolean;
+  /** Holds deals.change_stage, which the Move to Opportunity form needs. */
+  canMoveToOpportunity?: boolean;
   canArchive?: boolean;
   canReassign?: boolean;
   onReassignBroker?: (contactId: string) => void;
@@ -139,6 +150,7 @@ export function ContactRow({
   contact,
   canEdit = false,
   canViewDocuments = false,
+  canMoveToOpportunity = false,
   canArchive = false,
   canReassign = false,
   onReassignBroker,
@@ -165,6 +177,11 @@ export function ContactRow({
       : broker !== assignedAgent)
       ? broker
       : "";
+
+  // The deal page opens the Move to Opportunity form for its lead from this link.
+  const lead = canMoveToOpportunity
+    ? contact.opportunities?.find((opportunity) => opportunity.slug === "leads")
+    : undefined;
 
   const handleArchive = async () => {
     setShowArchiveConfirm(true);
@@ -306,15 +323,27 @@ export function ContactRow({
           </time>
         </p>
         <div className="relative z-10 ml-auto flex items-center justify-end gap-2">
-          <ButtonLink
-            href={`/contacts/${contact.id}`}
-            variant="secondary"
-            size="sm"
-            className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-          >
-            Open
-            <ChevronRight aria-hidden="true" className="size-3.5" />
-          </ButtonLink>
+          {/* One action per row: a lead's next step replaces Open; the row still opens it. */}
+          {lead ? (
+            <ButtonLink
+              href={`/deals/${lead.dealId}?opportunityDraft=${lead.dealId}`}
+              size="sm"
+              className="gap-1 whitespace-nowrap"
+            >
+              Move to Opportunity
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </ButtonLink>
+          ) : (
+            <ButtonLink
+              href={`/contacts/${contact.id}`}
+              variant="secondary"
+              size="sm"
+              className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
+            >
+              Open
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </ButtonLink>
+          )}
           <RowActionsMenu
             ariaLabel={`Actions for ${displayName}`}
             sections={buildContactMenuSections()}

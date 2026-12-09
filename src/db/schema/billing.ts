@@ -1,4 +1,5 @@
 import {
+  boolean,
   date,
   index,
   integer,
@@ -12,10 +13,11 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+import { contacts } from "./contacts";
 import { deals } from "./deals";
 import { documents } from "./documents";
 import { organizations, users } from "./organization";
-import { parkingSlots, units } from "./properties";
+import { developments, parkingSlots, properties, units } from "./properties";
 import { createdAt, updatedAt } from "./shared";
 
 /**
@@ -89,6 +91,8 @@ export const billItems = pgTable(
     parkingSlotId: uuid("parking_slot_id").references(() => parkingSlots.id, {
       onDelete: "set null",
     }),
+    /** The House improvement sold with `unitId`, on a line of its own beside the unit's. */
+    houseImprovement: boolean("house_improvement").default(false).notNull(),
     createdAt,
   },
   (t) => [
@@ -154,5 +158,50 @@ export const billScheduleRows = pgTable(
   (t) => [
     index("bill_schedule_rows_bill_id_idx").on(t.billId, t.position),
     index("bill_schedule_rows_bill_item_id_idx").on(t.billItemId),
+  ],
+);
+
+/**
+ * An acknowledgement receipt (AR) for money received from a contact, made from the company's AR
+ * template. `fields` keeps what was filled in, so the AR downloads the same again.
+ */
+export const acknowledgementReceipts = pgTable(
+  "acknowledgement_receipts",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    /** The contact's lead (or later opportunity) the AR was made for. */
+    dealId: uuid("deal_id").references(() => deals.id, { onDelete: "set null" }),
+    amount: numeric({ precision: 18, scale: 2 }).notNull(),
+    paidOn: date("paid_on").notNull(),
+    method: varchar({ length: 20 }).notNull(),
+    /** One of `paymentClassifications`, as the payment it becomes. */
+    classification: varchar({ length: 20 }).default("reservation").notNull(),
+    referenceNo: varchar("reference_no", { length: 120 }),
+    /** What it was for, so Move to Opportunity starts from these. */
+    developmentId: uuid("development_id").references(() => developments.id, {
+      onDelete: "set null",
+    }),
+    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "set null" }),
+    unitIds: uuid("unit_ids").array().default([]).notNull(),
+    /** Required for Online and Bank transfer, as with a payment; it moves to the payment. */
+    transactionSlipDocumentId: uuid("transaction_slip_document_id").references(() => documents.id, {
+      onDelete: "set null",
+    }),
+    notes: text(),
+    /** The payment it became once the opportunity was billed; null until then. */
+    paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
+    fields: jsonb().$type<Record<string, string>>().notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt,
+  },
+  (t) => [
+    index("acknowledgement_receipts_contact_id_idx").on(t.contactId),
+    index("acknowledgement_receipts_deal_id_idx").on(t.dealId),
   ],
 );

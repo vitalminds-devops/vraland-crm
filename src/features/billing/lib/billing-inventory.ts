@@ -1,9 +1,9 @@
 import "server-only";
 
 import { toCents } from "@/lib/utils/money";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { db } from "@/db";
-import { bills, deals, pipelineStages } from "@/db/schema";
+import { acknowledgementReceipts, bills, deals, pipelineStages } from "@/db/schema";
 import {
   heldElsewhere,
   heldElsewhereMessage,
@@ -74,12 +74,19 @@ export async function readDealPayments(tx: Transaction, dealId: string) {
  * Whether the opportunity has any reservation (or full) payment. Any amount holds the units: a
  * fee raised after paying (a unit or slot added) must not put the paid-for unit back on sale.
  */
+/**
+ * Whether reservation money was taken for the deal, which keeps its units held: a recorded
+ * reservation payment, or an AR for one that becomes a payment once the deal is billed.
+ */
 export async function readReservationReceived(tx: Transaction, dealId: string): Promise<boolean> {
   const [row] = await tx
-    .select({ paid: dealReservationReceived })
+    .select({
+      paid: dealReservationReceived,
+      receipt: sql<boolean>`exists (select 1 from ${acknowledgementReceipts} where ${acknowledgementReceipts.dealId} = ${deals.id} and ${acknowledgementReceipts.classification} = 'reservation' and ${acknowledgementReceipts.paymentId} is null)`,
+    })
     .from(deals)
     .where(eq(deals.id, dealId));
-  return row?.paid === true;
+  return row?.paid === true || row?.receipt === true;
 }
 
 export function isFullyPaid(payment: { total: number; paid: number }): boolean {

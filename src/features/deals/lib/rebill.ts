@@ -2,7 +2,17 @@ import { toAmount, toCents } from "@/lib/utils/money";
 import { lineVat } from "@/features/billing/lib/vat";
 
 export type RebillInput = {
-  units: { id: string; code: string; price: string }[];
+  units: {
+    id: string;
+    code: string;
+    price: string;
+    /** Its type's House improvement, billed on its own line after the unit's; null for none. */
+    houseImprovement?: {
+      price: string;
+      reservationFee: string | null;
+      monthlyAmortization: string | null;
+    } | null;
+  }[];
   /** "Tower 2 · Fairfield Heights", appended to each unit line. */
   place: string;
   buildingTitle: string;
@@ -17,6 +27,7 @@ export type RebillInput = {
     vatRate?: string;
     unitId?: string | null;
     parkingSlotId?: string | null;
+    houseImprovement?: boolean;
   }[];
   paid: number;
 };
@@ -51,14 +62,23 @@ export function rebuildBill(input: RebillInput) {
   const miscRate = oldPrice > 0 ? Number(input.previous.miscellaneousFee) / oldPrice : 0;
   const keep = input.keep ?? [];
   const line = (
-    ref: { unitId: string | null; parkingSlotId: string | null },
+    ref: {
+      unitId: string | null;
+      parkingSlotId: string | null;
+      houseImprovement: boolean;
+      reservationFee: string | null;
+      monthlyAmortization: string | null;
+    },
     unitLabel: string,
     price: number,
     fee: number,
   ) => {
+    // A unit's own line and its House improvement line are kept apart.
     const kept =
       keep.find((k) =>
-        ref.unitId ? k.unitId === ref.unitId : k.parkingSlotId === ref.parkingSlotId,
+        ref.unitId
+          ? k.unitId === ref.unitId && Boolean(k.houseImprovement) === ref.houseImprovement
+          : k.parkingSlotId === ref.parkingSlotId,
       ) ?? keep.find((k) => !k.unitId && !k.parkingSlotId && k.unitLabel === unitLabel);
     return kept
       ? {
@@ -70,19 +90,38 @@ export function rebuildBill(input: RebillInput) {
         }
       : { ...ref, unitLabel, price, fee, vatRate: 0 };
   };
+  const plain = { houseImprovement: false, reservationFee: null, monthlyAmortization: null };
   const priced = [
-    ...input.units.map((unit) => {
+    ...input.units.flatMap((unit) => {
       const price = Number(unit.price);
-      return line(
-        { unitId: unit.id, parkingSlotId: null },
+      const own = line(
+        { unitId: unit.id, parkingSlotId: null, ...plain },
         `Unit ${unit.code} · ${input.place}`,
         price,
         toCents(price * miscRate) / 100,
       );
+      const extra = unit.houseImprovement;
+      return extra
+        ? [
+            own,
+            line(
+              {
+                unitId: unit.id,
+                parkingSlotId: null,
+                houseImprovement: true,
+                reservationFee: extra.reservationFee,
+                monthlyAmortization: extra.monthlyAmortization,
+              },
+              `House improvement · Unit ${unit.code} · ${input.place}`,
+              Number(extra.price),
+              0,
+            ),
+          ]
+        : [own];
     }),
     ...input.slots.map((slot) =>
       line(
-        { unitId: null, parkingSlotId: slot.id },
+        { unitId: null, parkingSlotId: slot.id, ...plain },
         `Parking ${slot.code} · ${input.buildingTitle}`,
         Number(slot.price),
         0,
@@ -109,6 +148,9 @@ export function rebuildBill(input: RebillInput) {
     lines: priced.map((line) => ({
       unitId: line.unitId,
       parkingSlotId: line.parkingSlotId,
+      houseImprovement: line.houseImprovement,
+      reservationFee: line.reservationFee,
+      monthlyAmortization: line.monthlyAmortization,
       unitLabel: line.unitLabel,
       unitPrice: toAmount(line.price),
       miscellaneousFee: toAmount(line.fee),

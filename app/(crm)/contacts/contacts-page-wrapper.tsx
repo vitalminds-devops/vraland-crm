@@ -37,6 +37,7 @@ type ContactsPageWrapperProps = {
   canCreate: boolean;
   canEdit: boolean;
   canViewDocuments: boolean;
+  canMoveToOpportunity: boolean;
   canArchive: boolean;
   canReassign: boolean;
   /** Super administrators may override the lock on won sales. */
@@ -55,6 +56,7 @@ export function ContactsPageWrapper({
   canCreate,
   canEdit,
   canViewDocuments,
+  canMoveToOpportunity,
   canArchive,
   canReassign,
   isSuperAdmin,
@@ -88,6 +90,7 @@ export function ContactsPageWrapper({
           canCreate={canCreate}
           canEdit={canEdit}
           canViewDocuments={canViewDocuments}
+          canMoveToOpportunity={canMoveToOpportunity}
           canArchive={canArchive}
           canReassign={canReassign}
           isSuperAdmin={isSuperAdmin}

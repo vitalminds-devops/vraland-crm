@@ -1,19 +1,11 @@
 "use client";
 
-import { Banknote, Plus, Trash2, X } from "lucide-react";
+import { Banknote, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { Button, buttonVariants, type ButtonProps } from "@/components/ui/button";
-import { cn } from "@/lib/utils/cn";
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogOverlay,
-  DialogPopup,
-  DialogPortal,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogClose } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -32,55 +24,6 @@ import {
 import { peso } from "../lib/format";
 import { refilledAmount } from "../lib/payment-suggestions";
 import { PaymentMethodSelect } from "./payment-method-select";
-
-export function Modal({
-  open,
-  onOpenChange,
-  title,
-  description,
-  className,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPortal>
-        <DialogOverlay className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
-          <DialogPopup
-            className={cn(
-              "w-full max-w-md rounded-lg border bg-card p-5 text-left shadow-xl",
-              className,
-            )}
-          >
-            <header className="flex items-start justify-between gap-4">
-              <div>
-                <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
-                {description && (
-                  <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                    {description}
-                  </DialogDescription>
-                )}
-              </div>
-              <DialogClose
-                aria-label="Close"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border hover:bg-muted"
-              >
-                <X aria-hidden="true" size={16} />
-              </DialogClose>
-            </header>
-            {children}
-          </DialogPopup>
-        </DialogOverlay>
-      </DialogPortal>
-    </Dialog>
-  );
-}
 
 const field = "grid gap-1.5";
 const fieldLabel = "text-sm font-medium";

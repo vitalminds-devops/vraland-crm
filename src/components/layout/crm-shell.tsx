@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ContactRound,
   Receipt,
+  Files,
   CreditCard,
   FileText,
   Gauge,
@@ -54,6 +55,7 @@ const icons: Record<NavigationItem["icon"], ComponentType<{ className?: string }
   reports: BarChart3,
   billing: Receipt,
   payments: CreditCard,
+  paperwork: Files,
   team: Users,
   settings: Settings,
 };

@@ -14,11 +14,22 @@ const contactDealStage = (column: unknown) => sql`(
 /** Name of the pipeline stage the contact's deal currently sits in. */
 export const contactStageName = sql<string | null>`${contactDealStage(sql`ps.name`)}`;
 
+/** The contact has a live opportunity at one of these stages, by slug, such as "leads". */
+export const contactHasDealAt = (slugs: readonly string[]) => sql<boolean>`exists (
+  select 1 from deal_contacts dc
+  join deals d on d.id = dc.deal_id and d.deleted_at is null
+  join pipeline_stages ps on ps.id = d.stage_id
+  where dc.contact_id = ${contacts.id} and ps.slug in ${slugs}
+)`;
+
 export const contactStagePosition = sql<number | null>`${contactDealStage(sql`ps.position`)}`;
 
 /** One of a contact's opportunities, as the contacts list draws its stage bar. */
 export type ContactOpportunity = {
+  dealId: string;
   stage: string;
+  /** The stage's slug, as "leads" for a lead not yet moved to Opportunity. */
+  slug: string;
   /** "open", "won", "lost" or "cancelled". */
   kind: string;
   position: number;
@@ -31,7 +42,9 @@ export type ContactOpportunity = {
 /** Every live opportunity of the contact, the primary one first, then the oldest. */
 export const contactOpportunities = sql<ContactOpportunity[]>`coalesce((
   select json_agg(json_build_object(
+    'dealId', d.id,
     'stage', ps.name,
+    'slug', ps.slug,
     'kind', case when ps.is_won_stage then 'won' when ps.is_lost_stage then 'lost'
       when ps.is_cancelled_stage then 'cancelled' else 'open' end,
     'position', ps.position,

@@ -162,6 +162,8 @@ export type BillLine = {
   parkingSlotId?: string | null;
   /** A parking slot, or a unit on a floor named Parking: billed apart from the units. */
   parking?: boolean;
+  /** The House improvement sold with `unitId`, on its own line beside the unit's. */
+  houseImprovement?: boolean;
   /** Its own reservation fee and monthly amortization; null takes its share of the quoted terms. */
   reservationFee?: string | null;
   monthlyAmortization?: string | null;
@@ -206,6 +208,7 @@ async function billLinesFor(
             vatRate: billItems.vatRate,
             unitId: billItems.unitId,
             parkingSlotId: billItems.parkingSlotId,
+            houseImprovement: billItems.houseImprovement,
             reservationFee: billItems.reservationFee,
             monthlyAmortization: billItems.monthlyAmortization,
           })
@@ -224,6 +227,9 @@ async function billLinesFor(
             price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
             reservationFee: unitTypes.reservationFee,
             monthlyAmortization: unitTypes.monthlyAmortization,
+            hiPrice: unitTypes.houseImprovementPrice,
+            hiReservationFee: unitTypes.houseImprovementReservationFee,
+            hiMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
           })
           .from(units)
           .innerJoin(properties, eq(units.propertyId, properties.id))
@@ -302,16 +308,34 @@ async function billLinesFor(
         picked.map((unit) => unit.price),
         row,
       );
-      const suggested: BillLine[] = picked.map((unit, index) => ({
-        unitId: unit.id,
-        unitLabel: [`Unit ${unit.code}`, unit.propertyTitle, unit.developmentName]
+      const suggested: BillLine[] = picked.flatMap((unit, index) => {
+        const label = [`Unit ${unit.code}`, unit.propertyTitle, unit.developmentName]
           .filter(Boolean)
-          .join(" · "),
-        unitPrice: prices[index] ?? "",
-        miscellaneousFee: "",
-        reservationFee: unit.reservationFee,
-        monthlyAmortization: unit.monthlyAmortization,
-      }));
+          .join(" · ");
+        const own: BillLine = {
+          unitId: unit.id,
+          unitLabel: label,
+          unitPrice: prices[index] ?? "",
+          miscellaneousFee: "",
+          reservationFee: unit.reservationFee,
+          monthlyAmortization: unit.monthlyAmortization,
+        };
+        // Its type's House improvement is billed on a line of its own, with its own fees.
+        return unit.hiPrice
+          ? [
+              own,
+              {
+                unitId: unit.id,
+                houseImprovement: true,
+                unitLabel: `House improvement · ${label}`,
+                unitPrice: unit.hiPrice,
+                miscellaneousFee: "",
+                reservationFee: unit.hiReservationFee,
+                monthlyAmortization: unit.hiMonthlyAmortization,
+              },
+            ]
+          : [own];
+      });
       // One line per parking slot, named by its identifier, at the price quoted for it.
       const slots = (row.parkingSlotIds ?? [])
         .flatMap((id) => slotById.get(id) ?? [])

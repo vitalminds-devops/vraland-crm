@@ -24,6 +24,8 @@ export async function getBilledUnitPrices(
     .where(
       and(
         eq(units.propertyId, propertyId),
+        // The unit's own price, not the House improvement billed beside it.
+        eq(billItems.houseImprovement, false),
         eq(deals.organizationId, context.organizationId),
         eq(deals.status, "open"),
         isNull(deals.deletedAt),

@@ -89,7 +89,7 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
   }
 
   if (development.storageKey) await removeQuietly(development.storageKey, development.id);
-  revalidatePath(`/developments/${development.id}`);
+  revalidatePath("/paperwork");
   return success();
 }
 
@@ -126,6 +126,6 @@ export async function removeCtsTemplate(developmentId: string): Promise<ActionRe
   }
 
   await removeQuietly(development.storageKey, development.id);
-  revalidatePath(`/developments/${development.id}`);
+  revalidatePath("/paperwork");
   return success();
 }

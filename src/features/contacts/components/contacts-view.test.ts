@@ -67,6 +67,7 @@ const props = {
   canCreate: true,
   canEdit: false,
   canViewDocuments: false,
+  canMoveToOpportunity: false,
   canArchive: false,
   canReassign: false,
   isSuperAdmin: false,

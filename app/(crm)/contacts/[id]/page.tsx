@@ -23,6 +23,7 @@ import { formatDate } from "@/features/contacts/lib/helpers";
 import { label } from "@/features/properties/lib/helpers";
 import { getContact } from "@/features/contacts/queries/contact.queries";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
+import { listReceipts } from "@/features/receipts/queries/receipt.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 export default async function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -33,7 +34,11 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   ]);
   if (!data) notFound();
   const canViewRequirements = context.permissions.has("requirements.view");
-  const requirements = canViewRequirements ? await listContactRequirements(id) : [];
+  const canViewReceipts = context.permissions.has("billing.view");
+  const [requirements, receipts] = await Promise.all([
+    canViewRequirements ? listContactRequirements(id) : [],
+    canViewReceipts ? listReceipts({ contactId: id }) : [],
+  ]);
   const c = data.record;
   // updateContact and addContactNote both need contacts.update.
   const canUpdate = context.permissions.has("contacts.update");
@@ -116,13 +121,14 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               {c.contactCode}
             </p>
           </section>
-          {canViewRequirements && (
+          {(canViewRequirements || receipts.length > 0) && (
             <section id="requirements" className={cn(cardClass, "max-lg:order-last")}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
                 <h2 className="text-[16px] font-semibold leading-none">
                   Documents
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {requirements.filter((r) => r.documentId).length}/{requirements.length}
+                    {requirements.filter((r) => r.documentId).length + receipts.length}/
+                    {requirements.length + receipts.length}
                   </span>
                 </h2>
                 <ButtonLink
@@ -135,7 +141,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                   Manage documents
                 </ButtonLink>
               </div>
-              {requirements.length ? (
+              {requirements.length || receipts.length ? (
                 <ul className="mt-4 grid gap-y-2.5">
                   {requirements.map((r) => (
                     <li key={r.id} className="flex items-center gap-2 text-sm">
@@ -151,6 +157,16 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                         />
                       )}
                       <span className={r.documentId ? "" : "text-muted-foreground"}>{r.label}</span>
+                    </li>
+                  ))}
+                  {/* Each AR made for this contact is on file; Paperwork previews and downloads it. */}
+                  {receipts.map((receipt) => (
+                    <li key={receipt.id} className="flex items-center gap-2 text-sm">
+                      <CheckCircle2
+                        aria-label="Submitted"
+                        className="size-4 shrink-0 text-emerald-600"
+                      />
+                      <span>Acknowledgement receipt</span>
                     </li>
                   ))}
                 </ul>

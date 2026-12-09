@@ -443,11 +443,13 @@ export async function getDeal(id: string) {
             code: units.identifier,
             status: units.status,
             floorLabel: floors.label,
-            // What it was billed at, else its own price.
+            // What it was billed at (its own line, not its House improvement), else its own price.
             price: sql<string | null>`coalesce((
               select bill_items.unit_price from bill_items
               join bills on bills.id = bill_items.bill_id
-              where bills.deal_id = ${id} and bill_items.unit_id = units.id limit 1
+              where bills.deal_id = ${id} and bill_items.unit_id = units.id
+                and not bill_items.house_improvement
+              limit 1
             ), ${units.price})`,
           })
           .from(units)

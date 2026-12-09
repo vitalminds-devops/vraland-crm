@@ -84,3 +84,21 @@ it("finds the kept lines whose figures changed, so their schedules are made agai
   // A new discount shares out differently, so every line comes to something else.
   expect(retermedLineIds(before, "0", before, "30000")).toEqual(["a", "b", "c"]);
 });
+
+it("keeps a unit's line and its House improvement line apart when saving", () => {
+  const saved = [
+    { id: "own", unitId: "u1", parkingSlotId: null, unitLabel: "Unit 1A" },
+    {
+      id: "hi",
+      unitId: "u1",
+      parkingSlotId: null,
+      unitLabel: "House improvement",
+      houseImprovement: true,
+    },
+  ];
+  const next = [
+    { unitId: "u1", parkingSlotId: null, unitLabel: "House improvement", houseImprovement: true },
+    { unitId: "u1", parkingSlotId: null, unitLabel: "Unit 1A", houseImprovement: false },
+  ];
+  expect(keptLineIds(saved, next)).toEqual(["hi", "own"]);
+});

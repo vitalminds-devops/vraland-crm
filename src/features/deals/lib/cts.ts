@@ -5,6 +5,7 @@ import { amount } from "@/features/billing/lib/format";
 import { spreadMisc } from "@/features/billing/lib/computation-sheet";
 import { amountInWords, numberInWords } from "@/lib/utils/money-words";
 import { toCents } from "@/lib/utils/money";
+import { unitsWithType } from "@/features/properties/lib/unit-codes";
 
 /** The fields a CTS template can use, each written `{name}` in the Word file. */
 export const CTS_FIELDS = [
@@ -18,6 +19,7 @@ export const CTS_FIELDS = [
   ["buyer_tin", "TIN"],
   ["unit_type", "Unit type"],
   ["unit_code", "Unit identifier"],
+  ["units", "Units, type and identifier, as 2BR – 412"],
   ["floor", "Floor"],
   ["floor_area", "Floor area"],
   ["price", "Purchase price, VAT included"],
@@ -266,6 +268,7 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
     buyer_tin: input.buyer.tin,
     unit_type: joined(input.units.map((unit) => unit.type)),
     unit_code: joined(input.units.map((unit) => unit.code)),
+    units: unitsWithType(input.units),
     floor: joined(input.units.map((unit) => unit.floor)),
     floor_area: floorArea(input.units),
     ...money("price", price),

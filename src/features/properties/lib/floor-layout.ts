@@ -345,6 +345,10 @@ export type UnitTypeFacts = {
   /** Per unit of this type; null (or missing) uses the property's. */
   reservationFee?: string | null;
   monthlyAmortization?: string | null;
+  /** The House improvement sold with each unit; null (or missing) price means none. */
+  houseImprovementPrice?: string | null;
+  houseImprovementReservationFee?: string | null;
+  houseImprovementMonthlyAmortization?: string | null;
   layout: UnitDesign | null;
 };
 

@@ -108,6 +108,7 @@ async function rebillForSelection(
       vatRate: billItems.vatRate,
       unitId: billItems.unitId,
       parkingSlotId: billItems.parkingSlotId,
+      houseImprovement: billItems.houseImprovement,
     })
     .from(billItems)
     .where(eq(billItems.billId, bill.id));

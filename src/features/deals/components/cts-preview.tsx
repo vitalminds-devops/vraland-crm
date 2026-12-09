@@ -60,14 +60,32 @@ export function PrintCtsButton() {
 }
 
 /**
- * The filled-in contract as Word lays it out, page by page. It renders in a frame so printing
+ * The filled-in contract (or AR, or LOI) as Word lays it out, page by page. It renders in a frame so printing
  * shows only the contract, never the app around it. Every time the page is shown it is made
  * again from the latest details, even when the app kept the page from an earlier visit.
  */
-export function CtsPreview({ src }: { src: string }) {
+const copy = {
+  cts: {
+    title: "Contract to Sell preview",
+    loading: "Filling in the contract…",
+    failed: "Couldn't make the CTS. Try again.",
+  },
+  ar: {
+    title: "Acknowledgement receipt preview",
+    loading: "Filling in the AR…",
+    failed: "Couldn't make the AR. Try again.",
+  },
+  loi: {
+    title: "Letter of intent preview",
+    loading: "Filling in the LOI…",
+    failed: "Couldn't make the LOI. Try again.",
+  },
+};
+
+export function CtsPreview({ src, kind = "cts" }: { src: string; kind?: keyof typeof copy }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
-  const [problem, setProblem] = useState("Couldn't make the CTS. Try again.");
+  const [problem, setProblem] = useState(copy[kind].failed);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -129,13 +147,13 @@ export function CtsPreview({ src }: { src: string }) {
     <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/40">
       {status !== "ready" && (
         <p className="p-6 text-center text-[13px] text-muted-foreground" role="status">
-          {status === "loading" ? "Filling in the contract…" : problem}
+          {status === "loading" ? copy[kind].loading : problem}
         </p>
       )}
       <iframe
         ref={frameRef}
         id={FRAME_ID}
-        title="Contract to Sell preview"
+        title={copy[kind].title}
         className={cn("block w-full border-0", status !== "ready" && "h-0")}
       />
     </div>

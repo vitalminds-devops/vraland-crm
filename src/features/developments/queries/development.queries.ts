@@ -222,5 +222,23 @@ export async function getCtsTemplateRecord(developmentId: string) {
       ),
     )
     .limit(1);
-  return row?.storageKey ? { storageKey: row.storageKey, name: row.name ?? "CTS template.docx" } : null;
+  return row?.storageKey
+    ? { storageKey: row.storageKey, name: row.name ?? "CTS template.docx" }
+    : null;
+}
+
+/** Each development's CTS template for the Documents page's Templates list, by name. */
+export async function listCtsTemplates() {
+  const context = await requirePermission("developments.update");
+  return db
+    .select({
+      developmentId: developments.id,
+      developmentName: developments.name,
+      storageKey: developments.ctsTemplateStorageKey,
+      name: developments.ctsTemplateName,
+    })
+    .from(developments)
+    .where(eq(developments.organizationId, context.organizationId))
+    .orderBy(asc(developments.name))
+    .limit(200);
 }

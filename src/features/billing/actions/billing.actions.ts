@@ -4,8 +4,10 @@ import { formatAmount, formatMoney, toAmount, toCents } from "@/lib/utils/money"
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import type { z } from "zod";
 import { db } from "@/db";
 import {
+  acknowledgementReceipts,
   auditLogs,
   billItems,
   billScheduleRows,
@@ -36,6 +38,7 @@ import {
   dealReservationReceived,
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
+import { receiptPayment } from "../lib/receipt-payment";
 import { lineVat } from "../lib/vat";
 import { keptLineIds, lineTotals, retermedLineIds } from "../lib/bill-lines";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
@@ -199,6 +202,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
         unitId: item.unitId && dealUnits.has(item.unitId) ? item.unitId : null,
         parkingSlotId:
           item.parkingSlotId && dealSlots.has(item.parkingSlotId) ? item.parkingSlotId : null,
+        houseImprovement: item.houseImprovement,
         unitLabel: item.unitLabel,
         unitPrice: toAmount(item.unitPrice),
         miscellaneousFee: toAmount(item.miscellaneousFee),
@@ -213,6 +217,7 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
           id: billItems.id,
           unitId: billItems.unitId,
           parkingSlotId: billItems.parkingSlotId,
+          houseImprovement: billItems.houseImprovement,
           unitLabel: billItems.unitLabel,
           unitPrice: billItems.unitPrice,
           vatRate: billItems.vatRate,
@@ -274,11 +279,75 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
     if (outcome.kind === "missing") return notFoundFailure("Opportunity");
     if (outcome.kind === "refused") return validationFailure(outcome.message);
     refresh(value.dealId, outcome.propertyIds);
+    // The bill is saved; an AR that can't become a payment yet waits for the next save.
+    await recordReceiptPayments(context, value.dealId, outcome.id).catch((error) =>
+      logError("AR payments not recorded", error, {
+        operation: "billing_receipt_payment",
+        dealId: value.dealId,
+      }),
+    );
     return success({ id: outcome.id });
   } catch (error) {
     if (error instanceof InventoryUnavailable) return failure(conflict(error.message));
     logError("Bill save failed", error, { operation: "billing_save_bill" });
     return databaseFailure("Couldn't save the bill.");
+  }
+}
+
+/**
+ * Each of the deal's ARs not yet a payment becomes one on the bill, on the unit it was for (else
+ * the first). One refused by the payment rules stays waiting and is tried again on the next save.
+ */
+async function recordReceiptPayments(
+  context: AuthorizationContext,
+  dealId: string,
+  billId: string,
+) {
+  const waiting = await db
+    .select({
+      id: acknowledgementReceipts.id,
+      amount: acknowledgementReceipts.amount,
+      paidOn: acknowledgementReceipts.paidOn,
+      method: acknowledgementReceipts.method,
+      classification: acknowledgementReceipts.classification,
+      referenceNo: acknowledgementReceipts.referenceNo,
+      notes: acknowledgementReceipts.notes,
+      slipDocumentId: acknowledgementReceipts.transactionSlipDocumentId,
+      unitIds: acknowledgementReceipts.unitIds,
+      fields: acknowledgementReceipts.fields,
+    })
+    .from(acknowledgementReceipts)
+    .where(
+      and(
+        eq(acknowledgementReceipts.organizationId, context.organizationId),
+        eq(acknowledgementReceipts.dealId, dealId),
+        isNull(acknowledgementReceipts.paymentId),
+      ),
+    )
+    .orderBy(asc(acknowledgementReceipts.createdAt));
+  if (!waiting.length) return;
+  const lines = await db
+    .select({
+      id: billItems.id,
+      unitId: billItems.unitId,
+      houseImprovement: billItems.houseImprovement,
+    })
+    .from(billItems)
+    .where(eq(billItems.billId, billId))
+    .orderBy(asc(billItems.position));
+  for (const receipt of waiting) {
+    const parsed = paymentSchema.safeParse(receiptPayment(receipt, billId, lines));
+    const result = parsed.success
+      ? await recordPaymentAs(context, parsed.data, undefined, {
+          id: receipt.id,
+          slipDocumentId: receipt.slipDocumentId,
+        })
+      : null;
+    if (!result?.success)
+      logError("AR not recorded as a payment", result?.error ?? parsed.error, {
+        operation: "billing_receipt_payment",
+        receiptId: receipt.id,
+      });
   }
 }
 
@@ -301,6 +370,21 @@ export async function recordPayment(
       "Transaction slips are only accepted for Online and Bank transfer payments.",
     );
   }
+  return recordPaymentAs(context, value, transactionSlip);
+}
+
+/**
+ * Records a checked payment on its bill: the balance and fee rules, the inventory, then the stage
+ * moves it unlocks. An AR becoming a payment comes through here too, without a slip, and is
+ * linked to the payment in the same transaction.
+ */
+async function recordPaymentAs(
+  context: AuthorizationContext,
+  value: z.output<typeof paymentSchema>,
+  transactionSlip?: File,
+  /** The AR it comes from, with the slip uploaded with it. */
+  fromReceipt?: { id: string; slipDocumentId: string | null },
+): Promise<ActionResult<{ id: string; message: string }>> {
   let storedKey: string | undefined;
   let savedPaymentId: string | undefined;
 
@@ -433,7 +517,7 @@ export async function recordPayment(
           };
       }
 
-      let transactionSlipDocumentId: string | null = null;
+      let transactionSlipDocumentId = fromReceipt?.slipDocumentId ?? null;
       if (transactionSlip && slipBody) {
         transactionSlipDocumentId = randomUUID();
         storedKey = `${context.organizationId}/payments/${transactionSlipDocumentId}.${requirementFileTypes[transactionSlip.type]}`;
@@ -478,6 +562,11 @@ export async function recordPayment(
           recordedBy: context.userId,
         })
         .returning({ id: payments.id });
+      if (fromReceipt)
+        await tx
+          .update(acknowledgementReceipts)
+          .set({ paymentId: payment.id })
+          .where(eq(acknowledgementReceipts.id, fromReceipt.id));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,

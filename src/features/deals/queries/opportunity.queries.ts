@@ -185,6 +185,9 @@ export async function estimateSelection(
       price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
       reservationFee: unitTypes.reservationFee,
       monthlyAmortization: unitTypes.monthlyAmortization,
+      hiPrice: unitTypes.houseImprovementPrice,
+      hiReservationFee: unitTypes.houseImprovementReservationFee,
+      hiMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
     })
     .from(units)
     .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
@@ -290,7 +293,19 @@ export async function estimateSelection(
     buildingTitle: building.title,
     /** Codes and prices of the selected units, in code order. */
     selectedUnits: selected
-      .map((unit) => ({ id: unit.id, code: unit.code, price: unit.price! }))
+      .map((unit) => ({
+        id: unit.id,
+        code: unit.code,
+        price: unit.price!,
+        // Its type's House improvement, billed on a line of its own; null for none.
+        houseImprovement: unit.hiPrice
+          ? {
+              price: unit.hiPrice,
+              reservationFee: unit.hiReservationFee,
+              monthlyAmortization: unit.hiMonthlyAmortization,
+            }
+          : null,
+      }))
       .sort((a, b) => a.code.localeCompare(b.code)),
     /** Identifiers and prices of the selected parking slots, in order. */
     selectedSlots,

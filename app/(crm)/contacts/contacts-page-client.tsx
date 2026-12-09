@@ -36,6 +36,7 @@ type ContactsPageClientProps = {
   canCreate: boolean;
   canEdit: boolean;
   canViewDocuments: boolean;
+  canMoveToOpportunity: boolean;
   canArchive: boolean;
   canReassign: boolean;
   /** Super administrators may override the lock on won sales. */
@@ -51,6 +52,7 @@ export function ContactsPageClient({
   canCreate,
   canEdit,
   canViewDocuments,
+  canMoveToOpportunity,
   canArchive,
   canReassign,
   isSuperAdmin,
@@ -79,6 +81,7 @@ export function ContactsPageClient({
           canCreate={canCreate}
           canEdit={canEdit}
           canViewDocuments={canViewDocuments}
+          canMoveToOpportunity={canMoveToOpportunity}
           canArchive={canArchive}
           canReassign={canReassign}
           onReassignBroker={handleSingleContactReassign}

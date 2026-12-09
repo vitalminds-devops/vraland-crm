@@ -168,6 +168,16 @@ export const unitTypes = pgTable(
     /** Per unit of this type; null uses the property's. */
     reservationFee: numeric("reservation_fee", { precision: 18, scale: 2 }),
     monthlyAmortization: numeric("monthly_amortization", { precision: 18, scale: 2 }),
+    /** A House improvement sold with each unit of this type, billed on its own line; null for none. */
+    houseImprovementPrice: numeric("house_improvement_price", { precision: 18, scale: 2 }),
+    houseImprovementReservationFee: numeric("house_improvement_reservation_fee", {
+      precision: 18,
+      scale: 2,
+    }),
+    houseImprovementMonthlyAmortization: numeric("house_improvement_monthly_amortization", {
+      precision: 18,
+      scale: 2,
+    }),
     /** The unit's top-view design: its outline and rooms. */
     layout: jsonb().$type<UnitDesign>(),
     createdAt,

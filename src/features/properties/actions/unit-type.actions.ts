@@ -47,6 +47,17 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
     .limit(1);
   if (!property) return notFoundFailure("Property");
 
+  // No price means no House improvement, so its fees go too.
+  const hasHouseImprovement = value.houseImprovementPrice !== null;
+  const houseImprovement = {
+    houseImprovementPrice: toAmount(value.houseImprovementPrice),
+    houseImprovementReservationFee: hasHouseImprovement
+      ? toAmount(value.houseImprovementReservationFee)
+      : null,
+    houseImprovementMonthlyAmortization: hasHouseImprovement
+      ? toAmount(value.houseImprovementMonthlyAmortization)
+      : null,
+  };
   // Amounts need "Manage prices"; without it a type can still be designed and renamed.
   if (!hasPermission(context, "properties.manage_prices")) {
     const [current] = value.id
@@ -55,6 +66,9 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
             price: unitTypes.price,
             reservationFee: unitTypes.reservationFee,
             monthlyAmortization: unitTypes.monthlyAmortization,
+            houseImprovementPrice: unitTypes.houseImprovementPrice,
+            houseImprovementReservationFee: unitTypes.houseImprovementReservationFee,
+            houseImprovementMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
           })
           .from(unitTypes)
           .where(and(eq(unitTypes.id, value.id), eq(unitTypes.propertyId, property.id)))
@@ -65,6 +79,7 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
         price: toAmount(value.price),
         reservationFee: toAmount(value.reservationFee),
         monthlyAmortization: toAmount(value.monthlyAmortization),
+        ...houseImprovement,
       })
     )
       return failure(outOfScope(pricesNeedPermission));
@@ -79,6 +94,7 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
     price: toAmount(value.price),
     reservationFee: toAmount(value.reservationFee),
     monthlyAmortization: toAmount(value.monthlyAmortization),
+    ...houseImprovement,
     layout: value.layout,
     updatedAt: new Date(),
   };
