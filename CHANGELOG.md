@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-09
+
 ### Changed
 
 - Error pages carry the VRA look: the VRA mark, a clear title and a Try again button.
