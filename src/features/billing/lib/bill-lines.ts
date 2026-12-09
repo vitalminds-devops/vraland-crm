@@ -119,3 +119,23 @@ export function retermedLineIds(
     return unchanged ? [] : [line.id as string];
   });
 }
+
+/**
+ * The miscellaneous fee rates the lines carry, each as a percent of its own price: "7%", or
+ * "7%, 5%" when they differ. Empty when no line has one.
+ */
+export const miscRates = (
+  lines: readonly { unitPrice: string | number; miscellaneousFee: string | number }[],
+) =>
+  [
+    ...new Set(
+      lines
+        .filter((line) => cents(line.miscellaneousFee) > 0 && cents(line.unitPrice) > 0)
+        .map(
+          (line) =>
+            Math.round((cents(line.miscellaneousFee) / cents(line.unitPrice)) * 10000) / 100,
+        ),
+    ),
+  ]
+    .map((rate) => `${rate}%`)
+    .join(", ");

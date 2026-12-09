@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The bill shows each line's own miscellaneous fee rate (as 7%), not the total fee over the whole price.
+
 ## [0.40.1] - 2026-12-09
 
 ### Changed

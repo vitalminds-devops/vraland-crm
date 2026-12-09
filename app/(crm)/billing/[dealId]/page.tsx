@@ -35,6 +35,7 @@ import { formatContactName } from "@/features/contacts/lib/helpers";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./print.module.css";
+import { miscRates } from "@/features/billing/lib/bill-lines";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 import { splitLines } from "@/features/billing/lib/parking-lines";
@@ -131,8 +132,8 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const miscFee = bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0);
   const vat = bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0);
   const rates = vatRates(bill.lines);
-  // MCC is a rate of the unit price, before the discount.
-  const miscPercent = sellingPrice > 0 ? Math.round((miscFee / sellingPrice) * 10000) / 100 : null;
+  // Each line's own MCC rate (as VAT shows its rates), not the total over the whole price.
+  const miscRate = miscRates(bill.lines);
   const address = applicant.completeAddress;
   // Line labels repeat the project, which already has its own row.
   const shortLabel = (label: string) =>
@@ -389,7 +390,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 </div>
               )}
               <div>
-                <dt>Miscellaneous fee{miscPercent === null ? "" : ` (${miscPercent}%)`}</dt>
+                <dt>Miscellaneous fee{miscRate ? ` (${miscRate})` : ""}</dt>
                 <dd>{peso(miscFee)}</dd>
               </div>
               <div className={styles.billTotal}>
@@ -547,7 +548,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   )}
                   {vat > 0 && <Line label={`VAT${rates ? ` · ${rates}` : ""}`} value={peso(vat)} />}
                   <Line
-                    label={`Miscellaneous fee${miscPercent === null ? "" : ` · ${miscPercent}%`}`}
+                    label={`Miscellaneous fee${miscRate ? ` · ${miscRate}` : ""}`}
                     value={peso(miscFee)}
                   />
                   <Line label="Total" value={peso(bill.total)} total />

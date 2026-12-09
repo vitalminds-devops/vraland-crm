@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { keptLineIds, lineTotals, retermedLineIds, shareAmount, shareSchedule } from "./bill-lines";
+import {
+  keptLineIds,
+  lineTotals,
+  miscRates,
+  retermedLineIds,
+  shareAmount,
+  shareSchedule,
+} from "./bill-lines";
 
 it("includes changes to parking VAT in the whole bill total", () => {
   const unit = { unitPrice: "10000000", vatRate: "0", miscellaneousFee: "100500" };
@@ -101,4 +108,14 @@ it("keeps a unit's line and its House improvement line apart when saving", () =>
     { unitId: "u1", parkingSlotId: null, unitLabel: "Unit 1A", houseImprovement: false },
   ];
   expect(keptLineIds(saved, next)).toEqual(["hi", "own"]);
+});
+
+it("shows each line's own MCC rate, not the total over the whole bill", () => {
+  const unit = { unitPrice: "1800000", miscellaneousFee: "126000" };
+  const improvement = { unitPrice: "500000", miscellaneousFee: "35000" };
+  const parking = { unitPrice: "350000", miscellaneousFee: "0" };
+  // 161,000 over 2,650,000 would read 6.08%; each line is 7%.
+  expect(miscRates([unit, improvement, parking])).toBe("7%");
+  expect(miscRates([unit, { unitPrice: "1000000", miscellaneousFee: "50000" }])).toBe("7%, 5%");
+  expect(miscRates([parking])).toBe("");
 });
