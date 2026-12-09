@@ -212,15 +212,30 @@ async function CtsTab({
       templates={
         canEditTemplates && (
           <TemplatesButton
-            rows={templates.map((template) => ({
-              key: template.developmentId,
-              title: template.developmentName,
-              fileName: template.storageKey ? (template.name ?? "CTS template.docx") : null,
-              downloadHref: `/api/developments/${template.developmentId}/cts`,
-              upload: saveCtsTemplate,
-              remove: removeCtsTemplate.bind(null, template.developmentId),
-              formFields: { developmentId: template.developmentId },
-            }))}
+            // Each development has two contracts: the units' CTS and the Fit-Out Agreement made
+            // for House improvement lines.
+            rows={templates.flatMap((template) => [
+              {
+                key: `${template.developmentId}-cts`,
+                title: `CTS · ${template.developmentName}`,
+                fileName: template.storageKey ? (template.name ?? "CTS template.docx") : null,
+                downloadHref: `/api/developments/${template.developmentId}/cts`,
+                upload: saveCtsTemplate,
+                remove: removeCtsTemplate.bind(null, template.developmentId, "cts"),
+                formFields: { developmentId: template.developmentId, kind: "cts" },
+              },
+              {
+                key: `${template.developmentId}-fit-out`,
+                title: `Fit-out · ${template.developmentName}`,
+                fileName: template.fitOutStorageKey
+                  ? (template.fitOutName ?? "Fit-out template.docx")
+                  : null,
+                downloadHref: `/api/developments/${template.developmentId}/cts?kind=fitOut`,
+                upload: saveCtsTemplate,
+                remove: removeCtsTemplate.bind(null, template.developmentId, "fitOut"),
+                formFields: { developmentId: template.developmentId, kind: "fitOut" },
+              },
+            ])}
             fieldGroups={[
               {
                 title: "CTS fields",

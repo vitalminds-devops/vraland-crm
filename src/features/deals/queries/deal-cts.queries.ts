@@ -114,6 +114,7 @@ async function ctsLines(billId: string, developmentId: string | null) {
       reservationFee: billItems.reservationFee,
       monthlyAmortization: billItems.monthlyAmortization,
       unitId: billItems.unitId,
+      houseImprovement: billItems.houseImprovement,
       unitDevelopmentId: sql<
         string | null
       >`coalesce(${units.developmentId}, ${properties.developmentId})`,
@@ -147,6 +148,7 @@ export async function getDealCts(id: string, lineId?: string | null) {
       reservationFee: deals.reservationFee,
       monthlyAmortization: deals.monthlyAmortization,
       storageKey: developments.ctsTemplateStorageKey,
+      fitOutKey: developments.fitOutTemplateStorageKey,
       city: developments.city,
       bill: bills,
     })
@@ -203,6 +205,10 @@ export async function getDealCts(id: string, lineId?: string | null) {
   const choices = lines.filter((line) => line.choosable);
   const chosen = choices.find((line) => line.id === lineId) ?? choices[0];
   if (!chosen) return null;
+  // A House improvement line is made from the Fit-Out Agreement; there is nothing to make
+  // until that template is uploaded.
+  const storageKey = chosen.houseImprovement ? record.fitOutKey : record.storageKey;
+  if (!storageKey) return null;
   // The line's own schedule, as Billing shows it: the one staff saved, else its part of a
   // whole-bill schedule from before, else one made from its part of the quoted terms.
   const totals = lineTotals(lines, record.bill.reservationDiscount).map((line) => line.total);
@@ -232,12 +238,14 @@ export async function getDealCts(id: string, lineId?: string | null) {
           floor: floors.label,
           floorLayout: floors.layout,
           type: unitTypes.name,
+          tower: properties.title,
           own: units.floorArea,
           typeArea: unitTypes.floorArea,
           typeDesign: unitTypes.layout,
         })
         .from(units)
         .innerJoin(floors, eq(units.floorId, floors.id))
+        .innerJoin(properties, eq(units.propertyId, properties.id))
         .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
         .where(eq(units.id, chosen.unitId))
     : [];
@@ -290,10 +298,16 @@ export async function getDealCts(id: string, lineId?: string | null) {
       schedule,
     }),
     signing: { on: manilaToday(), place: record.city ?? "" },
+    tower: unitRows[0]?.tower ?? "",
+    // The unit's own line: this one, or for a House improvement line, the unit it goes with.
+    unitPrice: lines.find(
+      (line) => line.unitId && line.unitId === chosen.unitId && !line.houseImprovement,
+    )?.unitPrice,
   };
+  const label = unitRows[0]?.code ?? chosen.slotCode ?? chosen.unitLabel;
   return {
-    storageKey: record.storageKey,
-    fileName: `CTS ${record.code} ${unitRows[0]?.code ?? chosen.slotCode ?? chosen.unitLabel}.docx`,
+    storageKey,
+    fileName: `${chosen.houseImprovement ? "Fit-out" : "CTS"} ${record.code} ${label}.docx`,
     input,
   };
 }

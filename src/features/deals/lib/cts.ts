@@ -30,6 +30,13 @@ export const CTS_FIELDS = [
   ["months", "Number of monthly payments"],
   ["first_installment", "First monthly payment"],
   ["balance", "Balance after them"],
+  ["reservation_date", "Date the reservation is due"],
+  ["equity", "Equity: the monthly payments added up"],
+  ["first_due", "First monthly payment's due date"],
+  ["last_due", "Last monthly payment's due date"],
+  ["loan_balance", "Loan takeout balance: the price less the reservation and equity"],
+  ["tower", "Tower"],
+  ["unit_price", "The unit's own price, for the Fit-Out Agreement"],
   [
     "schedule",
     "Payment schedule rows: {#schedule}{label} {due} {amount} {misc} {total}{/schedule}",
@@ -74,6 +81,10 @@ export type CtsInput = {
   schedule: { label: string; amount: string; dueOn?: string }[];
   /** The day it is made (`yyyy-MM-dd`) and where: the development's city. */
   signing: { on: string; place: string };
+  /** The tower the unit is in; empty for parking or other lines. */
+  tower?: string;
+  /** The unit's own line price (for a House improvement line, the unit it improves). */
+  unitPrice?: string;
 };
 
 const MONTHS = [
@@ -139,22 +150,21 @@ export function forLine(input: {
     (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
     0,
   );
-  const split = input.schedule.map((row) => cents(row.amount));
-  // The bill also schedules the miscellaneous fee; the contract's schedule pays the purchase
-  // price, so each payment keeps the price's share, the last one taking the rounding.
+  const misc = sold.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0);
+  // The bill's schedule carries the miscellaneous fee on the monthly payments (spreadMisc); the
+  // contract's schedule pays the purchase price, so each payment gives back its exact share. The
+  // reservation carries none and stays whole; the last payment takes any rounding.
   const price = itemsTotal - discount + vat;
-  const scheduled = split.reduce((sum, part) => sum + part, 0);
-  const amounts = scheduled ? split.map((part) => Math.round((part * price) / scheduled)) : split;
-  if (scheduled && amounts.length)
+  const spread = spreadMisc(input.schedule, misc);
+  const amounts = input.schedule.map((row, index) => cents(row.amount) - spread[index]);
+  if (amounts.length)
     amounts[amounts.length - 1] += price - amounts.reduce((sum, part) => sum + part, 0);
   return {
     bill: {
       itemsTotal: (itemsTotal / 100).toFixed(2),
       reservationDiscount: (discount / 100).toFixed(2),
       vatAmount: (vat / 100).toFixed(2),
-      miscellaneousFee: (
-        sold.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0) / 100
-      ).toFixed(2),
+      miscellaneousFee: (misc / 100).toFixed(2),
     },
     schedule: input.schedule.map((row, index) => ({
       ...row,
@@ -289,6 +299,9 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
       ? { balance: amount(balance / 100), balance_words: amountInWords(balance / 100) }
       : money("balance", 0)),
     ...signingFields(input.signing),
+    ...termFields(input.schedule, price, reservation),
+    tower: input.tower ?? "",
+    ...money("unit_price", toCents(input.unitPrice ?? "0")),
     has_vat: toCents(input.bill.vatAmount) ? "yes" : "",
     ...scheduleTable(
       input.schedule,
@@ -347,6 +360,27 @@ function scheduleTable(
     schedule_vat_total: peso(paid.length ? vat : 0),
     schedule_misc_total: peso(miscTotal),
     schedule_grand_total: peso(total + miscTotal),
+  };
+}
+
+/**
+ * The payment terms as a Contract to Sell states them: when the reservation is due, the equity
+ * (the monthly payments added up) and when it starts and ends, and the loan takeout balance left
+ * after both. Empty where the schedule has no such payments.
+ */
+function termFields(schedule: CtsInput["schedule"], price: number, reservation: number) {
+  const due = (on?: string) => (on ? longDate.format(new Date(`${on}T00:00:00Z`)) : "");
+  const months = schedule.filter((row) => row.label !== "Reservation" && row.label !== "Balance");
+  const equity = months.reduce((sum, row) => sum + toCents(row.amount), 0);
+  const loan = Math.max(0, price - reservation - equity);
+  return {
+    reservation_date: due(schedule.find((row) => row.label === "Reservation")?.dueOn),
+    equity: equity ? amount(equity / 100) : "",
+    equity_words: equity ? amountInWords(equity / 100) : "",
+    first_due: due(months[0]?.dueOn),
+    last_due: due(months.at(-1)?.dueOn),
+    loan_balance: price && loan ? amount(loan / 100) : "",
+    loan_balance_words: price && loan ? amountInWords(loan / 100) : "",
   };
 }
 

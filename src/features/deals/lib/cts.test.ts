@@ -353,8 +353,8 @@ it("sells one line: the others leave the price and VAT, and it keeps its share o
   });
 });
 
-it("scales the payments to the purchase price, leaving out the miscellaneous fee", () => {
-  // A 4,800,000 unit billed with a 6.5% miscellaneous fee: 5,112,000 scheduled (parking aside).
+it("gives back each payment's miscellaneous share, leaving the reservation whole", () => {
+  // A 4,800,000 unit with a 312,000 miscellaneous fee, paid within its two monthly payments.
   const result = forLine({
     lines: [
       { unitPrice: "4800000", vatRate: "0", miscellaneousFee: "312000", chosen: true },
@@ -362,14 +362,20 @@ it("scales the payments to the purchase price, leaving out the miscellaneous fee
     ],
     reservationDiscount: "0",
     schedule: [
-      { label: "Reservation", amount: "51120" },
-      { label: "Month 1", amount: "102240" },
-      { label: "Balance", amount: "4958640" },
+      { label: "Reservation", amount: "15000" },
+      { label: "Month 1", amount: "256000" },
+      { label: "Month 2", amount: "256000" },
+      { label: "Balance", amount: "4585000" },
     ],
   });
   const total = result.schedule.reduce((sum, row) => sum + Number(row.amount), 0);
   expect(total).toBe(4_800_000);
-  expect(result.schedule[0].amount).toBe("48000.00");
+  expect(result.schedule.map((row) => row.amount)).toEqual([
+    "15000.00",
+    "100000.00",
+    "100000.00",
+    "4585000.00",
+  ]);
   expect(ctsFields({ ...input, ...result }).schedule_total).toBe("4,800,000.00");
   // Only this line's miscellaneous fee; parking's goes on its own contract.
   expect(result.bill.miscellaneousFee).toBe("312000.00");
@@ -459,5 +465,37 @@ it("adds the miscellaneous fee to the monthly payments, not the Balance, with th
     schedule_total: "1,120,000.00",
     schedule_misc_total: "1,000.01",
     schedule_grand_total: "1,121,000.01",
+  });
+});
+
+it("states the terms as the Contract to Sell does: reservation, equity and loan balance", () => {
+  // ₱1,800,000 with a ₱126,000 miscellaneous fee paid within 30 monthly payments of ₱8,500.
+  const months = Array.from({ length: 30 }, (_, index) => ({
+    label: `Month ${index + 1}`,
+    amount: "12700",
+    dueOn: `${2027 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-07`,
+  }));
+  const result = forLine({
+    lines: [{ unitPrice: "1800000", vatRate: "0", miscellaneousFee: "126000", chosen: true }],
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "15000", dueOn: "2026-12-07" },
+      ...months,
+      { label: "Balance", amount: "1530000", dueOn: "2029-07-07" },
+    ],
+  });
+  const fields = ctsFields({ ...input, ...result, tower: "Tower 1", unitPrice: "1800000" });
+  expect(fields).toMatchObject({
+    reservation: "15,000.00",
+    reservation_date: "December 7, 2026",
+    months: "30",
+    first_installment: "8,500.00",
+    equity: "255,000.00",
+    first_due: "January 7, 2027",
+    last_due: "June 7, 2029",
+    loan_balance: "1,530,000.00",
+    loan_balance_words: "ONE MILLION FIVE HUNDRED THIRTY THOUSAND",
+    tower: "Tower 1",
+    unit_price: "1,800,000.00",
   });
 });

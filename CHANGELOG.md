@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each development can have a Fit-Out Agreement template beside its CTS (Paperwork › CTS › Templates). A House improvement line's contract is made from it. Run migration 0103 first.
+- New CTS fields for the payment terms: reservation date, equity, first and last due dates, loan takeout balance, tower and the unit's price.
+
+### Fixed
+
+- A CTS showed the reservation and monthly payments slightly low; they now match the bill, with the reservation in full.
+- Unit tiles in Move to Opportunity and Generate AR show the whole unit identifier; the section name beside it is shortened instead.
+
 ## [0.39.0] - 2026-12-09
 
 ### Added

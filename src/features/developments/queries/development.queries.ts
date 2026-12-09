@@ -210,10 +210,16 @@ export async function getDevelopmentCoverImageRecord(developmentId: string) {
   return row ?? null;
 }
 
-export async function getCtsTemplateRecord(developmentId: string) {
+/** One of the development's contract templates as uploaded: the CTS, or with `fitOut` the Fit-Out Agreement. */
+export async function getCtsTemplateRecord(developmentId: string, fitOut = false) {
   const context = await requirePermission("developments.view");
   const [row] = await db
-    .select({ storageKey: developments.ctsTemplateStorageKey, name: developments.ctsTemplateName })
+    .select({
+      storageKey: fitOut
+        ? developments.fitOutTemplateStorageKey
+        : developments.ctsTemplateStorageKey,
+      name: fitOut ? developments.fitOutTemplateName : developments.ctsTemplateName,
+    })
     .from(developments)
     .where(
       and(
@@ -223,7 +229,10 @@ export async function getCtsTemplateRecord(developmentId: string) {
     )
     .limit(1);
   return row?.storageKey
-    ? { storageKey: row.storageKey, name: row.name ?? "CTS template.docx" }
+    ? {
+        storageKey: row.storageKey,
+        name: row.name ?? (fitOut ? "Fit-out template.docx" : "CTS template.docx"),
+      }
     : null;
 }
 
@@ -236,6 +245,8 @@ export async function listCtsTemplates() {
       developmentName: developments.name,
       storageKey: developments.ctsTemplateStorageKey,
       name: developments.ctsTemplateName,
+      fitOutStorageKey: developments.fitOutTemplateStorageKey,
+      fitOutName: developments.fitOutTemplateName,
     })
     .from(developments)
     .where(eq(developments.organizationId, context.organizationId))

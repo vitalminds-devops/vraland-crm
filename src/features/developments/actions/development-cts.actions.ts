@@ -24,9 +24,27 @@ const developmentIdSchema = z.uuid();
 /** A contract is text: 10 MB leaves room for a logo or a scanned signature. */
 const templateLimit = 10 * 1024 * 1024;
 
-async function loadTarget(organizationId: string, developmentId: string) {
+/** A development's two contracts: the units' CTS and the Fit-Out Agreement for House improvement. */
+const kinds = {
+  cts: {
+    key: developments.ctsTemplateStorageKey,
+    keyField: "ctsTemplateStorageKey",
+    nameField: "ctsTemplateName",
+    folder: "cts",
+  },
+  fitOut: {
+    key: developments.fitOutTemplateStorageKey,
+    keyField: "fitOutTemplateStorageKey",
+    nameField: "fitOutTemplateName",
+    folder: "fit-out",
+  },
+} as const;
+type Kind = keyof typeof kinds;
+const kindOf = (value: unknown): Kind => (value === "fitOut" ? "fitOut" : "cts");
+
+async function loadTarget(organizationId: string, developmentId: string, kind: Kind) {
   const [row] = await db
-    .select({ id: developments.id, storageKey: developments.ctsTemplateStorageKey })
+    .select({ id: developments.id, storageKey: kinds[kind].key })
     .from(developments)
     .where(and(eq(developments.id, developmentId), eq(developments.organizationId, organizationId)))
     .limit(1);
@@ -43,9 +61,14 @@ const removeQuietly = (storageKey: string, developmentId: string) =>
       }),
     );
 
-/** Saves the development's Contract to Sell template, replacing the old one. */
+/**
+ * Saves one of the development's contract templates (`kind`: the CTS, or the Fit-Out Agreement
+ * for House improvement), replacing the old one.
+ */
 export async function saveCtsTemplate(formData: FormData): Promise<ActionResult> {
   const context = await requirePermission("developments.update");
+  const kind = kindOf(formData.get("kind"));
+  const { keyField, nameField, folder } = kinds[kind];
 
   const parsed = developmentIdSchema.safeParse(formData.get("developmentId"));
   if (!parsed.success) return validationFailure("Couldn't find that development.");
@@ -57,17 +80,17 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
   const problem = ctsTemplateError(body);
   if (problem) return validationFailure(problem);
 
-  const development = await loadTarget(context.organizationId, parsed.data);
+  const development = await loadTarget(context.organizationId, parsed.data, kind);
   if (!development) return failureFrom("NOT_FOUND", "Couldn't find that development.");
 
-  const storageKey = `${context.organizationId}/developments/${development.id}/cts/${randomUUID()}.docx`;
+  const storageKey = `${context.organizationId}/developments/${development.id}/${folder}/${randomUUID()}.docx`;
   const name = file.name.slice(0, 255);
   try {
     await getDocumentStorage().put(storageKey, body);
     await db.transaction(async (tx) => {
       await tx
         .update(developments)
-        .set({ ctsTemplateStorageKey: storageKey, ctsTemplateName: name, updatedAt: new Date() })
+        .set({ [keyField]: storageKey, [nameField]: name, updatedAt: new Date() })
         .where(eq(developments.id, development.id));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
@@ -75,8 +98,8 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
         action: "update",
         entityType: "development",
         entityId: development.id,
-        oldValues: { ctsTemplateStorageKey: development.storageKey },
-        newValues: { ctsTemplateStorageKey: storageKey, ctsTemplateName: name },
+        oldValues: { [keyField]: development.storageKey },
+        newValues: { [keyField]: storageKey, [nameField]: name },
       });
     });
   } catch (error) {
@@ -93,19 +116,24 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
   return success();
 }
 
-export async function removeCtsTemplate(developmentId: string): Promise<ActionResult> {
+export async function removeCtsTemplate(
+  developmentId: string,
+  kindName?: string,
+): Promise<ActionResult> {
   const context = await requirePermission("developments.update");
+  const kind = kindOf(kindName);
+  const { keyField, nameField } = kinds[kind];
 
   const parsed = developmentIdSchema.safeParse(developmentId);
   if (!parsed.success) return validationFailure("Couldn't find that development.");
-  const development = await loadTarget(context.organizationId, parsed.data);
+  const development = await loadTarget(context.organizationId, parsed.data, kind);
   if (!development?.storageKey) return failureFrom("NOT_FOUND", "There's no template to remove.");
 
   try {
     await db.transaction(async (tx) => {
       await tx
         .update(developments)
-        .set({ ctsTemplateStorageKey: null, ctsTemplateName: null, updatedAt: new Date() })
+        .set({ [keyField]: null, [nameField]: null, updatedAt: new Date() })
         .where(eq(developments.id, development.id));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
@@ -113,8 +141,8 @@ export async function removeCtsTemplate(developmentId: string): Promise<ActionRe
         action: "update",
         entityType: "development",
         entityId: development.id,
-        oldValues: { ctsTemplateStorageKey: development.storageKey },
-        newValues: { ctsTemplateStorageKey: null },
+        oldValues: { [keyField]: development.storageKey },
+        newValues: { [keyField]: null },
       });
     });
   } catch (error) {

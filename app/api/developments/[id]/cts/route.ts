@@ -5,10 +5,16 @@ import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 
-/** The development's CTS template as uploaded, to edit in Word and upload again. */
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * The development's CTS template (or with `?kind=fitOut`, its Fit-Out Agreement) as uploaded, to
+ * edit in Word and upload again.
+ */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const record = await loadFileRecord(id, getCtsTemplateRecord);
+  const fitOut = new URL(request.url).searchParams.get("kind") === "fitOut";
+  const record = await loadFileRecord(id, (developmentId) =>
+    getCtsTemplateRecord(developmentId, fitOut),
+  );
   if (record instanceof NextResponse) return record;
 
   try {

@@ -40,6 +40,9 @@ export const developments = pgTable(
     /** The Contract to Sell template: a Word file whose {fields} each opportunity fills. */
     ctsTemplateStorageKey: text("cts_template_storage_key"),
     ctsTemplateName: varchar("cts_template_name", { length: 255 }),
+    /** The Fit-Out Agreement made for House improvement lines, beside the units' CTS. */
+    fitOutTemplateStorageKey: text("fit_out_template_storage_key"),
+    fitOutTemplateName: varchar("fit_out_template_name", { length: 255 }),
     status: varchar({ length: 30 }).default("active").notNull(),
     addressLine1: varchar("address_line1", { length: 255 }),
     barangay: varchar({ length: 120 }),

@@ -50,7 +50,10 @@ export function PickTile({
         >
           {selected && <Check className="size-3" strokeWidth={3} />}
         </span>
-        <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{code}</span>
+        {/* The identifier always shows whole; the note beside it gives way. */}
+        <span className="shrink-0 text-[13px] font-semibold whitespace-nowrap text-foreground">
+          {code}
+        </span>
         {note}
       </span>
       <span className="mt-1 block truncate text-[12px] font-medium tabular-nums">
