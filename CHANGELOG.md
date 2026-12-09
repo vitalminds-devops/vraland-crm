@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-09
+
 ### Added
 
 - Paperwork in the sidebar, with a tab for each document the CRM fills in: AR, LOI and CTS. Each tab's Templates button opens its Word templates, to upload, replace or download.
@@ -16,9 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CTS tab: the billed opportunities whose CTS can be generated, each with Generate CTS.
 - Contacts list: a Move to Opportunity button on each lead opens the Move to Opportunity form.
 - LOI tab: each buyer's letter of intent, filled from their AR (units, reservation fee, cash or check details), to view or download.
-- Run the database migrations (0098 to 0101) before using ARs and LOIs.
-
-- Unit types can have a House improvement (Add house improvement in the unit type designer) with its own price, reservation fee and monthly amortization. A unit of that type gets a separate House improvement line on the bill, with its own schedule and payments. Run migration 0102 first.
+- Unit types can have a House improvement (Add house improvement in the unit type designer) with its own price, reservation fee and monthly amortization. A unit of that type gets a separate House improvement line on the bill, with its own schedule and payments.
+- Run the database migrations (0098 to 0102) before using this version.
 
 ### Changed
 
