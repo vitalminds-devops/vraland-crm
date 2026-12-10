@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.48.8] - 2026-12-10
+
 ### Changed
 
 - Edit bill keeps Cancel and Save pinned to the bottom of the dialog while you scroll.
