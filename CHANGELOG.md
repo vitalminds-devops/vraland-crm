@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Unit plans present cleanly: one wall where rooms meet (no doubled walls), living, dining, kitchen, foyer and hallway left open to each other, a door into every room (where one was placed, else one added onto a shared space) and the entrance at the foyer; small rooms no longer spill their labels over walls.
+
 ## [0.48.1] - 2026-12-10
 
 ### Changed

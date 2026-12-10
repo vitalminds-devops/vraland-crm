@@ -19,6 +19,7 @@ import {
 } from "../lib/floor-layout";
 import type { Surroundings as SurroundingsKind } from "../lib/surroundings";
 import { RoomFloor, RoomName, UnitFloor } from "./game-look";
+import { planWalls } from "../lib/plan-walls";
 import { DrivingIn, ParkedCar, ParkingBayModel, PieceModel } from "./parking-scene";
 import { FloorMenu } from "./floor-menu";
 import { Surroundings } from "./surroundings";
@@ -351,28 +352,8 @@ function DesignedUnit({
 }) {
   const { width, depth } = design;
 
-  // Partitions follow each room's edges, except where the outer wall already stands.
-  const partitions = design.rooms.flatMap((room) => {
-    const [fw, fh] = footprint(room);
-    // Doors make openings, not walls.
-    if (isDoor(room.kind)) return [];
-    // A balcony outside the walls has its own railing, not partitions.
-    if (
-      room.x < -0.01 ||
-      room.y < -0.01 ||
-      room.x + fw > width + 0.01 ||
-      room.y + fh > depth + 0.01
-    )
-      return [];
-    const edges: { x: number; z: number; long: number; across: boolean }[] = [];
-    if (room.y > 0.01) edges.push({ x: room.x + fw / 2, z: room.y, long: fw, across: true });
-    if (room.y + fh < depth - 0.01)
-      edges.push({ x: room.x + fw / 2, z: room.y + fh, long: fw, across: true });
-    if (room.x > 0.01) edges.push({ x: room.x, z: room.y + fh / 2, long: fh, across: false });
-    if (room.x + fw < width - 0.01)
-      edges.push({ x: room.x + fw, z: room.y + fh / 2, long: fh, across: false });
-    return edges.map((edge) => ({ ...edge, key: `${room.id}-${edge.x}-${edge.z}` }));
-  });
+  // One wall wherever rooms meet, open between living spaces, with a door into every room.
+  const walls = planWalls(design);
 
   // A plant in the first corner no room takes, so open floor doesn't look bare.
   const corner = (
@@ -404,30 +385,32 @@ function DesignedUnit({
           >
             <RoomFloor kind={room.kind} w={room.w} h={room.h} />
             <Room kind={room.kind} w={room.w} h={room.h} />
-            {showNames && !isDoor(room.kind) && (
+            {/* A name only where it fits: a small room (hallway, laundry) stays unlabelled
+                rather than spill over its walls; a medium one drops its size. */}
+            {showNames && !isDoor(room.kind) && Math.min(fw, fh) >= 1.4 && (
               <RoomName
                 kind={room.kind}
-                w={Math.min(fw, fh * 2)}
-                size={formatRoomSize(room.w, room.h)}
+                w={Math.min(fw, fh * 2) * 0.85}
+                size={fw * fh >= 5 ? formatRoomSize(room.w, room.h) : undefined}
               />
             )}
           </group>
         );
       })}
       {corner && <Plant position={[corner[0], 0, corner[1]]} />}
-      {partitions.map((edge) => (
+      {walls.map((wall) => (
         <Wall
-          key={edge.key}
-          position={[edge.x, 0, edge.z]}
-          length={edge.long}
-          across={edge.across}
-          thickness={0.08}
+          key={`${wall.across}-${wall.at}-${wall.from}`}
+          position={
+            wall.across
+              ? [(wall.from + wall.to) / 2, 0, wall.at]
+              : [wall.at, 0, (wall.from + wall.to) / 2]
+          }
+          length={wall.to - wall.from + (wall.outer ? 0.12 : 0)}
+          across={wall.across}
+          thickness={wall.outer ? 0.12 : 0.08}
         />
       ))}
-      <Wall position={[width / 2, 0, 0]} length={width + 0.12} across thickness={0.12} />
-      <Wall position={[0, 0, depth / 2]} length={depth} across={false} thickness={0.12} />
-      <Wall position={[width, 0, depth / 2]} length={depth} across={false} thickness={0.12} />
-      <Wall position={[width / 2, 0, depth]} length={width + 0.12} across thickness={0.12} />
     </group>
   );
 }
