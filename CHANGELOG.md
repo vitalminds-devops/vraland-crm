@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-10
+
 ### Added
 
 - Every payment recorded in Billing has its AR, filled from the records (buyer, amount, how it was paid, the unit or parking it pays for, who recorded it), and every reservation payment its LOI: AR and LOI links on each payment, and on the contact's Documents.
