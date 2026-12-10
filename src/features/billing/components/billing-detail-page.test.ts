@@ -106,8 +106,9 @@ async function render() {
 it("puts per-unit prices and fees before expandable applicant details on bill creation", async () => {
   const html = await render();
   expect(html.indexOf("Bill items")).toBeLessThan(html.indexOf("Review applicant details"));
-  // One label per line, plus the column header once.
-  expect(html.match(/Miscellaneous fee \(₱\)/g)).toHaveLength(6);
+  // One label per line; each line names its kind.
+  expect(html.match(/Miscellaneous fee \(₱\)/g)).toHaveLength(5);
+  expect(html).toContain(">Unit</span>");
   expect(html).toContain("Quoted terms");
   expect(html).not.toContain("Parking fee");
   // Each quoted item names its monthly amount beside it.

@@ -349,6 +349,11 @@ export type UnitTypeFacts = {
   houseImprovementPrice?: string | null;
   houseImprovementReservationFee?: string | null;
   houseImprovementMonthlyAmortization?: string | null;
+  /** Percents of the price. */
+  vatRate?: string | null;
+  miscellaneousRate?: string | null;
+  houseImprovementVatRate?: string | null;
+  houseImprovementMiscellaneousRate?: string | null;
   layout: UnitDesign | null;
 };
 

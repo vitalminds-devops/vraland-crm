@@ -30,7 +30,13 @@ import {
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
 import { defaultSchedule } from "../lib/payment-schedule";
-import { lineTotals, missingHouseImprovement, shareAmount, shareSchedule } from "../lib/bill-lines";
+import {
+  lineTotals,
+  missingHouseImprovement,
+  shareAmount,
+  shareSchedule,
+  withTypeRates,
+} from "../lib/bill-lines";
 import { defaultVatRate } from "../lib/vat";
 import { toAmount, toCents } from "@/lib/utils/money";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
@@ -235,6 +241,10 @@ async function billLinesFor(
             hiPrice: unitTypes.houseImprovementPrice,
             hiReservationFee: unitTypes.houseImprovementReservationFee,
             hiMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
+            vatRate: unitTypes.vatRate,
+            miscellaneousRate: unitTypes.miscellaneousRate,
+            hiVatRate: unitTypes.houseImprovementVatRate,
+            hiMiscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
           })
           .from(units)
           .innerJoin(properties, eq(units.propertyId, properties.id))
@@ -319,27 +329,33 @@ async function billLinesFor(
         const label = [`Unit ${unit.code}`, unit.propertyTitle, unit.developmentName]
           .filter(Boolean)
           .join(" · ");
-        const own: BillLine = {
-          unitId: unit.id,
-          unitLabel: label,
-          unitPrice: prices[index] ?? "",
-          miscellaneousFee: "",
-          reservationFee: unit.reservationFee,
-          monthlyAmortization: unit.monthlyAmortization,
-        };
+        const own: BillLine = withTypeRates(
+          {
+            unitId: unit.id,
+            unitLabel: label,
+            unitPrice: prices[index] ?? "",
+            miscellaneousFee: "",
+            reservationFee: unit.reservationFee,
+            monthlyAmortization: unit.monthlyAmortization,
+          },
+          unit,
+        );
         // Its type's House improvement is billed on a line of its own, with its own fees.
         return Number(unit.hiPrice) > 0
           ? [
               own,
-              {
-                unitId: unit.id,
-                houseImprovement: true,
-                unitLabel: `House improvement · ${label}`,
-                unitPrice: String(unit.hiPrice),
-                miscellaneousFee: "",
-                reservationFee: unit.hiReservationFee,
-                monthlyAmortization: unit.hiMonthlyAmortization,
-              },
+              withTypeRates(
+                {
+                  unitId: unit.id,
+                  houseImprovement: true,
+                  unitLabel: `House improvement · ${label}`,
+                  unitPrice: String(unit.hiPrice),
+                  miscellaneousFee: "",
+                  reservationFee: unit.hiReservationFee,
+                  monthlyAmortization: unit.hiMonthlyAmortization,
+                },
+                { vatRate: unit.hiVatRate, miscellaneousRate: unit.hiMiscellaneousRate },
+              ),
             ]
           : [own];
       });
@@ -379,7 +395,10 @@ async function billLinesFor(
       return [
         row.dealId,
         suggested.length
-          ? suggested.map(parkingLine).map((line) => ({ ...line, vatRate: defaultVatRate(line) }))
+          ? suggested
+              .map(parkingLine)
+              // The unit type's VAT when it has one, else the usual default.
+              .map((line) => ({ ...line, vatRate: line.vatRate ?? defaultVatRate(line) }))
           : [
               {
                 unitLabel:
@@ -653,6 +672,8 @@ export async function getDealBilling(dealId: string) {
           price: unitTypes.houseImprovementPrice,
           reservationFee: unitTypes.houseImprovementReservationFee,
           monthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
+          vatRate: unitTypes.houseImprovementVatRate,
+          miscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
         })
         .from(units)
         .innerJoin(properties, eq(units.propertyId, properties.id))

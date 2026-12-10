@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Unit types have VAT (%) and Miscellaneous fee (%) for the unit and its House improvement; new bills start each line with them. Run migration 0109 first.
+
+### Changed
+
+- Edit bill shows each line as its own block: its kind (Unit, Parking, House improvement), full description, unit type and total, with price and payment terms side by side.
+
 ## [0.43.0] - 2026-12-10
 
 ### Added

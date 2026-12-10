@@ -7,6 +7,7 @@ import {
   retermedLineIds,
   shareAmount,
   shareSchedule,
+  withTypeRates,
 } from "./bill-lines";
 
 it("includes changes to parking VAT in the whole bill total", () => {
@@ -155,4 +156,15 @@ it("finds the House improvement lines an older bill is missing, at the unit's MC
       monthlyAmortization: "9166.67",
     },
   ]);
+});
+
+it("starts a new line with its unit type's miscellaneous fee and VAT", () => {
+  const line = { unitPrice: "1800000", miscellaneousFee: "" };
+  expect(withTypeRates(line, { vatRate: "12.00", miscellaneousRate: "7.00" })).toEqual({
+    unitPrice: "1800000",
+    miscellaneousFee: "126000.00",
+    vatRate: "12",
+  });
+  // Blank on the type: the line keeps its own.
+  expect(withTypeRates(line, { vatRate: null, miscellaneousRate: null })).toEqual(line);
 });

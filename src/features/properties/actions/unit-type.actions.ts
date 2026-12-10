@@ -57,6 +57,14 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
     houseImprovementMonthlyAmortization: hasHouseImprovement
       ? toAmount(value.houseImprovementMonthlyAmortization)
       : null,
+    houseImprovementVatRate: hasHouseImprovement ? toAmount(value.houseImprovementVatRate) : null,
+    houseImprovementMiscellaneousRate: hasHouseImprovement
+      ? toAmount(value.houseImprovementMiscellaneousRate)
+      : null,
+  };
+  const rates = {
+    vatRate: toAmount(value.vatRate),
+    miscellaneousRate: toAmount(value.miscellaneousRate),
   };
   // Amounts need "Manage prices"; without it a type can still be designed and renamed.
   if (!hasPermission(context, "properties.manage_prices")) {
@@ -69,6 +77,10 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
             houseImprovementPrice: unitTypes.houseImprovementPrice,
             houseImprovementReservationFee: unitTypes.houseImprovementReservationFee,
             houseImprovementMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
+            houseImprovementVatRate: unitTypes.houseImprovementVatRate,
+            houseImprovementMiscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
+            vatRate: unitTypes.vatRate,
+            miscellaneousRate: unitTypes.miscellaneousRate,
           })
           .from(unitTypes)
           .where(and(eq(unitTypes.id, value.id), eq(unitTypes.propertyId, property.id)))
@@ -80,6 +92,7 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
         reservationFee: toAmount(value.reservationFee),
         monthlyAmortization: toAmount(value.monthlyAmortization),
         ...houseImprovement,
+        ...rates,
       })
     )
       return failure(outOfScope(pricesNeedPermission));
@@ -95,6 +108,7 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
     reservationFee: toAmount(value.reservationFee),
     monthlyAmortization: toAmount(value.monthlyAmortization),
     ...houseImprovement,
+    ...rates,
     layout: value.layout,
     updatedAt: new Date(),
   };
