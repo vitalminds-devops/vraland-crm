@@ -79,6 +79,7 @@ export function EditBillButton({
             initial={initial}
             priceLocked={priceLocked}
             onSaved={() => setOpen(false)}
+            onCancel={() => setOpen(false)}
           />
         </div>
       </Modal>
@@ -90,11 +91,14 @@ export function BillForm({
   dealId,
   initial,
   onSaved,
+  onCancel,
   priceLocked = false,
 }: {
   dealId: string;
   initial: BillInitial;
   onSaved?: () => void;
+  /** Shown as Cancel beside Save, pinned to the dialog's bottom (Edit bill). */
+  onCancel?: () => void;
   priceLocked?: boolean;
 }) {
   const router = useRouter();
@@ -400,8 +404,24 @@ export function BillForm({
           {error}
         </p>
       )}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={pending} className="w-full @min-[32rem]:w-auto">
+      {/* In Edit bill, Cancel and Save stay pinned to the dialog's bottom edge while it scrolls. */}
+      <div
+        className={cn(
+          "flex justify-end gap-2",
+          onCancel &&
+            "sticky bottom-0 z-10 -mx-5 -mb-5 border-t border-border/60 bg-card/95 px-5 py-3 backdrop-blur",
+        )}
+      >
+        {onCancel && (
+          <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button
+          type="submit"
+          disabled={pending}
+          className={cn(!onCancel && "w-full @min-[32rem]:w-auto")}
+        >
           {pending ? "Saving…" : "Save bill"}
         </Button>
       </div>

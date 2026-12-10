@@ -1,5 +1,7 @@
 import "server-only";
 
+import { roleMemberCount } from "../lib/role-members";
+
 import {
   and,
   asc,
@@ -459,9 +461,7 @@ export async function listRoleCommissions() {
         name: roles.name,
         description: roles.description,
         commissionRate: roles.commissionRate,
-        members: sql<number>`(select count(*)::int from ${userRoles}
-          inner join ${users} on ${users.id} = ${userRoles.userId}
-          where ${userRoles.roleId} = ${roles.id} and ${users.deletedAt} is null)`,
+        members: roleMemberCount,
       })
       .from(roles)
       .where(eq(roles.organizationId, context.organizationId))

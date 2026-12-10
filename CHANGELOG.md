@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Edit bill keeps Cancel and Save pinned to the bottom of the dialog while you scroll.
+
+### Fixed
+
+- A team lead who is team lead on others' records can be archived again: whoever takes over is now recognised as able to be team lead.
+- A reservation AR still waiting to be recorded keeps its units reserved, so they can't go back on sale while its money is held.
+- Restoring or reactivating a user keeps their team lead when that team lead is still active.
+- Settings → Commissions shows how many users each role has, instead of 0.
+
 ## [0.48.7] - 2026-12-10
 
 ### Changed

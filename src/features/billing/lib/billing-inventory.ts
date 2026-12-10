@@ -75,6 +75,17 @@ export async function readDealPayments(tx: Transaction, dealId: string) {
  * fee raised after paying (a unit or slot added) must not put the paid-for unit back on sale.
  */
 /**
+ * Whether the deal a query reads has a reservation AR waiting to be recorded. The deal is named in
+ * full ("deals"."id"): a select on deals alone writes its columns bare, and a bare "id" here
+ * would mean the AR's own id, so no AR would ever count.
+ */
+export const reservationArWaiting = sql<boolean>`exists (select 1 from ${acknowledgementReceipts}
+  where ${acknowledgementReceipts.dealId} = "deals"."id"
+    and ${acknowledgementReceipts.classification} = 'reservation'
+    and ${acknowledgementReceipts.paymentId} is null
+    and ${acknowledgementReceipts.voidedAt} is null)`;
+
+/**
  * Whether reservation money was taken for the deal, which keeps its units held: a recorded
  * reservation payment, or an AR for one that becomes a payment once the deal is billed.
  */
@@ -82,7 +93,7 @@ export async function readReservationReceived(tx: Transaction, dealId: string): 
   const [row] = await tx
     .select({
       paid: dealReservationReceived,
-      receipt: sql<boolean>`exists (select 1 from ${acknowledgementReceipts} where ${acknowledgementReceipts.dealId} = ${deals.id} and ${acknowledgementReceipts.classification} = 'reservation' and ${acknowledgementReceipts.paymentId} is null and ${acknowledgementReceipts.voidedAt} is null)`,
+      receipt: reservationArWaiting,
     })
     .from(deals)
     .where(eq(deals.id, dealId));

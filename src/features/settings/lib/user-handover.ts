@@ -34,6 +34,16 @@ const upcomingViewing = (now: Date) =>
  * What a user still carries: open leads they own or broker (converted and inactive contacts stay
  * with them, as history), open deals, agents under them, open tasks and upcoming viewings.
  */
+/**
+ * Whether the user a query reads holds a broker-type role. The user is named in full
+ * ("users"."id"): a select on users alone writes its columns bare, and a bare "id" here would
+ * mean the role's id, so no one would ever count as a team lead.
+ */
+export const holdsBrokerRole = (organizationId: string) =>
+  sql<boolean>`exists (select 1 from ${userRoles} inner join ${roles} on ${roles.id} = ${userRoles.roleId}
+    where ${userRoles.userId} = "users"."id" and ${roles.organizationId} = ${organizationId}
+    and ${inArray(sql`lower(${roles.slug})`, [...brokerIdTargetRoleSlugs, masterBrokerRoleSlug])})`;
+
 async function openWork(tx: Tx, organizationId: string, userId: string) {
   // One query at a time: a transaction is a single connection.
   const [owned] = await tx
@@ -207,9 +217,7 @@ export async function handOverWork(
     .select({
       id: users.id,
       brokerId: users.brokerId,
-      canBroker: sql<boolean>`exists (select 1 from ${userRoles} inner join ${roles} on ${roles.id} = ${userRoles.roleId}
-        where ${userRoles.userId} = ${users.id} and ${roles.organizationId} = ${organizationId}
-        and ${inArray(sql`lower(${roles.slug})`, [...brokerIdTargetRoleSlugs, masterBrokerRoleSlug])})`,
+      canBroker: holdsBrokerRole(organizationId),
     })
     .from(users)
     .where(and(eq(users.id, toUserId), eligibleAgent(organizationId)))
