@@ -111,8 +111,9 @@ it("puts per-unit prices and fees before expandable applicant details on bill cr
   expect(html).toContain(">Unit</span>");
   expect(html).toContain("Quoted terms");
   expect(html).not.toContain("Parking fee");
-  // Each quoted item names its monthly amount beside it.
-  expect(html).toMatch(/Monthly (<!-- -->)?(₱|—)/);
+  // Quoted terms is a table: each item's price, reservation and monthly amount.
+  expect(html).toContain('aria-label="Quoted terms"');
+  expect(html).toMatch(/role="columnheader"[^>]*>Monthly</);
   expect(html).toContain("Save the bill first.");
   expect(html).toContain('value="DOE"');
   expect(html).toMatch(/<details[^>]*><summary/);

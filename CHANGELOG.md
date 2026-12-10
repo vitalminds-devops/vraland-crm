@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Bill, Quoted terms and Move to Opportunity's Expected amount are clearer tables: the Bill shows each line's price, VAT, MCC and total with its type and terms, a subtotal per kind and the totals; Quoted terms and Expected amount show each item's price, reservation fee and monthly amortization, with their totals.
+
 ## [0.47.1] - 2026-12-10
 
 ### Fixed

@@ -183,6 +183,7 @@ export async function estimateSelection(
       id: units.id,
       code: units.identifier,
       price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
+      type: unitTypes.name,
       reservationFee: unitTypes.reservationFee,
       monthlyAmortization: unitTypes.monthlyAmortization,
       hiPrice: unitTypes.houseImprovementPrice,
@@ -226,7 +227,13 @@ export async function estimateSelection(
   // Each slot's own price, set on it or by its parking type.
   let slotPrices: (string | null)[] = [];
   let slotAmounts: { reservationFee: string | null; monthlyAmortization: string | null }[] = [];
-  let selectedSlots: { id: string; code: string; price: string | null }[] = [];
+  let selectedSlots: {
+    id: string;
+    code: string;
+    price: string | null;
+    reservationFee: string | null;
+    monthlyAmortization: string | null;
+  }[] = [];
   if (input.parkingSlotIds.length) {
     const parking = await listParkingSlots(context, building.id);
     // Free slots, plus those this opportunity itself holds; a slot another one has since taken
@@ -252,7 +259,13 @@ export async function estimateSelection(
     }));
     const codeOf = new Map(parking.map((slot) => [slot.id, slot.code]));
     selectedSlots = input.parkingSlotIds
-      .map((id) => ({ id, code: codeOf.get(id) ?? "", price: priceOf.get(id) ?? null }))
+      .map((id) => ({
+        id,
+        code: codeOf.get(id) ?? "",
+        price: priceOf.get(id) ?? null,
+        reservationFee: slotOf.get(id)?.reservationFee ?? null,
+        monthlyAmortization: slotOf.get(id)?.monthlyAmortization ?? null,
+      }))
       .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
   }
   const unpriced = selected.filter((unit) => !(Number(unit.price) > 0)).map((unit) => unit.code);
@@ -297,7 +310,10 @@ export async function estimateSelection(
       .map((unit) => ({
         id: unit.id,
         code: unit.code,
+        type: unit.type,
         price: unit.price!,
+        reservationFee: unit.reservationFee,
+        monthlyAmortization: unit.monthlyAmortization,
         // Its type's House improvement, billed on a line of its own; null for none.
         houseImprovement:
           Number(unit.hiPrice) > 0

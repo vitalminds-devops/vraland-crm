@@ -1,10 +1,11 @@
 "use client";
 
-import { monthlyAmortizationLines, unitsReservationFee } from "@/features/billing/lib/quoted-terms";
+import { FigureTable } from "@/components/common/figure-table";
 import { cn } from "@/lib/utils/cn";
 import { formatAmount } from "@/lib/utils/money";
 
 import type { getOpportunityEstimate } from "../actions/opportunity.actions";
+import { estimateLines } from "../lib/estimate-lines";
 
 export type OpportunityEstimate = Awaited<ReturnType<typeof getOpportunityEstimate>>;
 
@@ -26,71 +27,7 @@ export function OpportunityEstimatePanel({
     <div className="rounded-lg border border-primary/20 bg-primary/5 p-4" aria-live="polite">
       <h3 className="text-sm font-semibold">Expected amount</h3>
       {estimate?.success ? (
-        <dl className="mt-3 grid gap-2 text-sm">
-          {/* A line per unit and slot, so differing prices are all visible. */}
-          {[
-            ...estimate.selectedUnits.map((unit) => ({
-              label: `Unit ${unit.code}`,
-              price: unit.price,
-            })),
-            // Its House improvement is part of the total too.
-            ...estimate.selectedUnits.flatMap((unit) =>
-              unit.houseImprovement
-                ? [
-                    {
-                      label: `House improvement · Unit ${unit.code}`,
-                      price: unit.houseImprovement.price,
-                    },
-                  ]
-                : [],
-            ),
-            ...estimate.selectedSlots.map((slot) => ({
-              label: `Parking ${slot.code}`,
-              price: slot.price,
-            })),
-          ].map((line) => (
-            <div key={line.label} className="flex justify-between gap-3">
-              <dt>{line.label}</dt>
-              <dd className="tabular-nums">{formatAmount(line.price ?? "0", estimate.currency)}</dd>
-            </div>
-          ))}
-          <div className="mt-1 flex justify-between gap-3 border-t border-primary/20 pt-3 text-base font-semibold">
-            <dt>Total</dt>
-            <dd className="text-primary tabular-nums">
-              {formatAmount(estimate.total, estimate.currency)}
-            </dd>
-          </div>
-          {/* What the opportunity will be quoted, saved with it. */}
-          {(
-            [
-              ...(estimate.parkingReservationFee
-                ? ([
-                    [
-                      "Unit reservation fee",
-                      unitsReservationFee(estimate.reservationFee, estimate.parkingReservationFee),
-                    ],
-                    ["Parking reservation fee", estimate.parkingReservationFee],
-                  ] as const)
-                : ([["Reservation fee", estimate.reservationFee]] as const)),
-              ...monthlyAmortizationLines(
-                estimate.monthlyAmortization,
-                estimate.parkingMonthlyAmortization,
-              ),
-            ] as const
-          ).map(([label, amount]) => (
-            <div key={label} className="flex justify-between gap-3 text-muted-foreground">
-              <dt>{label}</dt>
-              <dd className="tabular-nums">
-                {amount ? formatAmount(amount, estimate.currency) : "—"}
-              </dd>
-            </div>
-          ))}
-          {estimate.missingFee && (
-            <p role="note" className="text-xs text-amber-700 dark:text-amber-400">
-              {estimate.missingFee}
-            </p>
-          )}
-        </dl>
+        <EstimateTable estimate={estimate} />
       ) : (
         <p className={cn("mt-2 text-sm", estimate ? "text-destructive" : "text-muted-foreground")}>
           {estimate && !estimate.success ? (
@@ -124,9 +61,59 @@ export function OpportunityEstimatePanel({
         </p>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
-        Based on unit and parking prices. Units and parking stay available until the reservation fee
-        is paid.
+        From each unit&apos;s and slot&apos;s price and fees. They stay available until the
+        reservation fee is paid.
       </p>
+    </div>
+  );
+}
+
+/**
+ * A line per unit, House improvement and parking slot: price, reservation fee and monthly
+ * amortization, then the totals the opportunity is quoted.
+ */
+function EstimateTable({
+  estimate,
+}: {
+  estimate: Extract<OpportunityEstimate, { success: true }>;
+}) {
+  const { lines, total } = estimateLines(estimate);
+  const money = (cents: number | null) =>
+    cents === null ? null : formatAmount((cents / 100).toFixed(2), estimate.currency);
+  return (
+    <div className="-mx-4 mt-3 border-y border-primary/20">
+      <FigureTable
+        label="Expected amount"
+        columns={["Price", "Reservation", "Monthly"]}
+        rows={[
+          ...lines.map((line) => ({
+            key: line.key,
+            label: line.label,
+            detail: line.detail,
+            values: [
+              money(line.price),
+              money(line.reservationFee),
+              money(line.monthlyAmortization),
+            ],
+          })),
+          {
+            key: "total",
+            tone: "total" as const,
+            label: "Total",
+            detail: estimate.buildingTitle,
+            values: [
+              money(total.price),
+              money(total.reservationFee || null),
+              money(total.monthlyAmortization || null),
+            ],
+          },
+        ]}
+      />
+      {estimate.missingFee && (
+        <p role="note" className="px-4 py-2 text-xs text-amber-700 dark:text-amber-400">
+          {estimate.missingFee}
+        </p>
+      )}
     </div>
   );
 }

@@ -37,7 +37,8 @@ import { formatContactName } from "@/features/contacts/lib/helpers";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./print.module.css";
-import { miscRates } from "@/features/billing/lib/bill-lines";
+import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
+import { FigureTable, type FigureRow } from "@/components/common/figure-table";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 import { splitLines } from "@/features/billing/lib/parking-lines";
@@ -173,6 +174,81 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     bill.dealStatus !== "lost" &&
     bill.dealStatus !== "cancelled";
   const paidLabel = paidPercent > 0 && paidPercent < 1 ? "<1" : String(Math.round(paidPercent));
+  // The Bill as a table: each line's price, VAT, MCC and what it comes to (after its share of
+  // the discount), with its type and terms under it; a subtotal per kind, then the totals.
+  const parts = lineTotals(bill.lines, bill.reservationDiscount);
+  const partOf = (line: (typeof bill.lines)[number]) => parts[bill.lines.indexOf(line)];
+  const termsOf = new Map(bill.sections.map((section) => [section.id, section]));
+  const money = (amount: number) => (amount ? peso(amount) : null);
+  const billRows: FigureRow[] = [
+    ...groups.flatMap((group) => {
+      const lineVats = group.lines.map((line) => lineVat(line.unitPrice, line.vatRate));
+      const subtotal = (pick: (line: (typeof group.lines)[number], index: number) => number) =>
+        group.lines.reduce((sum, line, index) => sum + pick(line, index), 0);
+      return [
+        ...(group.name
+          ? [{ key: `${group.name}-group`, tone: "group" as const, label: group.name }]
+          : []),
+        ...group.lines.map((line, index) => {
+          const terms = line.id ? termsOf.get(line.id) : undefined;
+          const vatRate = Number(line.vatRate) || 0;
+          return {
+            key: line.id ?? `${group.name}-${index}`,
+            label: shortLabel(line.unitLabel),
+            detail:
+              [
+                line.unitType,
+                vatRate ? `VAT ${vatRate}%` : null,
+                terms?.reservationFee && `Reservation ${peso(terms.reservationFee)}`,
+                terms?.monthlyAmortization && `Monthly ${peso(terms.monthlyAmortization)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ") || undefined,
+            values: [
+              peso(line.unitPrice),
+              money(lineVats[index]),
+              money(Number(line.miscellaneousFee) || 0),
+              peso((partOf(line)?.total ?? 0) / 100),
+            ],
+          };
+        }),
+        ...(group.name
+          ? [
+              {
+                key: `${group.name}-subtotal`,
+                tone: "subtotal" as const,
+                label: `${group.name} subtotal`,
+                values: [
+                  peso(group.total),
+                  money(subtotal((_, index) => lineVats[index])),
+                  money(subtotal((line) => Number(line.miscellaneousFee) || 0)),
+                  peso(subtotal((line) => partOf(line)?.total ?? 0) / 100),
+                ],
+              },
+            ]
+          : []),
+      ];
+    }),
+    ...(discount > 0
+      ? [
+          {
+            key: "discount",
+            label: "Reservation discount",
+            detail: "Shared by the lines, by price",
+            values: [`−${peso(discount)}`, undefined, undefined, `−${peso(discount)}`],
+          },
+        ]
+      : []),
+    {
+      key: "total",
+      tone: "total",
+      label: "Total",
+      detail:
+        [rates && `VAT ${rates}`, miscRate && `MCC ${miscRate}`].filter(Boolean).join(" · ") ||
+        undefined,
+      values: [peso(netPrice), money(vat), money(miscFee), peso(bill.total)],
+    },
+  ];
   const sections = bill.sections.map((section) => ({
     ...section,
     label: shortLabel(section.label),
@@ -530,36 +606,11 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 }
                 flush
               >
-                <dl className="divide-y divide-border/40">
-                  {groups.map((group) => (
-                    <Fragment key={group.name}>
-                      {group.name && (
-                        <div className="bg-muted/30 px-4 py-1.5 text-[12px] font-medium text-muted-foreground">
-                          {group.name}
-                        </div>
-                      )}
-                      {group.lines.map((line, index) => (
-                        <Line
-                          key={index}
-                          label={shortLabel(line.unitLabel)}
-                          value={peso(line.unitPrice)}
-                        />
-                      ))}
-                      {group.name && (
-                        <Line label={`${group.name} subtotal`} value={peso(group.total)} />
-                      )}
-                    </Fragment>
-                  ))}
-                  {discount > 0 && (
-                    <Line label="Reservation discount" value={`−${peso(discount)}`} />
-                  )}
-                  {vat > 0 && <Line label={`VAT${rates ? ` · ${rates}` : ""}`} value={peso(vat)} />}
-                  <Line
-                    label={`Miscellaneous fee${miscRate ? ` · ${miscRate}` : ""}`}
-                    value={peso(miscFee)}
-                  />
-                  <Line label="Total" value={peso(bill.total)} total />
-                </dl>
+                <FigureTable
+                  label="Bill"
+                  columns={["Price", "VAT", "MCC", "Total"]}
+                  rows={billRows}
+                />
                 {bill.notes && (
                   <p className="border-t border-border/40 px-4 py-2.5 text-[12.5px] text-muted-foreground">
                     {bill.notes}
@@ -697,32 +748,21 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             </Panel>
 
             {hasQuote && (
-              <Panel title="Quoted terms" meta="As agreed" flush>
-                {/* Two lines per item so it fits the side column: name and price, then the fees. */}
-                <ul className="divide-y divide-border/40 text-[13px] tabular-nums">
-                  {quoted.rows.map((row) => (
-                    <li
-                      key={row.label}
-                      className={cn(
-                        "px-4 py-2.5",
-                        row.label === "Total" && "bg-muted/30 font-semibold",
-                      )}
-                    >
-                      <p className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0">{row.label}</span>
-                        <span className="shrink-0">{row.price ? peso(row.price) : "—"}</span>
-                      </p>
-                      <p className="mt-0.5 flex flex-wrap justify-between gap-x-3 text-[12px] font-normal text-muted-foreground">
-                        <span>
-                          Reservation {row.reservationFee ? peso(row.reservationFee) : "—"}
-                        </span>
-                        <span>
-                          Monthly {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
-                        </span>
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+              <Panel title="Quoted terms" meta="As agreed on Move to Opportunity" flush>
+                <FigureTable
+                  label="Quoted terms"
+                  columns={["Price", "Reservation", "Monthly"]}
+                  rows={quoted.rows.map((row) => ({
+                    key: row.label,
+                    tone: row.label === "Total" ? ("total" as const) : ("line" as const),
+                    label: row.label,
+                    values: [
+                      row.price ? peso(row.price) : null,
+                      row.reservationFee ? peso(row.reservationFee) : null,
+                      row.monthlyAmortization ? peso(row.monthlyAmortization) : null,
+                    ],
+                  }))}
+                />
               </Panel>
             )}
 
