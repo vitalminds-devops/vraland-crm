@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-10
+
 ### Added
 
 - Edit schedule: Add MCC to Monthly or Balance. Balance puts a line's whole MCC on its Balance payment (one is added when needed); the schedule, computation sheet and CTS follow it. Run migration 0114 first.
