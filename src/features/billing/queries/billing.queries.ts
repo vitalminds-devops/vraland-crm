@@ -5,6 +5,7 @@ import { db } from "@/db";
 import {
   billItems,
   billScheduleRows,
+  acknowledgementReceipts,
   bills,
   contacts,
   dealContacts,
@@ -29,7 +30,7 @@ import {
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
 import { defaultSchedule } from "../lib/payment-schedule";
-import { lineTotals, shareAmount, shareSchedule } from "../lib/bill-lines";
+import { lineTotals, missingHouseImprovement, shareAmount, shareSchedule } from "../lib/bill-lines";
 import { defaultVatRate } from "../lib/vat";
 import { toAmount, toCents } from "@/lib/utils/money";
 import { leadNotArchived } from "@/features/deals/lib/lead-not-archived";
@@ -635,9 +636,57 @@ export async function getDealBilling(dealId: string) {
       },
     ];
   });
+  // A bill made before its units' types had a House improvement can add those lines.
+  const billedUnitIds = [
+    ...new Set(billLines.flatMap((line) => (row.billId && line.unitId ? [line.unitId] : []))),
+  ];
+  const typeRows = billedUnitIds.length
+    ? await db
+        .select({
+          unitId: units.id,
+          price: unitTypes.houseImprovementPrice,
+          reservationFee: unitTypes.houseImprovementReservationFee,
+          monthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
+        })
+        .from(units)
+        .innerJoin(properties, eq(units.propertyId, properties.id))
+        .innerJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
+        .where(
+          and(
+            inArray(units.id, billedUnitIds),
+            eq(properties.organizationId, context.organizationId),
+          ),
+        )
+    : [];
+  const improvementTypes = Object.fromEntries(
+    typeRows.flatMap((type) =>
+      type.price && Number(type.price) > 0 ? [[type.unitId, { ...type, price: type.price }]] : [],
+    ),
+  );
+  // ARs not yet recorded as payments: Record from AR turns each into one.
+  const waitingReceipts = await db
+    .select({
+      id: acknowledgementReceipts.id,
+      amount: acknowledgementReceipts.amount,
+      paidOn: acknowledgementReceipts.paidOn,
+      method: acknowledgementReceipts.method,
+    })
+    .from(acknowledgementReceipts)
+    .where(
+      and(
+        eq(acknowledgementReceipts.dealId, row.dealId),
+        eq(acknowledgementReceipts.organizationId, context.organizationId),
+        isNull(acknowledgementReceipts.paymentId),
+      ),
+    )
+    .orderBy(asc(acknowledgementReceipts.createdAt))
+    .limit(20);
   return {
     ...row,
     lines: billLines,
+    waitingReceipts,
+    /** House improvement lines the saved bill could add, for Edit bill. */
+    houseImprovementToAdd: missingHouseImprovement(billLines, improvementTypes),
     sections,
     payments: paymentRows,
     canManage: canManageBilling(context),

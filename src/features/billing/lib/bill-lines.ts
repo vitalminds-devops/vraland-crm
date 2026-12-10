@@ -139,3 +139,44 @@ export const miscRates = (
   ]
     .map((rate) => `${rate}%`)
     .join(", ");
+
+/**
+ * The House improvement lines a bill is missing: one for each unit line whose type now has a
+ * House improvement and that has no such line yet. Each takes the type's price and fees, and the
+ * unit line's miscellaneous fee rate; VAT starts at 0 for staff to set.
+ */
+export function missingHouseImprovement(
+  lines: readonly {
+    unitId?: string | null;
+    unitLabel: string;
+    unitPrice: string | number;
+    miscellaneousFee: string | number;
+    houseImprovement?: boolean;
+  }[],
+  types: Readonly<
+    Record<
+      string,
+      { price: string; reservationFee: string | null; monthlyAmortization: string | null }
+    >
+  >,
+) {
+  const has = new Set(lines.filter((line) => line.houseImprovement).map((line) => line.unitId));
+  return lines.flatMap((line) => {
+    const type = line.unitId ? types[line.unitId] : undefined;
+    if (!line.unitId || line.houseImprovement || !type || has.has(line.unitId)) return [];
+    const unitPrice = cents(line.unitPrice);
+    const rate = unitPrice ? cents(line.miscellaneousFee) / unitPrice : 0;
+    return [
+      {
+        unitId: line.unitId,
+        houseImprovement: true,
+        unitLabel: `House improvement · ${line.unitLabel}`.slice(0, 220),
+        unitPrice: toAmount(cents(type.price) / 100),
+        miscellaneousFee: toAmount(Math.round(cents(type.price) * rate) / 100),
+        vatRate: "0",
+        reservationFee: type.reservationFee,
+        monthlyAmortization: type.monthlyAmortization,
+      },
+    ];
+  });
+}

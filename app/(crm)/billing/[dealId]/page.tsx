@@ -18,6 +18,7 @@ import { DotBadge } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
+import { WaitingReceipts } from "@/features/billing/components/waiting-receipts";
 import { AssignPaymentSelect } from "@/features/billing/components/assign-payment-select";
 import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
 import { PrintButton } from "@/components/common/print-button";
@@ -154,6 +155,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     notes: bill.notes ?? "",
     applicantDetails: bill.applicantDetails,
     applicantAsOf: bill.applicantAsOf,
+    houseImprovementToAdd: bill.houseImprovementToAdd,
   };
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`
@@ -581,6 +583,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
           </div>
 
           <div className="min-w-0 space-y-4">
+            {bill.waitingReceipts.length > 0 && (
+              <WaitingReceipts
+                receipts={bill.waitingReceipts}
+                canRecord={bill.canManage && Boolean(bill.billId)}
+              />
+            )}
             <Panel
               title="Payments"
               meta={bill.payments.length ? String(bill.payments.length) : undefined}
@@ -668,49 +676,31 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
 
             {hasQuote && (
               <Panel title="Quoted terms" meta="As agreed" flush>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[12.5px] tabular-nums">
-                    <thead>
-                      <tr className="border-b border-border/40 text-[12px] text-muted-foreground">
-                        <th scope="col" className="py-2 pr-2 pl-4 text-left font-normal">
-                          <span className="sr-only">Item</span>
-                        </th>
-                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
-                          Price
-                        </th>
-                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
-                          Reservation
-                        </th>
-                        <th scope="col" className="px-2 py-2 text-right font-normal last:pr-4">
-                          Monthly
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/40">
-                      {quoted.rows.map((row) => (
-                        <tr
-                          key={row.label}
-                          className={
-                            row.label === "Total" ? "bg-muted/30 font-semibold" : undefined
-                          }
-                        >
-                          <th scope="row" className="py-2.5 pr-2 pl-4 text-left font-[inherit]">
-                            {row.label}
-                          </th>
-                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
-                            {row.price ? peso(row.price) : "—"}
-                          </td>
-                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
-                            {row.reservationFee ? peso(row.reservationFee) : "—"}
-                          </td>
-                          <td className="px-2 py-2.5 text-right whitespace-nowrap last:pr-4">
-                            {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                {/* Two lines per item so it fits the side column: name and price, then the fees. */}
+                <ul className="divide-y divide-border/40 text-[13px] tabular-nums">
+                  {quoted.rows.map((row) => (
+                    <li
+                      key={row.label}
+                      className={cn(
+                        "px-4 py-2.5",
+                        row.label === "Total" && "bg-muted/30 font-semibold",
+                      )}
+                    >
+                      <p className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0">{row.label}</span>
+                        <span className="shrink-0">{row.price ? peso(row.price) : "—"}</span>
+                      </p>
+                      <p className="mt-0.5 flex flex-wrap justify-between gap-x-3 text-[12px] font-normal text-muted-foreground">
+                        <span>
+                          Reservation {row.reservationFee ? peso(row.reservationFee) : "—"}
+                        </span>
+                        <span>
+                          Monthly {row.monthlyAmortization ? peso(row.monthlyAmortization) : "—"}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </Panel>
             )}
 

@@ -1,7 +1,11 @@
 import "server-only";
 
 import type { db } from "@/db";
-import { isFullyPaid, readDealPayments } from "@/features/billing/lib/billing-inventory";
+import {
+  isFullyPaid,
+  readDealPayments,
+  receiptWaiting,
+} from "@/features/billing/lib/billing-inventory";
 import { heldElsewhere, heldElsewhereMessage } from "./deal-inventory";
 import { missingOpportunityDetails } from "./opportunity-requirements";
 
@@ -43,6 +47,14 @@ export async function inventoryOrPaymentRefusal(
     (await readDealPayments(tx, deal.id)).paid > 0
   )
     return "This opportunity has payments. Remove its payments in Billing before moving it back to Leads.";
+  // An AR not yet recorded is money held too: its units stay reserved until it is recorded.
+  if (
+    ((to.slug === "leads" && from.slug !== "leads") || to.isLostStage || to.isCancelledStage) &&
+    (await receiptWaiting(tx, deal.id))
+  )
+    return to.slug === "leads"
+      ? "This opportunity has an AR waiting. Record it from the bill before moving it back to Leads."
+      : "This opportunity has an AR waiting. Record it from the bill before closing it.";
   // shortcut: no refund record. Closing would put paid-for units back on sale while the money
   // is still recorded, so any payment has to be removed first; add refunds before allowing this.
   if (to.isLostStage || to.isCancelledStage) {

@@ -4,7 +4,7 @@ import { formatAmount, formatMoney, toAmount, toCents } from "@/lib/utils/money"
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import type { z } from "zod";
+import { z } from "zod";
 import { db } from "@/db";
 import {
   acknowledgementReceipts,
@@ -26,6 +26,7 @@ import { missingPaymentOf } from "@/features/deals/lib/stage-transitions";
 import {
   inventoryHeldElsewhere,
   lockDealForInventory,
+  receiptWaiting,
   syncBillingInventory,
 } from "../lib/billing-inventory";
 import {
@@ -295,14 +296,16 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
 }
 
 /**
- * Each of the deal's ARs not yet a payment becomes one on the bill, on the unit it was for (else
- * the first). One refused by the payment rules stays waiting and is tried again on the next save.
+ * Each of the deal's ARs not yet a payment (or only `onlyId`) becomes one on the bill, on the
+ * unit it was for (else the first). One refused by the payment rules stays waiting and is tried
+ * again on the next save. Returns what happened to each.
  */
 async function recordReceiptPayments(
   context: AuthorizationContext,
   dealId: string,
   billId: string,
-) {
+  onlyId?: string,
+): Promise<ActionResult<{ id: string; message: string }>[]> {
   const waiting = await db
     .select({
       id: acknowledgementReceipts.id,
@@ -322,10 +325,11 @@ async function recordReceiptPayments(
         eq(acknowledgementReceipts.organizationId, context.organizationId),
         eq(acknowledgementReceipts.dealId, dealId),
         isNull(acknowledgementReceipts.paymentId),
+        onlyId ? eq(acknowledgementReceipts.id, onlyId) : undefined,
       ),
     )
     .orderBy(asc(acknowledgementReceipts.createdAt));
-  if (!waiting.length) return;
+  if (!waiting.length) return [];
   const lines = await db
     .select({
       id: billItems.id,
@@ -335,6 +339,7 @@ async function recordReceiptPayments(
     .from(billItems)
     .where(eq(billItems.billId, billId))
     .orderBy(asc(billItems.position));
+  const results: ActionResult<{ id: string; message: string }>[] = [];
   for (const receipt of waiting) {
     const parsed = paymentSchema.safeParse(receiptPayment(receipt, billId, lines));
     const result = parsed.success
@@ -342,13 +347,41 @@ async function recordReceiptPayments(
           id: receipt.id,
           slipDocumentId: receipt.slipDocumentId,
         })
-      : null;
-    if (!result?.success)
-      logError("AR not recorded as a payment", result?.error ?? parsed.error, {
+      : validationFailureFromZod(parsed.error);
+    if (!result.success)
+      logError("AR not recorded as a payment", result.error, {
         operation: "billing_receipt_payment",
         receiptId: receipt.id,
       });
+    results.push(result);
   }
+  return results;
+}
+
+/** Records one waiting AR as a payment on its opportunity's bill, from the bill page. */
+export async function recordFromReceipt(
+  receiptId: string,
+): Promise<ActionResult<{ id: string; message: string }>> {
+  const context = await requireBillingManager();
+  if (!context) return notManager();
+  if (!z.uuid().safeParse(receiptId).success) return notFoundFailure("AR");
+  const [receipt] = await db
+    .select({ dealId: acknowledgementReceipts.dealId, billId: bills.id })
+    .from(acknowledgementReceipts)
+    .leftJoin(bills, eq(bills.dealId, acknowledgementReceipts.dealId))
+    .where(
+      and(
+        eq(acknowledgementReceipts.id, receiptId),
+        eq(acknowledgementReceipts.organizationId, context.organizationId),
+        isNull(acknowledgementReceipts.paymentId),
+      ),
+    )
+    .limit(1);
+  if (!receipt?.dealId) return notFoundFailure("AR");
+  if (!(await dealInScope(context, receipt.dealId))) return notFoundFailure("AR");
+  if (!receipt.billId) return validationFailure("Create the bill first.");
+  const [result] = await recordReceiptPayments(context, receipt.dealId, receipt.billId, receiptId);
+  return result ?? validationFailure("This AR is already recorded as a payment.");
 }
 
 export async function recordPayment(
@@ -391,6 +424,22 @@ async function recordPaymentAs(
   try {
     const slipBody = transactionSlip ? Buffer.from(await transactionSlip.arrayBuffer()) : null;
     const outcome = await db.transaction(async (tx) => {
+      // An AR becomes a payment once: lock it first, so a second save at the same moment waits
+      // here and then finds it already linked.
+      if (fromReceipt) {
+        const [waiting] = await tx
+          .select({ id: acknowledgementReceipts.id })
+          .from(acknowledgementReceipts)
+          .where(
+            and(
+              eq(acknowledgementReceipts.id, fromReceipt.id),
+              isNull(acknowledgementReceipts.paymentId),
+            ),
+          )
+          .for("update");
+        if (!waiting)
+          return { kind: "refused" as const, message: "This AR is already recorded as a payment." };
+      }
       const [target] = await tx
         .select({ dealId: bills.dealId })
         .from(bills)
@@ -407,6 +456,17 @@ async function recordPaymentAs(
       if (deal.slug === "leads") return { kind: "refused" as const, message: LEAD_NOT_BILLABLE };
       const held = await inventoryHeldElsewhere(tx, deal);
       if (held) return { kind: "refused" as const, message: held };
+      // A reservation typed in by hand while its AR waits would count the money twice.
+      if (
+        !fromReceipt &&
+        value.classification === "reservation" &&
+        (await receiptWaiting(tx, deal.id))
+      )
+        return {
+          kind: "refused" as const,
+          message:
+            "This opportunity has an AR waiting for its reservation. Use Record from AR on the bill instead.",
+        };
       // All billing changes lock deal, bill, then inventory in the same order as stage moves.
       const [bill] = await tx
         .select({

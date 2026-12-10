@@ -43,6 +43,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     status: fixture.saved ? "partial" : "unbilled",
     billId: fixture.saved ? "bill" : null,
     canManage: fixture.canManage,
+    waitingReceipts: [],
     lines: ["2A", "2C", "2B", "2D", "2E"].map((unit) => ({
       id: fixture.saved ? `line-${unit}` : undefined,
       unitLabel: `Unit ${unit} · Tower 1 · Fairfield Heights`,
@@ -108,7 +109,8 @@ it("puts per-unit prices and fees before expandable applicant details on bill cr
   expect(html.match(/Miscellaneous fee \(₱\)/g)).toHaveLength(6);
   expect(html).toContain("Quoted terms");
   expect(html).not.toContain("Parking fee");
-  expect(html).toContain(">Monthly<");
+  // Each quoted item names its monthly amount beside it.
+  expect(html).toMatch(/Monthly (<!-- -->)?(₱|—)/);
   expect(html).toContain("Save the bill first.");
   expect(html).toContain('value="DOE"');
   expect(html).toMatch(/<details[^>]*><summary/);

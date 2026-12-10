@@ -33,6 +33,8 @@ type BillInitial = {
   notes: string;
   applicantDetails?: BillApplicant;
   applicantAsOf?: string;
+  /** House improvement lines the bill's units now have but the bill doesn't, to add on request. */
+  houseImprovementToAdd?: BillLine[];
 };
 
 /** Opens the bill form in a dialog, for a bill that already exists. */
@@ -107,6 +109,10 @@ export function BillForm({
       current.map((line, i) => (i === index ? { ...line, [key]: value } : line)),
     );
   const removable = lines.length > 1 && !priceLocked;
+  // Offered until added: a unit whose House improvement line is already in the form drops out.
+  const improvementsToAdd = (initial.houseImprovementToAdd ?? []).filter(
+    (extra) => !lines.some((line) => line.houseImprovement && line.unitId === extra.unitId),
+  );
   const total =
     lineTotals(lines, reservationDiscount).reduce((sum, line) => sum + line.total, 0) / 100;
 
@@ -283,15 +289,26 @@ export function BillForm({
       {priceLocked ? (
         <p className="text-xs text-muted-foreground">Won deal: price and discount are locked.</p>
       ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="justify-self-start"
-          onClick={() => setLines((current) => [...current, emptyLine])}
-        >
-          <Plus className="size-4" /> Add unit
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setLines((current) => [...current, emptyLine])}
+          >
+            <Plus className="size-4" /> Add unit
+          </Button>
+          {improvementsToAdd.length > 0 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setLines((current) => [...current, ...improvementsToAdd])}
+            >
+              <Plus className="size-4" /> Add house improvement ({improvementsToAdd.length})
+            </Button>
+          )}
+        </div>
       )}
       <label className="grid gap-1.5">
         <span className="text-sm font-medium">Reservation discount (₱)</span>

@@ -6,6 +6,8 @@ const fixture = vi.hoisted(() => ({
   reasons: [] as Record<string, unknown>[],
   contactArchived: true,
   writes: [] as { table: string; value: Record<string, unknown> }[],
+  /** The conditions each read was filtered by, in order. */
+  wheres: [] as unknown[],
 }));
 
 vi.mock("@/db/client", async () => {
@@ -24,7 +26,7 @@ vi.mock("@/db/client", async () => {
       const query = {
         from: (table: unknown) => ((rows = rowsOf(name(table))), query),
         innerJoin: () => query,
-        where: () => query,
+        where: (condition: unknown) => (fixture.wheres.push(condition), query),
         limit: () => query,
         for: async () => rows,
         then: (resolve: (rows: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
@@ -58,6 +60,7 @@ beforeEach(() => {
   fixture.reasons = [{ id: "unresponsive", organizationId: "org" }];
   fixture.contactArchived = true;
   fixture.writes = [];
+  fixture.wheres = [];
 });
 
 const tables = () => fixture.writes.map((w) => w.table);
@@ -102,4 +105,14 @@ it("files an expired lead without a loss reason when the organization has no mat
   fixture.reasons = [];
   await expireStaleLeads();
   expect(fixture.writes[0]?.value).toMatchObject({ lostReasonId: null });
+});
+
+it("keeps a lead open while it has an AR waiting to become a payment", async () => {
+  const { PgDialect } = await import("drizzle-orm/pg-core");
+  await expireStaleLeads();
+  // The due-leads query leaves out leads with an unrecorded AR, as it does leads with payments.
+  const text = new PgDialect().sqlToQuery(fixture.wheres[0] as never).sql;
+  expect(text).toMatch(
+    /from "acknowledgement_receipts" ar\s+where ar."deal_id" = "deals"."id" and ar."payment_id" is null/,
+  );
 });

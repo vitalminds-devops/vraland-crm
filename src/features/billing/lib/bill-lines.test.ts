@@ -3,6 +3,7 @@ import {
   keptLineIds,
   lineTotals,
   miscRates,
+  missingHouseImprovement,
   retermedLineIds,
   shareAmount,
   shareSchedule,
@@ -118,4 +119,40 @@ it("shows each line's own MCC rate, not the total over the whole bill", () => {
   expect(miscRates([unit, improvement, parking])).toBe("7%");
   expect(miscRates([unit, { unitPrice: "1000000", miscellaneousFee: "50000" }])).toBe("7%, 5%");
   expect(miscRates([parking])).toBe("");
+});
+
+it("finds the House improvement lines an older bill is missing, at the unit's MCC rate", () => {
+  const lines = [
+    {
+      unitId: "u1",
+      unitLabel: "Unit 516 · Tower 1",
+      unitPrice: "1800000",
+      miscellaneousFee: "126000",
+    },
+    { unitId: "u2", unitLabel: "Unit 517 · Tower 1", unitPrice: "1800000", miscellaneousFee: "0" },
+    { unitId: "u3", unitLabel: "Unit 518 · Tower 1", unitPrice: "1800000", miscellaneousFee: "0" },
+    {
+      unitId: "u3",
+      unitLabel: "House improvement · Unit 518",
+      unitPrice: "500000",
+      miscellaneousFee: "0",
+      houseImprovement: true,
+    },
+    { unitId: null, unitLabel: "Parking P30", unitPrice: "350000", miscellaneousFee: "0" },
+  ];
+  const type = { price: "500000", reservationFee: "5000", monthlyAmortization: "9166.67" };
+  // u2's type has none; u3 already has its line.
+  const missing = missingHouseImprovement(lines, { u1: type, u3: type });
+  expect(missing).toEqual([
+    {
+      unitId: "u1",
+      houseImprovement: true,
+      unitLabel: "House improvement · Unit 516 · Tower 1",
+      unitPrice: "500000.00",
+      miscellaneousFee: "35000.00",
+      vatRate: "0",
+      reservationFee: "5000",
+      monthlyAmortization: "9166.67",
+    },
+  ]);
 });

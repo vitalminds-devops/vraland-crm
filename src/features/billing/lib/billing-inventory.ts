@@ -89,6 +89,22 @@ export async function readReservationReceived(tx: Transaction, dealId: string): 
   return row?.paid === true || row?.receipt === true;
 }
 
+/** Whether the deal has an AR for its reservation that isn't a recorded payment yet. */
+export async function receiptWaiting(tx: Transaction, dealId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: acknowledgementReceipts.id })
+    .from(acknowledgementReceipts)
+    .where(
+      and(
+        eq(acknowledgementReceipts.dealId, dealId),
+        eq(acknowledgementReceipts.classification, "reservation"),
+        isNull(acknowledgementReceipts.paymentId),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 export function isFullyPaid(payment: { total: number; paid: number }): boolean {
   return payment.paid > 0 && payment.total > 0 && toCents(payment.paid) >= toCents(payment.total);
 }

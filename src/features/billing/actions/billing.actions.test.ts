@@ -25,13 +25,41 @@ const mock = vi.hoisted(() => ({
   writes: [] as { table: unknown; values: Record<string, unknown> }[],
   put: vi.fn(),
   remove: vi.fn(),
+  /** Whether an AR for the deal's reservation is waiting to become a payment. */
+  receiptWaiting: false,
+  /** Reads made outside a transaction (the ARs waiting on a bill, the bill's lines), in order. */
+  outside: [] as unknown[][],
 }));
 vi.mock("@/lib/storage/document-storage", () => ({
   getDocumentStorage: () => ({ put: mock.put, remove: mock.remove }),
 }));
-vi.mock("@/db", () => ({ db: { transaction: mock.transaction } }));
+vi.mock("@/db", () => ({
+  db: {
+    transaction: mock.transaction,
+    select: () => {
+      const rows = mock.outside.shift() ?? [];
+      const chain = {
+        from: () => chain,
+        where: () => chain,
+        orderBy: () => chain,
+        then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
+      };
+      return chain;
+    },
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
+// The fake bill's id is "bill"; an AR's payment needs a real one to pass the payment rules.
+vi.mock("../lib/receipt-payment", async (original) => {
+  const actual = await original<typeof import("../lib/receipt-payment")>();
+  return {
+    receiptPayment: (...args: Parameters<typeof actual.receiptPayment>) => ({
+      ...actual.receiptPayment(...args),
+      billId: "00000000-0000-4000-8000-0000000000b1",
+    }),
+  };
+});
 vi.mock("@/lib/permissions/authorization", () => ({
   canAccessResource: async () => mock.inScope,
   requireAuthorizationContext: async () => ({
@@ -61,6 +89,7 @@ vi.mock("../lib/billing-inventory", () => ({
     };
   },
   inventoryHeldElsewhere: async () => mock.held,
+  receiptWaiting: async () => mock.receiptWaiting,
   syncBillingInventory: vi.fn(async () => {
     mock.locks.push("inventory");
     if (mock.unavailable) throw new InventoryUnavailable("Selected unit is no longer available.");
@@ -107,6 +136,8 @@ beforeEach(() => {
   mock.held = null;
   mock.locks = [];
   mock.reads = [[{ id: "bill", reservationDiscount: "0" }], [{ paid: "0" }]];
+  mock.outside = [];
+  mock.receiptWaiting = false;
   mock.transaction.mockImplementation(async (work) => {
     function query(rows: unknown[]) {
       const chain = {
@@ -725,4 +756,63 @@ it("pays one unit: checked against its own balance, and saved to it", async () =
     success: false,
     error: { message: "Select the unit this payment is for." },
   });
+});
+
+it("never records an AR twice: one another save already linked is left alone", async () => {
+  // The bill save finds one AR waiting and the bill's one line.
+  mock.outside = [
+    [
+      {
+        id: "ar",
+        amount: "15000.00",
+        paidOn: "2026-12-01",
+        method: "cash",
+        classification: "reservation",
+        referenceNo: null,
+        notes: null,
+        slipDocumentId: null,
+        unitIds: [],
+        fields: {},
+      },
+    ],
+    [{ id: "00000000-0000-4000-8000-000000000001", unitId: null, houseImprovement: false }],
+  ];
+  const result = await saveBill(input);
+  expect(result.success).toBe(true);
+  // Locking the AR inside the payment's transaction finds it already linked, so no payment.
+  expect(mock.writes.some((write) => write.table === payments)).toBe(false);
+  // The AR was locked (the last lock) before anything else in the payment's transaction.
+  expect(mock.locks).toEqual(["deal", "bill", "inventory", "bill"]);
+});
+
+it("refuses a reservation typed in by hand while its AR waits", async () => {
+  mock.receiptWaiting = true;
+  mock.reads = [
+    [{ dealId: input.dealId }],
+    [{ id: "bill", dealId: input.dealId, total: "1000" }],
+    [{ paid: "0", reservationPaid: "0" }],
+    [],
+  ];
+  const result = await recordPayment(
+    { ...paymentInput, classification: "reservation" },
+    transactionSlip(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    error: { message: expect.stringContaining("Use Record from AR") },
+  });
+  expect(mock.writes.some((write) => write.table === payments)).toBe(false);
+  // A monthly payment is not the AR's, so it goes through.
+  mock.reads = [
+    [{ dealId: input.dealId }],
+    [{ id: "bill", dealId: input.dealId, total: "1000" }],
+    [{ paid: "0", reservationPaid: "100" }],
+    [],
+    stages,
+  ];
+  mock.slug = "reservation";
+  expect(
+    (await recordPayment({ ...paymentInput, classification: "monthly" }, transactionSlip()))
+      .success,
+  ).toBe(true);
 });

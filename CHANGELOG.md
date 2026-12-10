@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Edit bill offers Add house improvement on a bill made before its units' types had one: it adds each missing House improvement line with the type's price and fees, to review and save.
+
+### Fixed
+
+- Quoted terms fit the bill page's side column without scrolling: each item shows its price, then its reservation and monthly amounts beneath.
+- An AR can no longer be recorded as two payments when two people save its bill at the same moment.
+- A reservation can't be recorded by hand while its AR is waiting; the bill lists waiting ARs with Record from AR instead.
+- A lead with an AR waiting to become a payment no longer expires as Lost, so its reserved units stay reserved.
+- An opportunity with an AR waiting can't be moved back to Leads, or closed as Lost or Cancelled, until the AR is recorded.
+- An AR goes on the buyer's open opportunity (else their open lead), never on a lost or closed deal; with none, it opens a new lead.
+
 ## [0.40.3] - 2026-12-09
 
 ### Changed

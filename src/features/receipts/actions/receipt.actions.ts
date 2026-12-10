@@ -11,12 +11,14 @@ import {
   acknowledgementReceipts,
   auditLogs,
   contacts,
+  dealContacts,
   deals,
   documents,
   developments,
   floors,
   organizations,
   parkingSlots,
+  pipelineStages,
   properties,
   units,
   unitTypes,
@@ -43,6 +45,7 @@ import {
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toCents } from "@/lib/utils/money";
 import { receiptFields } from "../lib/receipt";
+import { receiptDeal } from "../lib/receipt-deal";
 import { receiptSchema } from "../schemas/receipt.schema";
 
 /** The contact's lead couldn't be opened; its reason is shown as is. */
@@ -202,11 +205,29 @@ export async function generateReceipt(
       await getDocumentStorage().put(storedKey, slipBody);
     }
     const saved = await db.transaction(async (tx) => {
-      const opened = await openDealForApprovedContact(tx, context, {
-        contactId: value.contactId,
-        contactName: `${contact.firstName} ${contact.lastName}`.trim(),
-        agentUserId: contact.agentUserId,
-      });
+      // The contact's open lead or opportunity takes the AR; with none, a new lead does.
+      const candidates = await tx
+        .select({ id: deals.id, slug: pipelineStages.slug, updatedAt: deals.updatedAt })
+        .from(dealContacts)
+        .innerJoin(deals, eq(deals.id, dealContacts.dealId))
+        .innerJoin(pipelineStages, eq(pipelineStages.id, deals.stageId))
+        .where(
+          and(
+            eq(dealContacts.contactId, value.contactId),
+            eq(deals.organizationId, organizationId),
+            isNull(deals.deletedAt),
+          ),
+        );
+      const existing = receiptDeal(candidates);
+      const opened = existing
+        ? success({ id: existing, created: false })
+        : await openDealForApprovedContact(tx, context, {
+            contactId: value.contactId,
+            contactName: `${contact.firstName} ${contact.lastName}`.trim(),
+            agentUserId: contact.agentUserId,
+            // Its other deals are lost or further along: this AR starts a lead of its own.
+            another: candidates.length > 0,
+          });
       if (!opened.success) throw new LeadNotOpened(opened.error.message);
       // Money received reserves the units and parking: the lead takes them, so Move to
       // Opportunity starts from them. An opportunity keeps what it already has.

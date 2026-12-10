@@ -57,6 +57,11 @@ export async function expireStaleLeads(): Promise<number> {
             sql`not exists (
               select 1 from "payments" p inner join "bills" b on b."id" = p."bill_id"
               where b."deal_id" = "deals"."id" and p."deleted_at" is null)`,
+            // An AR is money received too: a lead waiting to turn it into a payment stays open
+            // and keeps its reserved units.
+            sql`not exists (
+              select 1 from "acknowledgement_receipts" ar
+              where ar."deal_id" = "deals"."id" and ar."payment_id" is null)`,
             // A pending move (say, to Opportunity) is being worked; expiring it would let a later
             // approval silently reopen an expired lead.
             sql`not exists (
