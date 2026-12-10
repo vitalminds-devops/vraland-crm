@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-10
+
 ### Added
 
 - Edit bill offers Add house improvement on a bill made before its units' types had one: it adds each missing House improvement line with the type's price and fees, to review and save.
