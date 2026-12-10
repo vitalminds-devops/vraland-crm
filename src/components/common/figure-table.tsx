@@ -8,7 +8,7 @@ export type FigureRow = {
   label: ReactNode;
   /** A muted line under the label, such as the unit type or the line's terms. */
   detail?: ReactNode;
-  /** A group's colour, on its heading and subtotal, so each kind is easy to find. */
+  /** A group's colour, on its heading only, so each kind is easy to find. */
   accent?: keyof typeof accents;
   /** One per column; null shows a dash, undefined leaves the cell blank. */
   values?: readonly (ReactNode | null | undefined)[];
@@ -17,15 +17,12 @@ export type FigureRow = {
 const accents = {
   violet: {
     group: "border-l-2 border-primary bg-primary/10 text-primary",
-    subtotal: "bg-primary/5",
   },
   amber: {
     group: "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-    subtotal: "bg-amber-500/5",
   },
   sky: {
     group: "border-l-2 border-sky-500 bg-sky-500/10 text-sky-800 dark:text-sky-300",
-    subtotal: "bg-sky-500/5",
   },
 } as const;
 
@@ -80,8 +77,7 @@ export function FigureTable({
               role="row"
               className={cn(
                 "grid gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] tabular-nums @min-[30rem]:items-baseline",
-                row.tone === "subtotal" &&
-                  cn("font-medium", row.accent ? accents[row.accent].subtotal : "bg-muted/15"),
+                row.tone === "subtotal" && "bg-muted/15 font-medium",
                 row.tone === "total" &&
                   "border-t-2 border-primary/30 bg-primary/5 text-[14px] font-semibold",
               )}
