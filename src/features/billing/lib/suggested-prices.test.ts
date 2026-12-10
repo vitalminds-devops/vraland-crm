@@ -33,3 +33,13 @@ it("keeps slot prices that match the quoted parking amount, else splits the quot
   expect(suggestedParkingPrices(["1", "1", "1"], "100")).toEqual(["33.33", "33.33", "33.34"]);
   expect(suggestedParkingPrices(["350000"], null)).toEqual(["350000"]);
 });
+
+it("leaves the House improvement in the amount to its own line", () => {
+  expect(
+    suggestedUnitPrices(["1800000"], {
+      amount: "2650000",
+      parkingAmount: "350000",
+      houseImprovementAmount: "500000",
+    }),
+  ).toEqual(["1800000"]);
+});

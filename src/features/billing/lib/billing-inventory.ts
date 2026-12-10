@@ -82,7 +82,7 @@ export async function readReservationReceived(tx: Transaction, dealId: string): 
   const [row] = await tx
     .select({
       paid: dealReservationReceived,
-      receipt: sql<boolean>`exists (select 1 from ${acknowledgementReceipts} where ${acknowledgementReceipts.dealId} = ${deals.id} and ${acknowledgementReceipts.classification} = 'reservation' and ${acknowledgementReceipts.paymentId} is null)`,
+      receipt: sql<boolean>`exists (select 1 from ${acknowledgementReceipts} where ${acknowledgementReceipts.dealId} = ${deals.id} and ${acknowledgementReceipts.classification} = 'reservation' and ${acknowledgementReceipts.paymentId} is null and ${acknowledgementReceipts.voidedAt} is null)`,
     })
     .from(deals)
     .where(eq(deals.id, dealId));
@@ -99,6 +99,7 @@ export async function receiptWaiting(tx: Transaction, dealId: string): Promise<b
         eq(acknowledgementReceipts.dealId, dealId),
         eq(acknowledgementReceipts.classification, "reservation"),
         isNull(acknowledgementReceipts.paymentId),
+        isNull(acknowledgementReceipts.voidedAt),
       ),
     )
     .limit(1);

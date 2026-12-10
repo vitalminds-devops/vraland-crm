@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/common/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { CtsPreview, PrintCtsButton } from "@/features/deals/components/cts-preview";
 import { getLoiFile, getReceiptFile } from "@/features/receipts/queries/receipt.queries";
+import { VoidReceiptButton } from "@/features/receipts/components/void-receipt-button";
 import { requirePagePermission } from "@/lib/permissions/authorization";
+import { canManageBilling } from "@/lib/permissions/policy";
 
 /** One AR, or with `?doc=loi` the buyer's letter of intent, as Word lays it out. */
 export default async function ReceiptPreviewPage({
@@ -16,7 +18,7 @@ export default async function ReceiptPreviewPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ doc?: string }>;
 }) {
-  await requirePagePermission("billing.view");
+  const context = await requirePagePermission("billing.view");
   const [{ id }, { doc }] = await Promise.all([params, searchParams]);
   const loi = doc === "loi";
   const record = await (loi ? getLoiFile(id) : getReceiptFile(id)).catch(() => null);
@@ -33,6 +35,10 @@ export default async function ReceiptPreviewPage({
           .join(" · ")}
         actions={
           <>
+            {/* A waiting AR on a lead has no bill to void it from. */}
+            {!loi && "waiting" in record && record.waiting && canManageBilling(context) && (
+              <VoidReceiptButton receiptId={id} />
+            )}
             <PrintCtsButton />
             <a
               href={file}

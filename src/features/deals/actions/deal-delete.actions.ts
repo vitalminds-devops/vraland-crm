@@ -22,6 +22,7 @@ import {
   type ActionResult,
 } from "@/lib/types/action-result";
 import { conflict, outOfScope } from "@/lib/errors";
+import { receiptWaiting } from "@/features/billing/lib/billing-inventory";
 import { resolveMoveRole } from "../lib/stage-transitions";
 import { dealDeleteSchema } from "../schemas/deal.schema";
 
@@ -85,6 +86,12 @@ export async function deleteDeal(input: unknown): Promise<ActionResult<{ id: str
         return {
           kind: "blocked" as const,
           message: "This opportunity has payments. Remove them in Billing first.",
+        };
+      // Its AR's money would be stranded on a deleted deal.
+      if (await receiptWaiting(tx, dealId))
+        return {
+          kind: "blocked" as const,
+          message: "This opportunity has an AR waiting. Record it or void it first.",
         };
       if (state?.holdsInventory)
         return {

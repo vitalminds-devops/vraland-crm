@@ -51,7 +51,20 @@ it("gives any rounding to the last share, so the shares add up to the AR", () =>
   expect(odd.reduce((sum, part) => sum + Number(part.amount), 0)).toBeCloseTo(10000.01, 2);
 });
 
-it("shares by price when a line has no fee of its own", () => {
+it("puts the AR on the lines with a fee when the parking has none", () => {
+  const slotNoFee = lines.map((line) =>
+    line.id === "slot-line" ? { ...line, reservationFee: null } : line,
+  );
+  // The unit's 15,000 fee paid whole, as Record payment requires.
+  expect(
+    receiptPayments({ ...receipt, amount: "15000.00" }, billId, slotNoFee).map((part) => [
+      part.billItemId,
+      part.amount,
+    ]),
+  ).toEqual([["unit-line", "15000.00"]]);
+});
+
+it("shares by price when no line has a fee of its own", () => {
   const noFees = lines.map((line) => ({ ...line, reservationFee: null }));
   // 1,800,000 : 350,000 of 21,500.
   expect(
@@ -65,7 +78,21 @@ it("goes whole on the first line when none of its lines are on the bill", () => 
   ).toMatchObject([{ billItemId: "unit-line", amount: "20000.00" }]);
 });
 
-it("never pays a House improvement line, even when it comes first", () => {
+it("pays the House improvement's own fee when the AR covers it", () => {
+  // 15,000 unit + 5,000 parking + 5,000 House improvement.
+  expect(
+    receiptPayments({ ...receipt, amount: "25000.00" }, billId, lines).map((part) => [
+      part.billItemId,
+      part.amount,
+    ]),
+  ).toEqual([
+    ["unit-line", "15000.00"],
+    ["slot-line", "5000.00"],
+    ["hi-line", "5000.00"],
+  ]);
+});
+
+it("leaves the House improvement unpaid when the AR covers only the units and parking", () => {
   const first = [lines[1], ...lines];
   expect(receiptPayments(receipt, billId, first).map((part) => part.billItemId)).toEqual([
     "unit-line",

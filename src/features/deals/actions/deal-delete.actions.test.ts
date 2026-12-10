@@ -10,6 +10,7 @@ const fixture = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
   updates: [] as Record<string, unknown>[],
   inserts: [] as Record<string, unknown>[],
+  waiting: false,
 }));
 const dealId = "12345678-5678-4234-8234-123456789abc";
 
@@ -53,6 +54,9 @@ vi.mock("@/lib/permissions/authorization", () => ({
   canAccessResource: async () => fixture.access,
 }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
+vi.mock("@/features/billing/lib/billing-inventory", () => ({
+  receiptWaiting: async () => fixture.waiting,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 beforeEach(() => {
@@ -76,6 +80,7 @@ beforeEach(() => {
   };
   fixture.updates = [];
   fixture.inserts = [];
+  fixture.waiting = false;
 });
 
 it("rejects an invalid id", async () => {
@@ -131,6 +136,15 @@ it.each([
   expect(await deleteDeal({ dealId })).toMatchObject({ success: false, error: { message } });
   expect(fixture.updates).toEqual([]);
   expect(fixture.inserts).toEqual([]);
+});
+
+it("refuses while an AR waits on the opportunity", async () => {
+  fixture.waiting = true;
+  expect(await deleteDeal({ dealId })).toMatchObject({
+    success: false,
+    error: { message: "This opportunity has an AR waiting. Record it or void it first." },
+  });
+  expect(fixture.updates).toEqual([]);
 });
 
 it("soft-deletes, closes open work, logs and revalidates", async () => {

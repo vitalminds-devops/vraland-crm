@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { receiptDeal } from "./receipt-deal";
+import { receiptDeal, takesReceipt } from "./receipt-deal";
 
 const at = (day: number) => new Date(`2026-12-${String(day).padStart(2, "0")}T00:00:00Z`);
 
@@ -30,4 +30,9 @@ it("opens a new lead when every deal is lost, won or further along", () => {
     ]),
   ).toBeNull();
   expect(receiptDeal([])).toBeNull();
+});
+
+it("lets only an open Opportunity or Lead take an AR", () => {
+  expect(["opportunity", "leads"].every(takesReceipt)).toBe(true);
+  expect(["lost", "cancelled", "won", "reservation"].some(takesReceipt)).toBe(false);
 });

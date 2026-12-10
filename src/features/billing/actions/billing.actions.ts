@@ -338,6 +338,7 @@ async function recordReceiptPayments(
         eq(acknowledgementReceipts.organizationId, context.organizationId),
         eq(acknowledgementReceipts.dealId, dealId),
         isNull(acknowledgementReceipts.paymentId),
+        isNull(acknowledgementReceipts.voidedAt),
         onlyId ? eq(acknowledgementReceipts.id, onlyId) : undefined,
       ),
     )
@@ -391,6 +392,7 @@ export async function recordFromReceipt(
         eq(acknowledgementReceipts.id, receiptId),
         eq(acknowledgementReceipts.organizationId, context.organizationId),
         isNull(acknowledgementReceipts.paymentId),
+        isNull(acknowledgementReceipts.voidedAt),
       ),
     )
     .limit(1);
@@ -462,16 +464,13 @@ async function recordPaymentAs(
       if (deal.slug === "leads") return { kind: "refused" as const, message: LEAD_NOT_BILLABLE };
       const held = await inventoryHeldElsewhere(tx, deal);
       if (held) return { kind: "refused" as const, message: held };
-      // A reservation typed in by hand while its AR waits would count the money twice.
-      if (
-        !fromReceipt &&
-        value.classification === "reservation" &&
-        (await receiptWaiting(tx, deal.id))
-      )
+      // Any payment typed in by hand while an AR waits could count that money twice (a Full
+      // payment settles the bill and leaves the AR stuck), so the AR goes first.
+      if (!fromReceipt && (await receiptWaiting(tx, deal.id)))
         return {
           kind: "refused" as const,
           message:
-            "This opportunity has an AR waiting for its reservation. Use Record from AR on the bill instead.",
+            "This opportunity has an AR waiting. Use Record from AR on the bill, or void the AR, first.",
         };
       // All billing changes lock deal, bill, then inventory in the same order as stage moves.
       const [bill] = await tx
@@ -681,11 +680,12 @@ async function recordPaymentAs(
             and(
               eq(acknowledgementReceipts.id, fromReceipt.id),
               isNull(acknowledgementReceipts.paymentId),
+              isNull(acknowledgementReceipts.voidedAt),
             ),
           )
           .for("update");
         if (!waiting)
-          return { kind: "refused" as const, message: "This AR is already recorded as a payment." };
+          return { kind: "refused" as const, message: "This AR is already recorded or voided." };
       }
       const saved: Extract<Awaited<ReturnType<typeof recordOne>>, { kind: "saved" }>[] = [];
       for (const part of parts) {

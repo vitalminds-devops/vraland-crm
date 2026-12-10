@@ -157,6 +157,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     applicantDetails: bill.applicantDetails,
     applicantAsOf: bill.applicantAsOf,
     houseImprovementToAdd: bill.houseImprovementToAdd,
+    // A blank line fee takes its share of these; with none quoted, blank is 0.
+    quotedReservation: Number(bill.reservationFee) > 0,
+    quotedMonthly: Number(bill.monthlyAmortization) > 0,
   };
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`

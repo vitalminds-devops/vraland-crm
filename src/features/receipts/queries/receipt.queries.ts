@@ -52,6 +52,7 @@ export async function getReceiptFile(id: string) {
       contactId: acknowledgementReceipts.contactId,
       paidOn: acknowledgementReceipts.paidOn,
       fields: acknowledgementReceipts.fields,
+      waiting: sql<boolean>`${acknowledgementReceipts.paymentId} is null and ${acknowledgementReceipts.voidedAt} is null`,
       storageKey: organizations.arTemplateStorageKey,
     })
     .from(acknowledgementReceipts)
@@ -68,6 +69,7 @@ export async function getReceiptFile(id: string) {
   return {
     storageKey: row.storageKey,
     fields: row.fields,
+    waiting: row.waiting,
     fileName: `AR ${row.fields.buyer_name || "receipt"} ${row.paidOn}.docx`,
   };
 }

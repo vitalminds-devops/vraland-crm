@@ -7,11 +7,16 @@ import { toAmount, toCents } from "@/lib/utils/money";
  */
 export function suggestedUnitPrices(
   unitPrices: (string | null)[],
-  deal: { amount: string | null; parkingAmount: string | null },
+  deal: {
+    amount: string | null;
+    parkingAmount: string | null;
+    houseImprovementAmount?: string | null;
+  },
 ): (string | null)[] {
+  // The amount also holds the House improvement since v0.42.0; it's billed on its own line.
   const unitsTotal =
     deal.parkingAmount !== null && deal.amount !== null
-      ? Number(deal.amount) - Number(deal.parkingAmount)
+      ? Number(deal.amount) - Number(deal.parkingAmount) - Number(deal.houseImprovementAmount ?? 0)
       : null;
   if (unitsTotal === null)
     return unitPrices.map((price) => (unitPrices.length === 1 ? deal.amount : null) ?? price);

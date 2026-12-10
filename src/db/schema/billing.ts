@@ -203,6 +203,8 @@ export const acknowledgementReceipts = pgTable(
     notes: text(),
     /** The payment it became once the opportunity was billed; null until then. */
     paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
+    /** Voided by billing: it no longer waits to be recorded. */
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
     fields: jsonb().$type<Record<string, string>>().notNull(),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt,

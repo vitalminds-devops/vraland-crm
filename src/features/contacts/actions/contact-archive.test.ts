@@ -47,7 +47,7 @@ it("refuses while the contact's deal still holds units or payments", async () =>
     success: false,
     error: {
       message:
-        "Cannot archive this contact: opportunity DEAL-7 has selected units, parking slots, or recorded payments. Review it in Sales pipeline first.",
+        "Cannot archive this contact: opportunity DEAL-7 has selected units, parking slots, payments or a waiting AR. Review it in Sales pipeline first.",
     },
   });
   expect(mocks.updates).toEqual([]);

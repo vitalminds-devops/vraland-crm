@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
 vi.mock("@/features/billing/actions/billing.actions", () => ({ saveBill: vi.fn() }));
+vi.mock("@/features/receipts/actions/receipt-void.actions", () => ({ voidReceipt: vi.fn() }));
 vi.mock("@/features/billing/actions/payment-schedule.actions", () => ({
   savePaymentSchedule: vi.fn(),
 }));

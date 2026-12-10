@@ -843,7 +843,8 @@ export async function archiveContact(id: string): Promise<ContactActionResult> {
             isNull(deals.deletedAt),
             inArray(deals.status, ["open", "won"]),
             sql`(cardinality(${deals.unitIds}) > 0 or cardinality(${deals.parkingSlotIds}) > 0
-              or exists (select 1 from "bills" b join "payments" p on p."bill_id" = b."id" where b."deal_id" = ${deals.id} and p."deleted_at" is null))`,
+              or exists (select 1 from "bills" b join "payments" p on p."bill_id" = b."id" where b."deal_id" = ${deals.id} and p."deleted_at" is null)
+              or exists (select 1 from "acknowledgement_receipts" ar where ar."deal_id" = ${deals.id} and ar."payment_id" is null and ar."voided_at" is null))`,
           ),
         )
         .limit(1);
@@ -902,7 +903,7 @@ export async function archiveContact(id: string): Promise<ContactActionResult> {
     if (archived !== true)
       return failure(
         conflict(
-          `Cannot archive this contact: opportunity ${archived.blocked} has selected units, parking slots, or recorded payments. Review it in Sales pipeline first.`,
+          `Cannot archive this contact: opportunity ${archived.blocked} has selected units, parking slots, payments or a waiting AR. Review it in Sales pipeline first.`,
         ),
       );
     revalidatePath("/contacts");

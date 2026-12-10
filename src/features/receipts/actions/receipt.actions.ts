@@ -49,7 +49,7 @@ import {
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toCents } from "@/lib/utils/money";
 import { receiptFields } from "../lib/receipt";
-import { receiptDeal } from "../lib/receipt-deal";
+import { receiptDeal, takesReceipt } from "../lib/receipt-deal";
 import { mergeReceiptPicks } from "../lib/receipt-picks";
 import { receiptSchema } from "../schemas/receipt.schema";
 
@@ -256,11 +256,12 @@ export async function generateReceipt(
       // Money received reserves the units and parking: the lead takes them, so Move to
       // Opportunity starts from them. An opportunity keeps what it already has.
       let propertyIds: string[] = [];
-      const deal =
-        value.unitIds.length || value.parkingSlotIds.length
-          ? await lockDealForInventory(tx, organizationId, opened.data.id)
-          : undefined;
-      if (deal?.slug === "leads") {
+      // Locked, then checked again: a move to Lost or a delete at the same moment would leave the
+      // AR on a deal it can never become a payment on.
+      const deal = await lockDealForInventory(tx, organizationId, opened.data.id);
+      if (!deal || !takesReceipt(deal.slug))
+        throw new LeadNotOpened("This buyer's deal just changed. Generate the AR again.");
+      if (deal.slug === "leads" && (value.unitIds.length || value.parkingSlotIds.length)) {
         // An earlier AR's units stay held beside this one's.
         const picks = mergeReceiptPicks(deal, {
           propertyId: property ? value.propertyId : null,

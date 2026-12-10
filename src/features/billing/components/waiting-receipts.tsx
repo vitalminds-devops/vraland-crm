@@ -6,6 +6,7 @@ import { ListRow, RowList } from "@/components/common/list-row";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { notify } from "@/components/ui/toast";
+import { VoidReceiptButton } from "@/features/receipts/components/void-receipt-button";
 import { recordFromReceipt } from "../actions/billing.actions";
 import { calendarDate, peso } from "../lib/format";
 import { paymentMethodLabels } from "../schemas/billing.schema";
@@ -38,22 +39,25 @@ export function WaitingReceipts({
             ]}
             actions={
               canRecord && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() =>
-                    start(async () => {
-                      const result = await recordFromReceipt(receipt.id);
-                      if (!result.success) return void notify(result.error.message, "error");
-                      notify(result.data.message, "success");
-                      router.refresh();
-                    })
-                  }
-                >
-                  Record from AR
-                </Button>
+                <>
+                  <VoidReceiptButton receiptId={receipt.id} />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() =>
+                      start(async () => {
+                        const result = await recordFromReceipt(receipt.id);
+                        if (!result.success) return void notify(result.error.message, "error");
+                        notify(result.data.message, "success");
+                        router.refresh();
+                      })
+                    }
+                  >
+                    Record from AR
+                  </Button>
+                </>
               )
             }
           />

@@ -35,6 +35,8 @@ type BillInitial = {
   applicantAsOf?: string;
   /** House improvement lines the bill's units now have but the bill doesn't, to add on request. */
   houseImprovementToAdd?: BillLine[];
+  quotedReservation?: boolean;
+  quotedMonthly?: boolean;
 };
 
 /** Opens the bill form in a dialog, for a bill that already exists. */
@@ -191,6 +193,9 @@ export function BillForm({
                       onChange={(event) => setLine(index, "unitLabel", event.target.value)}
                       placeholder="e.g. Unit 205 · Tower 1 · Fairfield Heights"
                     />
+                    {line.unitType && (
+                      <span className="text-[12.5px] text-muted-foreground">{line.unitType}</span>
+                    )}
                   </label>
                   {removable && (
                     <Button
@@ -272,7 +277,7 @@ export function BillForm({
                   <MoneyInput
                     value={line.reservationFee ?? ""}
                     onValueChange={(value) => setLine(index, "reservationFee", value)}
-                    placeholder="Auto"
+                    placeholder={initial.quotedReservation ? "Auto" : "0"}
                   />
                 </label>
                 <label className="grid min-w-0 gap-1.5">
@@ -280,7 +285,7 @@ export function BillForm({
                   <MoneyInput
                     value={line.monthlyAmortization ?? ""}
                     onValueChange={(value) => setLine(index, "monthlyAmortization", value)}
-                    placeholder="Auto"
+                    placeholder={initial.quotedMonthly ? "Auto" : "0"}
                   />
                 </label>
               </fieldset>

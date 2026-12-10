@@ -793,36 +793,24 @@ it("never records an AR twice: one another save already linked is left alone", a
   expect(mock.locks).toEqual(["deal", "bill", "inventory", "bill"]);
 });
 
-it("refuses a reservation typed in by hand while its AR waits", async () => {
+it("refuses any payment typed in by hand while an AR waits", async () => {
   mock.receiptWaiting = true;
-  mock.reads = [
-    [{ dealId: input.dealId }],
-    [{ id: "bill", dealId: input.dealId, total: "1000" }],
-    [{ paid: "0", reservationPaid: "0" }],
-    [],
-  ];
-  const result = await recordPayment(
-    { ...paymentInput, classification: "reservation" },
-    transactionSlip(),
-  );
-  expect(result).toMatchObject({
-    success: false,
-    error: { message: expect.stringContaining("Use Record from AR") },
-  });
+  // A Full payment would settle the bill and leave the AR stuck, like a second reservation.
+  for (const classification of ["reservation", "full_payment", "monthly"]) {
+    mock.reads = [
+      [{ dealId: input.dealId }],
+      [{ id: "bill", dealId: input.dealId, total: "1000" }],
+      [{ paid: "0", reservationPaid: "0" }],
+      [],
+    ];
+    expect(
+      await recordPayment({ ...paymentInput, classification }, transactionSlip()),
+    ).toMatchObject({
+      success: false,
+      error: { message: expect.stringContaining("Use Record from AR") },
+    });
+  }
   expect(mock.writes.some((write) => write.table === payments)).toBe(false);
-  // A monthly payment is not the AR's, so it goes through.
-  mock.reads = [
-    [{ dealId: input.dealId }],
-    [{ id: "bill", dealId: input.dealId, total: "1000" }],
-    [{ paid: "0", reservationPaid: "100" }],
-    [],
-    stages,
-  ];
-  mock.slug = "reservation";
-  expect(
-    (await recordPayment({ ...paymentInput, classification: "monthly" }, transactionSlip()))
-      .success,
-  ).toBe(true);
 });
 
 it("tells whoever saved the bill why an AR wasn't recorded", async () => {
@@ -848,7 +836,7 @@ it("tells whoever saved the bill why an AR wasn't recorded", async () => {
   const result = await saveBill(input);
   expect(result).toMatchObject({
     success: true,
-    data: { receiptsWaiting: "An AR not recorded yet: This AR is already recorded as a payment." },
+    data: { receiptsWaiting: "An AR not recorded yet: This AR is already recorded or voided." },
   });
 });
 

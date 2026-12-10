@@ -166,6 +166,8 @@ export type BillLine = {
   parking?: boolean;
   /** The House improvement sold with `unitId`, on its own line beside the unit's. */
   houseImprovement?: boolean;
+  /** The unit's type, e.g. 2BR; shown, never saved. */
+  unitType?: string | null;
   /** Its own reservation fee and monthly amortization; null takes its share of the quoted terms. */
   reservationFee?: string | null;
   monthlyAmortization?: string | null;
@@ -224,6 +226,7 @@ async function billLinesFor(
             id: units.id,
             code: units.identifier,
             floorLabel: floors.label,
+            typeName: unitTypes.name,
             propertyTitle: properties.title,
             developmentName: developments.name,
             price: sql<string | null>`coalesce(${units.price}, ${unitTypes.price})`,
@@ -260,21 +263,23 @@ async function billLinesFor(
   const unitById = new Map(unitRows.map((unit) => [unit.id, unit]));
   // The floor each billed unit is on, to tell units on a Parking floor apart.
   const savedUnitIds = [...new Set(itemRows.flatMap((item) => (item.unitId ? [item.unitId] : [])))];
-  const floorOf = new Map([
-    ...unitRows.map((unit) => [unit.id, unit.floorLabel] as const),
+  const unitInfo = new Map([
+    ...unitRows.map((unit) => [unit.id, unit] as const),
     ...(savedUnitIds.length
       ? await db
-          .select({ id: units.id, floorLabel: floors.label })
+          .select({ id: units.id, floorLabel: floors.label, typeName: unitTypes.name })
           .from(units)
           .innerJoin(floors, eq(units.floorId, floors.id))
+          .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
           .where(inArray(units.id, savedUnitIds))
       : []
-    ).map((unit) => [unit.id, unit.floorLabel] as const),
+    ).map((unit) => [unit.id, unit] as const),
   ]);
-  const parkingLine = (line: BillLine): BillLine => ({
-    ...line,
-    parking: isParkingLine({ ...line, floor: line.unitId ? floorOf.get(line.unitId) : null }),
-  });
+  const parkingLine = (line: BillLine): BillLine => {
+    const unit = line.unitId ? unitInfo.get(line.unitId) : undefined;
+    const parking = isParkingLine({ ...line, floor: unit?.floorLabel ?? null });
+    return { ...line, parking, unitType: parking ? null : (unit?.typeName ?? null) };
+  };
 
   return new Map(
     rows.map((row) => {
@@ -678,6 +683,7 @@ export async function getDealBilling(dealId: string) {
         eq(acknowledgementReceipts.dealId, row.dealId),
         eq(acknowledgementReceipts.organizationId, context.organizationId),
         isNull(acknowledgementReceipts.paymentId),
+        isNull(acknowledgementReceipts.voidedAt),
       ),
     )
     .orderBy(asc(acknowledgementReceipts.createdAt))

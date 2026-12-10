@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Void AR, on Waiting ARs and on the AR's page: a waiting AR that was made wrong or whose buyer backed out stops holding units and blocking its deal. Run migration 0107 first.
+
+### Changed
+
+- Bill lines show each unit's type (e.g. 2BR) under the unit, and a blank reservation or monthly shows 0 when the opportunity has no quoted fee to share.
+
+### Fixed
+
+- New bills no longer charge House improvement twice: unit lines suggest the unit's own price, and House improvement stays on its own line.
+- An AR is no longer refused when its parking (or another of its lines) has no reservation fee: it goes on the lines that have one.
+- While an AR waits, no payment can be typed in by hand (a Full payment used to count the AR's money twice): record the AR or void it first.
+- Removing a payment recorded from an AR before v0.42.1 puts the AR back in Waiting ARs too. Run migration 0108 first.
+- An AR that includes the House improvement's reservation fee pays it on the House improvement line, not the unit's.
+- An AR generated while its deal is being closed or deleted is refused instead of landing on that deal.
+- An opportunity can't be deleted, nor its contact archived, while an AR waits on it.
+
 ## [0.42.1] - 2026-12-10
 
 ### Fixed
