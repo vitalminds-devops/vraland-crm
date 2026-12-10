@@ -8,9 +8,26 @@ export type FigureRow = {
   label: ReactNode;
   /** A muted line under the label, such as the unit type or the line's terms. */
   detail?: ReactNode;
+  /** A group's colour, on its heading and subtotal, so each kind is easy to find. */
+  accent?: keyof typeof accents;
   /** One per column; null shows a dash, undefined leaves the cell blank. */
   values?: readonly (ReactNode | null | undefined)[];
 };
+
+const accents = {
+  violet: {
+    group: "border-l-2 border-primary bg-primary/10 text-primary",
+    subtotal: "bg-primary/5",
+  },
+  amber: {
+    group: "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+    subtotal: "bg-amber-500/5",
+  },
+  sky: {
+    group: "border-l-2 border-sky-500 bg-sky-500/10 text-sky-800 dark:text-sky-300",
+    subtotal: "bg-sky-500/5",
+  },
+} as const;
 
 /**
  * Money laid out as a table: a row per item with a value per column, and subtotals and a total.
@@ -50,7 +67,10 @@ export function FigureTable({
             <div
               key={row.key}
               role="row"
-              className="bg-muted/30 px-4 py-1.5 text-[12px] font-medium text-muted-foreground"
+              className={cn(
+                "px-4 py-1.5 text-[12px] font-semibold",
+                row.accent ? accents[row.accent].group : "bg-muted/30 text-muted-foreground",
+              )}
             >
               <span role="rowheader">{row.label}</span>
             </div>
@@ -60,8 +80,10 @@ export function FigureTable({
               role="row"
               className={cn(
                 "grid gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] tabular-nums @min-[30rem]:items-baseline",
-                row.tone === "subtotal" && "bg-muted/15 font-medium",
-                row.tone === "total" && "bg-muted/30 text-[14px] font-semibold",
+                row.tone === "subtotal" &&
+                  cn("font-medium", row.accent ? accents[row.accent].subtotal : "bg-muted/15"),
+                row.tone === "total" &&
+                  "border-t-2 border-primary/30 bg-primary/5 text-[14px] font-semibold",
               )}
               style={grid}
             >
@@ -88,7 +110,18 @@ export function FigureTable({
                     <span className="text-[12px] font-normal text-muted-foreground @min-[30rem]:sr-only">
                       {column}
                     </span>
-                    <span className={cn(value === null && "text-muted-foreground")}>
+                    <span
+                      className={cn(
+                        value === null && "text-muted-foreground",
+                        // The last column is what each row comes to: a little bolder, the grand
+                        // total in the brand colour.
+                        value !== null && index === columns.length - 1 && "font-semibold",
+                        value !== null &&
+                          index === columns.length - 1 &&
+                          row.tone === "total" &&
+                          "text-primary",
+                      )}
+                    >
                       {value ?? "—"}
                     </span>
                   </span>

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- A payment's AR, LOI and transaction slip are buttons with icons, easier to see and tap.
+- The Bill table is easier on the eyes: Units, House improvement and Parking each have their colour on their heading and subtotal, each row's total stands out, and the Total row is highlighted (as on Quoted terms and Expected amount).
+
 ## [0.48.4] - 2026-12-10
 
 ### Fixed

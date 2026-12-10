@@ -7,6 +7,8 @@ import {
   Wallet,
   type LucideIcon,
   Calculator,
+  FileText,
+  Paperclip,
 } from "lucide-react";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -14,7 +16,7 @@ import Image from "next/image";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
@@ -76,6 +78,20 @@ const paymentLook: Record<string, { icon: LucideIcon; tint: string }> = {
     tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   },
 };
+
+/** Each kind's colour, as Edit bill tags its lines. */
+const kindAccent: Record<string, FigureRow["accent"]> = {
+  Units: "violet",
+  "House improvement": "amber",
+  Parking: "sky",
+};
+
+/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
+const docButton = buttonVariants({
+  variant: "secondary",
+  size: "sm",
+  className: "h-8 gap-1.5 px-2.5 text-[12.5px]",
+});
 
 export default async function DealBillingPage({ params }: { params: Promise<{ dealId: string }> }) {
   const context = await getAuthorizationContext();
@@ -187,7 +203,14 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
         group.lines.reduce((sum, line, index) => sum + pick(line, index), 0);
       return [
         ...(group.name
-          ? [{ key: `${group.name}-group`, tone: "group" as const, label: group.name }]
+          ? [
+              {
+                key: `${group.name}-group`,
+                tone: "group" as const,
+                label: group.name,
+                accent: kindAccent[group.name],
+              },
+            ]
           : []),
         ...group.lines.map((line, index) => {
           const terms = line.id ? termsOf.get(line.id) : undefined;
@@ -217,6 +240,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               {
                 key: `${group.name}-subtotal`,
                 tone: "subtotal" as const,
+                accent: kindAccent[group.name],
                 label: `${group.name} subtotal`,
                 values: [
                   peso(group.total),
@@ -703,27 +727,27 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                               </>
                             ))}
                           {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-                          <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] font-medium">
+                          <div className="mt-2 flex flex-wrap gap-1.5">
                             <Link
                               href={`/paperwork/receipts/${payment.id}?from=payment`}
-                              className="text-primary hover:underline"
+                              className={docButton}
                             >
+                              <FileText aria-hidden="true" className="size-3.5" />
                               AR
                             </Link>
                             {payment.classification === "reservation" && (
                               <Link
                                 href={`/paperwork/receipts/${payment.id}?from=payment&doc=loi`}
-                                className="text-primary hover:underline"
+                                className={docButton}
                               >
+                                <FileText aria-hidden="true" className="size-3.5" />
                                 LOI
                               </Link>
                             )}
                             {payment.transactionSlipDocumentId && (
-                              <a
-                                href={`/api/payments/${payment.id}/slip`}
-                                className="text-primary hover:underline"
-                              >
-                                Transaction slip
+                              <a href={`/api/payments/${payment.id}/slip`} className={docButton}>
+                                <Paperclip aria-hidden="true" className="size-3.5" />
+                                Slip
                               </a>
                             )}
                           </div>
