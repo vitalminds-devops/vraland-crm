@@ -2,7 +2,7 @@
 
 import { formatAmount, formatMoney, toAmount, toCents } from "@/lib/utils/money";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -626,6 +626,7 @@ async function recordPaymentAs(
           transactionSlipDocumentId,
           notes: value.notes,
           recordedBy: context.userId,
+          receiptId: fromReceipt?.id ?? null,
         })
         .returning({ id: payments.id });
       await tx.insert(auditLogs).values({
@@ -776,7 +777,7 @@ export async function removePayment(input: unknown): Promise<ActionResult<{ id: 
   try {
     const outcome = await db.transaction(async (tx) => {
       const [target] = await tx
-        .select({ billId: payments.billId, dealId: bills.dealId })
+        .select({ billId: payments.billId, dealId: bills.dealId, receiptId: payments.receiptId })
         .from(payments)
         .innerJoin(bills, eq(payments.billId, bills.id))
         .where(
@@ -811,12 +812,15 @@ export async function removePayment(input: unknown): Promise<ActionResult<{ id: 
           ),
         );
       const metBefore = await gatesMet();
-      const [removed] = await tx
+      // A share of an AR goes with the AR's other shares, so the AR is never half recorded.
+      const removedRows = await tx
         .update(payments)
         .set({ deletedAt: new Date() })
         .where(
           and(
-            eq(payments.id, parsed.data.id),
+            target.receiptId
+              ? or(eq(payments.id, parsed.data.id), eq(payments.receiptId, target.receiptId))
+              : eq(payments.id, parsed.data.id),
             eq(payments.organizationId, context.organizationId),
             isNull(payments.deletedAt),
           ),
@@ -826,18 +830,27 @@ export async function removePayment(input: unknown): Promise<ActionResult<{ id: 
           billId: payments.billId,
           amount: payments.amount,
         });
-      if (!removed) return null;
+      if (!removedRows.length) return null;
+      const removed = removedRows.find((row) => row.id === parsed.data.id) ?? removedRows[0];
+      // The AR waits to be recorded again.
+      if (target.receiptId)
+        await tx
+          .update(acknowledgementReceipts)
+          .set({ paymentId: null })
+          .where(eq(acknowledgementReceipts.id, target.receiptId));
       // Only what this void breaks is refused: a gate already unmet (e.g. an older deal) never blocks.
       const metAfter = await gatesMet();
       if (metBefore.some((met, index) => met && !metAfter[index])) throw new StageNeedsPayment();
-      await tx.insert(auditLogs).values({
-        organizationId: context.organizationId,
-        actorUserId: context.userId,
-        action: "delete",
-        entityType: "payment",
-        entityId: removed.id,
-        oldValues: { billId: removed.billId, amount: removed.amount },
-      });
+      await tx.insert(auditLogs).values(
+        removedRows.map((row) => ({
+          organizationId: context.organizationId,
+          actorUserId: context.userId,
+          action: "delete",
+          entityType: "payment",
+          entityId: row.id,
+          oldValues: { billId: row.billId, amount: row.amount, receiptId: target.receiptId },
+        })),
+      );
       // A move waiting for approval on the payment just removed can no longer go through.
       const met = async (gate: typeof dealFirstMonthPaid) =>
         (await tx.select({ met: gate }).from(deals).where(eq(deals.id, deal.id)))[0]?.met === true;

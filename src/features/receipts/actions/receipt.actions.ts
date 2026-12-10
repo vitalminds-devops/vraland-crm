@@ -223,6 +223,12 @@ export async function generateReceipt(
       await getDocumentStorage().put(storedKey, slipBody);
     }
     const saved = await db.transaction(async (tx) => {
+      // One AR at a time per buyer: a second click waits here, then finds the lead this one opens.
+      await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.id, value.contactId), eq(contacts.organizationId, organizationId)))
+        .for("update");
       // The contact's open lead or opportunity takes the AR; with none, a new lead does.
       const candidates = await tx
         .select({ id: deals.id, slug: pipelineStages.slug, updatedAt: deals.updatedAt })

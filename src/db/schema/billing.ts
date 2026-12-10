@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   date,
   index,
@@ -129,11 +130,16 @@ export const payments = pgTable(
     recordedBy: uuid("recorded_by").references(() => users.id, {
       onDelete: "set null",
     }),
+    /** The AR this payment is a share of; its shares are voided together. */
+    receiptId: uuid("receipt_id").references((): AnyPgColumn => acknowledgementReceipts.id, {
+      onDelete: "set null",
+    }),
     createdAt,
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     index("payments_bill_id_idx").on(t.billId),
+    index("payments_receipt_id_idx").on(t.receiptId),
     index("payments_bill_item_id_idx").on(t.billItemId),
     index("payments_org_paid_on_idx").on(t.organizationId, t.paidOn),
   ],

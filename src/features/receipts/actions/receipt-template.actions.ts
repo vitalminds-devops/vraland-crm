@@ -70,12 +70,19 @@ async function saveTemplate(kind: Kind, formData: FormData): Promise<ActionResul
 
   const { organizationId } = context;
   const { keyField, nameField } = kinds[kind];
-  const previous = await currentKey(kind, organizationId);
   const storageKey = `${organizationId}/templates/${kind}/${randomUUID()}.docx`;
   const name = file.name.slice(0, 255);
+  let previous: string | null;
   try {
     await getDocumentStorage().put(storageKey, body);
-    await db.transaction(async (tx) => {
+    previous = await db.transaction(async (tx) => {
+      // Read under a lock, so two uploads at once each remove the file they replaced.
+      const [locked] = await tx
+        .select({ storageKey: kinds[kind].key })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .for("update");
+      const replaced = locked?.storageKey ?? null;
       await tx
         .update(organizations)
         .set({ [keyField]: storageKey, [nameField]: name, updatedAt: new Date() })
@@ -86,9 +93,10 @@ async function saveTemplate(kind: Kind, formData: FormData): Promise<ActionResul
         action: "update",
         entityType: "organization",
         entityId: organizationId,
-        oldValues: { [keyField]: previous },
+        oldValues: { [keyField]: replaced },
         newValues: { [keyField]: storageKey, [nameField]: name },
       });
+      return replaced;
     });
   } catch (error) {
     logError("Paperwork template save failed", error, {

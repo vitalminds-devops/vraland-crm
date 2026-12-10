@@ -85,9 +85,17 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
 
   const storageKey = `${context.organizationId}/developments/${development.id}/${folder}/${randomUUID()}.docx`;
   const name = file.name.slice(0, 255);
+  let previous: string | null;
   try {
     await getDocumentStorage().put(storageKey, body);
-    await db.transaction(async (tx) => {
+    previous = await db.transaction(async (tx) => {
+      // Read under a lock, so two uploads at once each remove the file they replaced.
+      const [locked] = await tx
+        .select({ storageKey: kinds[kind].key })
+        .from(developments)
+        .where(eq(developments.id, development.id))
+        .for("update");
+      const replaced = locked?.storageKey ?? null;
       await tx
         .update(developments)
         .set({ [keyField]: storageKey, [nameField]: name, updatedAt: new Date() })
@@ -98,9 +106,10 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
         action: "update",
         entityType: "development",
         entityId: development.id,
-        oldValues: { [keyField]: development.storageKey },
+        oldValues: { [keyField]: replaced },
         newValues: { [keyField]: storageKey, [nameField]: name },
       });
+      return replaced;
     });
   } catch (error) {
     logError("CTS template save failed", error, {
@@ -111,7 +120,7 @@ export async function saveCtsTemplate(formData: FormData): Promise<ActionResult>
     return databaseFailure("Couldn't save the template.");
   }
 
-  if (development.storageKey) await removeQuietly(development.storageKey, development.id);
+  if (previous) await removeQuietly(previous, development.id);
   revalidatePath("/paperwork");
   return success();
 }

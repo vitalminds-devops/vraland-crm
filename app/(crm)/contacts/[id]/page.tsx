@@ -126,20 +126,24 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
                 <h2 className="text-[16px] font-semibold leading-none">
                   Documents
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {requirements.filter((r) => r.documentId).length + receipts.length}/
-                    {requirements.length + receipts.length}
-                  </span>
+                  {/* The required documents only; ARs are listed below without counting. */}
+                  {canViewRequirements && (
+                    <span className="ml-2 text-sm font-normal text-muted-foreground">
+                      {requirements.filter((r) => r.documentId).length}/{requirements.length}
+                    </span>
+                  )}
                 </h2>
-                <ButtonLink
-                  href={`/contacts/${id}/documents`}
-                  variant="secondary"
-                  size="sm"
-                  className="gap-1.5"
-                >
-                  <FileText aria-hidden="true" className="size-4" />
-                  Manage documents
-                </ButtonLink>
+                {canViewRequirements && (
+                  <ButtonLink
+                    href={`/contacts/${id}/documents`}
+                    variant="secondary"
+                    size="sm"
+                    className="gap-1.5"
+                  >
+                    <FileText aria-hidden="true" className="size-4" />
+                    Manage documents
+                  </ButtonLink>
+                )}
               </div>
               {requirements.length || receipts.length ? (
                 <ul className="mt-4 grid gap-y-2.5">

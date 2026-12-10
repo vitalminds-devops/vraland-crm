@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Voiding a payment that came from an AR voids all of that AR's payments and puts the AR back in Waiting ARs, so it can be recorded again. Run migration 0106 first.
+- Two Generate AR clicks for the same buyer at once no longer open two leads.
+- Two template uploads at once no longer leave an unused file in storage.
+- A contact's Documents card shows Manage documents and the X/Y count only to people who can open documents; ARs are listed without counting toward it.
+
 ## [0.42.0] - 2026-12-10
 
 ### Fixed

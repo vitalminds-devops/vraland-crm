@@ -2,7 +2,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { InventoryUnavailable } from "@/features/deals/lib/deal-inventory";
 import { syncBillingInventory } from "../lib/billing-inventory";
-import { billItems, bills, dealStageChangeRequests, documents, payments } from "@/db/schema";
+import {
+  acknowledgementReceipts,
+  billItems,
+  bills,
+  dealStageChangeRequests,
+  documents,
+  payments,
+} from "@/db/schema";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import {
   NO_FIRST_MONTH_MESSAGE,
@@ -893,4 +900,19 @@ it("records an AR's shares all together or not at all", async () => {
   });
   // The first share was undone with the second: no payment is left behind.
   expect(mock.writes.some((write) => write.table === payments)).toBe(false);
+});
+
+it("voids an AR's payments together and puts the AR back to waiting", async () => {
+  mock.reads = [[{ billId: "bill", dealId: input.dealId, receiptId: "ar" }], [{ id: "bill" }]];
+  expect((await removePayment({ id: input.dealId })).success).toBe(true);
+  // The AR loses its link, so it waits to be recorded again.
+  expect(mock.writes.find((write) => write.table === acknowledgementReceipts)?.values).toEqual({
+    paymentId: null,
+  });
+});
+
+it("leaves ARs alone when voiding a payment typed in by hand", async () => {
+  mock.reads = [[{ billId: "bill", dealId: input.dealId, receiptId: null }], [{ id: "bill" }]];
+  expect((await removePayment({ id: input.dealId })).success).toBe(true);
+  expect(mock.writes.some((write) => write.table === acknowledgementReceipts)).toBe(false);
 });
