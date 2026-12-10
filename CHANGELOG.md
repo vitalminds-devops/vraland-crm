@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-10
+
 ### Fixed
 
 - Saving a bill says when an AR couldn't be recorded as a payment, and why; it stays in Waiting ARs.
