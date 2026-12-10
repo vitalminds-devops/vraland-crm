@@ -90,7 +90,10 @@ export const unitTypeSchema = z.object({
   reservationFee: optionalNumber(10_000_000_000),
   monthlyAmortization: optionalNumber(10_000_000_000),
   /** The House improvement sold with each unit; no price means the type has none. */
-  houseImprovementPrice: optionalNumber(10_000_000_000),
+  houseImprovementPrice: optionalNumber(10_000_000_000).refine(
+    (price) => price === null || price > 0,
+    "Enter a House improvement price above 0, or remove it.",
+  ),
   houseImprovementReservationFee: optionalNumber(10_000_000_000),
   houseImprovementMonthlyAmortization: optionalNumber(10_000_000_000),
   layout: unitDesignSchema,

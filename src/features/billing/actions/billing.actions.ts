@@ -39,7 +39,7 @@ import {
   dealReservationReceived,
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
-import { receiptPayment } from "../lib/receipt-payment";
+import { receiptPayments } from "../lib/receipt-payment";
 import { lineVat } from "../lib/vat";
 import { keptLineIds, lineTotals, retermedLineIds } from "../lib/bill-lines";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
@@ -93,7 +93,9 @@ const dealInScope = (context: AuthorizationContext, dealId: string) =>
   canAccessResource(context, { type: "deal", id: dealId });
 
 /** Creates the opportunity's bill, or updates it; the broker billed is the opportunity's broker. */
-export async function saveBill(input: unknown): Promise<ActionResult<{ id: string }>> {
+export async function saveBill(
+  input: unknown,
+): Promise<ActionResult<{ id: string; receiptsWaiting?: string }>> {
   const context = await requireBillingManager();
   if (!context) return notManager();
   const parsed = billSchema.safeParse(input);
@@ -280,14 +282,24 @@ export async function saveBill(input: unknown): Promise<ActionResult<{ id: strin
     if (outcome.kind === "missing") return notFoundFailure("Opportunity");
     if (outcome.kind === "refused") return validationFailure(outcome.message);
     refresh(value.dealId, outcome.propertyIds);
-    // The bill is saved; an AR that can't become a payment yet waits for the next save.
-    await recordReceiptPayments(context, value.dealId, outcome.id).catch((error) =>
-      logError("AR payments not recorded", error, {
-        operation: "billing_receipt_payment",
-        dealId: value.dealId,
-      }),
+    // The bill is saved; an AR that can't become a payment yet waits for the next save, and
+    // whoever saved is told why.
+    const results = await recordReceiptPayments(context, value.dealId, outcome.id).catch(
+      (error) => {
+        logError("AR payments not recorded", error, {
+          operation: "billing_receipt_payment",
+          dealId: value.dealId,
+        });
+        return [];
+      },
     );
-    return success({ id: outcome.id });
+    const refused = results.flatMap((result) => (result.success ? [] : [result.error.message]));
+    return success({
+      id: outcome.id,
+      ...(refused.length && {
+        receiptsWaiting: `${refused.length === 1 ? "An AR" : `${refused.length} ARs`} not recorded yet: ${[...new Set(refused)].join(" ")}`,
+      }),
+    });
   } catch (error) {
     if (error instanceof InventoryUnavailable) return failure(conflict(error.message));
     logError("Bill save failed", error, { operation: "billing_save_bill" });
@@ -317,6 +329,7 @@ async function recordReceiptPayments(
       notes: acknowledgementReceipts.notes,
       slipDocumentId: acknowledgementReceipts.transactionSlipDocumentId,
       unitIds: acknowledgementReceipts.unitIds,
+      parkingSlotIds: acknowledgementReceipts.parkingSlotIds,
       fields: acknowledgementReceipts.fields,
     })
     .from(acknowledgementReceipts)
@@ -334,14 +347,18 @@ async function recordReceiptPayments(
     .select({
       id: billItems.id,
       unitId: billItems.unitId,
+      parkingSlotId: billItems.parkingSlotId,
       houseImprovement: billItems.houseImprovement,
+      unitPrice: billItems.unitPrice,
+      reservationFee: billItems.reservationFee,
     })
     .from(billItems)
     .where(eq(billItems.billId, billId))
     .orderBy(asc(billItems.position));
   const results: ActionResult<{ id: string; message: string }>[] = [];
   for (const receipt of waiting) {
-    const parsed = paymentSchema.safeParse(receiptPayment(receipt, billId, lines));
+    // One payment per line the AR paid for, recorded together or not at all.
+    const parsed = z.array(paymentSchema).safeParse(receiptPayments(receipt, billId, lines));
     const result = parsed.success
       ? await recordPaymentAs(context, parsed.data, undefined, {
           id: receipt.id,
@@ -403,8 +420,12 @@ export async function recordPayment(
       "Transaction slips are only accepted for Online and Bank transfer payments.",
     );
   }
-  return recordPaymentAs(context, value, transactionSlip);
+  return recordPaymentAs(context, [value], transactionSlip);
 }
+
+/** A share of an AR the payment rules refused, after another share was written. */
+class PartRefused extends Error {}
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Records a checked payment on its bill: the balance and fee rules, the inventory, then the stage
@@ -413,7 +434,8 @@ export async function recordPayment(
  */
 async function recordPaymentAs(
   context: AuthorizationContext,
-  value: z.output<typeof paymentSchema>,
+  /** One payment, or an AR's shares across its lines, recorded all together or not at all. */
+  parts: z.output<typeof paymentSchema>[],
   transactionSlip?: File,
   /** The AR it comes from, with the slip uploaded with it. */
   fromReceipt?: { id: string; slipDocumentId: string | null },
@@ -423,23 +445,7 @@ async function recordPaymentAs(
 
   try {
     const slipBody = transactionSlip ? Buffer.from(await transactionSlip.arrayBuffer()) : null;
-    const outcome = await db.transaction(async (tx) => {
-      // An AR becomes a payment once: lock it first, so a second save at the same moment waits
-      // here and then finds it already linked.
-      if (fromReceipt) {
-        const [waiting] = await tx
-          .select({ id: acknowledgementReceipts.id })
-          .from(acknowledgementReceipts)
-          .where(
-            and(
-              eq(acknowledgementReceipts.id, fromReceipt.id),
-              isNull(acknowledgementReceipts.paymentId),
-            ),
-          )
-          .for("update");
-        if (!waiting)
-          return { kind: "refused" as const, message: "This AR is already recorded as a payment." };
-      }
+    const recordOne = async (tx: Transaction, value: z.output<typeof paymentSchema>) => {
       const [target] = await tx
         .select({ dealId: bills.dealId })
         .from(bills)
@@ -622,11 +628,6 @@ async function recordPaymentAs(
           recordedBy: context.userId,
         })
         .returning({ id: payments.id });
-      if (fromReceipt)
-        await tx
-          .update(acknowledgementReceipts)
-          .set({ paymentId: payment.id })
-          .where(eq(acknowledgementReceipts.id, fromReceipt.id));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
@@ -667,6 +668,44 @@ async function recordPaymentAs(
         propertyIds,
         nextStages: stagesAfterPayment(value.classification, deal.slug, stages),
       };
+    };
+    const outcome = await db.transaction(async (tx) => {
+      // An AR becomes a payment once: lock it first, so a second save at the same moment waits
+      // here and then finds it already linked.
+      if (fromReceipt) {
+        const [waiting] = await tx
+          .select({ id: acknowledgementReceipts.id })
+          .from(acknowledgementReceipts)
+          .where(
+            and(
+              eq(acknowledgementReceipts.id, fromReceipt.id),
+              isNull(acknowledgementReceipts.paymentId),
+            ),
+          )
+          .for("update");
+        if (!waiting)
+          return { kind: "refused" as const, message: "This AR is already recorded as a payment." };
+      }
+      const saved: Extract<Awaited<ReturnType<typeof recordOne>>, { kind: "saved" }>[] = [];
+      for (const part of parts) {
+        const result = await recordOne(tx, part);
+        if (result.kind !== "saved") {
+          // A later share refused: undo the earlier ones, so an AR is never half recorded.
+          if (saved.length) throw new PartRefused(result.kind === "refused" ? result.message : "");
+          return result;
+        }
+        saved.push(result);
+      }
+      if (fromReceipt)
+        await tx
+          .update(acknowledgementReceipts)
+          .set({ paymentId: saved[0].id })
+          .where(eq(acknowledgementReceipts.id, fromReceipt.id));
+      return {
+        ...saved.at(-1)!,
+        id: saved[0].id,
+        propertyIds: [...new Set(saved.flatMap((one) => one.propertyIds))],
+      };
     });
 
     if (outcome.kind === "missing") return notFoundFailure("Bill");
@@ -702,6 +741,8 @@ async function recordPaymentAs(
     const message = ["Payment recorded.", movedTo, stopped].filter(Boolean).join(" ");
     return success({ id: outcome.id, message });
   } catch (error) {
+    if (error instanceof PartRefused)
+      return validationFailure(error.message || "Couldn't record this AR.");
     if (storedKey && !savedPaymentId)
       await getDocumentStorage()
         .remove(storedKey)

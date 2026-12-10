@@ -94,3 +94,13 @@ it("keeps a name typed for a unit on the plan, and drops a blank one", () => {
   expect(parse("  ").data?.units[0]?.code).toBeUndefined();
   expect(parse("x".repeat(51)).success).toBe(false);
 });
+
+it("refuses a House improvement price of 0, which would bill an empty line", () => {
+  const base = { propertyId: id, name: "2 BR", layout: { width: 8, depth: 6, rooms: [] } };
+  expect(unitTypeSchema.safeParse({ ...base, houseImprovementPrice: "0" }).success).toBe(false);
+  expect(unitTypeSchema.safeParse({ ...base, houseImprovementPrice: "500000" }).success).toBe(true);
+  // None at all is fine.
+  expect(
+    unitTypeSchema.parse({ ...base, houseImprovementPrice: "" }).houseImprovementPrice,
+  ).toBeNull();
+});

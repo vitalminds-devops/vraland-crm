@@ -75,3 +75,11 @@ it("sums a bill's live payments and total from the bills row in scope", () => {
     `("bills"."unit_price" - "bills"."reservation_discount" + "bills"."vat_amount" + "bills"."miscellaneous_fee")`,
   );
 });
+
+it("adds the House improvement lines' fees to what Reservation and Won need", () => {
+  const reservation = render(dealReservationPaid).sql;
+  expect(reservation).toMatch(
+    /\+ coalesce\(\(select sum\(bi."reservation_fee"\) from "bill_items" bi\s+join "bills" b on b."id" = bi."bill_id"\s+where b."deal_id" = "deals"."id" and bi."house_improvement"\), 0\)/,
+  );
+  expect(render(dealFirstMonthPaid).sql).toContain(`select sum(bi."monthly_amortization")`);
+});

@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Saving a bill says when an AR couldn't be recorded as a payment, and why; it stays in Waiting ARs.
+- An AR for several units and parking becomes one payment per line, shared by each line's reservation fee, all recorded together or not at all. Run migration 0104 first.
+- Reaching Reservation and Won needs the House improvement's reservation fee and monthly amount paid too, and Generate AR's amount includes its reservation fee.
+- An opportunity's amount (and pipeline totals) includes its units' House improvement; Move to Opportunity lists it under Expected amount. Run migration 0105 first.
+- A unit type's House improvement price must be above 0; a 0 price no longer adds an empty line that blocks saving the bill.
+- A second AR for the same lead adds its units and parking to the ones an earlier AR reserved, instead of releasing them.
+
+### Security
+
+- Generate AR reserves only the units and parking the user's property access allows, and needs both billing permissions.
+
 ## [0.41.0] - 2026-12-10
 
 ### Added

@@ -54,10 +54,10 @@ vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 vi.mock("../lib/receipt-payment", async (original) => {
   const actual = await original<typeof import("../lib/receipt-payment")>();
   return {
-    receiptPayment: (...args: Parameters<typeof actual.receiptPayment>) => ({
-      ...actual.receiptPayment(...args),
-      billId: "00000000-0000-4000-8000-0000000000b1",
-    }),
+    receiptPayments: (...args: Parameters<typeof actual.receiptPayments>) =>
+      actual
+        .receiptPayments(...args)
+        .map((part) => ({ ...part, billId: "00000000-0000-4000-8000-0000000000b1" })),
   };
 });
 vi.mock("@/lib/permissions/authorization", () => ({
@@ -772,6 +772,7 @@ it("never records an AR twice: one another save already linked is left alone", a
         notes: null,
         slipDocumentId: null,
         unitIds: [],
+        parkingSlotIds: [],
         fields: {},
       },
     ],
@@ -815,4 +816,81 @@ it("refuses a reservation typed in by hand while its AR waits", async () => {
     (await recordPayment({ ...paymentInput, classification: "monthly" }, transactionSlip()))
       .success,
   ).toBe(true);
+});
+
+it("tells whoever saved the bill why an AR wasn't recorded", async () => {
+  mock.outside = [
+    [
+      {
+        id: "ar",
+        amount: "15000.00",
+        paidOn: "2026-12-01",
+        method: "cash",
+        classification: "reservation",
+        referenceNo: null,
+        notes: null,
+        slipDocumentId: null,
+        unitIds: [],
+        parkingSlotIds: [],
+        fields: {},
+      },
+    ],
+    [{ id: "00000000-0000-4000-8000-000000000001", unitId: null, houseImprovement: false }],
+  ];
+  // The payment step finds the AR already linked, so it is refused with that reason.
+  const result = await saveBill(input);
+  expect(result).toMatchObject({
+    success: true,
+    data: { receiptsWaiting: "An AR not recorded yet: This AR is already recorded as a payment." },
+  });
+});
+
+it("records an AR's shares all together or not at all", async () => {
+  // An AR for a unit and a parking slot: two shares, one per line.
+  mock.outside = [
+    [
+      {
+        id: "ar",
+        amount: "20000.00",
+        paidOn: "2026-12-01",
+        method: "cash",
+        classification: "reservation",
+        referenceNo: null,
+        notes: null,
+        slipDocumentId: null,
+        unitIds: ["unit"],
+        parkingSlotIds: ["slot"],
+        fields: {},
+      },
+    ],
+    [
+      { id: "00000000-0000-4000-8000-000000000001", unitId: "unit", reservationFee: "15000" },
+      {
+        id: "00000000-0000-4000-8000-000000000002",
+        unitId: null,
+        parkingSlotId: "slot",
+        reservationFee: "5000",
+      },
+    ],
+  ];
+  // The bill save's own reads, then the AR (still waiting), the first share's bill, and none for
+  // the second: its bill is gone, so it is refused after the first share was written.
+  mock.reads = [
+    [{ id: "bill", reservationDiscount: "0" }],
+    [{ paid: "0" }],
+    [],
+    [{ id: "ar" }],
+    [{ dealId: input.dealId }],
+    [{ id: "bill", dealId: input.dealId, total: "1000000" }],
+    [{ paid: "0", reservationPaid: "0" }],
+    [],
+    stages,
+  ];
+  const result = await saveBill(input);
+  expect(result).toMatchObject({
+    success: true,
+    data: { receiptsWaiting: "An AR not recorded yet: Couldn't record this AR." },
+  });
+  // The first share was undone with the second: no payment is left behind.
+  expect(mock.writes.some((write) => write.table === payments)).toBe(false);
 });

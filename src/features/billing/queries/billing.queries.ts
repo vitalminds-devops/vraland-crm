@@ -96,6 +96,7 @@ const dealRows = () =>
       amount: deals.amount,
       parkingSlotCount: deals.parkingSlotCount,
       parkingAmount: deals.parkingAmount,
+      houseImprovementAmount: deals.houseImprovementAmount,
       parkingSlotIds: deals.parkingSlotIds,
       // The same amounts the payment gates need, summed over the deal's units.
       reservationFee: dealReservationFee,
@@ -322,14 +323,14 @@ async function billLinesFor(
           monthlyAmortization: unit.monthlyAmortization,
         };
         // Its type's House improvement is billed on a line of its own, with its own fees.
-        return unit.hiPrice
+        return Number(unit.hiPrice) > 0
           ? [
               own,
               {
                 unitId: unit.id,
                 houseImprovement: true,
                 unitLabel: `House improvement · ${label}`,
-                unitPrice: unit.hiPrice,
+                unitPrice: String(unit.hiPrice),
                 miscellaneousFee: "",
                 reservationFee: unit.hiReservationFee,
                 monthlyAmortization: unit.hiMonthlyAmortization,

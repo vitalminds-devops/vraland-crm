@@ -11,6 +11,7 @@ it("adds each unit's and each parking slot's own price in cents", () => {
   expect(opportunityPrice(["120000.25", "130000"], ["25000.50", "30000"])).toEqual({
     units: "250000.25",
     parking: "55000.50",
+    houseImprovement: null,
     total: "305000.75",
   });
   expect(opportunityPrice(["0.10", "0.10", "0.10"], ["0.20"])?.total).toBe("0.50");
@@ -83,4 +84,13 @@ it("names the units with no reservation fee, or nothing when all have one", () =
   expect(missingFeeWarning(["2B", "2A"])).toBe(
     "Units 2A, 2B have no reservation fee. Set it on their unit types.",
   );
+});
+
+it("adds the units' House improvement prices to the total, kept apart", () => {
+  expect(opportunityPrice(["1800000"], ["350000"], ["500000", null])).toEqual({
+    units: "1800000.00",
+    parking: "350000.00",
+    houseImprovement: "500000.00",
+    total: "2650000.00",
+  });
 });

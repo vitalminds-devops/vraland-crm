@@ -91,6 +91,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     parkingReservationFee: bill.parkingReservationFee,
     monthlyAmortization: bill.monthlyAmortization,
     parkingMonthlyAmortization: bill.parkingMonthlyAmortization,
+    houseImprovementAmount: bill.houseImprovementAmount,
     // House improvement is billed on its own lines; their figures add to the quote.
     houseImprovement: bill.lines
       .filter((line) => line.houseImprovement)

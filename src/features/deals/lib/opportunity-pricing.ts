@@ -19,7 +19,12 @@ export const opportunitySelectionSchema = z.object({
  * Work in cents so the displayed estimate and saved amount agree. Each unit and each parking slot
  * has its own price.
  */
-export function opportunityPrice(unitPrices: (string | null)[], slotPrices: (string | null)[]) {
+export function opportunityPrice(
+  unitPrices: (string | null)[],
+  slotPrices: (string | null)[],
+  /** The units' House improvement prices, billed apart but part of the total. */
+  improvementPrices: (string | null)[] = [],
+) {
   const toCents = (price: string | null) => Math.round(Number(price) * 100);
   const unitCents = unitPrices.map(toCents);
   const slotCents = slotPrices.map(toCents);
@@ -27,11 +32,15 @@ export function opportunityPrice(unitPrices: (string | null)[], slotPrices: (str
   if (slotCents.some((cents) => !(cents > 0))) return null;
   const units = unitCents.reduce((sum, cents) => sum + cents, 0);
   const parking = slotCents.reduce((sum, cents) => sum + cents, 0);
-  if (!Number.isSafeInteger(units + parking)) return null;
+  const improvement = improvementPrices
+    .map(toCents)
+    .reduce((sum, cents) => sum + (cents > 0 ? cents : 0), 0);
+  if (!Number.isSafeInteger(units + parking + improvement)) return null;
   return {
     units: (units / 100).toFixed(2),
     parking: (parking / 100).toFixed(2),
-    total: ((units + parking) / 100).toFixed(2),
+    houseImprovement: improvement ? (improvement / 100).toFixed(2) : null,
+    total: ((units + parking + improvement) / 100).toFixed(2),
   };
 }
 

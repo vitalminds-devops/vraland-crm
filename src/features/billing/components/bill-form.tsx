@@ -145,6 +145,8 @@ export function BillForm({
             return;
           }
           notify("Bill saved.", "success");
+          // An AR the payment rules refused stays in Waiting ARs; say why.
+          if (result.data.receiptsWaiting) notify(result.data.receiptsWaiting, "warning");
           onSaved?.();
           router.refresh();
         });

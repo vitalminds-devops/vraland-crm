@@ -124,3 +124,22 @@ it("shows a total with House improvement even without parking", () => {
   expect(rows.map((row) => row.label)).toEqual(["Units", "House improvement", "Total"]);
   expect(rows[2].price).toBe("2300000.00");
 });
+
+it("keeps Units apart from a House improvement already quoted in the total", () => {
+  const { rows } = quotedTerms({
+    amount: "2650000",
+    parkingAmount: "350000",
+    houseImprovementAmount: "500000",
+    reservationFee: "20000",
+    parkingReservationFee: "5000",
+    monthlyAmortization: "12793.33",
+    parkingMonthlyAmortization: "1793.33",
+    houseImprovement: { price: 500000, reservationFee: 5000, monthlyAmortization: 9166.67 },
+  });
+  expect(rows.map((row) => [row.label, row.price])).toEqual([
+    ["Units", "1800000.00"],
+    ["Parking", "350000.00"],
+    ["House improvement", "500000.00"],
+    ["Total", "2650000.00"],
+  ]);
+});

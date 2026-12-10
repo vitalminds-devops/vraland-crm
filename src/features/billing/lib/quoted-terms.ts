@@ -50,6 +50,11 @@ export function quotedTerms(input: {
   parkingReservationFee: string | null;
   monthlyAmortization: string | null;
   parkingMonthlyAmortization: string | null;
+  /**
+   * The House improvement part already inside `amount`, as opportunities quoted since it existed
+   * save it; null on older ones, whose `amount` leaves it out.
+   */
+  houseImprovementAmount?: string | null;
   /** The House improvement lines' price, reservation fee and monthly amortization, added up. */
   houseImprovement?: {
     price: number | string;
@@ -68,6 +73,9 @@ export function quotedTerms(input: {
     fee: toCents(input.houseImprovement?.reservationFee ?? 0) ?? 0,
     monthly: toCents(input.houseImprovement?.monthlyAmortization ?? 0) ?? 0,
   };
+  // Quoted since House improvement existed: its price is in the total, so Units leaves it out.
+  const quotedImprovement = toCents(input.houseImprovementAmount) ?? 0;
+  if (quotedImprovement > 0) improvement.price = quotedImprovement;
   const hasImprovement = improvement.price > 0;
   const plus = (value: number | null, extra: number) =>
     value === null && !extra ? null : (value ?? 0) + extra;
@@ -76,7 +84,7 @@ export function quotedTerms(input: {
     rows: [
       {
         label: "Units",
-        price: amount(total === null ? null : total - parking),
+        price: amount(total === null ? null : total - parking - quotedImprovement),
         reservationFee: unitsReservationFee(input.reservationFee, input.parkingReservationFee),
         monthlyAmortization: unitsReservationFee(
           input.monthlyAmortization,
@@ -107,7 +115,7 @@ export function quotedTerms(input: {
         ? [
             {
               label: "Total",
-              price: amount(plus(total, improvement.price)),
+              price: amount(quotedImprovement ? total : plus(total, improvement.price)),
               reservationFee: amount(plus(feeTotal, improvement.fee)),
               monthlyAmortization: amount(
                 plus(toCents(input.monthlyAmortization), improvement.monthly),

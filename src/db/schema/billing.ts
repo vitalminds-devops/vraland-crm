@@ -189,6 +189,7 @@ export const acknowledgementReceipts = pgTable(
     }),
     propertyId: uuid("property_id").references(() => properties.id, { onDelete: "set null" }),
     unitIds: uuid("unit_ids").array().default([]).notNull(),
+    parkingSlotIds: uuid("parking_slot_ids").array().default([]).notNull(),
     /** Required for Online and Bank transfer, as with a payment; it moves to the payment. */
     transactionSlipDocumentId: uuid("transaction_slip_document_id").references(() => documents.id, {
       onDelete: "set null",

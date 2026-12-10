@@ -61,10 +61,21 @@ export const dealMonthlyAmortization = sql<string | null>`coalesce("deals"."mont
   case when ${perUnit("monthly_amortization")} is null and ${parkingMonthlyAmortization} is null then null
   else coalesce(${perUnit("monthly_amortization")}, 0) + coalesce(${parkingMonthlyAmortization}, 0) end)`;
 
+/**
+ * What the House improvement lines on the deal's bill add: they are billed apart, with fees of
+ * their own, so the deal's quote leaves them out.
+ */
+const houseImprovementLines = (column: "reservation_fee" | "monthly_amortization") => {
+  const amount = sql.raw(`bi."${column}"`);
+  return sql`coalesce((select sum(${amount}) from "bill_items" bi
+    join "bills" b on b."id" = bi."bill_id"
+    where b."deal_id" = "deals"."id" and bi."house_improvement"), 0)`;
+};
+
 /** Reservation payments covering the reservation fee (or a Full payment) unlock Opportunity → Reservation; none set means any amount. */
 export const dealReservationPaid = dealPaidAs(
   "reservation",
-  sql`coalesce(${dealReservationFee}, 0)`,
+  sql`coalesce(${dealReservationFee}, 0) + ${houseImprovementLines("reservation_fee")}`,
 );
 /**
  * Any live reservation (or full) payment at all. Holds the units even when the fee quoted later
@@ -74,5 +85,5 @@ export const dealReservationReceived = dealPaidAs("reservation", sql`0`);
 /** Monthly payments covering the monthly amortization (or a Full payment) unlock Reservation → Won; none set means any amount. */
 export const dealFirstMonthPaid = dealPaidAs(
   "monthly",
-  sql`coalesce(${dealMonthlyAmortization}, 0)`,
+  sql`coalesce(${dealMonthlyAmortization}, 0) + ${houseImprovementLines("monthly_amortization")}`,
 );

@@ -33,6 +33,17 @@ export function OpportunityEstimatePanel({
               label: `Unit ${unit.code}`,
               price: unit.price,
             })),
+            // Its House improvement is part of the total too.
+            ...estimate.selectedUnits.flatMap((unit) =>
+              unit.houseImprovement
+                ? [
+                    {
+                      label: `House improvement · Unit ${unit.code}`,
+                      price: unit.houseImprovement.price,
+                    },
+                  ]
+                : [],
+            ),
             ...estimate.selectedSlots.map((slot) => ({
               label: `Parking ${slot.code}`,
               price: slot.price,

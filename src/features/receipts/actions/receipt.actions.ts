@@ -32,10 +32,14 @@ import { InventoryUnavailable, syncDealInventory } from "@/features/deals/lib/de
 import { openDealForApprovedContact } from "@/features/deals/lib/open-deal";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
+import { canManageBilling } from "@/lib/permissions/policy";
+import { grantedParkingCondition, grantedUnitsCondition } from "@/lib/permissions/property-access";
+import { permissionDenied } from "@/lib/errors";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
 import {
   databaseFailure,
+  failure,
   failureFrom,
   success,
   validationFailure,
@@ -46,9 +50,10 @@ import { manilaToday } from "@/lib/utils/manila-time";
 import { toCents } from "@/lib/utils/money";
 import { receiptFields } from "../lib/receipt";
 import { receiptDeal } from "../lib/receipt-deal";
+import { mergeReceiptPicks } from "../lib/receipt-picks";
 import { receiptSchema } from "../schemas/receipt.schema";
 
-/** The contact's lead couldn't be opened; its reason is shown as is. */
+/** The lead couldn't be opened or take this AR's units; its reason is shown as is. */
 class LeadNotOpened extends Error {}
 
 /**
@@ -63,6 +68,9 @@ export async function generateReceipt(
   transactionSlip?: File,
 ): Promise<ActionResult<{ id: string }>> {
   const context = await requirePermission("billing.manage");
+  // Like the rest of Billing: managing it needs seeing it too.
+  if (!canManageBilling(context))
+    return failure(permissionDenied("You don't have permission to manage billing."));
   const parsed = receiptSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
   const value = parsed.data;
@@ -142,6 +150,12 @@ export async function generateReceipt(
                 and(
                   inArray(units.id, value.unitIds),
                   eq(properties.organizationId, organizationId),
+                  // Only units this user may sell, as Move to Opportunity allows.
+                  grantedUnitsCondition(context, {
+                    propertyId: units.propertyId,
+                    floorId: units.floorId,
+                    unitId: units.id,
+                  }),
                 ),
               )
               .orderBy(units.identifier)
@@ -155,6 +169,10 @@ export async function generateReceipt(
                 and(
                   inArray(parkingSlots.id, value.parkingSlotIds),
                   eq(properties.organizationId, organizationId),
+                  grantedParkingCondition(context, {
+                    propertyId: parkingSlots.propertyId,
+                    parkingSlotId: parkingSlots.id,
+                  }),
                 ),
               )
               .orderBy(parkingSlots.identifier)
@@ -237,13 +255,21 @@ export async function generateReceipt(
           ? await lockDealForInventory(tx, organizationId, opened.data.id)
           : undefined;
       if (deal?.slug === "leads") {
+        // An earlier AR's units stay held beside this one's.
+        const picks = mergeReceiptPicks(deal, {
+          propertyId: property ? value.propertyId : null,
+          unitIds: value.unitIds,
+          parkingSlotIds: value.parkingSlotIds,
+        });
+        if ("refused" in picks) throw new LeadNotOpened(picks.refused);
         await tx
           .update(deals)
           .set({
-            developmentId: development ? value.developmentId : null,
-            propertyId: property ? value.propertyId : null,
-            unitIds: value.unitIds,
-            parkingSlotIds: value.parkingSlotIds,
+            // Kept when this AR names none.
+            developmentId: development ? value.developmentId : undefined,
+            propertyId: picks.propertyId,
+            unitIds: picks.unitIds,
+            parkingSlotIds: picks.parkingSlotIds,
             updatedAt: new Date(),
           })
           .where(eq(deals.id, deal.id));
@@ -251,9 +277,9 @@ export async function generateReceipt(
           organizationId,
           actorUserId: context.userId,
           dealId: deal.id,
-          propertyId: property ? value.propertyId : null,
-          unitIds: value.unitIds,
-          parkingSlotIds: value.parkingSlotIds,
+          propertyId: picks.propertyId,
+          unitIds: picks.unitIds,
+          parkingSlotIds: picks.parkingSlotIds,
           status: "deposit_paid",
         });
       }
@@ -296,6 +322,7 @@ export async function generateReceipt(
           developmentId: development ? value.developmentId : null,
           propertyId: property ? value.propertyId : null,
           unitIds: value.unitIds,
+          parkingSlotIds: value.parkingSlotIds,
           transactionSlipDocumentId: slipId,
           notes: value.notes || null,
           fields,
@@ -357,7 +384,10 @@ export async function reservationFeeFor(input: {
   const [unitFees, slotFees] = await Promise.all([
     unitIds.length
       ? db
-          .select({ fee: unitTypes.reservationFee })
+          .select({
+            fee: unitTypes.reservationFee,
+            extra: unitTypes.houseImprovementReservationFee,
+          })
           .from(units)
           .innerJoin(properties, eq(properties.id, units.propertyId))
           .leftJoin(unitTypes, eq(unitTypes.id, units.unitTypeId))
@@ -378,7 +408,11 @@ export async function reservationFeeFor(input: {
           )
       : [],
   ]);
-  const fees = [...unitFees, ...slotFees].flatMap((row) => (row.fee === null ? [] : [row.fee]));
+  // A unit's House improvement reservation fee is paid with it.
+  const fees = [
+    ...unitFees.flatMap((row) => [row.fee, row.extra]),
+    ...slotFees.map((row) => row.fee),
+  ].flatMap((fee) => (fee === null || fee === undefined ? [] : [fee]));
   return fees.length
     ? (fees.reduce((sum, fee) => sum + (toCents(fee) ?? 0), 0) / 100).toFixed(2)
     : null;

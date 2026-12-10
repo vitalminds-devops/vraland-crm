@@ -92,6 +92,8 @@ export const deals = pgTable(
     parkingSlotCount: smallint("parking_slots").default(0).notNull(),
     parkingSlotIds: uuid("parking_slot_ids").array().default([]).notNull(),
     parkingAmount: numeric("parking_amount", { precision: 18, scale: 2 }),
+    /** The House improvement part of `amount`; null on opportunities quoted before it existed. */
+    houseImprovementAmount: numeric("house_improvement_amount", { precision: 18, scale: 2 }),
     expectedCommission: numeric("expected_commission", {
       precision: 18,
       scale: 2,

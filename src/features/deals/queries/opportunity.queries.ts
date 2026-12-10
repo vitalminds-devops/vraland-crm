@@ -272,6 +272,7 @@ export async function estimateSelection(
   const prices = opportunityPrice(
     selected.map((unit) => unit.price),
     slotPrices,
+    selected.map((unit) => unit.hiPrice),
   );
   if (!prices)
     return {
@@ -298,13 +299,14 @@ export async function estimateSelection(
         code: unit.code,
         price: unit.price!,
         // Its type's House improvement, billed on a line of its own; null for none.
-        houseImprovement: unit.hiPrice
-          ? {
-              price: unit.hiPrice,
-              reservationFee: unit.hiReservationFee,
-              monthlyAmortization: unit.hiMonthlyAmortization,
-            }
-          : null,
+        houseImprovement:
+          Number(unit.hiPrice) > 0
+            ? {
+                price: String(unit.hiPrice),
+                reservationFee: unit.hiReservationFee,
+                monthlyAmortization: unit.hiMonthlyAmortization,
+              }
+            : null,
       }))
       .sort((a, b) => a.code.localeCompare(b.code)),
     /** Identifiers and prices of the selected parking slots, in order. */
