@@ -62,6 +62,8 @@ export async function saveParkingType(input: unknown): Promise<ActionResult<{ id
     price: amount(value.price),
     reservationFee: amount(value.reservationFee),
     monthlyAmortization: amount(value.monthlyAmortization),
+    vatRate: amount(value.vatRate),
+    miscellaneousRate: amount(value.miscellaneousRate),
   };
 
   try {
@@ -77,6 +79,8 @@ export async function saveParkingType(input: unknown): Promise<ActionResult<{ id
           price: next.price,
           reservationFee: next.reservationFee,
           monthlyAmortization: next.monthlyAmortization,
+          vatRate: next.vatRate,
+          miscellaneousRate: next.miscellaneousRate,
         })
       )
         return "prices" as const;

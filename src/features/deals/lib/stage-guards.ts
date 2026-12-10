@@ -52,9 +52,12 @@ export async function inventoryOrPaymentRefusal(
     ((to.slug === "leads" && from.slug !== "leads") || to.isLostStage || to.isCancelledStage) &&
     (await receiptWaiting(tx, deal.id))
   )
+    // A lead has no bill yet, so the AR can only be voided (on its page in Paperwork).
     return to.slug === "leads"
-      ? "This opportunity has an AR waiting. Record it from the bill before moving it back to Leads."
-      : "This opportunity has an AR waiting. Record it from the bill before closing it.";
+      ? "This opportunity has an AR waiting. Record it from the bill, or void it, before moving it back to Leads."
+      : from.slug === "leads"
+        ? "This lead has an AR waiting. Void it in Paperwork before closing."
+        : "This opportunity has an AR waiting. Record it from the bill, or void it, before closing it.";
   // shortcut: no refund record. Closing would put paid-for units back on sale while the money
   // is still recorded, so any payment has to be removed first; add refunds before allowing this.
   if (to.isLostStage || to.isCancelledStage) {

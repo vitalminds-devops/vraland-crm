@@ -136,6 +136,10 @@ export async function generateReceipt(
                 and(
                   eq(properties.id, value.propertyId),
                   eq(properties.organizationId, organizationId),
+                  // The tower must be in the development picked with it.
+                  value.developmentId
+                    ? eq(properties.developmentId, value.developmentId)
+                    : undefined,
                 ),
               )
           : [],
@@ -150,6 +154,7 @@ export async function generateReceipt(
                 and(
                   inArray(units.id, value.unitIds),
                   eq(properties.organizationId, organizationId),
+                  eq(units.propertyId, value.propertyId!),
                   // Only units this user may sell, as Move to Opportunity allows.
                   grantedUnitsCondition(context, {
                     propertyId: units.propertyId,
@@ -169,6 +174,7 @@ export async function generateReceipt(
                 and(
                   inArray(parkingSlots.id, value.parkingSlotIds),
                   eq(properties.organizationId, organizationId),
+                  eq(parkingSlots.propertyId, value.propertyId!),
                   grantedParkingCondition(context, {
                     propertyId: parkingSlots.propertyId,
                     parkingSlotId: parkingSlots.id,
@@ -194,6 +200,7 @@ export async function generateReceipt(
       return validationFailure("This contact is waiting for approval.");
     if (value.developmentId && !development)
       return validationFailure("Couldn't find that development.");
+    if (value.propertyId && !property) return validationFailure("Pick the tower again.");
     if (picked.length !== value.unitIds.length) return validationFailure("Pick the units again.");
     if (slots.length !== value.parkingSlotIds.length)
       return validationFailure("Pick the parking slots again.");

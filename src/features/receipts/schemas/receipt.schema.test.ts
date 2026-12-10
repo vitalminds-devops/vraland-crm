@@ -28,3 +28,12 @@ it.each([
 ])("refuses %s", (_, change) => {
   expect(receiptSchema.safeParse({ ...valid, ...change }).success).toBe(false);
 });
+
+it("needs the tower when units or parking are picked", () => {
+  const unit = "00000000-0000-4000-8000-000000000002";
+  expect(receiptSchema.safeParse({ ...valid, unitIds: [unit] }).success).toBe(false);
+  expect(receiptSchema.safeParse({ ...valid, parkingSlotIds: [unit] }).success).toBe(false);
+  expect(receiptSchema.safeParse({ ...valid, propertyId: unit, unitIds: [unit] }).success).toBe(
+    true,
+  );
+});

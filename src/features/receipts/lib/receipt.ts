@@ -98,3 +98,6 @@ export function receiptFields(input: {
     received_date: longDate(input.today),
   };
 }
+
+/** "AR-0024": an AR's number, counted per organization in the order ARs were made. */
+export const receiptNumber = (number: number) => `AR-${String(number).padStart(4, "0")}`;

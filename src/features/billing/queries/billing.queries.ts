@@ -261,6 +261,8 @@ async function billLinesFor(
             price: parkingSlots.price,
             reservationFee: parkingSlots.reservationFee,
             monthlyAmortization: parkingSlots.monthlyAmortization,
+            parkingTypeId: parkingSlots.parkingTypeId,
+            parkingTypes: properties.parkingTypes,
           })
           .from(parkingSlots)
           .innerJoin(properties, eq(parkingSlots.propertyId, properties.id))
@@ -367,16 +369,23 @@ async function billLinesFor(
         slots.map((slot) => slot.price),
         row.parkingAmount,
       );
-      slots.forEach((slot, index) =>
-        suggested.push({
-          parkingSlotId: slot.id,
-          unitLabel: [`Parking ${slot.code}`, row.propertyTitle].filter(Boolean).join(" · "),
-          unitPrice: slotPrices[index] ?? "",
-          miscellaneousFee: "",
-          reservationFee: slot.reservationFee,
-          monthlyAmortization: slot.monthlyAmortization,
-        }),
-      );
+      slots.forEach((slot, index) => {
+        // Its parking type's VAT and miscellaneous fee, like a unit type's.
+        const type = slot.parkingTypes.find((each) => each.id === slot.parkingTypeId);
+        suggested.push(
+          withTypeRates(
+            {
+              parkingSlotId: slot.id,
+              unitLabel: [`Parking ${slot.code}`, row.propertyTitle].filter(Boolean).join(" · "),
+              unitPrice: slotPrices[index] ?? "",
+              miscellaneousFee: "",
+              reservationFee: slot.reservationFee,
+              monthlyAmortization: slot.monthlyAmortization,
+            },
+            { vatRate: type?.vatRate ?? null, miscellaneousRate: type?.miscellaneousRate ?? null },
+          ),
+        );
+      });
       // Opportunities from before slots were listed have a parking amount and a count but no slots;
       // the stored count is read only here.
       if (!slots.length && Number(row.parkingAmount) > 0)

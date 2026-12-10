@@ -9,6 +9,9 @@ export type ParkingType = {
   reservationFee: string | null;
   /** Missing on types saved before parking had a monthly amortization. */
   monthlyAmortization?: string | null;
+  /** Percents of the price that new bills start with; missing leaves the bill's default. */
+  vatRate?: string | null;
+  miscellaneousRate?: string | null;
 };
 
 /**

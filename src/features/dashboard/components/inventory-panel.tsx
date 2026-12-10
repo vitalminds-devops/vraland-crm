@@ -38,9 +38,12 @@ function Sold({
  */
 export function InventoryPanel({
   kpis,
+  soldByType,
   properties,
 }: {
   kpis: DashboardData["kpis"] | null;
+  /** Units sold by type name; shown with the sold figures. */
+  soldByType?: DashboardData["soldByType"];
   properties: DashboardData["propertyUnits"] | null;
 }) {
   return (
@@ -60,6 +63,25 @@ export function InventoryPanel({
             available={kpis.availableParking}
           />
         </dl>
+      )}
+      {kpis && soldByType && soldByType.length > 0 && (
+        <div className="border-b border-border/60 px-4 py-3 sm:px-5">
+          <h3 className="text-[12.5px] text-muted-foreground">Units sold by type</h3>
+          <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+            {soldByType.map((type) => (
+              <div key={type.name} className="tabular-nums">
+                <dt className="text-[12.5px] text-muted-foreground">{type.name}</dt>
+                <dd>
+                  <span className="text-[16px] font-semibold">{type.sold.toLocaleString()}</span>
+                  <span className="text-[13px] text-muted-foreground">
+                    {" "}
+                    / {type.total.toLocaleString()}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
       {properties &&
         (properties.length === 0 ? (

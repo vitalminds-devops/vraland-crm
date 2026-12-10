@@ -24,11 +24,16 @@ import { reservationFeeFor } from "@/features/receipts/actions/receipt.actions";
 import { ReceiptBuyerPicker } from "@/features/receipts/components/receipt-buyer-picker";
 import { LoiList } from "@/features/receipts/components/loi-list";
 import { ReceiptForm } from "@/features/receipts/components/receipt-form";
+import { ReceiptList } from "@/features/receipts/components/receipt-list";
+import { NewReceiptDialog } from "@/features/receipts/components/new-receipt-dialog";
+import { ButtonLink } from "@/components/ui/button";
+import { Plus } from "lucide-react";
 import { LOI_FIELDS } from "@/features/receipts/lib/loi";
 import { RECEIPT_FIELDS } from "@/features/receipts/lib/receipt";
 import {
   getPaperworkTemplate,
   getReceiptFormOptions,
+  listReceiptRows,
   listReceipts,
 } from "@/features/receipts/queries/receipt.queries";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
@@ -42,7 +47,13 @@ import { hasPermission } from "@/lib/permissions/policy";
 export default async function PaperworkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; contact?: string; search?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    contact?: string;
+    search?: string;
+    new?: string;
+    buyer?: string;
+  }>;
 }) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
@@ -61,13 +72,57 @@ export default async function PaperworkPage({
         : "cts";
   const search = q.search?.trim() || undefined;
 
+  const canViewReceipts = hasPermission(context, "billing.view");
+  const canEditCts = hasPermission(context, "developments.update");
+  // Every tab's count, and the open tab's rows.
+  const [receiptRows, allReceipts, ctsRows, templates] = await Promise.all([
+    tab === "ar" && canViewReceipts && !q.contact ? listReceiptRows(search) : null,
+    canViewReceipts && (canAr || canLoi) ? listReceiptRows() : null,
+    canCts ? listCtsReady({ search: tab === "cts" ? search : undefined }) : null,
+    tab === "ar"
+      ? arTemplates()
+      : tab === "loi"
+        ? loiTemplates()
+        : canEditCts
+          ? ctsTemplates()
+          : null,
+  ]);
+  const receiptCount = allReceipts?.[0]?.total ?? 0;
+
   const tabs = (
     <LinkTabs
       label="Paperwork"
       tabs={[
-        ...(canAr ? [{ href: "/paperwork?tab=ar", label: "AR", active: tab === "ar" }] : []),
-        ...(canLoi ? [{ href: "/paperwork?tab=loi", label: "LOI", active: tab === "loi" }] : []),
-        ...(canCts ? [{ href: "/paperwork?tab=cts", label: "CTS", active: tab === "cts" }] : []),
+        ...(canAr
+          ? [
+              {
+                href: "/paperwork?tab=ar",
+                label: "Acknowledgement receipts",
+                active: tab === "ar",
+                count: canViewReceipts ? receiptCount : undefined,
+              },
+            ]
+          : []),
+        ...(canLoi
+          ? [
+              {
+                href: "/paperwork?tab=loi",
+                label: "Letters of intent",
+                active: tab === "loi",
+                count: receiptCount,
+              },
+            ]
+          : []),
+        ...(canCts
+          ? [
+              {
+                href: "/paperwork?tab=cts",
+                label: "Contracts to sell",
+                active: tab === "cts",
+                count: tab === "cts" && search ? undefined : (ctsRows?.length ?? 0),
+              },
+            ]
+          : []),
       ]}
     />
   );
@@ -76,24 +131,31 @@ export default async function PaperworkPage({
     <PageContainer className="max-w-5xl">
       <PageHeader
         title="Paperwork"
-        description="Acknowledgement receipts, letters of intent and contracts to sell."
+        actions={
+          <>
+            {templates}
+            {canAr && (
+              <ButtonLink href="/paperwork?tab=ar&new=1" className="gap-1.5">
+                <Plus aria-hidden="true" className="size-4" />
+                New AR
+              </ButtonLink>
+            )}
+          </>
+        }
       />
       <div className="mt-6 space-y-4">
         {tabs}
         {tab === "ar" ? (
           <ArTab
             q={q}
+            rows={receiptRows}
             search={search}
             canCreate={hasPermission(context, "contacts.create")}
-            canViewReceipts={hasPermission(context, "billing.view")}
           />
         ) : tab === "loi" ? (
           <LoiTab />
         ) : (
-          <CtsTab
-            search={search}
-            canEditTemplates={hasPermission(context, "developments.update")}
-          />
+          <CtsReadyList rows={ctsRows ?? []} search={search} />
         )}
       </div>
     </PageContainer>
@@ -102,14 +164,14 @@ export default async function PaperworkPage({
 
 async function ArTab({
   q,
+  rows,
   search,
   canCreate,
-  canViewReceipts,
 }: {
-  q: { contact?: string };
+  q: { contact?: string; new?: string; buyer?: string };
+  rows: Awaited<ReturnType<typeof listReceiptRows>> | null;
   search: string | undefined;
   canCreate: boolean;
-  canViewReceipts: boolean;
 }) {
   if (q.contact) {
     const options = await getReceiptFormOptions(q.contact).catch(() => null);
@@ -130,38 +192,68 @@ async function ArTab({
       </div>
     );
   }
-  // Contacts with an opportunity at Leads or Opportunity, newest first; the search narrows them.
-  const [found, template] = await Promise.all([
-    listContacts({ page: 1, search, pageSize: 25, stages: ["leads", "opportunity"] }),
-    getPaperworkTemplate("ar"),
-  ]);
-  // Each listed buyer's latest AR, to view or download from their row.
-  const receipts = canViewReceipts
-    ? await listReceipts({ contactIds: found.rows.map((row) => row.id) })
-    : [];
-  const latestReceipt: Record<string, string> = {};
-  for (const receipt of receipts) latestReceipt[receipt.contactId] ??= receipt.id;
+  const buyer = q.buyer?.trim() || undefined;
+  // New AR's Buyer step: contacts with an opportunity at Leads or Opportunity.
+  const found = q.new
+    ? await listContacts({
+        page: 1,
+        search: buyer,
+        pageSize: 25,
+        stages: ["leads", "opportunity"],
+      })
+    : null;
   return (
-    <ReceiptBuyerPicker
-      latestReceipt={latestReceipt}
-      found={found}
-      search={search}
-      canCreate={canCreate}
-      templates={
-        <TemplatesButton
-          rows={[
-            {
-              key: "ar",
-              title: "AR template",
-              fileName: template?.name ?? null,
-              downloadHref: "/api/receipts/template",
-              upload: saveArTemplate,
-              remove: removeArTemplate,
-            },
-          ]}
-          fieldGroups={[{ title: "AR fields", fields: RECEIPT_FIELDS }]}
-        />
-      }
+    <>
+      {rows ? (
+        <ReceiptList rows={rows} search={search} />
+      ) : (
+        <p className="text-center text-[13px] text-muted-foreground">
+          Seeing ARs needs View billing.
+        </p>
+      )}
+      {found && (
+        <NewReceiptDialog>
+          <ReceiptBuyerPicker found={found} search={buyer} canCreate={canCreate} />
+        </NewReceiptDialog>
+      )}
+    </>
+  );
+}
+
+async function arTemplates() {
+  const template = await getPaperworkTemplate("ar");
+  return (
+    <TemplatesButton
+      rows={[
+        {
+          key: "ar",
+          title: "AR template",
+          fileName: template?.name ?? null,
+          downloadHref: "/api/receipts/template",
+          upload: saveArTemplate,
+          remove: removeArTemplate,
+        },
+      ]}
+      fieldGroups={[{ title: "AR fields", fields: RECEIPT_FIELDS }]}
+    />
+  );
+}
+
+async function loiTemplates() {
+  const template = await getPaperworkTemplate("loi");
+  return (
+    <TemplatesButton
+      rows={[
+        {
+          key: "loi",
+          title: "LOI template",
+          fileName: template?.name ?? null,
+          downloadHref: "/api/receipts/template?kind=loi",
+          upload: saveLoiTemplate,
+          remove: removeLoiTemplate,
+        },
+      ]}
+      fieldGroups={[{ title: "LOI fields", fields: LOI_FIELDS }]}
     />
   );
 }
@@ -171,84 +263,47 @@ async function LoiTab() {
     listReceipts({ recent: true }),
     getPaperworkTemplate("loi"),
   ]);
-  return (
-    <LoiList
-      receipts={receipts}
-      hasTemplate={Boolean(template)}
-      templates={
-        <TemplatesButton
-          rows={[
-            {
-              key: "loi",
-              title: "LOI template",
-              fileName: template?.name ?? null,
-              downloadHref: "/api/receipts/template?kind=loi",
-              upload: saveLoiTemplate,
-              remove: removeLoiTemplate,
-            },
-          ]}
-          fieldGroups={[{ title: "LOI fields", fields: LOI_FIELDS }]}
-        />
-      }
-    />
-  );
+  return <LoiList receipts={receipts} hasTemplate={Boolean(template)} />;
 }
 
-async function CtsTab({
-  search,
-  canEditTemplates,
-}: {
-  search: string | undefined;
-  canEditTemplates: boolean;
-}) {
-  const [rows, templates] = await Promise.all([
-    listCtsReady({ search }),
-    canEditTemplates ? listCtsTemplates() : [],
-  ]);
+async function ctsTemplates() {
+  const templates = await listCtsTemplates();
   return (
-    <CtsReadyList
-      rows={rows}
-      search={search}
-      templates={
-        canEditTemplates && (
-          <TemplatesButton
-            // Each development has two contracts: the units' CTS and the Fit-Out Agreement made
-            // for House improvement lines.
-            rows={templates.flatMap((template) => [
-              {
-                key: `${template.developmentId}-cts`,
-                title: `CTS · ${template.developmentName}`,
-                fileName: template.storageKey ? (template.name ?? "CTS template.docx") : null,
-                downloadHref: `/api/developments/${template.developmentId}/cts`,
-                upload: saveCtsTemplate,
-                remove: removeCtsTemplate.bind(null, template.developmentId, "cts"),
-                formFields: { developmentId: template.developmentId, kind: "cts" },
-              },
-              {
-                key: `${template.developmentId}-fit-out`,
-                title: `Fit-out · ${template.developmentName}`,
-                fileName: template.fitOutStorageKey
-                  ? (template.fitOutName ?? "Fit-out template.docx")
-                  : null,
-                downloadHref: `/api/developments/${template.developmentId}/cts?kind=fitOut`,
-                upload: saveCtsTemplate,
-                remove: removeCtsTemplate.bind(null, template.developmentId, "fitOut"),
-                formFields: { developmentId: template.developmentId, kind: "fitOut" },
-              },
-            ])}
-            fieldGroups={[
-              {
-                title: "CTS fields",
-                fields: CTS_FIELDS,
-                notes: [
-                  "Amounts in words: add _words, as in {price_words}.",
-                  "Leave out an empty one with its comma: {#buyer_spouse}, {buyer_spouse}{/buyer_spouse}.",
-                ],
-              },
-            ]}
-          />
-        )
-      }
+    <TemplatesButton
+      // Each development has two contracts: the units' CTS and the Fit-Out Agreement made
+      // for House improvement lines.
+      rows={templates.flatMap((template) => [
+        {
+          key: `${template.developmentId}-cts`,
+          title: `CTS · ${template.developmentName}`,
+          fileName: template.storageKey ? (template.name ?? "CTS template.docx") : null,
+          downloadHref: `/api/developments/${template.developmentId}/cts`,
+          upload: saveCtsTemplate,
+          remove: removeCtsTemplate.bind(null, template.developmentId, "cts"),
+          formFields: { developmentId: template.developmentId, kind: "cts" },
+        },
+        {
+          key: `${template.developmentId}-fit-out`,
+          title: `Fit-out · ${template.developmentName}`,
+          fileName: template.fitOutStorageKey
+            ? (template.fitOutName ?? "Fit-out template.docx")
+            : null,
+          downloadHref: `/api/developments/${template.developmentId}/cts?kind=fitOut`,
+          upload: saveCtsTemplate,
+          remove: removeCtsTemplate.bind(null, template.developmentId, "fitOut"),
+          formFields: { developmentId: template.developmentId, kind: "fitOut" },
+        },
+      ])}
+      fieldGroups={[
+        {
+          title: "CTS fields",
+          fields: CTS_FIELDS,
+          notes: [
+            "Amounts in words: add _words, as in {price_words}.",
+            "Leave out an empty one with its comma: {#buyer_spouse}, {buyer_spouse}{/buyer_spouse}.",
+          ],
+        },
+      ]}
     />
   );
 }

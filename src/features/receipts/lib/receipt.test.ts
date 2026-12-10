@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { receiptFields } from "./receipt";
+import { receiptFields, receiptNumber } from "./receipt";
 
 const input = {
   today: "2026-12-07",
@@ -69,4 +69,9 @@ it("prints the bank lines only for a bank transfer", () => {
   expect(receiptFields(input).bank_details).toBe("yes");
   for (const method of ["cash", "check", "online"] as const)
     expect(receiptFields({ ...input, method }).bank_details).toBe("");
+});
+
+it("numbers an AR as AR-0024", () => {
+  expect(receiptNumber(24)).toBe("AR-0024");
+  expect(receiptNumber(12345)).toBe("AR-12345");
 });

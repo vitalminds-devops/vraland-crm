@@ -36,8 +36,9 @@ beforeEach(() => {
 it("keeps an opportunity with a waiting AR from going back to Leads or closing", async () => {
   fixture.receipt = true;
   expect(await refusal(stage("opportunity"), stage("leads"))).toMatch(/AR waiting.*back to Leads/);
-  expect(await refusal(stage("leads"), stage("lost", { isLostStage: true }))).toMatch(
-    /AR waiting.*closing/,
+  // A lead has no bill, so it is pointed to Void AR.
+  expect(await refusal(stage("leads"), stage("lost", { isLostStage: true }))).toBe(
+    "This lead has an AR waiting. Void it in Paperwork before closing.",
   );
   expect(
     await refusal(stage("opportunity"), stage("cancelled", { isCancelledStage: true })),

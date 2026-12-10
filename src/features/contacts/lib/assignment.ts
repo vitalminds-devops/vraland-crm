@@ -19,7 +19,12 @@ export function eligibleAgent(organizationId: string) {
   );
 }
 
-/** A user's role names, comma-separated ("Agent", "Sales manager"), for showing beside their name. */
+/**
+ * A user's role names, comma-separated ("Agent", "Sales manager"), for showing beside their name.
+ * Nothing inside has an `id` column: a query on users alone writes `userId` as a bare "id", which
+ * would otherwise bind to the roles' id and find no roles.
+ */
 export const userRoleNames = (userId: AnyColumn) =>
   sql<string | null>`(select string_agg(r.name, ', ' order by r.name)
-    from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ${userId})`;
+    from user_roles ur join (select "id" as role_id, name from roles) r using (role_id)
+    where ur.user_id = ${userId})`;

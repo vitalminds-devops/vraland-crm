@@ -42,6 +42,7 @@ import { stagesAfterPayment } from "../lib/payment-stage";
 import { receiptPayments } from "../lib/receipt-payment";
 import { lineVat } from "../lib/vat";
 import { keptLineIds, lineTotals, retermedLineIds } from "../lib/bill-lines";
+import { reschedule } from "../lib/reschedule";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { logError } from "@/lib/logger";
 import { canAccessResource, requireAuthorizationContext } from "@/lib/permissions/authorization";
@@ -252,8 +253,48 @@ export async function saveBill(
         items.map((item, index) => ({ ...item, id: kept[index] })),
         toAmount(reservationDiscount),
       );
-      if (retermed.length)
+      // A schedule staff saved is made again with the new figures but keeps its months and dates.
+      if (retermed.length) {
+        const savedRows = await tx
+          .select({
+            billItemId: billScheduleRows.billItemId,
+            label: billScheduleRows.label,
+            dueOn: billScheduleRows.dueOn,
+            amount: billScheduleRows.amount,
+          })
+          .from(billScheduleRows)
+          .where(inArray(billScheduleRows.billItemId, retermed))
+          .orderBy(asc(billScheduleRows.position));
         await tx.delete(billScheduleRows).where(inArray(billScheduleRows.billItemId, retermed));
+        const oldParts = lineTotals(before, existing?.reservationDiscount ?? "0");
+        const newParts = lineTotals(items, toAmount(reservationDiscount));
+        for (const id of retermed) {
+          const rows = savedRows.filter((row) => row.billItemId === id);
+          const index = kept.indexOf(id);
+          const was = before.findIndex((line) => line.id === id);
+          if (!rows.length || index < 0 || was < 0) continue;
+          const remade = reschedule(
+            rows,
+            {
+              total: newParts[index].total,
+              misc: newParts[index].misc,
+              reservationFee: items[index].reservationFee,
+              monthlyAmortization: items[index].monthlyAmortization,
+            },
+            oldParts[was].misc,
+          );
+          await tx
+            .insert(billScheduleRows)
+            .values(
+              remade.map((row, position) => ({
+                billId: saved.id,
+                billItemId: id,
+                position,
+                ...row,
+              })),
+            );
+        }
+      }
 
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,

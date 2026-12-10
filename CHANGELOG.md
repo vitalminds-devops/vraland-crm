@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Parking types have VAT (%) and Miscellaneous fee (%), like unit types; new bills start parking lines with them.
+- Dashboard: Sales by role shows, for the period, how many sales each team lead role (Broker, Network Partner, ...) made and how much was collected.
+- Dashboard: Inventory shows units sold by unit type name (e.g. 2BR, 3BR).
+- Paperwork: the AR tab lists every AR with its number (AR-0001, …), buyer, date, unit and amount, searchable by buyer, AR no. or unit, with a download on each row.
+
+### Changed
+
+- Paperwork: Templates and New AR sit in the page header; New AR opens a dialog to pick the buyer, Opportunity first. Tabs show their full names and counts.
+- A panel's buttons stay on the right when a long title wraps (e.g. Edit schedule on a House improvement line).
+
+### Fixed
+
+- Generate AR checks the units and parking are in the tower picked, and the tower in the development picked.
+- Closing a lead with a waiting AR now says to void the AR in Paperwork, since a lead has no bill to record it on.
+- Editing a bill no longer resets a payment schedule's months: a schedule set to, say, 30 months keeps its 30 months and its dates, with the new amounts spread over them.
+- Sales by role and the AR's preparer show the person's roles again, instead of "No role" or none.
+
 ## [0.44.0] - 2026-12-10
 
 ### Added

@@ -11,6 +11,7 @@ import { InventoryPanel } from "@/features/dashboard/components/inventory-panel"
 import { ThisWeek } from "@/features/dashboard/components/this-week";
 import { SalesByMonth } from "@/features/dashboard/components/dashboard-charts";
 import { PipelinePanel } from "@/features/dashboard/components/pipeline-panel";
+import { TeamSalesPanel } from "@/features/dashboard/components/team-sales-panel";
 import { getDashboardData } from "@/features/dashboard/queries/dashboard.queries";
 import { formatMoneyShort } from "@/lib/utils/money";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -180,9 +181,17 @@ export default async function DashboardPage({
       body: (
         <InventoryPanel
           kpis={sections.kpis.properties ? data.kpis : null}
+          soldByType={data.soldByType}
           properties={sections.inventory ? data.propertyUnits : null}
         />
       ),
+    },
+    data.team != null && {
+      key: "team",
+      title: "Sales by role",
+      action: <span className="text-[12.5px] text-muted-foreground">{monthName}</span>,
+      scrollLabel: "Sales by role",
+      body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
     },
     sections.closings && {
       key: "leads",
