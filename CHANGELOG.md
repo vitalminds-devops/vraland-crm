@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Master Broker and Sales Manager can see billing (View billing) by default, like the brokers under them: Payments, Paperwork's ARs and LOIs, and the dashboard's payment figures. Run migration 0118 to give it to existing roles.
+- Contracts to sell (Generate CTS, Paperwork's CTS tab, the CTS download) need View billing as well as View opportunities, since they print the bill and the buyer's TIN.
+
+### Fixed
+
+- A payment can't be more than the whole bill still owes, even when its unit's own balance allows it.
+- Edit bill refuses to take a unit off the bill while it has payments; move or remove them first, so no payment is left on no unit.
+
 ## [0.48.8] - 2026-12-10
 
 ### Changed

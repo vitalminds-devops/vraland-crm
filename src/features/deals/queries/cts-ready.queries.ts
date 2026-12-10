@@ -3,6 +3,7 @@ import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { deals, developments, pipelineStages } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
+import { hasPermission } from "@/lib/permissions/policy";
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { leadNotArchived } from "../lib/lead-not-archived";
 import { ctsAvailable, dealHasBill } from "./deal-cts.queries";
@@ -10,6 +11,8 @@ import { ctsAvailable, dealHasBill } from "./deal-cts.queries";
 /** The billed opportunities whose CTS can be generated now, newest first, for Paperwork's CTS tab. */
 export async function listCtsReady(input: { search?: string }) {
   const context = await requirePermission("deals.view");
+  // Contracts print billing data: none listed without View billing.
+  if (!hasPermission(context, "billing.view")) return [];
   const search = input.search?.trim();
   return db
     .select({

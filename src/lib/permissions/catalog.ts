@@ -581,7 +581,8 @@ export const rolePermissionDefaults = {
   "sales-manager": permissionKeys.filter(
     (key) =>
       !key.startsWith("marketing.") &&
-      !key.startsWith("billing.") &&
+      // Sees billing (Payments, Paperwork's ARs and LOIs) like the brokers under them; can't change it.
+      (!key.startsWith("billing.") || key === "billing.view") &&
       !key.startsWith("settings.") &&
       !key.startsWith("users.") &&
       key !== "roles.manage" &&
@@ -591,7 +592,8 @@ export const rolePermissionDefaults = {
       !administratorOnlyKeys.includes(key),
   ),
   broker: brokerPermissions,
-  "master-broker": administratorMinusSettings,
+  // Sees billing like the brokers under them; can't change it.
+  "master-broker": [...administratorMinusSettings, "billing.view"],
   agent: agentPermissions,
   viewer: permissionKeys.filter(
     (key) =>

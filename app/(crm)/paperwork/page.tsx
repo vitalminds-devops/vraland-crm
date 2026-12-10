@@ -40,7 +40,8 @@ export default async function PaperworkPage({
   if (!context) redirect("/login");
   // ARs and LOIs come from the payments recorded in Billing: seeing them needs View billing.
   const canAr = hasPermission(context, "billing.view");
-  const canCts = hasPermission(context, "deals.view");
+  // Contracts print the bill and the buyer's TIN: billing data as well as the opportunity.
+  const canCts = hasPermission(context, "deals.view") && hasPermission(context, "billing.view");
   if (!canAr && !canCts) redirect("/forbidden");
   const q = await searchParams;
   const canEditTemplates = hasPermission(context, "billing.manage");

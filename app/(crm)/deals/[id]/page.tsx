@@ -81,6 +81,7 @@ export default async function DealPage({
               )
             )}
             {data.ctsReady &&
+              hasPermission(context, "billing.view") &&
               (data.hasBill ? (
                 <Link
                   href={`/deals/${id}/cts`}

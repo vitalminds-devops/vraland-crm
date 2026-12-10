@@ -20,6 +20,7 @@ import {
 } from "@/db/schema";
 import { billApplicantSchema } from "@/features/billing/schemas/bill-applicant.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
+import { hasPermission } from "@/lib/permissions/policy";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toAmount } from "@/lib/utils/money";
 import { lineTotals, shareAmount, shareSchedule } from "@/features/billing/lib/bill-lines";
@@ -141,6 +142,8 @@ async function ctsLines(billId: string, developmentId: string | null) {
  */
 export async function getDealCts(id: string, lineId?: string | null) {
   const context = await requirePermission("deals.view");
+  // The contract prints the bill (prices, discount, schedule) and the buyer's TIN: billing data.
+  if (!hasPermission(context, "billing.view")) return null;
   if (!(await canAccessResource(context, { type: "deal", id }))) return null;
   const [record] = await db
     .select({
@@ -320,6 +323,8 @@ export async function getDealCts(id: string, lineId?: string | null) {
  */
 export async function getDealCtsHeader(id: string) {
   const context = await requirePermission("deals.view");
+  // The contract prints the bill (prices, discount, schedule) and the buyer's TIN: billing data.
+  if (!hasPermission(context, "billing.view")) return null;
   if (!(await canAccessResource(context, { type: "deal", id }))) return null;
   const [row] = await db
     .select({

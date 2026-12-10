@@ -65,6 +65,8 @@ import {
 
 /** Thrown to roll back a void that would leave the deal past a payment gate it no longer meets. */
 class StageNeedsPayment extends Error {}
+/** A bill edit would drop a line that has payments; the line's label is the message. */
+class LineHasPayments extends Error {}
 
 async function requireBillingManager() {
   const context = await requireAuthorizationContext();
@@ -234,6 +236,26 @@ export async function saveBill(
         .where(eq(billItems.billId, saved.id));
       const kept = keptLineIds(before, items);
       const keptIds = kept.filter((id): id is string => Boolean(id));
+      // A line with payments can't be dropped: they would belong to no line and the other lines
+      // could then take that money again.
+      const dropped = before.filter((line) => !keptIds.includes(line.id));
+      if (dropped.length) {
+        const [paidLine] = await tx
+          .select({ label: billItems.unitLabel })
+          .from(payments)
+          .innerJoin(billItems, eq(billItems.id, payments.billItemId))
+          .where(
+            and(
+              inArray(
+                payments.billItemId,
+                dropped.map((line) => line.id),
+              ),
+              isNull(payments.deletedAt),
+            ),
+          )
+          .limit(1);
+        if (paidLine) throw new LineHasPayments(paidLine.label);
+      }
       await tx
         .delete(billItems)
         .where(
@@ -342,6 +364,10 @@ export async function saveBill(
       }),
     });
   } catch (error) {
+    if (error instanceof LineHasPayments)
+      return validationFailure(
+        `${error.message} has payments. Move them to another unit or remove them before taking it off the bill.`,
+      );
     if (error instanceof InventoryUnavailable) return failure(conflict(error.message));
     logError("Bill save failed", error, { operation: "billing_save_bill" });
     return databaseFailure("Couldn't save the bill.");
@@ -536,6 +562,9 @@ async function recordPaymentAs(
         .innerJoin(deals, eq(deals.id, bills.dealId))
         .where(eq(bills.id, bill.id));
       let balance = Number(bill.total) - Number(paid);
+      // What the whole bill still owes: a line's own balance can't take more than this (payments
+      // on no line, say from before lines, count against the bill too).
+      const billBalance = balance;
       let fee = Number(reservationFee ?? 0);
       let feePaid = Number(reservationPaid ?? 0);
       let monthly = Number(monthlyAmount ?? 0);
@@ -588,6 +617,14 @@ async function recordPaymentAs(
               : 0;
         feePaid = Number(line.reservation);
       }
+      if (toCents(value.amount) > toCents(billBalance))
+        return {
+          kind: "refused" as const,
+          message:
+            billBalance <= 0
+              ? "This bill is already fully paid."
+              : `The payment is more than the bill's ${formatAmount(billBalance)} balance.`,
+        };
       if (toCents(value.amount) > toCents(balance))
         return {
           kind: "refused" as const,

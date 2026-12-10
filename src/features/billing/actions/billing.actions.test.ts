@@ -152,6 +152,7 @@ beforeEach(() => {
         innerJoin: () => chain,
         where: () => chain,
         orderBy: () => chain,
+        limit: () => chain,
         for: () => {
           mock.locks.push("bill");
           return chain;
@@ -903,4 +904,57 @@ it("leaves ARs alone when voiding a payment typed in by hand", async () => {
   mock.reads = [[{ billId: "bill", dealId: input.dealId, receiptId: null }], [{ id: "bill" }]];
   expect((await removePayment({ id: input.dealId })).success).toBe(true);
   expect(mock.writes.some((write) => write.table === acknowledgementReceipts)).toBe(false);
+});
+
+it("refuses more than the whole bill still owes, even when the unit's own balance allows it", async () => {
+  const line = "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+  mock.reads = [
+    [{ dealId: input.dealId }],
+    // ₱2,000 bill with ₱1,500 paid, part of it on no line (a line was taken off the bill).
+    [{ id: "bill", dealId: input.dealId, total: "2000", reservationDiscount: "0" }],
+    [{ paid: "1500", reservationPaid: "100" }],
+    [
+      { id: line, unitPrice: "1000", vatRate: "0", miscellaneousFee: "0" },
+      { id: "other", unitPrice: "1000", vatRate: "0", miscellaneousFee: "0" },
+    ],
+    // Nothing paid on this unit yet, so its own balance is ₱1,000.
+    [{ paid: "0", reservation: "0" }],
+    stages,
+  ];
+  expect(
+    await recordPayment({ ...paymentInput, billItemId: line, amount: 600 }, transactionSlip()),
+  ).toMatchObject({
+    success: false,
+    error: { message: "The payment is more than the bill's ₱500.00 balance." },
+  });
+  expect(mock.writes.some((write) => write.table === payments)).toBe(false);
+});
+
+it("refuses to take a unit with payments off the bill", async () => {
+  mock.reads = [
+    [{ id: "bill", reservationDiscount: "0" }],
+    [{ paid: "0" }],
+    // The saved lines: Unit 2B, which the edit leaves out.
+    [
+      {
+        id: "line-2b",
+        unitId: null,
+        parkingSlotId: null,
+        unitLabel: "Unit 2B",
+        unitPrice: "1000",
+        vatRate: "0",
+        miscellaneousFee: "0",
+        reservationFee: null,
+        monthlyAmortization: null,
+        miscOnBalance: false,
+      },
+    ],
+    // A payment still on it.
+    [{ label: "Unit 2B" }],
+  ];
+  expect(await saveBill(input)).toMatchObject({
+    success: false,
+    error: { message: expect.stringContaining("Unit 2B has payments") },
+  });
+  expect(mock.writes.some((write) => write.table === billItems)).toBe(false);
 });

@@ -17,6 +17,8 @@ export default async function DealCtsPage({
   searchParams: Promise<{ line?: string | string[] }>;
 }) {
   await requirePagePermission("deals.view");
+  // The contract prints the bill and the buyer's TIN.
+  await requirePagePermission("billing.view");
   const [{ id }, { line }] = await Promise.all([params, searchParams]);
   const deal = await getDealCtsHeader(id);
   if (!deal?.lines.length) notFound();
