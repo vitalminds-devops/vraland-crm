@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The applicant's last, first and middle name on each bill are saved and shown in capitals, like contacts' names. Run migration 0115 to capitalize existing ones.
+
 ## [0.47.0] - 2026-12-10
 
 ### Added

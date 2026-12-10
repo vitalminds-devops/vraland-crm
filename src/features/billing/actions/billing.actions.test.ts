@@ -192,7 +192,7 @@ it("saves validated applicant details on the bill without editing the contact", 
   });
   expect(result.success).toBe(true);
   expect(mock.writes.find((write) => write.table === bills)?.values.applicantDetails).toMatchObject(
-    { firstName: "Ana", emailAddress: "ana@example.com" },
+    { firstName: "ANA", emailAddress: "ana@example.com" },
   );
 });
 
