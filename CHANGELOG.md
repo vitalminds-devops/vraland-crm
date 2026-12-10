@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A payment's AR is dated as the schedule row it pays (the reservation, Month 1, …), not the day it was recorded; without a saved schedule, the day it was paid.
+
 ## [0.48.2] - 2026-12-10
 
 ### Fixed

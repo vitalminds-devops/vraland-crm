@@ -97,3 +97,19 @@ export function scheduleStatuses(
 /** The rows' amounts added up in centavos, to compare with the bill total. */
 export const scheduleCents = (rows: readonly Pick<ScheduleRow, "amount">[]) =>
   rows.reduce((sum, row) => sum + (toCents(row.amount) ?? 0), 0);
+
+/**
+ * The schedule row a payment pays: the first one not yet covered by what was paid before it
+ * (`paidBefore`, in cents), as payments fill a schedule from its earliest row. Null past the end.
+ */
+export function rowPaidBy<T extends Pick<ScheduleRow, "amount">>(
+  rows: readonly T[],
+  paidBefore: number,
+): T | null {
+  let covered = 0;
+  for (const row of rows) {
+    covered += toCents(row.amount) ?? 0;
+    if (paidBefore < covered) return row;
+  }
+  return null;
+}

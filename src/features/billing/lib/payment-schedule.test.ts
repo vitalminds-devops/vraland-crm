@@ -5,6 +5,7 @@ import {
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
   scheduleCents,
+  rowPaidBy,
   scheduleStatuses,
 } from "./payment-schedule";
 
@@ -171,4 +172,17 @@ describe("monthlyDates", () => {
       { label: "Month 2", dueOn: "2027-03-31", amount: "40000.00" },
     ]);
   });
+});
+
+it("finds the schedule row a payment pays, after what was paid before it", () => {
+  const rows = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "15000.00" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "16366.66" },
+    { label: "Month 2", dueOn: "2027-02-04", amount: "16366.66" },
+  ];
+  expect(rowPaidBy(rows, 0)?.label).toBe("Reservation");
+  expect(rowPaidBy(rows, 1_500_000)?.label).toBe("Month 1");
+  // Part of Month 1 paid: the next payment still pays Month 1.
+  expect(rowPaidBy(rows, 2_000_000)?.label).toBe("Month 1");
+  expect(rowPaidBy(rows, 4_773_332)).toBeNull();
 });

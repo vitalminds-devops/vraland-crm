@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   billItems,
+  billScheduleRows,
   bills,
   contacts,
   dealContacts,
@@ -20,6 +21,8 @@ import {
   users,
 } from "@/db/schema";
 import { userRoleNames } from "@/features/contacts/lib/assignment";
+import { rowPaidBy } from "@/features/billing/lib/payment-schedule";
+import { toCents } from "@/lib/utils/money";
 import { formatContactName } from "@/features/contacts/lib/helpers";
 import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
@@ -53,6 +56,7 @@ async function paymentReceipt(paymentId: string) {
       bank: payments.bank,
       branch: payments.branch,
       createdAt: payments.createdAt,
+      billItemId: payments.billItemId,
       lineUnitId: billItems.unitId,
       lineSlotId: billItems.parkingSlotId,
       houseImprovement: billItems.houseImprovement,
@@ -84,7 +88,7 @@ async function paymentReceipt(paymentId: string) {
   const lineOwn = row.lineUnitId || row.lineSlotId;
   const unitIds = lineOwn ? (row.lineUnitId ? [row.lineUnitId] : []) : (row.dealUnitIds ?? []);
   const slotIds = lineOwn ? (row.lineSlotId ? [row.lineSlotId] : []) : (row.dealSlotIds ?? []);
-  const [[buyer], picked, slots] = await Promise.all([
+  const [[buyer], picked, slots, schedule, [before]] = await Promise.all([
     db
       .select({
         firstName: contacts.firstName,
@@ -137,12 +141,33 @@ async function paymentReceipt(paymentId: string) {
           )
           .orderBy(asc(parkingSlots.identifier))
       : [],
+    // The line's saved schedule, and what was paid on the line before this payment.
+    row.billItemId
+      ? db
+          .select({ dueOn: billScheduleRows.dueOn, amount: billScheduleRows.amount })
+          .from(billScheduleRows)
+          .where(eq(billScheduleRows.billItemId, row.billItemId))
+          .orderBy(asc(billScheduleRows.position))
+      : [],
+    row.billItemId
+      ? db
+          .select({ paid: sql<string>`coalesce(sum(${payments.amount}), 0)` })
+          .from(payments)
+          .where(
+            and(
+              eq(payments.billItemId, row.billItemId),
+              isNull(payments.deletedAt),
+              sql`(${payments.paidOn}, ${payments.createdAt}, ${payments.id}) < (${row.paidOn}, ${row.createdAt}, ${row.id})`,
+            ),
+          )
+      : [{ paid: "0" }],
   ]);
   const place = picked[0] ?? slots[0];
+  // Dated as the schedule row it pays (the reservation, Month 3, ...); else the day it was paid.
+  const scheduled = rowPaidBy(schedule, toCents(before?.paid ?? "0") ?? 0);
   const buyerName = buyer ? formatContactName(buyer) : "";
   const fields = receiptFields({
-    // Made when the payment was recorded, in Manila time.
-    today: row.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }),
+    today: scheduled?.dueOn ?? row.paidOn,
     buyerName,
     amount: row.amount,
     method: row.method as (typeof paymentMethods)[number],
