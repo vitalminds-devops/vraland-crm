@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-10
+
 ### Added
 
 - Unit types have VAT (%) and Miscellaneous fee (%) for the unit and its House improvement; new bills start each line with them. Run migration 0109 first.
