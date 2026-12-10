@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-10
+
 ### Changed
 
 - Master Broker and Sales Manager can see billing (View billing) by default, like the brokers under them: Payments, Paperwork's ARs and LOIs, and the dashboard's payment figures. Run migration 0118 to give it to existing roles.
