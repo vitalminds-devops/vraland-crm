@@ -9,6 +9,11 @@ import {
   Calculator,
   FileText,
   Paperclip,
+  UserRound,
+  Building2,
+  LayoutGrid,
+  Users,
+  MapPin,
 } from "lucide-react";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -46,29 +51,6 @@ import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 import { splitLines } from "@/features/billing/lib/parking-lines";
 import { lineVat, vatRates } from "@/features/billing/lib/vat";
 
-/** One line of a panel's list: a label on the left and its amount or value on the right. */
-function Line({
-  label,
-  value,
-  total,
-}: {
-  label: React.ReactNode;
-  value: React.ReactNode;
-  total?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-baseline justify-between gap-4 px-4 py-2.5",
-        total ? "bg-muted/30 text-[14px] font-semibold" : "text-[13px]",
-      )}
-    >
-      <dt className={cn("shrink-0", !total && "text-muted-foreground")}>{label}</dt>
-      <dd className="min-w-0 text-right break-words whitespace-pre-line tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
 // Each payment type gets its own colour and icon in the payments panel.
 const paymentLook: Record<string, { icon: LucideIcon; tint: string }> = {
   reservation: { icon: Ticket, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
@@ -78,6 +60,34 @@ const paymentLook: Record<string, { icon: LucideIcon; tint: string }> = {
     tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   },
 };
+
+/** Each kind's tag in Details, coloured as Edit bill tags its lines. */
+const kindTag = {
+  Unit: "bg-primary/10 text-primary",
+  "House improvement": "bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  Parking: "bg-sky-500/10 text-sky-800 dark:text-sky-300",
+} as const;
+
+/** One detail: a small icon and label, the value under it. */
+function Detail({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="px-4 py-3">
+      <dt className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        <Icon aria-hidden="true" className="size-3.5" />
+        {label}
+      </dt>
+      <dd className="mt-1 font-medium break-words">{children}</dd>
+    </div>
+  );
+}
 
 /** Each kind's colour, as Edit bill tags its lines. */
 const kindAccent: Record<string, FigureRow["accent"]> = {
@@ -165,6 +175,21 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const unitLabel =
     bill.lines.map((line) => shortLabel(line.unitLabel)).join("\n") ||
     [bill.unitCode, bill.propertyTitle].filter(Boolean).join(" · ");
+  const items = bill.lines.map((line, index) => {
+    const kind = line.houseImprovement ? "House improvement" : line.parking ? "Parking" : "Unit";
+    const label =
+      line.unitLabel
+        .split(" · ")
+        .filter(
+          (part) =>
+            part &&
+            part !== bill.developmentName &&
+            part !== bill.propertyTitle &&
+            part !== "House improvement",
+        )
+        .join(" · ") || line.unitLabel;
+    return { key: line.id ?? String(index), kind, label } as const;
+  });
   const total = Number(bill.total ?? 0);
   const paidPercent = total > 0 ? Math.min(100, (Number(bill.paid) / total) * 100) : 0;
   const billInitial = {
@@ -791,11 +816,33 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             )}
 
             <Panel title="Details" flush>
-              <dl className="divide-y divide-border/40">
-                <Line label="Contact" value={leadName} />
-                {bill.developmentName && <Line label="Development" value={bill.developmentName} />}
-                {unitLabel && (
-                  <Line
+              {/* Label over value, so long names and addresses read left to right. */}
+              <dl className="divide-y divide-border/40 text-[13px]">
+                <Detail icon={UserRound} label="Contact">
+                  {bill.contactId ? (
+                    <Link
+                      href={`/contacts/${bill.contactId}`}
+                      className="hover:text-primary hover:underline"
+                    >
+                      {leadName}
+                    </Link>
+                  ) : (
+                    leadName
+                  )}
+                </Detail>
+                {(bill.propertyTitle || bill.developmentName) && (
+                  <Detail icon={Building2} label="Development">
+                    {bill.developmentName}
+                    {bill.propertyTitle && bill.propertyTitle !== bill.developmentName && (
+                      <span className="block text-[12.5px] font-normal text-muted-foreground">
+                        {bill.propertyTitle}
+                      </span>
+                    )}
+                  </Detail>
+                )}
+                {(items.length > 0 || unitLabel) && (
+                  <Detail
+                    icon={LayoutGrid}
                     label={
                       Number(bill.parkingAmount) > 0
                         ? "Units & parking"
@@ -803,11 +850,36 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                           ? "Units"
                           : "Unit"
                     }
-                    value={unitLabel}
-                  />
+                  >
+                    {items.length ? (
+                      <ul className="grid gap-1.5">
+                        {items.map((item) => (
+                          <li key={item.key} className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={cn(
+                                "rounded-full px-2 py-0.5 text-[11.5px] font-medium",
+                                kindTag[item.kind],
+                              )}
+                            >
+                              {item.kind}
+                            </span>
+                            <span>{item.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      unitLabel
+                    )}
+                  </Detail>
                 )}
-                <Line label="Team lead" value={broker} />
-                {address && <Line label="Address" value={address} />}
+                <Detail icon={Users} label="Team lead">
+                  {broker}
+                </Detail>
+                {address && (
+                  <Detail icon={MapPin} label="Address">
+                    {address}
+                  </Detail>
+                )}
               </dl>
             </Panel>
           </div>

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Billing's Details card reads more easily: each detail's label sits above its value with an icon, the contact links to their page, the tower shows once under the development, and units, House improvement and parking are listed one per row with their coloured tag.
+
 ## [0.48.6] - 2026-12-10
 
 ### Changed
