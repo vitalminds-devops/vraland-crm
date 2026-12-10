@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Opportunity titles show the contact's name in capitals ("CRUZ, DANIEL — Fairfield Heights"). Run migration 0116 to update existing ones; a title typed by hand stays as it is.
+- ARs made before v0.46.0 show the buyer's and receiver's names in capitals. Run migration 0117.
+
 ## [0.48.3] - 2026-12-10
 
 ### Fixed

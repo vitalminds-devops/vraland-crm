@@ -1,7 +1,8 @@
 import type { DealStatus } from "./stage-transitions";
 
 export function dealTitleFor(contactName: string, developmentName: string | null): string {
-  const name = contactName.trim() || "Contact";
+  // The contact's name in capitals, as every name in the CRM is saved.
+  const name = contactName.trim().toUpperCase() || "Contact";
   return (developmentName ? `${name} — ${developmentName}` : name).slice(0, 220);
 }
 
