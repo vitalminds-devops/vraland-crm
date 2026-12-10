@@ -577,8 +577,9 @@ export async function getDealBilling(dealId: string) {
           .join(", "),
       };
 
-  const paymentRows = row.billId
-    ? await db
+  // Started here and run together with the lines, the schedule and the waiting ARs below.
+  const paymentQuery = row.billId
+    ? db
         .select({
           id: payments.id,
           billItemId: payments.billItemId,
@@ -598,7 +599,26 @@ export async function getDealBilling(dealId: string) {
         .orderBy(asc(payments.paidOn), asc(payments.createdAt))
     : [];
 
-  const [lines, savedSchedule] = await Promise.all([
+  // ARs not yet recorded as payments: Record from AR turns each into one.
+  const waitingQuery = db
+    .select({
+      id: acknowledgementReceipts.id,
+      amount: acknowledgementReceipts.amount,
+      paidOn: acknowledgementReceipts.paidOn,
+      method: acknowledgementReceipts.method,
+    })
+    .from(acknowledgementReceipts)
+    .where(
+      and(
+        eq(acknowledgementReceipts.dealId, row.dealId),
+        eq(acknowledgementReceipts.organizationId, context.organizationId),
+        isNull(acknowledgementReceipts.paymentId),
+        isNull(acknowledgementReceipts.voidedAt),
+      ),
+    )
+    .orderBy(asc(acknowledgementReceipts.createdAt))
+    .limit(20);
+  const [lines, savedSchedule, paymentRows, waitingReceipts] = await Promise.all([
     billLinesFor(context.organizationId, [row]),
     row.billId
       ? db
@@ -612,6 +632,8 @@ export async function getDealBilling(dealId: string) {
           .where(eq(billScheduleRows.billId, row.billId))
           .orderBy(asc(billScheduleRows.position))
       : [],
+    paymentQuery,
+    waitingQuery,
   ]);
   // Until staff save one, the schedule is made from the quoted terms, counted from the reservation.
   const startOn =
@@ -703,25 +725,6 @@ export async function getDealBilling(dealId: string) {
       type.price && Number(type.price) > 0 ? [[type.unitId, { ...type, price: type.price }]] : [],
     ),
   );
-  // ARs not yet recorded as payments: Record from AR turns each into one.
-  const waitingReceipts = await db
-    .select({
-      id: acknowledgementReceipts.id,
-      amount: acknowledgementReceipts.amount,
-      paidOn: acknowledgementReceipts.paidOn,
-      method: acknowledgementReceipts.method,
-    })
-    .from(acknowledgementReceipts)
-    .where(
-      and(
-        eq(acknowledgementReceipts.dealId, row.dealId),
-        eq(acknowledgementReceipts.organizationId, context.organizationId),
-        isNull(acknowledgementReceipts.paymentId),
-        isNull(acknowledgementReceipts.voidedAt),
-      ),
-    )
-    .orderBy(asc(acknowledgementReceipts.createdAt))
-    .limit(20);
   return {
     ...row,
     lines: billLines,

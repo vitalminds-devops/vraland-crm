@@ -203,7 +203,8 @@ export async function listPaymentReceipts(input: {
 }) {
   const context = await requirePermission("billing.view");
   const term = input.search?.trim();
-  const buyer = sql<string>`(select concat_ws(' ', c.first_name, c.last_name) from deal_contacts dc
+  // "CRUZ, DANIEL": last name first, as the CRM lists people.
+  const buyer = sql<string>`(select concat_ws(', ', c.last_name, c.first_name) from deal_contacts dc
     join contacts c on c.id = dc.contact_id
     where dc.deal_id = ${deals.id} order by dc.is_primary desc limit 1)`;
   const number = sql<string>`'AR-' || lpad(${paymentNumber}::text, 4, '0')`;

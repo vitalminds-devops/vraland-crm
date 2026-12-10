@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Faster to open: every module shows its page outline the moment it's clicked (Billing, Opportunities, Paperwork, Payments and others had none), the signed-in user and organization are read once per page, and an opportunity's Billing page loads its payments, lines, schedule and waiting ARs together. Pages also read the sign-in from its cookie for up to 5 minutes; a deactivated user is still shut out at once.
+- Paperwork's AR list: buyers last name first, the payment's type under what it paid for, and New AR (opens Billing, where recording a payment makes its AR).
+
 ## [0.48.0] - 2026-12-10
 
 ### Changed

@@ -98,6 +98,10 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
+    // Pages read the session from its signed cookie for 5 minutes instead of the database. A
+    // deactivated user is still shut out at once (each page checks the account is active); a
+    // session signed out elsewhere lasts at most these 5 minutes.
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   trustedOrigins,
   databaseHooks: {

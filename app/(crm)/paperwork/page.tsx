@@ -18,6 +18,7 @@ import {
   saveLoiTemplate,
 } from "@/features/receipts/actions/receipt-template.actions";
 import { ReceiptList } from "@/features/receipts/components/receipt-list";
+import { ButtonLink } from "@/components/ui/button";
 import { LOI_FIELDS } from "@/features/receipts/lib/loi";
 import { RECEIPT_FIELDS } from "@/features/receipts/lib/receipt";
 import { getPaperworkTemplate } from "@/features/receipts/queries/receipt.queries";
@@ -102,7 +103,20 @@ export default async function PaperworkPage({
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader title="Paperwork" actions={templates || undefined} />
+      <PageHeader
+        title="Paperwork"
+        actions={
+          <>
+            {templates}
+            {/* An AR is made from a payment: New AR opens Billing to record one. */}
+            {canEditTemplates && (
+              <ButtonLink href="/billing" title="Record the payment in Billing to make its AR">
+                New AR
+              </ButtonLink>
+            )}
+          </>
+        }
+      />
       <div className="mt-6 space-y-4">
         {tabs}
         {tab === "cts" ? (

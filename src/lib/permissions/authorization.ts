@@ -145,7 +145,8 @@ export async function requirePagePermission(
   return context;
 }
 
-export async function getCurrentUser() {
+// Per-request memo, like getAuthorizationContext: the layout and the page both ask for it.
+export const getCurrentUser = cache(async function getCurrentUser() {
   const context = await requireAuthorizationContext();
   const [user] = await db
     .select({
@@ -168,9 +169,10 @@ export async function getCurrentUser() {
     .limit(1);
   if (!user) throw new AuthorizationError("The CRM user is unavailable.");
   return user;
-}
+});
 
-export async function getCurrentOrganization() {
+// Per-request memo, like getAuthorizationContext: the layout and the page both ask for it.
+export const getCurrentOrganization = cache(async function getCurrentOrganization() {
   const context = await requireAuthorizationContext();
   const [organization] = await db
     .select({
@@ -185,7 +187,7 @@ export async function getCurrentOrganization() {
     .limit(1);
   if (!organization) throw new AuthorizationError("The organization is unavailable.");
   return organization;
-}
+});
 
 type ResourceReference = {
   type: "contact" | "property" | "deal" | "task";

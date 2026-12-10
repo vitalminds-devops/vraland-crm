@@ -72,11 +72,15 @@ export function ReceiptList({
                       {row.buyerName}
                     </span>
                     <span className="block text-[12.5px] text-muted-foreground">
-                      {calendarDate(row.paidOn)} · {type}
+                      {calendarDate(row.paidOn)}
                     </span>
                   </span>
-                  <span className="col-start-1 min-w-0 truncate text-[13px] sm:text-[14px]">
-                    {row.line || <span className="text-muted-foreground">Whole bill</span>}
+                  {/* What the payment was for: the line, then its type. */}
+                  <span className="col-start-1 min-w-0">
+                    <span className="block truncate text-[13px] sm:text-[14px]">
+                      {row.line || <span className="text-muted-foreground">Whole bill</span>}
+                    </span>
+                    <span className="block text-[12.5px] text-muted-foreground">{type}</span>
                   </span>
                   <span className="col-start-2 row-start-1 text-right font-mono text-[13px] font-semibold tabular-nums sm:col-start-auto sm:row-start-auto">
                     {peso(row.amount).replace("₱", "")}
