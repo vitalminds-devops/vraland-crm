@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-10
+
 ### Changed
 
 - Faster to open: every module shows its page outline the moment it's clicked (Billing, Opportunities, Paperwork, Payments and others had none), the signed-in user and organization are read once per page, and an opportunity's Billing page loads its payments, lines, schedule and waiting ARs together. Pages also read the sign-in from its cookie for up to 5 minutes; a deactivated user is still shut out at once.
