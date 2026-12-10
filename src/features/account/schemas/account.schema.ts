@@ -1,8 +1,19 @@
 import { z } from "zod";
 
 export const accountProfileSchema = z.object({
-  firstName: z.string().trim().min(1, "Enter your first name.").max(120),
-  lastName: z.string().trim().min(1, "Enter your last name.").max(120),
+  // Saved in capitals, like every name in the CRM.
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "Enter your first name.")
+    .max(120)
+    .transform((value) => value.toUpperCase()),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Enter your last name.")
+    .max(120)
+    .transform((value) => value.toUpperCase()),
   phone: z.string().trim().max(50),
 });
 

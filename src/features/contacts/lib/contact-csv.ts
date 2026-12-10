@@ -128,9 +128,10 @@ export function parseContactCsvRow(row: Record<string, string>) {
     success: true as const,
     data: {
       code: data.contact_code || null,
-      firstName: data.first_name,
-      middleName: data.middle_name || null,
-      lastName: data.last_name,
+      // Names are saved in capitals, as the contact form saves them.
+      firstName: data.first_name.trim().toUpperCase(),
+      middleName: data.middle_name?.trim().toUpperCase() || null,
+      lastName: data.last_name.trim().toUpperCase(),
       email: data.email || null,
       mobilePhone1,
       mobilePhone2: normalizePhone(data.mobile_phone_2),
@@ -178,6 +179,7 @@ export function parseContactCsvRow(row: Record<string, string>) {
       spouseMiddleName: null,
       citizenship: null,
       landline: null,
+      tinNumber: null,
       prcLicenseNumber: null,
       annualIncome: data.annual_income || null,
       bankName: data.bank_name || null,

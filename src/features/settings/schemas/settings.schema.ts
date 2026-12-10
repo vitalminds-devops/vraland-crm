@@ -6,9 +6,17 @@ export const permissionOverridesSchema = z
 
 export const optionalUuid = z.union([z.uuid(), z.literal("")]);
 
+/** A person's name, saved in capitals like contacts' names. */
+const personName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .transform((value) => value.toUpperCase());
+
 export const userSchema = z.object({
-  firstName: z.string().trim().min(1).max(120),
-  lastName: z.string().trim().min(1).max(120),
+  firstName: personName,
+  lastName: personName,
   email: z.email(),
   password: z.string().min(12).max(128),
   phone: z.string().trim().max(50).optional(),
@@ -46,8 +54,8 @@ export const userCertificateSchema = z.object({
 });
 
 export const agentAccountSchema = z.object({
-  firstName: z.string().trim().min(1).max(120),
-  lastName: z.string().trim().min(1).max(120),
+  firstName: personName,
+  lastName: personName,
   email: z.email(),
   password: z.string().min(12).max(128),
   phone: z.string().trim().max(50).optional(),

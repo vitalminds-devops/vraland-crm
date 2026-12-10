@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Edit schedule: Add MCC to Monthly or Balance. Balance puts a line's whole MCC on its Balance payment (one is added when needed); the schedule, computation sheet and CTS follow it. Run migration 0114 first.
+- Edit contact has TIN and PRC license no., which fill the bill's applicant details.
+
+### Fixed
+
+- An opportunity opened automatically (a lead when its contact is approved) lists its agent under Assigned to. Run migration 0111 to list them on existing ones.
+- Contacts' names, and their spouses', are saved in capitals everywhere, including the spouse's on the form and every name in a CSV import. Run migration 0112 to capitalize existing ones.
+- Users' names are saved in capitals too, from Settings (adding or editing a user, agent accounts) and from their own profile. Run migration 0113 to capitalize existing ones.
+
 ## [0.46.0] - 2026-12-10
 
 ### Added

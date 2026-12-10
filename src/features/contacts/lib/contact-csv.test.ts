@@ -62,3 +62,17 @@ it("imports a business name from new and older files", async () => {
   expect(read({ business_name: "Cruz Trading" })).toBe("Cruz Trading");
   expect(read({ company_name: "Old Trading" })).toBe("Old Trading");
 });
+
+it("imports names in capitals, as the contact form saves them", async () => {
+  const { parseContactCsvRow } = await import("./contact-csv");
+  const result = parseContactCsvRow({
+    first_name: "Ana ",
+    middle_name: "reyes",
+    last_name: "Cruz",
+  });
+  expect(result.success && result.data).toMatchObject({
+    firstName: "ANA",
+    middleName: "REYES",
+    lastName: "CRUZ",
+  });
+});

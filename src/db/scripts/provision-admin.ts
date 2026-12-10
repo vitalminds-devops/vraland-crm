@@ -48,8 +48,8 @@ await db.transaction(async (tx) => {
     .values({
       organizationId: organization.id,
       email,
-      firstName: input.ADMIN_FIRST_NAME,
-      lastName: input.ADMIN_LAST_NAME,
+      firstName: input.ADMIN_FIRST_NAME.toUpperCase(),
+      lastName: input.ADMIN_LAST_NAME.toUpperCase(),
       status: "active",
       emailVerifiedAt: new Date(),
     })
@@ -59,7 +59,7 @@ await db.transaction(async (tx) => {
   await tx.insert(authUser).values({
     id: identityId,
     crmUserId: crmUser.id,
-    name: `${input.ADMIN_FIRST_NAME} ${input.ADMIN_LAST_NAME}`,
+    name: `${input.ADMIN_FIRST_NAME} ${input.ADMIN_LAST_NAME}`.toUpperCase(),
     email,
     emailVerified: true,
   });

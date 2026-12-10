@@ -228,6 +228,7 @@ export async function saveBill(
           miscellaneousFee: billItems.miscellaneousFee,
           reservationFee: billItems.reservationFee,
           monthlyAmortization: billItems.monthlyAmortization,
+          miscOnBalance: billItems.miscOnBalance,
         })
         .from(billItems)
         .where(eq(billItems.billId, saved.id));
@@ -282,17 +283,16 @@ export async function saveBill(
               monthlyAmortization: items[index].monthlyAmortization,
             },
             oldParts[was].misc,
+            before[was].miscOnBalance,
           );
-          await tx
-            .insert(billScheduleRows)
-            .values(
-              remade.map((row, position) => ({
-                billId: saved.id,
-                billItemId: id,
-                position,
-                ...row,
-              })),
-            );
+          await tx.insert(billScheduleRows).values(
+            remade.map((row, position) => ({
+              billId: saved.id,
+              billItemId: id,
+              position,
+              ...row,
+            })),
+          );
         }
       }
 

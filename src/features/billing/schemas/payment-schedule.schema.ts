@@ -16,6 +16,8 @@ export const paymentScheduleSchema = z.object({
   dealId: z.uuid(),
   /** The unit or parking slot (bill line) the schedule is for. */
   billItemId: z.uuid(),
+  /** Its MCC paid with the Balance instead of spread over the monthly payments. */
+  miscOnBalance: z.boolean().default(false),
   rows: z
     .array(scheduleRowSchema)
     .min(1, "Add at least one payment.")

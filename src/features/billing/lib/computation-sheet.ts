@@ -4,10 +4,17 @@ import { lineVat } from "./vat";
 /**
  * The miscellaneous charges, in cents, spread evenly over the monthly payments, the last one
  * taking the rounding, so they are paid off within the term. The reservation and the Balance carry
- * none, unless there are no monthly payments; then the Balance carries them. The computation sheet
- * and the CTS both spread them this way.
+ * none, unless there are no monthly payments; then the Balance carries them. With `onBalance` (set
+ * per bill line in Edit schedule) the Balance carries them all, when there is one. The computation
+ * sheet and the CTS both spread them this way.
  */
-export function spreadMisc(rows: readonly { label: string }[], misc: number): number[] {
+export function spreadMisc(
+  rows: readonly { label: string }[],
+  misc: number,
+  onBalance = false,
+): number[] {
+  const balance = rows.findLastIndex((row) => row.label === "Balance");
+  if (onBalance && balance >= 0) return rows.map((_, index) => (index === balance ? misc : 0));
   const monthly = rows.some((row) => row.label !== "Reservation" && row.label !== "Balance");
   const carries = (row: { label: string }) =>
     row.label !== "Reservation" && (!monthly || row.label !== "Balance");
@@ -25,8 +32,9 @@ export function spreadMisc(rows: readonly { label: string }[], misc: number): nu
 export function withoutMisc<T extends { label: string; amount: string }>(
   rows: readonly T[],
   misc: number,
+  onBalance = false,
 ): T[] {
-  const spread = spreadMisc(rows, misc);
+  const spread = spreadMisc(rows, misc, onBalance);
   return rows.map((row, index) => ({
     ...row,
     amount: (Math.max(0, (toCents(row.amount) ?? 0) - spread[index]) / 100).toFixed(2),
@@ -46,6 +54,8 @@ export function computationSheet(input: {
   lines: readonly { unitPrice: string; miscellaneousFee: string; vatRate?: string }[];
   reservationDiscount: string | null;
   schedule: readonly { label: string; dueOn: string; amount: string }[];
+  /** The MCC paid with the Balance instead of the monthly payments. */
+  miscOnBalance?: boolean;
 }) {
   const cents = (value: string | null | undefined) => toCents(value || 0) ?? 0;
   const selling = input.lines.reduce((sum, line) => sum + cents(line.unitPrice), 0);
@@ -56,7 +66,7 @@ export function computationSheet(input: {
   );
   const misc = input.lines.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0);
 
-  const spread = spreadMisc(input.schedule, misc);
+  const spread = spreadMisc(input.schedule, misc, input.miscOnBalance);
   const rows = input.schedule.map((row, index) => {
     const amount = cents(row.amount);
     const rowMisc = Math.min(amount, spread[index]);

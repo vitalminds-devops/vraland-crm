@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/db", () => {
   const query = (rows: unknown) => {
     const chain: Record<string, unknown> = {};
-    for (const name of ["from", "where", "innerJoin", "limit", "orderBy"]) chain[name] = () => chain;
+    for (const name of ["from", "where", "innerJoin", "limit", "orderBy"])
+      chain[name] = () => chain;
     chain.for = async (mode: string) => (mocks.locks.push(mode), rows);
     chain.then = (resolve: (value: unknown) => unknown) => Promise.resolve(rows).then(resolve);
     return chain;

@@ -32,7 +32,7 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
     return failure(permissionDenied("You don't have permission to manage billing."));
   const parsed = paymentScheduleSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
-  const { dealId, billItemId } = parsed.data;
+  const { dealId, billItemId, miscOnBalance } = parsed.data;
   const rows = parsed.data.rows.map((row) => ({ ...row, amount: toAmount(row.amount) }));
 
   try {
@@ -52,6 +52,7 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
           unitPrice: billItems.unitPrice,
           vatRate: billItems.vatRate,
           miscellaneousFee: billItems.miscellaneousFee,
+          miscOnBalance: billItems.miscOnBalance,
         })
         .from(billItems)
         .where(eq(billItems.billId, bill.id))
@@ -74,8 +75,11 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
         .from(billScheduleRows)
         .where(eq(billScheduleRows.billItemId, billItemId))
         .orderBy(asc(billScheduleRows.position));
-      if (JSON.stringify(previous) === JSON.stringify(rows)) return { kind: "saved" as const };
+      const placement = lines[index].miscOnBalance;
+      if (JSON.stringify(previous) === JSON.stringify(rows) && placement === miscOnBalance)
+        return { kind: "saved" as const };
 
+      await tx.update(billItems).set({ miscOnBalance }).where(eq(billItems.id, billItemId));
       await tx.delete(billScheduleRows).where(eq(billScheduleRows.billItemId, billItemId));
       await tx
         .insert(billScheduleRows)
@@ -86,8 +90,8 @@ export async function savePaymentSchedule(input: unknown): Promise<ActionResult<
         action: previous.length ? "update" : "create",
         entityType: "bill_schedule",
         entityId: bill.id,
-        oldValues: previous.length ? { rows: previous } : null,
-        newValues: { dealId, billItemId, rows },
+        oldValues: previous.length ? { rows: previous, miscOnBalance: placement } : null,
+        newValues: { dealId, billItemId, rows, miscOnBalance },
       });
       return { kind: "saved" as const };
     });

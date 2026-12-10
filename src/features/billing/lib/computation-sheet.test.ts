@@ -73,3 +73,17 @@ it("takes each row's MCC share out of its amount, leaving the reservation whole"
     "100000.00",
   ]);
 });
+
+it("puts all the MCC on the Balance when the line pays it there", () => {
+  const rows = [
+    { label: "Reservation" },
+    { label: "Month 1" },
+    { label: "Month 2" },
+    { label: "Balance" },
+  ];
+  expect(spreadMisc(rows, 10_000, true)).toEqual([0, 0, 0, 10_000]);
+  // Spread over the months otherwise, as before.
+  expect(spreadMisc(rows, 10_000)).toEqual([0, 5_000, 5_000, 0]);
+  // With no Balance to carry it, the months carry it.
+  expect(spreadMisc(rows.slice(0, 3), 10_000, true)).toEqual([0, 5_000, 5_000]);
+});

@@ -28,6 +28,7 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
     spouseFirstName: r.spouseFirstName,
     spouseMiddleName: r.spouseMiddleName,
     citizenship: r.citizenship,
+    tinNumber: r.tinNumber,
     landline: r.landline,
     prcLicenseNumber: r.prcLicenseNumber,
     currentAddressLine1: r.currentAddressLine1,

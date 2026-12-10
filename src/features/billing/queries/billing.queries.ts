@@ -172,6 +172,8 @@ export type BillLine = {
   parking?: boolean;
   /** The House improvement sold with `unitId`, on its own line beside the unit's. */
   houseImprovement?: boolean;
+  /** Its MCC paid with the Balance (set in Edit schedule); saved lines only. */
+  miscOnBalance?: boolean;
   /** The unit's type, e.g. 2BR; shown, never saved. */
   unitType?: string | null;
   /** Its own reservation fee and monthly amortization; null takes its share of the quoted terms. */
@@ -216,6 +218,7 @@ async function billLinesFor(
             unitPrice: billItems.unitPrice,
             miscellaneousFee: billItems.miscellaneousFee,
             vatRate: billItems.vatRate,
+            miscOnBalance: billItems.miscOnBalance,
             unitId: billItems.unitId,
             parkingSlotId: billItems.parkingSlotId,
             houseImprovement: billItems.houseImprovement,
@@ -662,6 +665,7 @@ export async function getDealBilling(dealId: string) {
         discount: toAmount(parts[index].discount / 100),
         /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
         misc: toAmount(parts[index].misc / 100),
+        miscOnBalance: Boolean(line.miscOnBalance),
         reservationFee,
         monthlyAmortization,
         schedule: own.length ? own : suggested,

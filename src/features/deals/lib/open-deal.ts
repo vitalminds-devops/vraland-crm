@@ -2,6 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { nextRecordCode } from "@/lib/record-codes";
 import { db } from "@/db";
 import {
+  dealAgents,
   activities,
   auditLogs,
   contacts,
@@ -121,6 +122,12 @@ export async function openDealForApprovedContact(
       updatedBy: context.userId,
     })
     .returning({ id: deals.id });
+  // Its agent is listed under Assigned to, as on an opportunity added by hand.
+  if (input.agentUserId)
+    await tx
+      .insert(dealAgents)
+      .values({ dealId: row.id, userId: input.agentUserId, role: "primary" })
+      .onConflictDoNothing();
   await tx.insert(dealContacts).values({
     dealId: row.id,
     contactId: input.contactId,

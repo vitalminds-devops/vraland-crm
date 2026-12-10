@@ -76,6 +76,8 @@ export type CtsInput = {
     vatAmount: string;
     /** The units' miscellaneous charges, paid with the monthly payments. */
     miscellaneousFee: string;
+    /** Its MCC paid with the Balance instead of the monthly payments (set in Edit schedule). */
+    miscOnBalance?: boolean;
   };
   /** The bill's payment schedule; `dueOn` is `yyyy-MM-dd`. */
   schedule: { label: string; amount: string; dueOn?: string }[];
@@ -138,6 +140,8 @@ export function forLine(input: {
   lines: { unitPrice: string; vatRate: string; miscellaneousFee: string; chosen: boolean }[];
   reservationDiscount: string;
   schedule: CtsInput["schedule"];
+  /** The chosen line's MCC paid with the Balance. */
+  miscOnBalance?: boolean;
 }): Pick<CtsInput, "bill" | "schedule"> {
   const cents = (value: string) => toCents(value);
   const sold = input.lines.filter((line) => line.chosen);
@@ -155,7 +159,7 @@ export function forLine(input: {
   // contract's schedule pays the purchase price, so each payment gives back its exact share. The
   // reservation carries none and stays whole; the last payment takes any rounding.
   const price = itemsTotal - discount + vat;
-  const spread = spreadMisc(input.schedule, misc);
+  const spread = spreadMisc(input.schedule, misc, input.miscOnBalance);
   const amounts = input.schedule.map((row, index) => cents(row.amount) - spread[index]);
   if (amounts.length)
     amounts[amounts.length - 1] += price - amounts.reduce((sum, part) => sum + part, 0);
@@ -165,6 +169,7 @@ export function forLine(input: {
       reservationDiscount: (discount / 100).toFixed(2),
       vatAmount: (vat / 100).toFixed(2),
       miscellaneousFee: (misc / 100).toFixed(2),
+      miscOnBalance: input.miscOnBalance,
     },
     schedule: input.schedule.map((row, index) => ({
       ...row,
@@ -307,6 +312,7 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
       input.schedule,
       toCents(input.bill.miscellaneousFee),
       toCents(input.bill.vatAmount),
+      input.bill.miscOnBalance,
     ),
   };
 }
@@ -327,6 +333,7 @@ function scheduleTable(
   rows: CtsInput["schedule"],
   misc: number,
   vat: number,
+  miscOnBalance = false,
 ): {
   schedule: ScheduleLine[];
   schedule_total: string;
@@ -337,8 +344,11 @@ function scheduleTable(
 } {
   const due = (on?: string) => (on ? longDate.format(new Date(`${on}T00:00:00Z`)) : "");
   const peso = (cents: number) => (cents ? amount(cents / 100) : "");
-  const paid = rows.filter((row) => toCents(row.amount));
-  const spread = spreadMisc(paid, misc);
+  // A Balance carrying only the MCC has no price part, but stays to show it.
+  const paid = rows.filter(
+    (row) => toCents(row.amount) || (miscOnBalance && misc && row.label === "Balance"),
+  );
+  const spread = spreadMisc(paid, misc, miscOnBalance);
   const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0);
   const miscTotal = spread.reduce((sum, part) => sum + part, 0);
   // Each payment carries VAT in the price's proportion, the last one taking the rounding.

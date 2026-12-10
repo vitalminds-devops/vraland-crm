@@ -28,6 +28,16 @@ const scheduleGrid =
 let nextKey = 0;
 const keyed = (rows: readonly ScheduleRow[]): Row[] =>
   rows.map((row) => ({ ...row, key: nextKey++ }));
+/** The rows with a Balance at the end (a month after the last payment), to carry the MCC. */
+const withBalance = (rows: readonly Row[]): Row[] =>
+  rows.some((row) => row.label === "Balance") || !rows.length
+    ? [...rows]
+    : [
+        ...rows,
+        ...keyed([
+          { label: "Balance", dueOn: addMonths(rows[rows.length - 1].dueOn, 1), amount: "0.00" },
+        ]),
+      ];
 
 /**
  * Edits one unit's or parking slot's payment schedule row by row, starting from the saved or
@@ -43,6 +53,7 @@ export function EditScheduleButton({
   total,
   monthlyAmortization,
   misc,
+  miscOnBalance,
 }: {
   dealId: string;
   /** The bill line (unit or parking slot) it schedules. */
@@ -55,6 +66,8 @@ export function EditScheduleButton({
   monthlyAmortization: string | null;
   /** The miscellaneous charges (MCC), spread evenly over the payments after the reservation. */
   misc: string;
+  /** The MCC paid all with the Balance instead of the monthly payments. */
+  miscOnBalance: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -64,10 +77,12 @@ export function EditScheduleButton({
   const [monthly, setMonthly] = useState("");
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
+  const [onBalance, setOnBalance] = useState(miscOnBalance);
   const miscCents = toCents(misc) ?? 0;
-  const rowMisc = spreadMisc(rows, miscCents);
+  const rowMisc = spreadMisc(rows, miscCents, onBalance);
   const rowTotals = rows.map((row, index) => (toCents(row.amount) ?? 0) + rowMisc[index]);
-  const prices = (from: readonly ScheduleRow[]) => withoutMisc(from, miscCents);
+  // The saved rows split as they were saved.
+  const prices = (from: readonly ScheduleRow[]) => withoutMisc(from, miscCents, miscOnBalance);
   const difference = (toCents(total) ?? 0) - rowTotals.reduce((sum, cents) => sum + cents, 0);
   const update = (key: number, change: Partial<ScheduleRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
@@ -81,6 +96,7 @@ export function EditScheduleButton({
         className="gap-1.5"
         onClick={() => {
           setRows(keyed(prices(initial)));
+          setOnBalance(miscOnBalance);
           setFirstDue(initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "");
           setMonthCount(
             String(
@@ -119,6 +135,7 @@ export function EditScheduleButton({
               const result = await savePaymentSchedule({
                 dealId,
                 billItemId,
+                miscOnBalance: onBalance,
                 rows: rows.map(({ label, dueOn }, index) => ({
                   label,
                   dueOn,
@@ -188,22 +205,21 @@ export function EditScheduleButton({
                   return;
                 }
                 const reservation = rows.find((row) => row.label === "Reservation");
-                setRows(
-                  keyed(
-                    // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
-                    monthlyDates(
-                      defaultSchedule({
-                        // Months are price parts; MCC is spread over them afterwards.
-                        total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
-                        reservationFee: reservation?.amount ?? null,
-                        monthlyAmortization: monthly,
-                        startOn: firstDue,
-                        months,
-                      }),
-                      firstDue,
-                    ),
+                const made = keyed(
+                  // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
+                  monthlyDates(
+                    defaultSchedule({
+                      // Months are price parts; MCC is added on top afterwards.
+                      total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
+                      reservationFee: reservation?.amount ?? null,
+                      monthlyAmortization: monthly,
+                      startOn: firstDue,
+                      months,
+                    }),
+                    firstDue,
                   ),
                 );
+                setRows(onBalance ? withBalance(made) : made);
                 setError(undefined);
               }}
             >
@@ -214,6 +230,38 @@ export function EditScheduleButton({
               monthly payment.
             </p>
           </div>
+          {/* Where the MCC is paid: over the monthly payments, or all with the Balance. */}
+          {miscCents > 0 && (
+            <div
+              role="radiogroup"
+              aria-label="MCC"
+              className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-3"
+            >
+              <span className="text-[12.5px] font-medium">Add MCC to</span>
+              {(
+                [
+                  [false, "Monthly"],
+                  [true, "Balance"],
+                ] as const
+              ).map(([value, label]) => (
+                <Button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={onBalance === value}
+                  variant={onBalance === value ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => {
+                    setOnBalance(value);
+                    // The Balance needs a row to carry it.
+                    if (value) setRows((current) => withBalance(current));
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
           <ol className="grid gap-2">
             {rows.length > 0 && (
               <li

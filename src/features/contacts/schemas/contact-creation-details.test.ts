@@ -39,3 +39,32 @@ it("requires a budget and rejects an inverted range", () => {
   );
   expect(opportunityInterestSchema.safeParse({ budgetMax: 2299999 }).success).toBe(true);
 });
+
+it("saves the contact's and the spouse's names in capitals", () => {
+  const result = contactSchema.safeParse({
+    ...lead,
+    firstName: "Maria",
+    middleName: "dela Cruz",
+    spouseFirstName: "Jose",
+    spouseLastName: "Santos",
+  });
+  expect(result.success && result.data).toMatchObject({
+    firstName: "MARIA",
+    middleName: "DELA CRUZ",
+    lastName: "LEAD",
+    spouseFirstName: "JOSE",
+    spouseLastName: "SANTOS",
+  });
+});
+
+it("keeps the TIN and PRC license typed on the contact", () => {
+  const result = contactSchema.safeParse({
+    ...lead,
+    tinNumber: " 123-456-789-000 ",
+    prcLicenseNumber: "0012345",
+  });
+  expect(result.success && result.data).toMatchObject({
+    tinNumber: "123-456-789-000",
+    prcLicenseNumber: "0012345",
+  });
+});

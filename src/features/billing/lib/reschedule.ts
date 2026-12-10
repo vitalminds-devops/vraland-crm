@@ -21,6 +21,8 @@ export function reschedule(
   },
   /** Its miscellaneous charges when the schedule was saved, in cents. */
   savedMisc: number,
+  /** Its MCC paid with the Balance (set in Edit schedule). */
+  miscOnBalance = false,
 ): ScheduleRow[] {
   const months = saved.filter(isMonth);
   const reservation = saved.find((row) => row.label === "Reservation");
@@ -33,7 +35,9 @@ export function reschedule(
   // Paid off within its months (no Balance): the rest spread evenly over the same number of
   // months, as Set months makes it. With a Balance, the months keep a monthly amount.
   const monthly = saved.some((row) => row.label === "Balance")
-    ? (line.monthlyAmortization ?? withoutMisc(saved, savedMisc).find(isMonth)?.amount ?? null)
+    ? (line.monthlyAmortization ??
+      withoutMisc(saved, savedMisc, miscOnBalance).find(isMonth)?.amount ??
+      null)
     : toAmount(Math.ceil((price - fee) / count) / 100);
   const prices = defaultSchedule({
     total: toAmount(price / 100),
@@ -47,8 +51,20 @@ export function reschedule(
   const dated = prices.map((row) =>
     row.label === "Reservation" ? row : { ...row, dueOn: addMonths(firstDue, month++) },
   );
-  const misc = spreadMisc(dated, line.misc);
-  return dated.map((row, index) => ({
+  // A Balance kept for the MCC stays, even when the months now pay off the price.
+  const withBalance =
+    miscOnBalance && line.misc && !dated.some((row) => row.label === "Balance")
+      ? [
+          ...dated,
+          {
+            label: "Balance",
+            dueOn: addMonths(firstDue, month),
+            amount: "0.00",
+          },
+        ]
+      : dated;
+  const misc = spreadMisc(withBalance, line.misc, miscOnBalance);
+  return withBalance.map((row, index) => ({
     ...row,
     amount: toAmount(((toCents(row.amount) ?? 0) + misc[index]) / 100),
   }));

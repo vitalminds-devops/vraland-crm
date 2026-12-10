@@ -56,3 +56,23 @@ it("keeps 30 months set to pay the line off, whatever the bill's monthly amount"
   expect(rows.some((row) => row.label === "Balance")).toBe(false);
   expect(rows.reduce((sum, row) => sum + Number(row.amount), 0)).toBeCloseTo(330_000, 2);
 });
+
+it("keeps the MCC on the Balance when the line pays it there", () => {
+  const onBalance = [
+    { label: "Reservation", dueOn: "2026-01-10", amount: "15000.00" },
+    { label: "Month 1", dueOn: "2026-02-15", amount: "10000.00" },
+    { label: "Month 2", dueOn: "2026-03-15", amount: "10000.00" },
+    { label: "Balance", dueOn: "2026-04-15", amount: "6000.00" },
+  ];
+  const rows = reschedule(
+    onBalance,
+    { total: 4_100_000, misc: 600_000, reservationFee: "15000", monthlyAmortization: "10000" },
+    600_000,
+    true,
+  );
+  expect(rows.at(-1)).toMatchObject({ label: "Balance", amount: "6000.00" });
+  expect(rows.filter((row) => row.label.startsWith("Month")).map((row) => row.amount)).toEqual([
+    "10000.00",
+    "10000.00",
+  ]);
+});

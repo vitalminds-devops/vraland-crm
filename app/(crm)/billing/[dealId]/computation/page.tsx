@@ -48,6 +48,7 @@ export default async function ComputationSheetPage({
     lines,
     reservationDiscount: section ? section.discount : bill.reservationDiscount,
     schedule: section?.schedule ?? [],
+    miscOnBalance: section?.miscOnBalance,
   });
   const split = splitLines(lines);
   const unitIds = lines.flatMap((option) => (option.unitId ? [option.unitId] : []));

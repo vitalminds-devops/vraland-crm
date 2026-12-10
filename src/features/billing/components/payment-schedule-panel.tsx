@@ -36,6 +36,7 @@ export function PaymentSchedulePanel({
     total: string;
     monthlyAmortization: string | null;
     misc: string;
+    miscOnBalance: boolean;
     paid: string;
     schedule: readonly ScheduleRow[];
     suggested: readonly ScheduleRow[];
@@ -46,7 +47,7 @@ export function PaymentSchedulePanel({
   const { schedule: rows, saved, total, paid } = section;
   const statuses = scheduleStatuses(rows, paid, manilaToday());
   const mismatch = saved && scheduleCents(rows) !== toCents(total);
-  const rowMisc = spreadMisc(rows, toCents(section.misc) ?? 0);
+  const rowMisc = spreadMisc(rows, toCents(section.misc) ?? 0, section.miscOnBalance);
   const cell = "hidden px-4 py-2.5 text-right whitespace-nowrap sm:table-cell";
   return (
     <Panel
@@ -63,6 +64,7 @@ export function PaymentSchedulePanel({
             total={total}
             monthlyAmortization={section.monthlyAmortization}
             misc={section.misc}
+            miscOnBalance={section.miscOnBalance}
           />
         )
       }

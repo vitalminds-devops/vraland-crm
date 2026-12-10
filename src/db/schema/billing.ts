@@ -84,6 +84,8 @@ export const billItems = pgTable(
       .notNull(),
     /** VAT as a percent of the unit price; 0 means none. */
     vatRate: numeric("vat_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+    /** Its MCC paid all with the Balance, instead of spread over the monthly payments. */
+    miscOnBalance: boolean("misc_on_balance").default(false).notNull(),
     /** This line's own quoted terms; null takes its share of the opportunity's. */
     reservationFee: numeric("reservation_fee", { precision: 18, scale: 2 }),
     monthlyAmortization: numeric("monthly_amortization", { precision: 18, scale: 2 }),

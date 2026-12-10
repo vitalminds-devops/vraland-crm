@@ -552,6 +552,25 @@ export function ContactForm({
               </FormSelect>
             </FormField>
           </FormRow>
+          {/* Filled into the bill's applicant details and the CTS. */}
+          <FormRow>
+            <FormField label="TIN" error={errors.tinNumber?.message}>
+              <Input
+                {...register("tinNumber")}
+                maxLength={50}
+                className={formInputClass}
+                placeholder="e.g. 123-456-789-000"
+              />
+            </FormField>
+            <FormField label="PRC license no." error={errors.prcLicenseNumber?.message}>
+              <Input
+                {...register("prcLicenseNumber")}
+                maxLength={50}
+                className={formInputClass}
+                placeholder="If licensed"
+              />
+            </FormField>
+          </FormRow>
           {civilStatus === "Married" && (
             // Apart, like the contact's own name, so the CTS states the spouse in order.
             <>
