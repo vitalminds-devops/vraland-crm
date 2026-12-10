@@ -4,18 +4,18 @@ import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
 import { amountInWords } from "@/lib/utils/money-words";
 
 type PaymentMethod = (typeof paymentMethods)[number];
-/** An AR is always for the reservation; later payments are recorded on the bill. */
-export const receiptClassifications = ["reservation"] as const;
-type ReceiptClassification = (typeof receiptClassifications)[number];
 
-/** What the AR says the money is for. */
-export const receiptPurpose: Record<ReceiptClassification, string> = {
+/** What the AR says the money is for, by the payment's type. */
+export const receiptPurpose: Record<string, string> = {
   reservation: "Reservation fee",
+  downpayment: "Downpayment",
+  monthly: "Monthly amortization",
+  full_payment: "Full payment",
 };
 
 /** Every `{field}` an AR template can use, with what it holds, for the Templates list. */
 export const RECEIPT_FIELDS = [
-  ["date", "Date the AR was made"],
+  ["date", "Date the payment was recorded"],
   ["buyer_name", "Buyer (Last, First Middle)"],
   ["amount", "Amount, as 15,000.00"],
   ["amount_words", "Amount in words"],
@@ -25,16 +25,16 @@ export const RECEIPT_FIELDS = [
   ["bank_details", "Section kept only for a bank transfer: {#bank_details}…{/bank_details}"],
   ["bank", "Bank"],
   ["branch", "Branch"],
-  ["reference_no", "Reference no."],
+  ["reference_no", "Invoice no."],
   ["payment_date", "Date paid"],
-  ["payment_for", "What it pays for, as RESERVATION FEE"],
+  ["payment_for", "What it pays for, as RESERVATION FEE or MONTHLY AMORTIZATION"],
   ["development", "Development"],
   ["location", "Development's city and province"],
   ["tower", "Tower"],
   ["floor", "Floor"],
-  ["units", "Units, as 2BR – 412"],
-  ["parking", "Parking slots, as B10"],
-  ["received_by", "Who generated the AR"],
+  ["units", "The unit paid for, as 2BR – 412"],
+  ["parking", "The parking slot paid for, as B10"],
+  ["received_by", "Who recorded the payment"],
   ["received_designation", "Their role"],
   ["received_date", "Date received"],
 ] as const;
@@ -62,7 +62,9 @@ export function receiptFields(input: {
   branch: string;
   referenceNo: string;
   paidOn: string;
-  classification: ReceiptClassification;
+  /** The payment's type; a House improvement line's payment says so. */
+  classification: string;
+  houseImprovement?: boolean;
   development: { name: string; city: string | null; province: string | null } | null;
   tower: string | null;
   units: readonly { type: string | null; code: string; floor: string | null }[];
@@ -86,7 +88,13 @@ export function receiptFields(input: {
     branch: input.branch,
     reference_no: input.referenceNo,
     payment_date: longDate(input.paidOn),
-    payment_for: receiptPurpose[input.classification].toUpperCase(),
+    payment_for: [
+      receiptPurpose[input.classification] ?? input.classification,
+      input.houseImprovement ? "House improvement" : "",
+    ]
+      .filter(Boolean)
+      .join(" – ")
+      .toUpperCase(),
     development: input.development?.name ?? "",
     location: [input.development?.city, input.development?.province].filter(Boolean).join(", "),
     tower: input.tower ?? "",

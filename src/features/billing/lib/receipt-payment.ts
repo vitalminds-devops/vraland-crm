@@ -40,7 +40,7 @@ export function receiptPayments(
   const targets = paidFor.length ? paidFor : own.slice(0, 1);
   const fees = targets.map((line) => cents(line.reservationFee));
   // Its units' House improvement lines take their own fee, when the AR covers it beside the
-  // units' and parking's fees (Generate AR suggests that sum); else the AR stays on those lines.
+  // units' and parking's fees (as ARs made before were suggested); else the AR stays on those lines.
   const improvements = lines.filter(
     (line) =>
       line.houseImprovement &&
@@ -68,6 +68,8 @@ export function receiptPayments(
     method: receipt.method,
     classification: receipt.classification,
     referenceNo: receipt.referenceNo ?? "",
+    bank: receipt.fields.bank ?? "",
+    branch: receipt.fields.branch ?? "",
     notes: ["From AR", receipt.fields.bank, receipt.fields.branch, receipt.notes]
       .filter(Boolean)
       .join(" · "),

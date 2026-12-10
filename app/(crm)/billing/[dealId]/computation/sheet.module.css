@@ -9,6 +9,9 @@
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12.5px;
   line-height: 1.5;
+  /* Print the shaded bands and boxes as they show on screen; browsers drop backgrounds otherwise. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .head {
@@ -134,10 +137,16 @@
   :global(.crm-shell):has(.sheet) > :global(.crm-shell-content) {
     padding: 0;
   }
+  /* The same 52rem sheet as on screen, scaled to A4's printable width (186mm ≈ 703px), so the
+     paper wraps every line where the preview does. */
   .sheet {
     border: 0;
+    border-radius: 0;
     padding: 0;
+    width: 52rem;
     max-width: none;
+    margin: 0;
+    zoom: 0.845;
   }
   .schedule tr {
     break-inside: avoid;

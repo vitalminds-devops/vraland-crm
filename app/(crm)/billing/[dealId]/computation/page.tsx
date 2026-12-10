@@ -78,7 +78,7 @@ export default async function ComputationSheetPage({
   );
 
   return (
-    <PageContainer>
+    <PageContainer className="print:p-0">
       <div className="sheet-actions">
         <PageHeader
           title="Computation sheet"
@@ -99,10 +99,10 @@ export default async function ComputationSheetPage({
           }
         />
       </div>
-      <article className={`${styles.sheet} mt-6`}>
+      <article className={`${styles.sheet} mt-6 print:mt-0`}>
         <header className={styles.head}>
           <div className="flex flex-col items-center gap-1">
-            <VraMark className="size-14" />
+            <VraMark className="size-14" paper />
             <span className="text-[11px] tracking-[0.2em] text-[#443086]">VRA LAND</span>
           </div>
           <h1>COMPUTATION SHEET</h1>

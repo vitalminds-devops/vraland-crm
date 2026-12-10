@@ -19,3 +19,9 @@ it("stays out of the accessibility tree when the name is shown beside it", () =>
   expect(html).toContain('aria-hidden="true"');
   expect(html).not.toContain('role="img"');
 });
+
+it("keeps its light colours on paper, even in dark mode", () => {
+  const html = renderToStaticMarkup(createElement(VraMark, { paper: true }));
+  expect(html).toContain("fill-[#46328A]");
+  expect(html).not.toContain("dark:");
+});

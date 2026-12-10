@@ -3,32 +3,36 @@ import { Download } from "lucide-react";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { buttonVariants } from "@/components/ui/button";
 import { calendarDate, peso } from "@/features/billing/lib/format";
+import { paymentClassificationLabels } from "@/features/billing/schemas/billing.schema";
 import { receiptNumber } from "../lib/receipt";
-import type { listReceiptRows } from "../queries/receipt.queries";
+import type { listPaymentReceipts } from "../queries/payment-receipt.queries";
 
 const grid =
   "sm:grid sm:grid-cols-[6.5rem_minmax(0,1.3fr)_minmax(0,1.4fr)_8rem_2.5rem] sm:items-center sm:gap-4";
 
 /**
- * Paperwork's ARs, newest first: AR no., buyer and date, unit and amount, each opening the AR
- * with a download beside it.
+ * Paperwork's ARs or LOIs, one per payment (`doc`), newest first: AR no., buyer and date, the line
+ * paid for and amount, each opening the document with a download beside it.
  */
 export function ReceiptList({
   rows,
   search,
+  doc = "ar",
 }: {
-  rows: Awaited<ReturnType<typeof listReceiptRows>>;
+  rows: Awaited<ReturnType<typeof listPaymentReceipts>>;
   search: string | undefined;
+  doc?: "ar" | "loi";
 }) {
+  const name = doc === "loi" ? "LOI" : "AR";
   const total = rows[0]?.total ?? 0;
   return (
     <section className="overflow-hidden rounded-xl border border-border/60 bg-card">
       <div className="border-b border-border/40 p-4">
         <ListToolbar
-          keep={{ tab: "ar" }}
+          keep={{ tab: doc }}
           search={{
             value: search,
-            label: "Search ARs",
+            label: `Search ${name}s`,
             placeholder: "Search by buyer, AR no. or unit",
           }}
         />
@@ -41,51 +45,47 @@ export function ReceiptList({
           >
             <span>AR no.</span>
             <span>Buyer</span>
-            <span>Unit</span>
+            <span>Paid for</span>
             <span className="text-right">Amount ₱</span>
           </div>
           <ul className="divide-y divide-border/40">
             {rows.map((row) => {
-              const unit = [row.units, row.parking, row.tower].filter(Boolean).join(" · ");
+              const type =
+                paymentClassificationLabels[
+                  row.classification as keyof typeof paymentClassificationLabels
+                ] ?? row.classification;
               return (
                 <li
                   key={row.id}
                   className={`${grid} relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/30`}
                 >
                   <Link
-                    href={`/paperwork/receipts/${row.id}`}
-                    aria-label={`Open ${receiptNumber(row.number)} for ${row.buyerName}`}
+                    href={`/paperwork/receipts/${row.id}?from=payment${doc === "loi" ? "&doc=loi" : ""}`}
+                    aria-label={`Open the ${name} of ${receiptNumber(row.number)} for ${row.buyerName}`}
                     className="absolute inset-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   />
                   <span className="font-mono text-[13px] text-muted-foreground sm:text-foreground">
                     {receiptNumber(row.number)}
-                    {row.voided && (
-                      <span className="ml-2 font-sans text-[12px] text-red-700 dark:text-red-400">
-                        Voided
-                      </span>
-                    )}
                   </span>
                   <span className="col-start-1 min-w-0">
                     <span className="block truncate text-[14px] font-semibold">
                       {row.buyerName}
                     </span>
                     <span className="block text-[12.5px] text-muted-foreground">
-                      {calendarDate(row.paidOn)}
+                      {calendarDate(row.paidOn)} · {type}
                     </span>
                   </span>
                   <span className="col-start-1 min-w-0 truncate text-[13px] sm:text-[14px]">
-                    {unit || <span className="text-muted-foreground">Not chosen</span>}
+                    {row.line || <span className="text-muted-foreground">Whole bill</span>}
                   </span>
-                  <span
-                    className={`col-start-2 row-start-1 text-right font-mono text-[13px] font-semibold tabular-nums sm:col-start-auto sm:row-start-auto ${row.voided ? "text-muted-foreground line-through" : ""}`}
-                  >
+                  <span className="col-start-2 row-start-1 text-right font-mono text-[13px] font-semibold tabular-nums sm:col-start-auto sm:row-start-auto">
                     {peso(row.amount).replace("₱", "")}
                   </span>
                   <a
-                    href={`/api/receipts/${row.id}`}
+                    href={`/api/payments/${row.id}/${doc}`}
                     download
-                    aria-label={`Download ${receiptNumber(row.number)}`}
-                    title="Download AR"
+                    aria-label={`Download the ${name} of ${receiptNumber(row.number)}`}
+                    title={`Download ${name}`}
                     className={buttonVariants({
                       variant: "secondary",
                       size: "sm",
@@ -107,7 +107,11 @@ export function ReceiptList({
         </>
       ) : (
         <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">
-          {search ? "No ARs match." : "No ARs yet. Start one with New AR."}
+          {search
+            ? `No ${name}s match.`
+            : doc === "loi"
+              ? "No reservations yet. Each reservation payment has its LOI."
+              : "No payments yet. Each payment recorded in Billing has its AR."}
         </p>
       )}
     </section>

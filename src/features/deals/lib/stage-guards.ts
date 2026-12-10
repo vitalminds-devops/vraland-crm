@@ -56,7 +56,7 @@ export async function inventoryOrPaymentRefusal(
     return to.slug === "leads"
       ? "This opportunity has an AR waiting. Record it from the bill, or void it, before moving it back to Leads."
       : from.slug === "leads"
-        ? "This lead has an AR waiting. Void it in Paperwork before closing."
+        ? "This lead has an AR waiting. Void it from the contact's Documents before closing."
         : "This opportunity has an AR waiting. Record it from the bill, or void it, before closing it.";
   // shortcut: no refund record. Closing would put paid-for units back on sale while the money
   // is still recorded, so any payment has to be removed first; add refunds before allowing this.

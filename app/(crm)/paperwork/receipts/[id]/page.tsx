@@ -6,24 +6,41 @@ import { PageHeader } from "@/components/common/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { CtsPreview, PrintCtsButton } from "@/features/deals/components/cts-preview";
 import { getLoiFile, getReceiptFile } from "@/features/receipts/queries/receipt.queries";
+import {
+  getPaymentLoiFile,
+  getPaymentReceiptFile,
+} from "@/features/receipts/queries/payment-receipt.queries";
 import { VoidReceiptButton } from "@/features/receipts/components/void-receipt-button";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import { canManageBilling } from "@/lib/permissions/policy";
 
-/** One AR, or with `?doc=loi` the buyer's letter of intent, as Word lays it out. */
+/**
+ * One AR, or with `?doc=loi` the buyer's letter of intent, as Word lays it out. With
+ * `?from=payment` the id is a payment's, whose AR is filled from its records; otherwise it is an
+ * AR made before ARs came from payments.
+ */
 export default async function ReceiptPreviewPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ doc?: string }>;
+  searchParams: Promise<{ doc?: string; from?: string }>;
 }) {
   const context = await requirePagePermission("billing.view");
-  const [{ id }, { doc }] = await Promise.all([params, searchParams]);
+  const [{ id }, { doc, from }] = await Promise.all([params, searchParams]);
   const loi = doc === "loi";
-  const record = await (loi ? getLoiFile(id) : getReceiptFile(id)).catch(() => null);
+  const payment = from === "payment";
+  const load = payment
+    ? loi
+      ? getPaymentLoiFile
+      : getPaymentReceiptFile
+    : loi
+      ? getLoiFile
+      : getReceiptFile;
+  const record = await load(id).catch(() => null);
   if (!record) notFound();
-  const file = loi ? `/api/receipts/${id}/loi` : `/api/receipts/${id}`;
+  const base = payment ? `/api/payments/${id}` : `/api/receipts/${id}`;
+  const file = loi ? `${base}/loi` : payment ? `${base}/ar` : base;
   const fields: Record<string, string> = record.fields;
 
   return (

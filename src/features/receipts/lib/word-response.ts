@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+
+import { fillCts } from "@/features/deals/lib/cts";
+import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
+import { logError } from "@/lib/logger";
+import { getDocumentStorage } from "@/lib/storage/document-storage";
+
+/**
+ * An AR or LOI download: the company's Word template filled with `load`'s fields, or a preview
+ * of it with `?preview`. `label` names it in the error a broken template gives.
+ */
+export async function wordFileResponse(
+  request: Request,
+  id: string,
+  load: (
+    id: string,
+  ) => Promise<{ storageKey: string; fields: Record<string, string>; fileName: string } | null>,
+  label: "AR" | "LOI",
+) {
+  const record = await loadFileRecord(id, load);
+  if (record instanceof NextResponse) return record;
+  try {
+    const template = await getDocumentStorage().get(record.storageKey);
+    const preview = new URL(request.url).searchParams.has("preview");
+    return new NextResponse(new Uint8Array(fillCts(template, record.fields, { preview })), {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Content-Disposition": contentDisposition("attachment", record.fileName),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    logError(`${label} generation failed`, error, {
+      operation: `${label.toLowerCase()}_download`,
+      id,
+    });
+    return new NextResponse(`Couldn't make the ${label}. Check the template's fields.`, {
+      status: 500,
+    });
+  }
+}

@@ -20,6 +20,12 @@
         ],
         "createdAt": "2026-11-27T06:50:24.289Z",
         "reason": "Claude: IdPreview sets src from a blob URL via ref in an effect; moved unchanged from opportunity-dialog.tsx"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-10T05:54:33.163Z",
+        "reason": "Claude: computation sheet deliberately mirrors the sales team's Arial paper sheet; line predates this session"
       }
     ]
   }

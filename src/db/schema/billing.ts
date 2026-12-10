@@ -123,6 +123,9 @@ export const payments = pgTable(
     /** One of `paymentClassifications`: a reservation unlocks Opportunity, the first monthly unlocks Won. */
     classification: varchar({ length: 20 }).default("downpayment").notNull(),
     referenceNo: varchar("reference_no", { length: 120 }),
+    /** Printed on its AR for a bank transfer. */
+    bank: varchar({ length: 120 }),
+    branch: varchar({ length: 120 }),
     transactionSlipDocumentId: uuid("transaction_slip_document_id").references(() => documents.id, {
       onDelete: "set null",
     }),

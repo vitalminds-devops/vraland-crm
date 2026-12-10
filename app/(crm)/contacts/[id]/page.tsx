@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CheckCircle2, Circle, Edit3, FileText, KanbanSquare, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { ReactNode } from "react";
@@ -24,6 +25,8 @@ import { label } from "@/features/properties/lib/helpers";
 import { getContact } from "@/features/contacts/queries/contact.queries";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { listReceipts } from "@/features/receipts/queries/receipt.queries";
+import { listPaymentReceipts } from "@/features/receipts/queries/payment-receipt.queries";
+import { receiptNumber } from "@/features/receipts/lib/receipt";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 export default async function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,10 +38,24 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   if (!data) notFound();
   const canViewRequirements = context.permissions.has("requirements.view");
   const canViewReceipts = context.permissions.has("billing.view");
-  const [requirements, receipts] = await Promise.all([
+  const [requirements, waitingReceipts, paymentReceipts] = await Promise.all([
     canViewRequirements ? listContactRequirements(id) : [],
     canViewReceipts ? listReceipts({ contactId: id }) : [],
+    canViewReceipts ? listPaymentReceipts({ contactId: id }) : [],
   ]);
+  // Each payment's AR, then any AR typed in before that still waits (voided from its page).
+  const receipts = [
+    ...paymentReceipts.map((payment) => ({
+      id: payment.id,
+      href: `/paperwork/receipts/${payment.id}?from=payment`,
+      label: `AR · ${receiptNumber(payment.number)}`,
+    })),
+    ...waitingReceipts.map((receipt) => ({
+      id: receipt.id,
+      href: `/paperwork/receipts/${receipt.id}`,
+      label: "AR · waiting",
+    })),
+  ];
   const c = data.record;
   // updateContact and addContactNote both need contacts.update.
   const canUpdate = context.permissions.has("contacts.update");
@@ -163,14 +180,16 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                       <span className={r.documentId ? "" : "text-muted-foreground"}>{r.label}</span>
                     </li>
                   ))}
-                  {/* Each AR made for this contact is on file; Paperwork previews and downloads it. */}
+                  {/* Each AR, opened to preview, download or (while waiting) void it. */}
                   {receipts.map((receipt) => (
                     <li key={receipt.id} className="flex items-center gap-2 text-sm">
                       <CheckCircle2
                         aria-label="Submitted"
                         className="size-4 shrink-0 text-emerald-600"
                       />
-                      <span>Acknowledgement receipt</span>
+                      <Link href={receipt.href} className="hover:text-primary hover:underline">
+                        {receipt.label}
+                      </Link>
                     </li>
                   ))}
                 </ul>

@@ -154,6 +154,8 @@ export function RecordPaymentButton({
                     method: form.get("method"),
                     classification: form.get("classification"),
                     referenceNo: form.get("referenceNo"),
+                    bank: form.get("bank") ?? "",
+                    branch: form.get("branch") ?? "",
                     notes: form.get("notes"),
                   },
                   slip,
@@ -260,6 +262,19 @@ export function RecordPaymentButton({
               <Input name="referenceNo" maxLength={120} placeholder="e.g. INV-0001" />
             </label>
           </div>
+          {/* Printed on the payment's AR, which shows them for a bank transfer or check. */}
+          {(method === "bank_transfer" || method === "check") && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={field}>
+                <span className={fieldLabel}>Bank</span>
+                <Input name="bank" maxLength={120} placeholder="e.g. BDO" />
+              </label>
+              <label className={field}>
+                <span className={fieldLabel}>Branch</span>
+                <Input name="branch" maxLength={120} placeholder="e.g. Calapan" />
+              </label>
+            </div>
+          )}
           {slipMethods.includes(method) && (
             <label className={field}>
               <span className={fieldLabel}>

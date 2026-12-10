@@ -109,6 +109,9 @@ export const paymentSchema = z.object({
     error: "Select what the payment is for.",
   }),
   referenceNo: optionalText(120),
+  /** For a bank transfer, printed on the payment's AR. */
+  bank: optionalText(120),
+  branch: optionalText(120),
   notes: optionalText(2000),
 });
 

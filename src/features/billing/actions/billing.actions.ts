@@ -663,6 +663,8 @@ async function recordPaymentAs(
           method: value.method,
           classification: value.classification,
           referenceNo: value.referenceNo,
+          bank: value.bank,
+          branch: value.branch,
           transactionSlipDocumentId,
           notes: value.notes,
           recordedBy: context.userId,

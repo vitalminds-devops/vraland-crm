@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Every payment recorded in Billing has its AR, filled from the records (buyer, amount, how it was paid, the unit or parking it pays for, who recorded it), and every reservation payment its LOI: AR and LOI links on each payment, and on the contact's Documents.
+- Record payment asks for the Bank and Branch on a bank transfer or check, for the AR. Run migration 0110 first.
+
+### Changed
+
+- Paperwork lists each payment's AR (numbered AR-0001, … in the order recorded) and each reservation's LOI, with search and downloads.
+
+### Removed
+
+- Generate AR and New AR: ARs are no longer typed in. ARs made before stay viewable, and any still waiting can be recorded from the bill or voided from the contact's Documents.
+
+### Fixed
+
+- A printed computation sheet matches its preview: the same layout scaled to A4, with its shaded bands and boxes and the logo's own colours.
+
 ## [0.45.0] - 2026-12-10
 
 ### Added

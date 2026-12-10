@@ -1,12 +1,11 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
   acknowledgementReceipts,
   contacts,
-  developments,
   floors,
   organizations,
   properties,
@@ -75,68 +74,10 @@ export async function getReceiptFile(id: string) {
 }
 
 /**
- * Paperwork's AR list, newest first: each AR's number, buyer, units and amount. ARs are never
- * deleted (only voided), so numbering them in the order they were made keeps every number fixed.
- * The search matches the buyer, the AR no. or the unit.
+ * A contact's ARs typed in before ARs came from payments and still waiting to be recorded (or
+ * voided), newest first. Recorded ones are their payments' ARs now.
  */
-export async function listReceiptRows(search?: string) {
-  const context = await requirePermission("billing.view");
-  // Numbered over every AR of the organization, so a number never depends on who is looking.
-  const numbered = db.$with("numbered").as(
-    db
-      .select({
-        receiptId: acknowledgementReceipts.id,
-        number:
-          sql<number>`(row_number() over (order by ${acknowledgementReceipts.createdAt}, ${acknowledgementReceipts.id}))::int`.as(
-            "number",
-          ),
-      })
-      .from(acknowledgementReceipts)
-      .where(eq(acknowledgementReceipts.organizationId, context.organizationId)),
-  );
-  const term = search?.trim();
-  const field = (name: string) => sql<string>`${acknowledgementReceipts.fields}->>${name}`;
-  return (
-    db
-      .with(numbered)
-      .select({
-        id: acknowledgementReceipts.id,
-        number: numbered.number,
-        contactId: acknowledgementReceipts.contactId,
-        buyerName: field("buyer_name"),
-        paidOn: acknowledgementReceipts.paidOn,
-        amount: acknowledgementReceipts.amount,
-        units: field("units"),
-        parking: field("parking"),
-        tower: field("tower"),
-        voided: sql<boolean>`${acknowledgementReceipts.voidedAt} is not null`,
-        total: sql<number>`(count(*) over ())::int`,
-      })
-      .from(acknowledgementReceipts)
-      .innerJoin(numbered, eq(numbered.receiptId, acknowledgementReceipts.id))
-      // Only the ARs of contacts this user may see.
-      .innerJoin(contacts, eq(contacts.id, acknowledgementReceipts.contactId))
-      .where(
-        and(
-          eq(acknowledgementReceipts.organizationId, context.organizationId),
-          contactScopeCondition(context),
-          term
-            ? sql`(${field("buyer_name")} ilike ${`%${term}%`}
-              or ${field("units")} ilike ${`%${term}%`}
-              or ${field("tower")} ilike ${`%${term}%`}
-              or 'AR-' || lpad(${numbered.number}::text, 4, '0') ilike ${`%${term}%`})`
-            : undefined,
-        ),
-      )
-      .orderBy(desc(numbered.number))
-      .limit(50)
-  );
-}
-
-/** The ARs made for one contact, or for each of a list of contacts, newest first. */
-export async function listReceipts(
-  by: { contactId: string } | { contactIds: readonly string[] } | { recent: true },
-) {
+export async function listReceipts(by: { contactId: string }) {
   const context = await requirePermission("billing.view");
   return (
     db
@@ -147,7 +88,6 @@ export async function listReceipts(
         amount: acknowledgementReceipts.amount,
         paidOn: acknowledgementReceipts.paidOn,
         method: acknowledgementReceipts.method,
-        paymentId: acknowledgementReceipts.paymentId,
         paymentFor: sql<string>`${acknowledgementReceipts.fields}->>'payment_for'`,
         createdAt: acknowledgementReceipts.createdAt,
         creatorFirstName: users.firstName,
@@ -161,11 +101,9 @@ export async function listReceipts(
         and(
           eq(acknowledgementReceipts.organizationId, context.organizationId),
           contactScopeCondition(context),
-          "contactId" in by
-            ? eq(acknowledgementReceipts.contactId, by.contactId)
-            : "contactIds" in by
-              ? inArray(acknowledgementReceipts.contactId, [...by.contactIds])
-              : undefined,
+          eq(acknowledgementReceipts.contactId, by.contactId),
+          isNull(acknowledgementReceipts.paymentId),
+          isNull(acknowledgementReceipts.voidedAt),
         ),
       )
       .orderBy(desc(acknowledgementReceipts.createdAt))
@@ -173,78 +111,7 @@ export async function listReceipts(
   );
 }
 
-/**
- * What Generate AR starts from for a picked contact: their name, the development and units they
- * prefer (with the units' tower), the developments to choose from, and the branches entered on
- * earlier ARs, by bank, to suggest.
- */
-export async function getReceiptFormOptions(contactId: string) {
-  const context = await requirePermission("billing.manage");
-  if (!(await canAccessResource(context, { type: "contact", id: contactId }))) return null;
-  const bank = sql<string>`${acknowledgementReceipts.fields}->>'bank'`;
-  const branch = sql<string>`${acknowledgementReceipts.fields}->>'branch'`;
-  const [[contact], developmentRows, branchRows] = await Promise.all([
-    db
-      .select({
-        id: contacts.id,
-        firstName: contacts.firstName,
-        middleName: contacts.middleName,
-        lastName: contacts.lastName,
-        developmentId: contacts.preferredDevelopmentId,
-        unitIds: contacts.preferredUnitIds,
-      })
-      .from(contacts)
-      .where(
-        and(
-          eq(contacts.id, contactId),
-          eq(contacts.organizationId, context.organizationId),
-          isNull(contacts.deletedAt),
-        ),
-      )
-      .limit(1),
-    db
-      .select({ id: developments.id, name: developments.name })
-      .from(developments)
-      .where(eq(developments.organizationId, context.organizationId))
-      .orderBy(asc(developments.name))
-      .limit(200),
-    db
-      .selectDistinct({ bank, branch })
-      .from(acknowledgementReceipts)
-      .where(
-        and(
-          eq(acknowledgementReceipts.organizationId, context.organizationId),
-          sql`${bank} <> '' and ${branch} <> ''`,
-        ),
-      )
-      .orderBy(bank, branch)
-      .limit(500),
-  ]);
-  if (!contact) return null;
-  const unitIds = contact.unitIds ?? [];
-  const [first] = unitIds.length
-    ? await db
-        .select({ propertyId: units.propertyId })
-        .from(units)
-        .where(inArray(units.id, unitIds))
-        .limit(1)
-    : [];
-  return {
-    contact,
-    developments: developmentRows,
-    branches: branchRows,
-    initial: {
-      developmentId: contact.developmentId,
-      propertyId: first?.propertyId ?? null,
-      unitIds,
-    },
-  };
-}
-
-/**
- * One AR's letter of intent: the company's LOI template and its fields, from the AR as it was
- * generated and the units it was for.
- */
+/** The letter of intent of an AR typed in before ARs came from payments. */
 export async function getLoiFile(receiptId: string) {
   const context = await requirePermission("billing.view");
   const [row] = await db

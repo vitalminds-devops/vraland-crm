@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   CalendarClock,
   CircleCheck,
@@ -650,14 +651,31 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                                 )}
                               </>
                             ))}
-                          {payment.transactionSlipDocumentId && (
-                            <a
-                              href={`/api/payments/${payment.id}/slip`}
-                              className="mt-1 inline-block text-[12px] font-medium text-primary hover:underline"
+                          {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
+                          <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] font-medium">
+                            <Link
+                              href={`/paperwork/receipts/${payment.id}?from=payment`}
+                              className="text-primary hover:underline"
                             >
-                              Transaction slip
-                            </a>
-                          )}
+                              AR
+                            </Link>
+                            {payment.classification === "reservation" && (
+                              <Link
+                                href={`/paperwork/receipts/${payment.id}?from=payment&doc=loi`}
+                                className="text-primary hover:underline"
+                              >
+                                LOI
+                              </Link>
+                            )}
+                            {payment.transactionSlipDocumentId && (
+                              <a
+                                href={`/api/payments/${payment.id}/slip`}
+                                className="text-primary hover:underline"
+                              >
+                                Transaction slip
+                              </a>
+                            )}
+                          </div>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-[12px] text-muted-foreground">

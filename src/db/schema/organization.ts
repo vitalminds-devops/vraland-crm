@@ -29,7 +29,7 @@ export const organizations = pgTable("organizations", {
   timezone: varchar({ length: 80 }).default("Asia/Manila").notNull(),
   countryCode: char("country_code", { length: 2 }).default("PH").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
-  /** The acknowledgement receipt (AR) Word template, filled in by Generate AR. */
+  /** The acknowledgement receipt (AR) Word template, filled from each payment. */
   arTemplateStorageKey: text("ar_template_storage_key"),
   arTemplateName: varchar("ar_template_name", { length: 255 }),
   /** The letter of intent (LOI) Word template, filled from a buyer's AR. */

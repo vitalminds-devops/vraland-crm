@@ -26,7 +26,17 @@ const fill = {
  * The VRA Land woven mark, without the lettering, drawn from the logo's own bar geometry so it
  * stays sharp at any size. Pass `title` when it stands alone; leave it out beside the name.
  */
-export function VraMark({ className, title }: { className?: string; title?: string }) {
+export function VraMark({
+  className,
+  title,
+  paper = false,
+}: {
+  className?: string;
+  title?: string;
+  /** On a white page (a printed sheet) the mark keeps its light-mode colours in dark mode too. */
+  paper?: boolean;
+}) {
+  const tone = (classes: string) => (paper ? classes.split(" ")[0] : classes);
   return (
     <svg
       viewBox={viewBox}
@@ -46,14 +56,14 @@ export function VraMark({ className, title }: { className?: string; title?: stri
               y={y}
               width={bar.length}
               height={VRA_BAR_WIDTH}
-              className={fill[bar.tone].side}
+              className={tone(fill[bar.tone].side)}
             />
             <rect
               x={x}
               y={y}
               width={bar.length}
               height={VRA_BAR_WIDTH - VRA_BAR_SIDE}
-              className={fill[bar.tone].top}
+              className={tone(fill[bar.tone].top)}
             />
           </g>
         );

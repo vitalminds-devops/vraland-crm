@@ -1,10 +1,7 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { LinkTabs } from "@/components/common/link-tabs";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { formCardClass } from "@/components/ui/form-kit";
-import { formatContactName } from "@/features/contacts/lib/helpers";
-import { listContacts } from "@/features/contacts/queries/contact.queries";
 import { CtsReadyList } from "@/features/deals/components/cts-ready-list";
 import { CTS_FIELDS } from "@/features/deals/lib/cts";
 import { listCtsReady } from "@/features/deals/queries/cts-ready.queries";
@@ -20,50 +17,34 @@ import {
   saveArTemplate,
   saveLoiTemplate,
 } from "@/features/receipts/actions/receipt-template.actions";
-import { reservationFeeFor } from "@/features/receipts/actions/receipt.actions";
-import { ReceiptBuyerPicker } from "@/features/receipts/components/receipt-buyer-picker";
-import { LoiList } from "@/features/receipts/components/loi-list";
-import { ReceiptForm } from "@/features/receipts/components/receipt-form";
 import { ReceiptList } from "@/features/receipts/components/receipt-list";
-import { NewReceiptDialog } from "@/features/receipts/components/new-receipt-dialog";
-import { ButtonLink } from "@/components/ui/button";
-import { Plus } from "lucide-react";
 import { LOI_FIELDS } from "@/features/receipts/lib/loi";
 import { RECEIPT_FIELDS } from "@/features/receipts/lib/receipt";
-import {
-  getPaperworkTemplate,
-  getReceiptFormOptions,
-  listReceiptRows,
-  listReceipts,
-} from "@/features/receipts/queries/receipt.queries";
+import { getPaperworkTemplate } from "@/features/receipts/queries/receipt.queries";
+import { listPaymentReceipts } from "@/features/receipts/queries/payment-receipt.queries";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 
 /**
- * Paperwork: the documents the CRM fills in, a tab each. AR makes acknowledgement receipts and
- * LOI makes each buyer's letter of intent from their AR (both for billing managers); CTS makes
- * contracts for opportunities that are ready. Each tab also holds its Word template.
+ * Paperwork: the documents the CRM fills in, a tab each. Every payment recorded in Billing has
+ * its acknowledgement receipt, and every reservation payment its letter of intent, filled from the
+ * records; CTS makes contracts for opportunities that are ready. Templates sit in the header.
  */
 export default async function PaperworkPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    tab?: string;
-    contact?: string;
-    search?: string;
-    new?: string;
-    buyer?: string;
-  }>;
+  searchParams: Promise<{ tab?: string; search?: string }>;
 }) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
-  const canAr = hasPermission(context, "billing.manage");
+  // ARs and LOIs come from the payments recorded in Billing: seeing them needs View billing.
+  const canAr = hasPermission(context, "billing.view");
   const canCts = hasPermission(context, "deals.view");
   if (!canAr && !canCts) redirect("/forbidden");
   const q = await searchParams;
-  const canLoi = canAr && hasPermission(context, "billing.view");
+  const canEditTemplates = hasPermission(context, "billing.manage");
   // The tab asked for when allowed, else the first one this user has.
-  const allowed = { ar: canAr, loi: canLoi, cts: canCts };
+  const allowed = { ar: canAr, loi: canAr, cts: canCts };
   const tab =
     q.tab && Object.hasOwn(allowed, q.tab) && allowed[q.tab as keyof typeof allowed]
       ? (q.tab as keyof typeof allowed)
@@ -71,23 +52,19 @@ export default async function PaperworkPage({
         ? "ar"
         : "cts";
   const search = q.search?.trim() || undefined;
-
-  const canViewReceipts = hasPermission(context, "billing.view");
   const canEditCts = hasPermission(context, "developments.update");
   // Every tab's count, and the open tab's rows.
-  const [receiptRows, allReceipts, ctsRows, templates] = await Promise.all([
-    tab === "ar" && canViewReceipts && !q.contact ? listReceiptRows(search) : null,
-    canViewReceipts && (canAr || canLoi) ? listReceiptRows() : null,
+  const [rows, allPayments, reservations, ctsRows, templates] = await Promise.all([
+    tab !== "cts" && canAr ? listPaymentReceipts({ search, reservations: tab === "loi" }) : null,
+    canAr ? listPaymentReceipts({}) : null,
+    canAr ? listPaymentReceipts({ reservations: true }) : null,
     canCts ? listCtsReady({ search: tab === "cts" ? search : undefined }) : null,
     tab === "ar"
-      ? arTemplates()
+      ? canEditTemplates && arTemplates()
       : tab === "loi"
-        ? loiTemplates()
-        : canEditCts
-          ? ctsTemplates()
-          : null,
+        ? canEditTemplates && loiTemplates()
+        : canEditCts && ctsTemplates(),
   ]);
-  const receiptCount = allReceipts?.[0]?.total ?? 0;
 
   const tabs = (
     <LinkTabs
@@ -99,17 +76,13 @@ export default async function PaperworkPage({
                 href: "/paperwork?tab=ar",
                 label: "Acknowledgement receipts",
                 active: tab === "ar",
-                count: canViewReceipts ? receiptCount : undefined,
+                count: allPayments?.[0]?.total ?? 0,
               },
-            ]
-          : []),
-        ...(canLoi
-          ? [
               {
                 href: "/paperwork?tab=loi",
                 label: "Letters of intent",
                 active: tab === "loi",
-                count: receiptCount,
+                count: reservations?.[0]?.total ?? 0,
               },
             ]
           : []),
@@ -129,94 +102,17 @@ export default async function PaperworkPage({
 
   return (
     <PageContainer className="max-w-5xl">
-      <PageHeader
-        title="Paperwork"
-        actions={
-          <>
-            {templates}
-            {canAr && (
-              <ButtonLink href="/paperwork?tab=ar&new=1" className="gap-1.5">
-                <Plus aria-hidden="true" className="size-4" />
-                New AR
-              </ButtonLink>
-            )}
-          </>
-        }
-      />
+      <PageHeader title="Paperwork" actions={templates || undefined} />
       <div className="mt-6 space-y-4">
         {tabs}
-        {tab === "ar" ? (
-          <ArTab
-            q={q}
-            rows={receiptRows}
-            search={search}
-            canCreate={hasPermission(context, "contacts.create")}
-          />
-        ) : tab === "loi" ? (
-          <LoiTab />
-        ) : (
+        {tab === "cts" ? (
           <CtsReadyList rows={ctsRows ?? []} search={search} />
+        ) : (
+          // Each payment recorded in Billing has its AR, and each reservation its LOI.
+          <ReceiptList rows={rows ?? []} search={search} doc={tab} />
         )}
       </div>
     </PageContainer>
-  );
-}
-
-async function ArTab({
-  q,
-  rows,
-  search,
-  canCreate,
-}: {
-  q: { contact?: string; new?: string; buyer?: string };
-  rows: Awaited<ReturnType<typeof listReceiptRows>> | null;
-  search: string | undefined;
-  canCreate: boolean;
-}) {
-  if (q.contact) {
-    const options = await getReceiptFormOptions(q.contact).catch(() => null);
-    if (!options) notFound();
-    // The preferred units' reservation fee starts the amount; picking others refreshes it.
-    const amount = await reservationFeeFor({
-      unitIds: options.initial.unitIds,
-      parkingSlotIds: [],
-    });
-    return (
-      <div className={formCardClass}>
-        <ReceiptForm
-          contact={{ id: options.contact.id, name: formatContactName(options.contact) }}
-          developments={options.developments}
-          initial={{ ...options.initial, amount }}
-          branches={options.branches}
-        />
-      </div>
-    );
-  }
-  const buyer = q.buyer?.trim() || undefined;
-  // New AR's Buyer step: contacts with an opportunity at Leads or Opportunity.
-  const found = q.new
-    ? await listContacts({
-        page: 1,
-        search: buyer,
-        pageSize: 25,
-        stages: ["leads", "opportunity"],
-      })
-    : null;
-  return (
-    <>
-      {rows ? (
-        <ReceiptList rows={rows} search={search} />
-      ) : (
-        <p className="text-center text-[13px] text-muted-foreground">
-          Seeing ARs needs View billing.
-        </p>
-      )}
-      {found && (
-        <NewReceiptDialog>
-          <ReceiptBuyerPicker found={found} search={buyer} canCreate={canCreate} />
-        </NewReceiptDialog>
-      )}
-    </>
   );
 }
 
@@ -256,14 +152,6 @@ async function loiTemplates() {
       fieldGroups={[{ title: "LOI fields", fields: LOI_FIELDS }]}
     />
   );
-}
-
-async function LoiTab() {
-  const [receipts, template] = await Promise.all([
-    listReceipts({ recent: true }),
-    getPaperworkTemplate("loi"),
-  ]);
-  return <LoiList receipts={receipts} hasTemplate={Boolean(template)} />;
 }
 
 async function ctsTemplates() {

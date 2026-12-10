@@ -75,3 +75,28 @@ it("numbers an AR as AR-0024", () => {
   expect(receiptNumber(24)).toBe("AR-0024");
   expect(receiptNumber(12345)).toBe("AR-12345");
 });
+
+it("says what any payment is for, and a House improvement line's", () => {
+  const base = {
+    today: "2026-12-10",
+    buyerName: "Santos, Maria",
+    amount: "16366.67",
+    method: "cash" as const,
+    bank: "",
+    branch: "",
+    referenceNo: "",
+    paidOn: "2026-12-10",
+    development: null,
+    tower: null,
+    units: [],
+    parking: [],
+    receivedBy: "Ana Cruz",
+    receivedDesignation: "Billing",
+  };
+  expect(receiptFields({ ...base, classification: "monthly" }).payment_for).toBe(
+    "MONTHLY AMORTIZATION",
+  );
+  expect(
+    receiptFields({ ...base, classification: "reservation", houseImprovement: true }).payment_for,
+  ).toBe("RESERVATION FEE – HOUSE IMPROVEMENT");
+});

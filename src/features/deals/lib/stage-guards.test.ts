@@ -38,7 +38,7 @@ it("keeps an opportunity with a waiting AR from going back to Leads or closing",
   expect(await refusal(stage("opportunity"), stage("leads"))).toMatch(/AR waiting.*back to Leads/);
   // A lead has no bill, so it is pointed to Void AR.
   expect(await refusal(stage("leads"), stage("lost", { isLostStage: true }))).toBe(
-    "This lead has an AR waiting. Void it in Paperwork before closing.",
+    "This lead has an AR waiting. Void it from the contact's Documents before closing.",
   );
   expect(
     await refusal(stage("opportunity"), stage("cancelled", { isCancelledStage: true })),
