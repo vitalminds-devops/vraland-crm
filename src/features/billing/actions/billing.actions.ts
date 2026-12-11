@@ -303,13 +303,11 @@ export async function saveBill(
             {
               total: newParts[index].total,
               misc: newParts[index].misc,
-              vat: newParts[index].vat,
               reservationFee: items[index].reservationFee,
               monthlyAmortization: items[index].monthlyAmortization,
             },
             oldParts[was].misc,
             before[was].miscOnBalance,
-            oldParts[was].vat,
           );
           await tx.insert(billScheduleRows).values(
             remade.map((row, position) => ({

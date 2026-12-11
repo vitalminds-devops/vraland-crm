@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.2] - 2026-12-11
+
+### Fixed
+
+- VAT is part of the price again, spread through every payment, Balance included, as on the sales team's sheet. The separate VAT column from 0.55.1 is gone.
+- The computation sheet's Downpayment and Balance percentages are of the price with VAT, so they add up to 100%.
+
 ## [0.55.1] - 2026-12-11
 
 ### Fixed

@@ -28,26 +28,16 @@ export function spreadMisc(
   });
 }
 
-/**
- * Each row's VAT share, in cents: spread over the monthly downpayment as the MCC is, so the
- * downpayment collects it. Unlike the MCC it is never moved to the Balance.
- */
-export const spreadVat = (rows: readonly { label: string }[], vat: number) => spreadMisc(rows, vat);
-
-/** Each row with its MCC and VAT shares (in cents) taken out, leaving its price part. */
+/** Each row with its MCC share (`misc`, in cents) taken out, leaving its price part. */
 export function withoutMisc<T extends { label: string; amount: string }>(
   rows: readonly T[],
   misc: number,
   onBalance = false,
-  vat = 0,
 ): T[] {
   const spread = spreadMisc(rows, misc, onBalance);
-  const vats = spreadVat(rows, vat);
   return rows.map((row, index) => ({
     ...row,
-    amount: (Math.max(0, (toCents(row.amount) ?? 0) - spread[index] - vats[index]) / 100).toFixed(
-      2,
-    ),
+    amount: (Math.max(0, (toCents(row.amount) ?? 0) - spread[index]) / 100).toFixed(2),
   }));
 }
 
@@ -77,16 +67,13 @@ export function computationSheet(input: {
   const misc = input.lines.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0);
 
   const spread = spreadMisc(input.schedule, misc, input.miscOnBalance);
-  const vats = spreadVat(input.schedule, vat);
   const rows = input.schedule.map((row, index) => {
     const amount = cents(row.amount);
     const rowMisc = Math.min(amount, spread[index]);
-    const rowVat = Math.min(amount - rowMisc, vats[index]);
     return {
       label: row.label,
       dueOn: row.dueOn,
-      price: amount - rowMisc - rowVat,
-      vat: rowVat,
+      price: amount - rowMisc,
       misc: rowMisc,
       total: amount,
     };
@@ -98,6 +85,8 @@ export function computationSheet(input: {
     discountPercent: percent(discount, selling),
     net,
     vat,
+    /** The net price with VAT: what the downpayment and Balance percentages are taken of. */
+    netWithVat: net + vat,
     misc,
     // MCC is a rate of the unit price, before the discount.
     miscPercent: percent(misc, selling),

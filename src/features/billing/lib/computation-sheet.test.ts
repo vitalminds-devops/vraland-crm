@@ -100,36 +100,26 @@ it("estimates bank and Pag-IBIG amortizations on the balance, as the sales team'
   expect(monthlyAmortization(0, 15, 6.5)).toBe(0);
 });
 
-it("spreads the VAT over the monthly downpayment, leaving the reservation and Balance at price", () => {
-  // 1,000,000 at 12% VAT: 120,000 over two months; the MCC is paid with the Balance.
+it("splits the VAT-inclusive price 15/85 as the sales team's sheet does, MCC on the months", () => {
+  // 4,800,000 plus 12% VAT = 5,376,000: a 15,000 reservation and 12 × 65,950 make the 15%.
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    label: `Month ${index + 1}`,
+    dueOn: `2027-${String(index + 1).padStart(2, "0")}-04`,
+    amount: "93950",
+  }));
   const sheet = computationSheet({
-    lines: [{ unitPrice: "1000000", miscellaneousFee: "70000", vatRate: "12" }],
+    lines: [{ unitPrice: "4800000", miscellaneousFee: "336000", vatRate: "12" }],
     reservationDiscount: "0",
-    miscOnBalance: true,
     schedule: [
-      { label: "Reservation", dueOn: "2026-12-04", amount: "20000" },
-      { label: "Month 1", dueOn: "2027-01-04", amount: "100000" },
-      { label: "Month 2", dueOn: "2027-02-04", amount: "100000" },
-      { label: "Balance", dueOn: "2027-03-04", amount: "970000" },
+      { label: "Reservation", dueOn: "2026-12-04", amount: "15000" },
+      ...months,
+      { label: "Balance", dueOn: "2028-01-04", amount: "4569600" },
     ],
   });
-  expect(sheet.rows.map(({ price, vat, misc }) => [price, vat, misc])).toEqual([
-    [2_000_000, 0, 0],
-    [4_000_000, 6_000_000, 0],
-    [4_000_000, 6_000_000, 0],
-    [90_000_000, 0, 7_000_000],
-  ]);
-  // The price parts add up to the net price, so the percentages add up to 100.
-  expect(sheet.rows.reduce((sum, row) => sum + row.price, 0)).toBe(sheet.net);
-  expect(
-    withoutMisc(
-      [
-        { label: "Month 1", amount: "100000" },
-        { label: "Balance", amount: "970000" },
-      ],
-      7_000_000,
-      true,
-      6_000_000,
-    ).map((row) => row.amount),
-  ).toEqual(["40000.00", "900000.00"]);
+  expect(sheet.netWithVat).toBe(537_600_000);
+  expect(sheet.total).toBe(571_200_000);
+  expect(sheet.rows[1]).toMatchObject({ price: 6_595_000, misc: 2_800_000 });
+  expect(sheet.rows.at(-1)).toMatchObject({ price: 456_960_000, misc: 0 });
+  const downpayment = sheet.rows.slice(0, -1).reduce((sum, row) => sum + row.price, 0);
+  expect(downpayment / sheet.netWithVat).toBe(0.15);
 });

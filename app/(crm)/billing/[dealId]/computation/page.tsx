@@ -95,16 +95,16 @@ export default async function ComputationSheetPage({
     .filter((row) => row.label === "Balance")
     .reduce((sum, row) => sum + row.price, 0);
   const downpayment = sheet.rows.reduce((sum, row) => sum + row.price, 0) - balance;
+  // Of the VAT-inclusive price, as the sales team's sheet splits it (15% / 85%).
   const percentOf = (cents: number) =>
-    sheet.net ? Number(((cents / sheet.net) * 100).toFixed(2)) : 0;
+    sheet.netWithVat ? Number(((cents / sheet.netWithVat) * 100).toFixed(2)) : 0;
   const totals = sheet.rows.reduce(
     (sum, row) => ({
       price: sum.price + row.price,
-      vat: sum.vat + row.vat,
       misc: sum.misc + row.misc,
       total: sum.total + row.total,
     }),
-    { price: 0, vat: 0, misc: 0, total: 0 },
+    { price: 0, misc: 0, total: 0 },
   );
 
   return (
@@ -228,7 +228,7 @@ export default async function ComputationSheetPage({
           <p className={styles.downpayment}>
             <span>
               <b className={styles.chip}>{percentOf(downpayment)}</b> % DOWNPAYMENT (Net of Selling
-              Price after discount)
+              Price after discount{sheet.vat > 0 ? ", VAT inclusive" : ""})
             </span>
             <b>{peso(downpayment)}</b>
           </p>
@@ -240,7 +240,6 @@ export default async function ComputationSheetPage({
               <th>{months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT"}</th>
               <th>DUE DATE</th>
               <th>AMOUNT</th>
-              {sheet.vat > 0 && <th>VAT</th>}
               <th>MCC</th>
               <th>TOTAL</th>
             </tr>
@@ -254,11 +253,12 @@ export default async function ComputationSheetPage({
                     ? "Reservation Deposit"
                     : row.label === "Balance"
                       ? `${percentOf(row.price)} % Balance`
-                      : `Monthly Downpayment${row.vat ? " + VAT" : ""}${row.misc ? " + MCC" : ""}`}
+                      : row.misc
+                        ? "Monthly Downpayment + MCC"
+                        : "Monthly Downpayment"}
                 </td>
                 <td>{due(row.dueOn)}</td>
                 <td>{peso(row.price)}</td>
-                {sheet.vat > 0 && <td>{row.vat ? peso(row.vat) : "-"}</td>}
                 <td>{row.misc ? peso(row.misc) : "-"}</td>
                 <td>{peso(row.total)}</td>
               </tr>
@@ -270,7 +270,6 @@ export default async function ComputationSheetPage({
               <td>TOTAL</td>
               <td />
               <td>{peso(totals.price)}</td>
-              {sheet.vat > 0 && <td>{peso(totals.vat)}</td>}
               <td>{peso(totals.misc)}</td>
               <td>{peso(totals.total)}</td>
             </tr>
