@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.5] - 2026-12-11
+
+### Fixed
+
+- Edit schedule saves ₱0 payments, so a line priced at ₱0 can be scheduled; it stopped at "Review the highlighted fields."
+
 ## [0.55.4] - 2026-12-11
 
 ### Fixed

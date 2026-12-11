@@ -7,7 +7,8 @@ export const scheduleRowSchema = z.object({
   dueOn: z.iso.date({ error: "Enter the due date." }),
   amount: z.coerce
     .number({ error: "Enter the amount due." })
-    .min(0.01, "Enter the amount due.")
+    // 0 is allowed: a line priced at ₱0, or a month that only carries the MCC.
+    .min(0, "The amount cannot be negative.")
     .max(MAX_AMOUNT)
     .refine(centavos, CENTAVOS_MESSAGE),
 });

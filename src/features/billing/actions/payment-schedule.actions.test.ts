@@ -105,3 +105,27 @@ it("changes nothing when the same schedule and placement are saved again", async
   expect((await savePaymentSchedule({ dealId, billItemId, rows })).success).toBe(true);
   expect(fixture.writes).toEqual([]);
 });
+
+it("saves a schedule of ₱0 payments for a line priced at ₱0", async () => {
+  fixture.writes = [];
+  fixture.reads = [
+    [{ id: "bill", reservationDiscount: "0" }],
+    [{ id: billItemId, unitPrice: "0", vatRate: "0", miscellaneousFee: "0", miscOnBalance: false }],
+    [],
+  ];
+  const result = await savePaymentSchedule({
+    dealId,
+    billItemId,
+    rows: [{ label: "Month 1", dueOn: "2027-01-21", amount: "0" }],
+  });
+  expect(result.success).toBe(true);
+  expect(
+    (
+      await savePaymentSchedule({
+        dealId,
+        billItemId,
+        rows: [{ label: "Month 1", dueOn: "2027-01-21", amount: "-1" }],
+      })
+    ).success,
+  ).toBe(false);
+});
