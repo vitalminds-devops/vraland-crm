@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.53.1] - 2026-12-11
+
 ### Fixed
 
 - Edit bill: an empty Reservation or Monthly saves as 0 (it showed "Auto" and came back as a share of the quote), so a line's monthly can be set to zero.
