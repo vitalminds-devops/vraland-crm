@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-11
+
 ### Changed
 
 - The computation sheet follows the sales team's layout: a title band with the logo, the downpayment line (percent of the net price), due dates as 05-Nov-26, MCC and "85 % Balance" in the schedule, a bold total, the notes, estimated Bank and Pag-IBIG amortizations on the balance, and Prepared by and Conforme signature lines.
