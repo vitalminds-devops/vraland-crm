@@ -152,6 +152,7 @@ export function BillForm({
           });
           if (!result.success) {
             setError(result.error.message);
+            notify("Bill was not saved", "error", { description: result.error.message });
             return;
           }
           notify("Bill saved.", "success");

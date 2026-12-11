@@ -56,7 +56,8 @@ export const billItemSchema = z.object({
   unitLabel: z.string().trim().min(1, "Enter the unit, e.g. Unit 205 Tower 1.").max(220),
   unitPrice: z.coerce
     .number({ error: "Enter the unit price." })
-    .min(0.01, "Enter the unit price.")
+    // 0 is allowed: a unit or parking slot can be given free.
+    .min(0, "The price cannot be negative.")
     .max(MAX_AMOUNT)
     .refine(centavos, CENTAVOS_MESSAGE),
   miscellaneousFee: z.coerce

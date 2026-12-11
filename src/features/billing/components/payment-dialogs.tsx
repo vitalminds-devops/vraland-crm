@@ -365,6 +365,7 @@ export function RemovePaymentButton({ paymentId, amount }: { paymentId: string; 
                 const result = await removePayment({ id: paymentId });
                 if (!result.success) {
                   setError(result.error.message);
+                  notify("Payment was not removed", "error", { description: result.error.message });
                   return;
                 }
                 setOpen(false);

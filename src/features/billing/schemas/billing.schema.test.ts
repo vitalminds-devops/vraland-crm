@@ -70,3 +70,9 @@ it("keeps a unit's own reservation fee and monthly amortization, blank meaning n
   });
   expect(billItemSchema.safeParse({ ...item, reservationFee: "-1" }).success).toBe(false);
 });
+
+it("lets a line be priced at 0, for a unit or parking slot given free, but never below", () => {
+  const line = { unitLabel: "Parking P18", miscellaneousFee: 0 };
+  expect(billItemSchema.safeParse({ ...line, unitPrice: 0 }).success).toBe(true);
+  expect(billItemSchema.safeParse({ ...line, unitPrice: -1 }).success).toBe(false);
+});

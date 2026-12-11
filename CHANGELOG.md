@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.3] - 2026-12-11
+
+### Changed
+
+- A bill line's price can be ₱0, for a unit or parking slot given free. The bill as a whole must still be more than ₱0.
+- Saving a bill or removing a payment shows a toast when it fails, as recording a payment and saving a schedule already did.
+
 ## [0.55.2] - 2026-12-11
 
 ### Fixed
