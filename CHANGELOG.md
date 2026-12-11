@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-11
+
 ### Added
 
 - Leaderboard shows each person's commission: what they earn on opportunities won in the period (a team lead's share of their agents' sales included), with a total at the top and a column in the export.
