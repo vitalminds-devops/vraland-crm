@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-11
+
 ### Removed
 
 - Dashboard permissions "Show summary" and "Show recent activity", which no panel used. Run migration 0120.
