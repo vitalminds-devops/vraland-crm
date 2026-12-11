@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-11
+
 ### Added
 
 - Computation sheet: a unit with House improvement can be shown with it on one sheet ("Unit 508 + House improvement" in the Unit picker): both lines' prices and totals, and their schedules added row by row.
