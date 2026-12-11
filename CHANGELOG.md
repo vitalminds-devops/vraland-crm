@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-11
+
 ### Added
 
 - Dashboard: Sales by person, a bar for each person's sales in the period (most first) with what they collected beside it; past twelve people, the rest are grouped as Others. Shown with the payment figures.
