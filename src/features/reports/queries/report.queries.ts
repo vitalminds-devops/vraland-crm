@@ -34,6 +34,7 @@ import {
   unitTypes,
   payments,
   bills,
+  dealCommissions,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { superAdministratorRoleSlug } from "@/lib/permissions/catalog";
@@ -356,7 +357,7 @@ export async function getAgentReport(filters: ReportFilters) {
   const scopedUserIds = db.select({ id: users.id }).from(users).where(userScope);
   // Money collected is billing data: read only for those who can see billing.
   const canSeeBilling = hasPermission(context, "billing.view");
-  const [agentRows, leadRows, dealRows, activityRows, soldUnitRows, paymentRows] =
+  const [agentRows, leadRows, dealRows, activityRows, soldUnitRows, paymentRows, commissionRows] =
     await Promise.all([
       db
         .select({
@@ -476,8 +477,27 @@ export async function getAgentReport(filters: ReportFilters) {
             )
             .groupBy(deals.agentUserId)
         : [],
+      // What each person earns on the opportunities won in the period: their own commission, so a
+      // team lead's share of their agents' sales counts for them too.
+      db
+        .select({ userId: dealCommissions.userId, commission: sum(dealCommissions.amount) })
+        .from(dealCommissions)
+        .innerJoin(deals, eq(deals.id, dealCommissions.dealId))
+        .where(
+          and(
+            eq(dealCommissions.organizationId, context.organizationId),
+            eq(deals.status, "won"),
+            isNull(deals.deletedAt),
+            gte(deals.actualCloseDate, filters.from),
+            lt(deals.actualCloseDate, endExclusive(filters.to)),
+            organizationWide ? undefined : dealScopeFor(context),
+            filters.agent ? eq(dealCommissions.userId, filters.agent) : undefined,
+          ),
+        )
+        .groupBy(dealCommissions.userId),
     ]);
   const paid = new Map(paymentRows.map((row) => [row.userId, row]));
+  const earned = new Map(commissionRows.map((row) => [row.userId, number(row.commission)]));
   const leads = new Map(leadRows.map((row) => [row.userId, row]));
   const dealMetrics = new Map(dealRows.map((row) => [row.userId, row]));
   const activityMetrics = new Map(activityRows.map((row) => [row.userId, row]));
@@ -496,6 +516,7 @@ export async function getAgentReport(filters: ReportFilters) {
         Number(dealMetrics.get(agent.id)?.deals ?? 0) > 0 ||
         Number(dealMetrics.get(agent.id)?.closed ?? 0) > 0 ||
         paid.has(agent.id) ||
+        earned.has(agent.id) ||
         activityMetrics.has(agent.id),
     )
     .map((agent) => {
@@ -513,6 +534,8 @@ export async function getAgentReport(filters: ReportFilters) {
         salesValue: number(deal?.sales),
         /** Reservations paid in the period: the sales made. Null without View billing. */
         sales: canSeeBilling ? number(paid.get(agent.id)?.sales) : null,
+        /** Their own commission on opportunities won in the period. */
+        commission: earned.get(agent.id) ?? 0,
         /** Payments collected in the period on their opportunities. Null without View billing. */
         collected: canSeeBilling ? number(paid.get(agent.id)?.collected) : null,
         conversionRate: safeRate(deal?.closed ?? 0, lead?.leads ?? 0),

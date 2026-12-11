@@ -61,6 +61,7 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
         "Units sold",
         "Units sold by type",
         `Sales value (${data.currency})`,
+        `Commission (${data.currency})`,
         // Billing figures, for those who can see billing.
         ...(data.canSeeBilling ? ["Sales", `Collected (${data.currency})`] : []),
         "Won / leads (%)",
@@ -74,6 +75,7 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
         agent.soldUnits,
         agent.soldUnitsByType.map((item) => `${item.type}: ${item.count}`).join("; "),
         agent.salesValue,
+        agent.commission,
         ...(data.canSeeBilling ? [agent.sales ?? 0, agent.collected ?? 0] : []),
         agent.conversionRate,
         agent.activities,

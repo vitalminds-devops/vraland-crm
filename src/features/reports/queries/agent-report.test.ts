@@ -115,7 +115,10 @@ it("totals sold units by type and applies the report period, agent and access sc
     { type: "2BR", count: 2 },
     { type: "Unspecified", count: 1 },
   ]);
-  const query = new PgDialect().sqlToQuery(fixture.conditions.at(-1)!);
+  // The units-sold query: the one that checks the units' properties.
+  const query = fixture.conditions
+    .map((condition) => new PgDialect().sqlToQuery(condition))
+    .find((each) => each.sql.includes('"properties"."organization_id"'))!;
   expect(query.params).toEqual(
     expect.arrayContaining(["organization-1", "won", "sale", "2026-01-01", "2026-12-08", "ana"]),
   );
@@ -131,4 +134,22 @@ it("leaves sales and collected out for someone who can't see billing", async () 
     expect(agent.sales).toBeNull();
     expect(agent.collected).toBeNull();
   }
+});
+
+it("adds each person's own commission on opportunities won in the period", async () => {
+  // In order: currency, the scoped users, people, the super administrators left out, leads, deals,
+  // activities, units sold (payments are skipped without View billing), then commissions.
+  fixture.rows = [
+    [{ currency: "PHP" }],
+    [],
+    [{ id: "ana", firstName: "Ana", lastName: "Santos", current: true }],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [{ userId: "ana", commission: "54000.00" }],
+  ];
+  const { agents } = await getAgentReport({ from: "2026-01-01", to: "2026-12-07" });
+  expect(agents.find((agent) => agent.id === "ana")?.commission).toBe(54000);
 });

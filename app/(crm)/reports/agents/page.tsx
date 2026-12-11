@@ -1,4 +1,12 @@
-import { Activity, CheckCircle2, CircleDollarSign, Handshake, Users, Wallet } from "lucide-react";
+import {
+  Activity,
+  CheckCircle2,
+  CircleDollarSign,
+  Coins,
+  Handshake,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -33,6 +41,7 @@ export default async function AgentReportPage({
       activities: acc.activities + agent.activities,
       sales: acc.sales + (agent.sales ?? 0),
       collected: acc.collected + (agent.collected ?? 0),
+      commission: acc.commission + agent.commission,
     }),
     {
       activeLeads: 0,
@@ -42,6 +51,7 @@ export default async function AgentReportPage({
       activities: 0,
       sales: 0,
       collected: 0,
+      commission: 0,
     },
   );
 
@@ -96,6 +106,12 @@ export default async function AgentReportPage({
           </>
         )}
         <StatCard
+          label="Commissions"
+          value={money(totals.commission)}
+          detail="Earned on opportunities won in this period."
+          icon={Coins}
+        />
+        <StatCard
           label="Activities"
           value={totals.activities.toLocaleString()}
           detail="Logged in period."
@@ -136,12 +152,13 @@ export default async function AgentReportPage({
                   aside={
                     <div className="min-w-0">
                       {/* The figures side by side, each named, so a row reads at a glance. */}
-                      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-right tabular-nums sm:grid-cols-4">
+                      <dl className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-right tabular-nums">
                         <Figure label="Sales value" value={money(agent.salesValue)} strong />
                         <Figure label="Won" value={agent.closedDeals.toLocaleString()} />
                         {agent.sales !== null && (
                           <Figure label="Sales" value={agent.sales.toLocaleString()} />
                         )}
+                        <Figure label="Commission" value={money(agent.commission)} />
                         {agent.collected !== null && (
                           <Figure
                             label="Collected"
@@ -216,8 +233,9 @@ function Figure({
   strong?: boolean;
   tone?: "collected";
 }) {
+  // One width for every figure, so each lines up under the same figure in the rows above.
   return (
-    <div>
+    <div className="w-24">
       <dt className="text-[11.5px] text-muted-foreground">{label}</dt>
       <dd
         className={

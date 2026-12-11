@@ -117,6 +117,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             conversionRate: 20,
             sales: 3,
             collected: 450000,
+            commission: 240000,
           },
           {
             id: "agent2",
@@ -131,6 +132,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             conversionRate: 10,
             sales: 1,
             collected: 15000,
+            commission: 60000,
           },
         ],
   }),
@@ -243,9 +245,11 @@ it("shows report lists as rows, with bars where figures are compared", async () 
 
 it("shows each agent's sales and amount collected beside their sales value", async () => {
   const html = await render("agents");
-  for (const label of ["Sales value", "Won", "Sales", "Collected"])
+  for (const label of ["Sales value", "Won", "Commission", "Sales", "Collected"])
     expect(html).toContain(`>${label}</dt>`);
   // Totals: 4 sales and ₱465,000 collected across the two agents.
   expect(html).toContain("Reservations paid in this period.");
   expect(html).toContain("₱465,000");
+  // Commissions: ₱300,000 earned across the two.
+  expect(html).toContain("₱300,000");
 });
