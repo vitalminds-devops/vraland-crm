@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-11
+
 ### Changed
 
 - The Bill table's lines read cleaner: the unit type as a small tag (left out when the name already says it), and Reservation and Monthly each kept on one line with its amount; the VAT rate stays in the VAT column and the Total row.
