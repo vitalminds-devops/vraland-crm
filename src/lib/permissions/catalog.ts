@@ -4,12 +4,10 @@ export const permissionCatalog = {
     "dashboard.view_pipeline",
     "dashboard.view_metrics",
     "dashboard.view_revenue",
-    "dashboard.view_summary",
     "dashboard.view_priorities",
     "dashboard.view_closings",
     "dashboard.view_task_load",
     "dashboard.view_inventory",
-    "dashboard.view_activity",
   ],
   contacts: [
     "contacts.view",
@@ -85,6 +83,7 @@ export const permissionCatalog = {
     "users.delete",
     "users.restore",
     "roles.manage",
+    "settings.commissions",
     "settings.audit",
   ],
   // Whose records the other permissions reach; the broadest one held applies.
@@ -120,10 +119,6 @@ export const permissionMetadata = {
     label: "Show won sales & forecast",
     description: "Show Sales by month on Dashboard. Requires Sales pipeline access.",
   },
-  "dashboard.view_summary": {
-    label: "Show summary",
-    description: "Show Summary on Dashboard for records you can access.",
-  },
   "dashboard.view_priorities": {
     label: "Show upcoming tasks & viewings",
     description: "Due in the next 7 days. Needs task or calendar access.",
@@ -140,10 +135,6 @@ export const permissionMetadata = {
   "dashboard.view_inventory": {
     label: "Show properties by status",
     description: "Properties by status. Needs View properties.",
-  },
-  "dashboard.view_activity": {
-    label: "Show recent activity",
-    description: "Show Recent activity for records you can access.",
   },
 
   "contacts.view": {
@@ -417,6 +408,11 @@ export const permissionMetadata = {
     label: "Manage roles & permissions",
     description: "Change what each role can do and see.",
   },
+  "settings.commissions": {
+    label: "Manage commissions",
+    description:
+      "Set each role's commission rate and splits on Commissions, and recalculate an opportunity's commission.",
+  },
   "settings.audit": {
     label: "View logs",
     description: "Open Logs to view recorded changes.",
@@ -474,12 +470,10 @@ const agentPermissions = permissionKeys.filter((key) =>
     "dashboard.view_pipeline",
     "dashboard.view_metrics",
     "dashboard.view_revenue",
-    "dashboard.view_summary",
     "dashboard.view_priorities",
     "dashboard.view_closings",
     "dashboard.view_task_load",
     "dashboard.view_inventory",
-    "dashboard.view_activity",
     "contacts.view",
     "contacts.create",
     "contacts.update",

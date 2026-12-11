@@ -53,7 +53,6 @@ it("agrees with the dashboard: a panel the editor allows shows with just its mod
     "dashboard.view_priorities": (s) => s.tasks || s.viewings,
     "dashboard.view_task_load": (s) => s.taskLoad,
     "dashboard.view_inventory": (s) => s.inventory,
-    "dashboard.view_activity": (s) => s.activity,
   };
   for (const [panel, needs] of Object.entries(dashboardPanelNeeds))
     for (const need of needs!) {
@@ -66,8 +65,6 @@ it("agrees with the dashboard: a panel the editor allows shows with just its mod
 
 it("drops dashboard panels when the module they need is unticked", () => {
   expect([
-    ...withoutUnusablePanels(
-      new Set(["dashboard.view_revenue", "dashboard.view_summary", "tasks.view"]),
-    ),
-  ]).toEqual(["dashboard.view_summary", "tasks.view"]);
+    ...withoutUnusablePanels(new Set(["dashboard.view_revenue", "dashboard.view", "tasks.view"])),
+  ]).toEqual(["dashboard.view", "tasks.view"]);
 });

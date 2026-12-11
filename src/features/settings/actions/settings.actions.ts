@@ -651,7 +651,7 @@ export async function setUserStatus(input: unknown): Promise<SettingsResult> {
 }
 
 export async function setRoleCommissionRate(input: unknown): Promise<SettingsResult> {
-  const context = await requirePermission("roles.manage");
+  const context = await requirePermission("settings.commissions");
   const parsed = commissionRateSchema.safeParse(input);
   if (!parsed.success)
     return validationFailureFromZod(parsed.error, "Enter a commission between 0 and 100%.");
@@ -700,7 +700,7 @@ const commissionLinkSchema = z
 
 /** Places a role under another on Settings → Commissions, or updates the split if it already is. */
 export async function saveCommissionLink(input: unknown): Promise<SettingsResult> {
-  const context = await requirePermission("roles.manage");
+  const context = await requirePermission("settings.commissions");
   const parsed = commissionLinkSchema.safeParse(input);
   if (!parsed.success)
     return validationFailureFromZod(parsed.error, "Enter commissions between 0 and 100%.");
@@ -752,7 +752,7 @@ export async function saveCommissionLink(input: unknown): Promise<SettingsResult
 }
 
 export async function removeCommissionLink(input: unknown): Promise<SettingsResult> {
-  const context = await requirePermission("roles.manage");
+  const context = await requirePermission("settings.commissions");
   const parsed = z.object({ id: z.uuid() }).safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error, "Select a valid link.");
   const { id } = parsed.data;

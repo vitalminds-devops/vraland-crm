@@ -33,7 +33,7 @@ export default async function DealPage({
 }) {
   const { id } = await params;
   const context = await requirePagePermission("deals.view");
-  const canRecalculate = hasPermission(context, "roles.manage");
+  const canRecalculate = hasPermission(context, "settings.commissions");
   const [data, options] = await Promise.all([getDeal(id), getDealOptions()]);
   if (!data) notFound();
   const d = data.deal;

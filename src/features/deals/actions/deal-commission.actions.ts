@@ -37,7 +37,7 @@ const commissionRows = (tx: Tx, dealId: string) =>
 export async function recalculateCommission(
   input: unknown,
 ): Promise<ActionResult<{ id: string; message: string }>> {
-  const context = await requirePermission("roles.manage");
+  const context = await requirePermission("settings.commissions");
   const parsed = commissionRecalculationSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
   const { dealId } = parsed.data;

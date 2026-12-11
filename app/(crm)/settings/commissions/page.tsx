@@ -6,7 +6,7 @@ import { listRoleCommissions } from "@/features/settings/queries/settings.querie
 import { requirePagePermission } from "@/lib/permissions/authorization";
 
 export default async function CommissionsPage() {
-  const context = await requirePagePermission("roles.manage");
+  const context = await requirePagePermission("settings.commissions");
   const { roles, links } = await listRoleCommissions();
 
   return (

@@ -453,7 +453,7 @@ export async function listRoles() {
 
 /** Each role with its own commission rate and member count, and the role-under-role links, for Settings → Commissions. */
 export async function listRoleCommissions() {
-  const context = await requirePermission("roles.manage");
+  const context = await requirePermission("settings.commissions");
   const [roleRows, links] = await Promise.all([
     db
       .select({

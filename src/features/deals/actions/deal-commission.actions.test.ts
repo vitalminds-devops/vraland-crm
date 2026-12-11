@@ -4,7 +4,7 @@ import { recordDealCommissions } from "../lib/record-commissions";
 
 const dealId = "12345678-1234-4234-8234-123456789abc";
 const fixture = vi.hoisted(() => ({
-  permissions: new Set<string>(["roles.manage"]),
+  permissions: new Set<string>(["settings.commissions"]),
   status: "won",
   /** Commission rows read before and after recalculating. */
   rows: [] as { userId: string; roleName: string; rate: string; amount: string }[][],
@@ -73,7 +73,7 @@ vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 const old = { userId: "john", roleName: "Broker", rate: "3.00", amount: "3003015.00" };
 
 beforeEach(() => {
-  fixture.permissions = new Set(["roles.manage"]);
+  fixture.permissions = new Set(["settings.commissions"]);
   fixture.status = "won";
   fixture.rows = [];
   fixture.updates = [];

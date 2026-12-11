@@ -59,17 +59,6 @@ export const permissionDetails = {
       "Only opportunities in their data access; archived contacts' opportunities excluded",
     ],
   },
-  "dashboard.view_summary": {
-    allows: "Show the Summary panel of quick readings for this month and next 7 days.",
-    conditions: [
-      'Needs "View dashboard" to open the dashboard',
-      "Each reading needs its own access: tasks, calendar, contacts, opportunities or properties view",
-      "Panel hidden when they hold none of those record permissions",
-      "Overdue tasks reading hidden while This week shows task counts",
-      "Reserved properties reading hidden while the Properties by status panel is shown",
-      "Readings count only records in their data access; tasks/viewings only theirs unless view-all",
-    ],
-  },
   "dashboard.view_priorities": {
     allows: "Show open tasks and upcoming viewings due within the next 7 days, overdue first.",
     conditions: [
@@ -106,16 +95,6 @@ export const permissionDetails = {
       'Needs "View properties"',
       "Counts only properties granted to them, unless Administrator or Super Administrator role",
       "Team or own data access does not narrow properties further than property access",
-    ],
-  },
-  "dashboard.view_activity": {
-    allows: "Show the 8 latest activity entries on records they can reach.",
-    conditions: [
-      'Needs "View dashboard" to open the dashboard',
-      "Needs at least one of contacts, opportunities, properties, tasks or calendar view",
-      "Only activity from modules the user can open (contacts, opportunities, tasks, calendar, properties, developments, documents)",
-      'With "See all records", that activity across the organization',
-      "Otherwise: their own actions, or activity on contacts/opportunities/properties/tasks in their access",
     ],
   },
   "contacts.view": {
@@ -789,10 +768,9 @@ export const permissionDetails = {
     ],
   },
   "roles.manage": {
-    allows:
-      "Change what each role can do, set role commissions, and change individual users' permissions.",
+    allows: "Change what each role can do and see, and change individual users' permissions.",
     conditions: [
-      "Covers the Roles & permissions page and the Commissions page",
+      "Covers the Roles & permissions page; commissions have their own permission",
       "Can't edit the Super Administrator role",
       "Only a Super Administrator can see or edit the Administrator role",
       'Can\'t change a role they hold; it shows as "Your role", read-only',
@@ -801,6 +779,14 @@ export const permissionDetails = {
       "Per-user changes: not themselves, not a Super Administrator",
       "Per-user changes: not users with access they lack; give only what they hold",
       'Reaching a user\'s permission editor also needs "Manage users"',
+    ],
+  },
+  "settings.commissions": {
+    allows:
+      "Set each role's commission rate and its splits with the role above it, and recalculate an opportunity's commission.",
+    conditions: [
+      "Covers the Commissions page in Settings and Recalculate commission on an opportunity",
+      "Commission rates and splits must be 0–100%",
     ],
   },
   "settings.audit": {

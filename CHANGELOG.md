@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed
+
+- Dashboard permissions "Show summary" and "Show recent activity", which no panel used. Run migration 0120.
+
+### Added
+
+- Agent leaderboard shows each agent's Sales (reservations paid in the period) and Collected (payments received on their opportunities) beside their sales value and won count, with totals at the top. Collected and Sales need View billing.
+- Manage commissions permission: Settings → Commissions (each role's rate and splits) and Recalculate commission on an opportunity, apart from Manage roles. Everyone who could manage roles keeps it. Run migration 0119 first.
+
 ## [0.49.0] - 2026-12-10
 
 ### Changed

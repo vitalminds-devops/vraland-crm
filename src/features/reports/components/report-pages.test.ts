@@ -97,6 +97,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
   }),
   getAgentReport: async () => ({
     currency: "PHP",
+    canSeeBilling: true,
     agents: fixture.empty
       ? []
       : [
@@ -114,6 +115,8 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             activities: 45,
             deals: 8,
             conversionRate: 20,
+            sales: 3,
+            collected: 450000,
           },
           {
             id: "agent2",
@@ -126,6 +129,8 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             activities: 21,
             deals: 5,
             conversionRate: 10,
+            sales: 1,
+            collected: 15000,
           },
         ],
   }),
@@ -234,4 +239,13 @@ it("shows report lists as rows, with bars where figures are compared", async () 
   const sales = await render("sales");
   expect(sales).toContain('href="/deals/deal"');
   expect(sales).toContain("Assigned to: Ana Santos");
+});
+
+it("shows each agent's sales and amount collected beside their sales value", async () => {
+  const html = await render("agents");
+  for (const label of ["Sales value", "Won", "Sales", "Collected"])
+    expect(html).toContain(`>${label}</dt>`);
+  // Totals: 4 sales and ₱465,000 collected across the two agents.
+  expect(html).toContain("Reservations paid in this period.");
+  expect(html).toContain("₱465,000");
 });

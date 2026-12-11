@@ -13,13 +13,11 @@ export type DashboardSections = {
     collected: boolean;
   };
   revenue: boolean;
-  summary: boolean;
   tasks: boolean;
   viewings: boolean;
   closings: boolean;
   taskLoad: boolean;
   inventory: boolean;
-  activity: boolean;
 };
 
 export function dashboardSections(has: PermissionLookup): DashboardSections {
@@ -39,15 +37,11 @@ export function dashboardSections(has: PermissionLookup): DashboardSections {
       collected: has("dashboard.view_metrics") && canViewDeals && has("billing.view"),
     },
     revenue: has("dashboard.view_revenue") && canViewDeals,
-    summary: has("dashboard.view_summary"),
     tasks: has("dashboard.view_priorities") && canViewTasks,
     viewings: has("dashboard.view_priorities") && canViewCalendar,
     closings: has("dashboard.view_closings") && canViewDeals,
     taskLoad: has("dashboard.view_task_load") && canViewTasks,
     inventory: has("dashboard.view_inventory") && canViewProperties,
-    activity:
-      has("dashboard.view_activity") &&
-      (canViewContacts || canViewDeals || canViewProperties || canViewTasks || canViewCalendar),
   };
 }
 
@@ -63,13 +57,6 @@ export const dashboardPanelNeeds: Partial<Record<PermissionKey, readonly Permiss
   "dashboard.view_priorities": ["tasks.view", "calendar.view"],
   "dashboard.view_task_load": ["tasks.view"],
   "dashboard.view_inventory": ["properties.view"],
-  "dashboard.view_activity": [
-    "contacts.view",
-    "deals.view",
-    "properties.view",
-    "tasks.view",
-    "calendar.view",
-  ],
 };
 
 /** Whether a dashboard panel can show anything with these permissions. */

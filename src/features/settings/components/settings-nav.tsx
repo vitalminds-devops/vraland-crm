@@ -32,7 +32,7 @@ const items = [
   {
     label: "Commissions",
     href: "/settings/commissions",
-    permission: "roles.manage",
+    permission: "settings.commissions",
     icon: Percent,
   },
   {

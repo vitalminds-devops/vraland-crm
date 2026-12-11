@@ -32,10 +32,16 @@ import {
   users,
   units,
   unitTypes,
+  payments,
+  bills,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { superAdministratorRoleSlug } from "@/lib/permissions/catalog";
-import { hasOrganizationWideAccess, type AuthorizationContext } from "@/lib/permissions/policy";
+import {
+  hasOrganizationWideAccess,
+  hasPermission,
+  type AuthorizationContext,
+} from "@/lib/permissions/policy";
 import { grantedPropertyCondition } from "@/lib/permissions/property-access";
 import {
   dataScopeCondition,
@@ -348,101 +354,130 @@ export async function getAgentReport(filters: ReportFilters) {
   // The same data scope as the sales report, so a team lead sees their team in both.
   const userScope = organizationWide ? undefined : scopedAgentCondition(context);
   const scopedUserIds = db.select({ id: users.id }).from(users).where(userScope);
-  const [agentRows, leadRows, dealRows, activityRows, soldUnitRows] = await Promise.all([
-    db
-      .select({
-        id: users.id,
-        firstName: users.firstName,
-        lastName: users.lastName,
-        current: sql<boolean>`${users.status} = 'active' and ${users.deletedAt} is null`,
-      })
-      .from(users)
-      .where(
-        and(
-          eq(users.organizationId, context.organizationId),
-          excludeSuperAdministrators(),
-          userScope,
-          filters.agent ? eq(users.id, filters.agent) : undefined,
-        ),
-      )
-      .orderBy(asc(users.firstName)),
-    db
-      .select({
-        userId: contacts.agentUserId,
-        leads: count(),
-        activeLeads: sql<number>`count(*) filter (where ${activeLead})`,
-      })
-      .from(contacts)
-      .where(
-        and(
-          eq(contacts.organizationId, context.organizationId),
-          isNull(contacts.deletedAt),
-          gte(contacts.createdAt, manilaMidnight(filters.from)),
-          lt(contacts.createdAt, manilaMidnight(endExclusive(filters.to))),
-          organizationWide ? undefined : contactScopeCondition(context),
-          filters.agent ? eq(contacts.agentUserId, filters.agent) : undefined,
-        ),
-      )
-      .groupBy(contacts.agentUserId),
-    db
-      .select({
-        userId: deals.agentUserId,
-        deals: sql<number>`count(*) filter (where ${deals.createdAt} >= ${manilaMidnight(filters.from)} and ${deals.createdAt} < ${manilaMidnight(endExclusive(filters.to))})`,
-        closed: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)})`,
-        sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
-      })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.organizationId, context.organizationId),
-          isNull(deals.deletedAt),
-          // Same rule as the dashboard: an archived client takes its opportunities out of the counts.
-          leadNotArchived,
-          organizationWide ? undefined : dealScopeFor(context),
-          filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
-        ),
-      )
-      .groupBy(deals.agentUserId),
-    db
-      .select({ userId: activities.actorUserId, activities: count() })
-      .from(activities)
-      .where(
-        and(
-          eq(activities.organizationId, context.organizationId),
-          gte(activities.createdAt, manilaMidnight(filters.from)),
-          lt(activities.createdAt, manilaMidnight(endExclusive(filters.to))),
-          organizationWide ? undefined : inArray(activities.actorUserId, scopedUserIds),
-          filters.agent ? eq(activities.actorUserId, filters.agent) : undefined,
-        ),
-      )
-      .groupBy(activities.actorUserId),
-    db
-      .select({
-        userId: deals.agentUserId,
-        type: sql<string>`coalesce(${unitTypes.name}, 'Unspecified')`,
-        count: countDistinct(units.id),
-      })
-      .from(deals)
-      .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
-      .innerJoin(properties, eq(units.propertyId, properties.id))
-      .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
-      .where(
-        and(
-          eq(deals.organizationId, context.organizationId),
-          eq(properties.organizationId, context.organizationId),
-          isNull(deals.deletedAt),
-          leadNotArchived,
-          eq(deals.status, "won"),
-          eq(deals.dealType, "sale"),
-          gte(deals.actualCloseDate, filters.from),
-          lt(deals.actualCloseDate, endExclusive(filters.to)),
-          organizationWide ? undefined : dealScopeFor(context),
-          filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
-        ),
-      )
-      .groupBy(deals.agentUserId, unitTypes.name)
-      .orderBy(asc(unitTypes.name)),
-  ]);
+  // Money collected is billing data: read only for those who can see billing.
+  const canSeeBilling = hasPermission(context, "billing.view");
+  const [agentRows, leadRows, dealRows, activityRows, soldUnitRows, paymentRows] =
+    await Promise.all([
+      db
+        .select({
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          current: sql<boolean>`${users.status} = 'active' and ${users.deletedAt} is null`,
+        })
+        .from(users)
+        .where(
+          and(
+            eq(users.organizationId, context.organizationId),
+            excludeSuperAdministrators(),
+            userScope,
+            filters.agent ? eq(users.id, filters.agent) : undefined,
+          ),
+        )
+        .orderBy(asc(users.firstName)),
+      db
+        .select({
+          userId: contacts.agentUserId,
+          leads: count(),
+          activeLeads: sql<number>`count(*) filter (where ${activeLead})`,
+        })
+        .from(contacts)
+        .where(
+          and(
+            eq(contacts.organizationId, context.organizationId),
+            isNull(contacts.deletedAt),
+            gte(contacts.createdAt, manilaMidnight(filters.from)),
+            lt(contacts.createdAt, manilaMidnight(endExclusive(filters.to))),
+            organizationWide ? undefined : contactScopeCondition(context),
+            filters.agent ? eq(contacts.agentUserId, filters.agent) : undefined,
+          ),
+        )
+        .groupBy(contacts.agentUserId),
+      db
+        .select({
+          userId: deals.agentUserId,
+          deals: sql<number>`count(*) filter (where ${deals.createdAt} >= ${manilaMidnight(filters.from)} and ${deals.createdAt} < ${manilaMidnight(endExclusive(filters.to))})`,
+          closed: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)})`,
+          sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
+        })
+        .from(deals)
+        .where(
+          and(
+            eq(deals.organizationId, context.organizationId),
+            isNull(deals.deletedAt),
+            // Same rule as the dashboard: an archived client takes its opportunities out of the counts.
+            leadNotArchived,
+            organizationWide ? undefined : dealScopeFor(context),
+            filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
+          ),
+        )
+        .groupBy(deals.agentUserId),
+      db
+        .select({ userId: activities.actorUserId, activities: count() })
+        .from(activities)
+        .where(
+          and(
+            eq(activities.organizationId, context.organizationId),
+            gte(activities.createdAt, manilaMidnight(filters.from)),
+            lt(activities.createdAt, manilaMidnight(endExclusive(filters.to))),
+            organizationWide ? undefined : inArray(activities.actorUserId, scopedUserIds),
+            filters.agent ? eq(activities.actorUserId, filters.agent) : undefined,
+          ),
+        )
+        .groupBy(activities.actorUserId),
+      db
+        .select({
+          userId: deals.agentUserId,
+          type: sql<string>`coalesce(${unitTypes.name}, 'Unspecified')`,
+          count: countDistinct(units.id),
+        })
+        .from(deals)
+        .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
+        .innerJoin(properties, eq(units.propertyId, properties.id))
+        .leftJoin(unitTypes, eq(units.unitTypeId, unitTypes.id))
+        .where(
+          and(
+            eq(deals.organizationId, context.organizationId),
+            eq(properties.organizationId, context.organizationId),
+            isNull(deals.deletedAt),
+            leadNotArchived,
+            eq(deals.status, "won"),
+            eq(deals.dealType, "sale"),
+            gte(deals.actualCloseDate, filters.from),
+            lt(deals.actualCloseDate, endExclusive(filters.to)),
+            organizationWide ? undefined : dealScopeFor(context),
+            filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
+          ),
+        )
+        .groupBy(deals.agentUserId, unitTypes.name)
+        .orderBy(asc(unitTypes.name)),
+      // Each agent's payments in the period, on their opportunities: what was collected, and the
+      // sales made (opportunities whose reservation was paid in the period).
+      canSeeBilling
+        ? db
+            .select({
+              userId: deals.agentUserId,
+              collected: sql<string>`coalesce(sum(${payments.amount}), 0)`,
+              sales: sql<number>`(count(distinct ${deals.id}) filter (where ${payments.classification} = 'reservation'))::int`,
+            })
+            .from(payments)
+            .innerJoin(bills, eq(bills.id, payments.billId))
+            .innerJoin(deals, eq(deals.id, bills.dealId))
+            .where(
+              and(
+                eq(payments.organizationId, context.organizationId),
+                isNull(payments.deletedAt),
+                isNull(deals.deletedAt),
+                gte(payments.paidOn, filters.from),
+                lt(payments.paidOn, endExclusive(filters.to)),
+                organizationWide ? undefined : dealScopeFor(context),
+                filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
+              ),
+            )
+            .groupBy(deals.agentUserId)
+        : [],
+    ]);
+  const paid = new Map(paymentRows.map((row) => [row.userId, row]));
   const leads = new Map(leadRows.map((row) => [row.userId, row]));
   const dealMetrics = new Map(dealRows.map((row) => [row.userId, row]));
   const activityMetrics = new Map(activityRows.map((row) => [row.userId, row]));
@@ -460,6 +495,7 @@ export async function getAgentReport(filters: ReportFilters) {
         leads.has(agent.id) ||
         Number(dealMetrics.get(agent.id)?.deals ?? 0) > 0 ||
         Number(dealMetrics.get(agent.id)?.closed ?? 0) > 0 ||
+        paid.has(agent.id) ||
         activityMetrics.has(agent.id),
     )
     .map((agent) => {
@@ -475,10 +511,14 @@ export async function getAgentReport(filters: ReportFilters) {
         soldUnits: soldUnitsByType.reduce((total, item) => total + item.count, 0),
         soldUnitsByType,
         salesValue: number(deal?.sales),
+        /** Reservations paid in the period: the sales made. Null without View billing. */
+        sales: canSeeBilling ? number(paid.get(agent.id)?.sales) : null,
+        /** Payments collected in the period on their opportunities. Null without View billing. */
+        collected: canSeeBilling ? number(paid.get(agent.id)?.collected) : null,
         conversionRate: safeRate(deal?.closed ?? 0, lead?.leads ?? 0),
         activities: activityMetrics.get(agent.id)?.activities ?? 0,
       };
     })
     .sort((a, b) => b.salesValue - a.salesValue || b.closedDeals - a.closedDeals);
-  return { currency, agents };
+  return { currency, agents, canSeeBilling };
 }

@@ -35,6 +35,7 @@ vi.mock("@/lib/permissions/authorization", () => ({
 }));
 vi.mock("@/lib/permissions/policy", () => ({
   hasOrganizationWideAccess: () => fixture.organizationWide,
+  hasPermission: () => false,
 }));
 vi.mock("@/lib/permissions/scope", () => ({
   scopedAgentCondition: () => eq(deals.agentUserId, "ana"),
@@ -121,4 +122,13 @@ it("totals sold units by type and applies the report period, agent and access sc
   expect(query.sql).toContain('"deals"."deleted_at" is null');
   expect(query.sql).toContain('"properties"."organization_id"');
   expect(query.params.filter((value) => value === "ana")).toHaveLength(2);
+});
+
+it("leaves sales and collected out for someone who can't see billing", async () => {
+  const report = await getAgentReport({ from: "2026-01-01", to: "2026-12-07" });
+  expect(report.canSeeBilling).toBe(false);
+  for (const agent of report.agents) {
+    expect(agent.sales).toBeNull();
+    expect(agent.collected).toBeNull();
+  }
 });

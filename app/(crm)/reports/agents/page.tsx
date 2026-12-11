@@ -1,4 +1,4 @@
-import { Activity, CheckCircle2, CircleDollarSign, Users } from "lucide-react";
+import { Activity, CheckCircle2, CircleDollarSign, Handshake, Users, Wallet } from "lucide-react";
 
 import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,8 +31,18 @@ export default async function AgentReportPage({
       soldUnits: acc.soldUnits + agent.soldUnits,
       salesValue: acc.salesValue + agent.salesValue,
       activities: acc.activities + agent.activities,
+      sales: acc.sales + (agent.sales ?? 0),
+      collected: acc.collected + (agent.collected ?? 0),
     }),
-    { activeLeads: 0, closedDeals: 0, soldUnits: 0, salesValue: 0, activities: 0 },
+    {
+      activeLeads: 0,
+      closedDeals: 0,
+      soldUnits: 0,
+      salesValue: 0,
+      activities: 0,
+      sales: 0,
+      collected: 0,
+    },
   );
 
   // Each agent's bar is measured against the top seller.
@@ -69,6 +79,22 @@ export default async function AgentReportPage({
           detail="Won opportunity values, not payments collected."
           icon={CircleDollarSign}
         />
+        {data.canSeeBilling && (
+          <>
+            <StatCard
+              label="Sales"
+              value={totals.sales.toLocaleString()}
+              detail="Reservations paid in this period."
+              icon={Handshake}
+            />
+            <StatCard
+              label="Collected"
+              value={money(totals.collected)}
+              detail="Payments received in this period."
+              icon={Wallet}
+            />
+          </>
+        )}
         <StatCard
           label="Activities"
           value={totals.activities.toLocaleString()}
@@ -106,18 +132,30 @@ export default async function AgentReportPage({
                     `Won / leads ${agent.conversionRate}%`,
                   ]}
                   aside={
-                    <>
-                      <span className="text-[14px] font-semibold text-foreground">
-                        {money(agent.salesValue)}
-                      </span>{" "}
-                      · {agent.closedDeals.toLocaleString()} won
+                    <div className="min-w-0">
+                      {/* The figures side by side, each named, so a row reads at a glance. */}
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-right tabular-nums sm:grid-cols-4">
+                        <Figure label="Sales value" value={money(agent.salesValue)} strong />
+                        <Figure label="Won" value={agent.closedDeals.toLocaleString()} />
+                        {agent.sales !== null && (
+                          <Figure label="Sales" value={agent.sales.toLocaleString()} />
+                        )}
+                        {agent.collected !== null && (
+                          <Figure
+                            label="Collected"
+                            value={money(agent.collected)}
+                            tone="collected"
+                          />
+                        )}
+                      </dl>
                       {topSales > 0 && (
                         <div
                           role="progressbar"
+                          aria-label="Sales value against the top seller"
                           aria-valuemin={0}
                           aria-valuemax={100}
                           aria-valuenow={Math.round((agent.salesValue / topSales) * 100)}
-                          className="mt-1.5 ml-auto h-1.5 w-32 overflow-hidden rounded-full bg-muted"
+                          className="mt-2 ml-auto h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted"
                         >
                           <div
                             className="h-full rounded-full bg-brand-1/70"
@@ -125,7 +163,7 @@ export default async function AgentReportPage({
                           />
                         </div>
                       )}
-                    </>
+                    </div>
                   }
                 >
                   {agent.soldUnitsByType.length > 0 && (
@@ -161,5 +199,35 @@ export default async function AgentReportPage({
         are excluded.
       </p>
     </ReportShell>
+  );
+}
+
+/** One of an agent's figures: its name over its value. */
+function Figure({
+  label,
+  value,
+  strong = false,
+  tone,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+  tone?: "collected";
+}) {
+  return (
+    <div>
+      <dt className="text-[11.5px] text-muted-foreground">{label}</dt>
+      <dd
+        className={
+          strong
+            ? "text-[14px] font-semibold text-foreground"
+            : tone === "collected"
+              ? "text-[13px] font-medium text-emerald-700 dark:text-emerald-400"
+              : "text-[13px] font-medium text-foreground"
+        }
+      >
+        {value}
+      </dd>
+    </div>
   );
 }
