@@ -58,6 +58,14 @@ export async function assignPayment(input: unknown): Promise<ActionResult<{ id: 
         .from(bills)
         .where(eq(bills.id, payment.billId))
         .for("update");
+      // Read again under the bill's lock (Remove payment takes it too): a payment removed
+      // meanwhile is not moved.
+      const [still] = await tx
+        .select({ id: payments.id })
+        .from(payments)
+        .where(and(eq(payments.id, payment.id), isNull(payments.deletedAt)))
+        .for("update");
+      if (!still) return { kind: "missing" as const };
       const lines = await tx
         .select({
           id: billItems.id,
@@ -105,6 +113,8 @@ export async function assignPayment(input: unknown): Promise<ActionResult<{ id: 
     if (outcome.kind === "missing") return notFoundFailure("Payment");
     if (outcome.kind === "refused") return validationFailure(outcome.message);
     revalidatePath(`/billing/${outcome.dealId}`);
+    // Its AR names the unit it paid for.
+    revalidatePath("/paperwork");
     return success({ id: paymentId });
   } catch (error) {
     logError("Payment assignment failed", error, { operation: "billing_assign_payment" });

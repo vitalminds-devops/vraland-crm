@@ -519,6 +519,14 @@ export async function getAgentReport(filters: ReportFilters) {
         activities: activityMetrics.get(agent.id)?.activities ?? 0,
       };
     })
-    .sort((a, b) => b.salesValue - a.salesValue || b.closedDeals - a.closedDeals);
+    // Ranked by the sales each person made (reservations paid), then what they collected; without
+    // billing, by sales value. Won opportunities break the ties.
+    .sort(
+      (a, b) =>
+        (b.sales ?? 0) - (a.sales ?? 0) ||
+        (b.collected ?? 0) - (a.collected ?? 0) ||
+        b.salesValue - a.salesValue ||
+        b.closedDeals - a.closedDeals,
+    );
   return { currency, agents, canSeeBilling };
 }

@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard: Sales by person, a bar for each person's sales in the period (most first) with what they collected beside it; past twelve people, the rest are grouped as Others. Shown with the payment figures.
+
+### Changed
+
+- Agent leaderboard is now Leaderboard (it ranks everyone with results, not only agents): "Results", "People included", and the export's first column is Name. With View billing it ranks by sales made, then amount collected, and the export adds Sales and Collected.
+
+### Fixed
+
+- Moving a payment to another unit can't move one that was removed at the same moment.
+- Paperwork updates as soon as a bill is saved or a payment is recorded, moved or removed, so its ARs and LOIs are current.
+
 ## [0.50.0] - 2026-12-11
 
 ### Removed

@@ -12,6 +12,7 @@ import { ThisWeek } from "@/features/dashboard/components/this-week";
 import { SalesByMonth } from "@/features/dashboard/components/dashboard-charts";
 import { PipelinePanel } from "@/features/dashboard/components/pipeline-panel";
 import { TeamSalesPanel } from "@/features/dashboard/components/team-sales-panel";
+import { SalesByPerson } from "@/features/dashboard/components/sales-by-person";
 import { getDashboardData } from "@/features/dashboard/queries/dashboard.queries";
 import { formatMoneyShort } from "@/lib/utils/money";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -192,6 +193,13 @@ export default async function DashboardPage({
       action: <span className="text-[12.5px] text-muted-foreground">{monthName}</span>,
       scrollLabel: "Sales by role",
       body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
+    },
+    data.sellers != null && {
+      key: "sellers",
+      title: "Sales by person",
+      action: <span className="text-[12.5px] text-muted-foreground">{monthName}</span>,
+      scrollLabel: "Sales by person",
+      body: <SalesByPerson rows={data.sellers} currency={data.currency} />,
     },
     sections.closings && {
       key: "leads",

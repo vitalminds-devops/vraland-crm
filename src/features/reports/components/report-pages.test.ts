@@ -174,8 +174,8 @@ it("avoids hidden property filters on the agent report and explains its ratio", 
   expect(html).not.toContain("development=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   expect(html).toContain("Won / leads");
   expect(html).toContain("Won opportunities may belong to older contacts.");
-  expect(html).toContain("Ranked by sales value");
-  expect(html).toContain("Agents included");
+  expect(html).toContain("Ranked by sales made, then amount collected.");
+  expect(html).toContain("People included");
   expect(html).toContain("5 units sold");
   expect(html).toContain('aria-label="Units sold by type"');
   expect(html).toContain("Studio");

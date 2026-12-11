@@ -15,7 +15,7 @@ type Options = Awaited<ReturnType<typeof import("../queries/report.queries").get
 const tabs = [
   { href: "/reports/sales", label: "Sales performance" },
   { href: "/reports/forecast", label: "Forecasting" },
-  { href: "/reports/agents", label: "Agent leaderboard" },
+  { href: "/reports/agents", label: "Leaderboard" },
 ];
 
 /** The filters every report understands, in a stable order. */

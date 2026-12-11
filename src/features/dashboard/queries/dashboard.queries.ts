@@ -12,6 +12,8 @@ import { salesRows } from "./dashboard-sales.queries";
 import { workRows } from "./dashboard-work.queries";
 import { inventoryRows } from "./dashboard-inventory.queries";
 import { teamRows } from "./dashboard-team.queries";
+import { sellerRows } from "./dashboard-sellers.queries";
+import { sellerSales } from "../lib/seller-sales";
 import { roleSales } from "../lib/team-sales";
 import type { DashboardPeriod } from "../lib/period";
 
@@ -21,13 +23,14 @@ export async function getDashboardData(period: DashboardPeriod = "month") {
   const scope = dashboardScope(context, period);
   const { now, organizationWide, canViewTasks, canViewCalendar } = scope;
   const sections = dashboardSections((key) => context.permissions.has(key));
-  const [people, sales, work, inventory, team] = await Promise.all([
+  const [people, sales, work, inventory, team, sellers] = await Promise.all([
     peopleRows(scope),
     salesRows(scope),
     workRows(scope),
     inventoryRows(scope),
     // Amounts collected are billing data, read only for those who see the payment figures.
     sections.kpis.collected ? teamRows(scope) : null,
+    sections.kpis.collected ? sellerRows(scope) : null,
   ]);
   const {
     organizationRows,
@@ -106,6 +109,8 @@ export async function getDashboardData(period: DashboardPeriod = "month") {
     soldByType: soldByTypeRows,
     /** Null without the payment figures. */
     team: team ? roleSales(team.wonRows, team.collectedRows, team.peopleRows) : null,
+    /** Each person's sales and amount collected; null without the payment figures. */
+    sellers: sellers ? sellerSales(sellers.rows, sellers.names) : null,
     sections,
     organizationWide,
     scope: resolveDataScope(context),

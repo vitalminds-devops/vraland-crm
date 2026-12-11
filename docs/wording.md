@@ -42,7 +42,8 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Business name | company, company name | A contact's business. CSV column business_name; imports still accept company_name. |
 | Assigned to | Agent (for the person on a contact/opportunity), assigned agent, owner | The user handling a contact, opportunity or viewing; anyone whose role has a commission rate. Show their role beside the name. "Reassign", "Choose someone". Not for people invited to a calendar event (see Calendar). |
 | Team lead | Broker (for the person on a contact/opportunity), upline, leader | The person the assigned user reports to, on a contact or opportunity and as a user's "Who they report to". "Reassign team lead", "No team lead". |
-| Agent | assigned agent, responsible agent | Only the role name (and the Agent leaderboard report). Never for the person on a contact, opportunity or viewing: say Assigned to. |
+| Agent | assigned agent, responsible agent | Only the role name. Never for the person on a contact, opportunity or viewing: say Assigned to. |
+| Leaderboard | Agent leaderboard, agent results | The report ranking everyone with sales results in a period, not only agents. |
 | Co-agent | second agent, partner | An extra agent on an opportunity. |
 | Broker | supervisor | Only the role name. Never for the person on a contact or opportunity: say Team lead. |
 | Master Broker, Sales Manager, Sales Administrator, Accounting Administrator, Administrator, Super Administrator | admin, superadmin, master broker | Role names keep the capitals shown on the Roles page. In a sentence or role list use sentence case: "Master broker", "Broker". |

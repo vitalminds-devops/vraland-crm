@@ -49,7 +49,7 @@ export default async function AgentReportPage({
   const topSales = Math.max(0, ...data.agents.map((agent) => agent.salesValue));
   return (
     <ReportShell
-      title="Agent leaderboard"
+      title="Leaderboard"
       description="Compare sales results and activity in the selected period."
       active="/reports/agents"
       filters={filters}
@@ -57,7 +57,7 @@ export default async function AgentReportPage({
     >
       <StatStrip>
         <StatCard
-          label="Agents included"
+          label="People included"
           value={data.agents.length.toLocaleString()}
           detail={`${totals.activeLeads.toLocaleString()} active leads created in this period.`}
           icon={Users}
@@ -105,9 +105,11 @@ export default async function AgentReportPage({
 
       <section className="mt-6 overflow-hidden rounded-xl border border-border/50 bg-card shadow-xs dark:shadow-none">
         <div className="p-5">
-          <h2 className="font-semibold">Agent results</h2>
+          <h2 className="font-semibold">Results</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ranked by sales value, then won opportunities.
+            {data.canSeeBilling
+              ? "Ranked by sales made, then amount collected."
+              : "Ranked by sales value, then won opportunities."}
           </p>
         </div>
         {data.agents.length ? (
@@ -188,15 +190,15 @@ export default async function AgentReportPage({
         ) : (
           <EmptyState
             icon={Users}
-            title="No agents to compare"
+            title="No one to compare"
             description="No sales activity in this period."
           />
         )}
       </section>
       <p className="mt-3 text-xs text-muted-foreground">
         Won / leads = opportunities won in the selected period ÷ contacts created in that period and
-        assigned to the agent. Won opportunities may belong to older contacts. Super administrators
-        are excluded.
+        assigned to them. Won opportunities may belong to older contacts. Super administrators are
+        excluded.
       </p>
     </ReportShell>
   );

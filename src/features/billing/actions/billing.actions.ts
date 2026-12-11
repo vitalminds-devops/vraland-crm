@@ -77,6 +77,8 @@ function refresh(dealId: string, propertyIds: string[]) {
   revalidatePath("/billing");
   revalidatePath(`/billing/${dealId}`);
   revalidatePath("/payments");
+  // Every payment has its AR (and a reservation its LOI) on Paperwork.
+  revalidatePath("/paperwork");
   revalidatePath("/pipeline");
   revalidatePath("/properties");
   revalidatePath("/developments", "layout");
