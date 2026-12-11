@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-11
+
+### Added
+
+- The computation sheet can merge any of a bill's units, parking and House improvements onto one sheet: tick them in the picker, or Merge all.
+
 ## [0.54.1] - 2026-12-11
 
 ### Changed
