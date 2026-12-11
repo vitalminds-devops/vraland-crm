@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 
-import { computationSheet, spreadMisc, withoutMisc } from "./computation-sheet";
+import {
+  computationSheet,
+  monthlyAmortization,
+  spreadMisc,
+  withoutMisc,
+} from "./computation-sheet";
 
 it("builds the sales team's sheet: price, discount, charges and the schedule", () => {
   // Their sample: 4,800,000 less 15%, 7% charges, a 180,000 reservation and six months.
@@ -86,4 +91,11 @@ it("puts all the MCC on the Balance when the line pays it there", () => {
   expect(spreadMisc(rows, 10_000)).toEqual([0, 5_000, 5_000, 0]);
   // With no Balance to carry it, the months carry it.
   expect(spreadMisc(rows.slice(0, 3), 10_000, true)).toEqual([0, 5_000, 5_000]);
+});
+
+it("estimates bank and Pag-IBIG amortizations on the balance, as the sales team's sheet does", () => {
+  // ₱1,955,000 balance over 15 years.
+  expect(monthlyAmortization(195_500_000, 15, 6.5)).toBe(1_703_015);
+  expect(monthlyAmortization(195_500_000, 15, 4.5)).toBe(1_495_562);
+  expect(monthlyAmortization(0, 15, 6.5)).toBe(0);
 });

@@ -14,18 +14,92 @@
   print-color-adjust: exact;
 }
 
+/* The title band: logo and name, then the title, on a light blue wash. */
 .head {
-  display: grid;
-  grid-template-columns: 5.5rem 1fr 5.5rem;
+  display: flex;
   align-items: center;
+  gap: 1.25rem;
   margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, #e0ecf8, #f3f8fd);
 }
 
 .head h1 {
-  text-align: center;
-  font-size: 20px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+
+.downpayment {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+}
+
+.chip {
+  display: inline-block;
+  min-width: 2.25rem;
+  margin-right: 0.25rem;
+  padding: 0 0.4rem;
+  background: #f4f4f5;
+  text-align: center;
+}
+
+.note {
+  margin-top: 1.5rem;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.note p {
+  margin: 0;
+}
+
+.financing {
+  margin-top: 1rem;
+  width: 75%;
+  border: 1.5px solid #18181b;
+  border-collapse: collapse;
+}
+
+.financing th {
+  text-align: left;
+  padding: 0.2rem 0.5rem;
+}
+
+.financing td {
+  padding: 0.1rem 0.5rem;
+}
+
+.financing td:first-child {
+  padding-left: 2.5rem;
+}
+
+.financing td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  margin-top: 1.75rem;
+}
+
+.signatures div {
+  display: grid;
+  gap: 3.5rem;
+}
+
+.signatures span {
+  border-top: 1.5px solid #18181b;
+  padding-top: 0.2rem;
+  text-align: center;
+  font-size: 11px;
 }
 
 .facts {
@@ -113,9 +187,17 @@
   font-weight: 700;
 }
 
+.schedule th {
+  border-bottom: 1px solid transparent;
+}
+
 .schedule tfoot td {
-  border-top: 1px solid #18181b;
+  border-top: 1.5px solid #18181b;
+  border-bottom: 3px solid #18181b;
   font-weight: 700;
+  font-size: 14px;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
 }
 
 @media print {

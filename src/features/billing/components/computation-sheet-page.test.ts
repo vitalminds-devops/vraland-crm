@@ -57,11 +57,16 @@ it("shows a saved 30-month term with Reservation and Balance outside the month c
   const html = await render();
   const rows = scheduleRows(html);
   expect(rows).toHaveLength(32);
-  expect(html).toContain("30 Months Downpayment");
-  expect(html).not.toContain("31 Months Downpayment");
+  expect(html).toContain("30 MONTHS DOWNPAYMENT");
+  expect(html).not.toContain("31 MONTHS DOWNPAYMENT");
   expect(rows?.[0]).toContain("Reservation Deposit");
   expect(rows?.[30]).toContain("<td>30</td>");
-  expect(rows?.[31]).toContain("<td>Balance</td>");
+  expect(rows?.[31]).toMatch(/<td>[0-9.]+ % Balance<\/td>/);
   expect(rows?.[31]).toContain("2,116,000.00");
   expect(html).toContain("2,461,000.00");
+  // As the sales team's sheet: the downpayment line, the notes, the financing estimates, signatures.
+  expect(html).toContain("% DOWNPAYMENT (Net of Selling");
+  expect(html).toContain("ESTIMATED FINANCING AMORTIZATIONS:");
+  expect(html).toContain("Pag-IBIG 15 years @ 4.5% assumed interest rate");
+  expect(html).toContain("Buyer&#x27;s signature over printed name");
 });

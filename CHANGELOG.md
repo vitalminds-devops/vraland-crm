@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The computation sheet follows the sales team's layout: a title band with the logo, the downpayment line (percent of the net price), due dates as 05-Nov-26, MCC and "85 % Balance" in the schedule, a bold total, the notes, estimated Bank and Pag-IBIG amortizations on the balance, and Prepared by and Conforme signature lines.
+- The computation sheet opens on the unit with its House improvement when it has one (the separate sheets stay in the Unit picker), lists HOUSE IMPROVEMENT under UNIT PRICE, and says where the MCC is paid (monthly installment or with balance), as on the sales team's sheet.
+
 ## [0.52.1] - 2026-12-11
 
 ### Changed

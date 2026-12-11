@@ -92,3 +92,20 @@ export function computationSheet(input: {
     rows,
   };
 }
+
+/** The financing options a computation sheet estimates: lender, years and assumed yearly rate. */
+export const FINANCING_ESTIMATES = [
+  { lender: "Bank", years: 15, rate: 6.5 },
+  { lender: "Pag-IBIG", years: 15, rate: 4.5 },
+] as const;
+
+/**
+ * The monthly amortization, in cents, to finance `principal` (cents) over `years` at a yearly
+ * `rate` percent: the standard loan payment, P × r / (1 − (1 + r)^−n), with r monthly.
+ */
+export function monthlyAmortization(principal: number, years: number, rate: number): number {
+  const months = years * 12;
+  const r = rate / 100 / 12;
+  if (!principal || !months) return 0;
+  return Math.round(r ? (principal * r) / (1 - (1 + r) ** -months) : principal / months);
+}

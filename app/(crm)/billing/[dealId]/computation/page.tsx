@@ -5,7 +5,11 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { VraMark } from "@/components/common/vra-mark";
 import { PrintButton } from "@/components/common/print-button";
-import { computationSheet } from "@/features/billing/lib/computation-sheet";
+import {
+  computationSheet,
+  FINANCING_ESTIMATES,
+  monthlyAmortization,
+} from "@/features/billing/lib/computation-sheet";
 import { mergeSchedules } from "@/features/billing/lib/payment-schedule";
 import { amount } from "@/features/billing/lib/format";
 import { splitLines } from "@/features/billing/lib/parking-lines";
@@ -22,8 +26,9 @@ const monthYear = new Intl.DateTimeFormat("en-US", {
   year: "2-digit",
   timeZone: "UTC",
 });
-/** "Dec-26", as the sales team writes due dates. */
-const due = (on: string) => monthYear.format(new Date(`${on}T00:00:00Z`)).replace(" ", "-");
+/** "05-Nov-26", as the sales team writes due dates. */
+const due = (on: string) =>
+  `${on.slice(8, 10)}-${monthYear.format(new Date(`${on}T00:00:00Z`)).replace(" ", "-")}`;
 const peso = (cents: number) => amount(cents / 100);
 const unique = (values: (string | null)[]) =>
   [...new Set(values.filter((value): value is string => Boolean(value)))].join(", ");
@@ -61,7 +66,8 @@ export default async function ComputationSheetPage({
       },
     ];
   });
-  const merge = merges.find((option) => option.id === line);
+  // A unit with House improvement opens on its merged sheet, as the sales team hands it out.
+  const merge = merges.find((option) => option.id === line) ?? (line ? undefined : merges[0]);
   const section = merge
     ? undefined
     : (bill.sections.find((option) => option.id === line) ?? bill.sections[0]);
@@ -85,6 +91,11 @@ export default async function ComputationSheetPage({
     miscOnBalance: picked.length > 0 && picked.every((each) => each.miscOnBalance),
   });
   const split = splitLines(lines);
+  // House improvement has its own row under the unit price, as on the sales team's sheet.
+  const improvement = lines
+    .filter((option) => option.houseImprovement)
+    .reduce((sum, option) => sum + Math.round(Number(option.unitPrice) * 100), 0);
+  const miscOnBalance = picked.length > 0 && picked.every((each) => each.miscOnBalance);
   const unitIds = [...new Set(lines.flatMap((option) => (option.unitId ? [option.unitId] : [])))];
   const sheetUnits = await getSheetUnits(unitIds);
   const applicant = bill.applicantDetails;
@@ -103,6 +114,13 @@ export default async function ComputationSheetPage({
   const numbers = sheet.rows.map((row) =>
     row.label === "Reservation" ? 0 : row.label === "Balance" ? "" : ++counted,
   );
+  // The downpayment (reservation and months) and the balance, each as a percent of the net price.
+  const balance = sheet.rows
+    .filter((row) => row.label === "Balance")
+    .reduce((sum, row) => sum + row.price, 0);
+  const downpayment = sheet.rows.reduce((sum, row) => sum + row.price, 0) - balance;
+  const percentOf = (cents: number) =>
+    sheet.net ? Number(((cents / sheet.net) * 100).toFixed(2)) : 0;
   const totals = sheet.rows.reduce(
     (sum, row) => ({
       price: sum.price + row.price,
@@ -139,9 +157,11 @@ export default async function ComputationSheetPage({
       </div>
       <article className={`${styles.sheet} mt-6 print:mt-0`}>
         <header className={styles.head}>
-          <div className="flex flex-col items-center gap-1">
-            <VraMark className="size-14" paper />
-            <span className="text-[11px] tracking-[0.2em] text-[#443086]">VRA LAND</span>
+          <div className="flex items-center gap-2">
+            <VraMark className="size-11" paper />
+            <span className="text-[15px] tracking-[0.08em] text-[#443086]">
+              <b>VRA</b> LAND
+            </span>
           </div>
           <h1>COMPUTATION SHEET</h1>
           <span />
@@ -167,10 +187,22 @@ export default async function ComputationSheetPage({
         <div className={styles.band} aria-hidden="true" />
         <table className={styles.prices}>
           <tbody>
-            <tr className={`${styles.strong} ${styles.ruled}`}>
+            <tr className={improvement ? styles.strong : `${styles.strong} ${styles.ruled}`}>
               <td colSpan={2}>UNIT PRICE</td>
-              <td>{peso(split.parking.length ? split.unitsTotal : sheet.selling)}</td>
+              <td>
+                {peso((split.parking.length ? split.unitsTotal : sheet.selling) - improvement)}
+              </td>
             </tr>
+            {improvement > 0 && (
+              <tr
+                className={
+                  split.parking.length ? styles.strong : `${styles.strong} ${styles.ruled}`
+                }
+              >
+                <td colSpan={2}>HOUSE IMPROVEMENT</td>
+                <td>{peso(improvement)}</td>
+              </tr>
+            )}
             {split.parking.length > 0 && (
               <tr className={styles.strong}>
                 <td colSpan={2}>PARKING</td>
@@ -182,43 +214,64 @@ export default async function ComputationSheetPage({
               <td>{peso(sheet.selling)}</td>
             </tr>
             <tr className={styles.muted}>
-              <td colSpan={2}>LESS{sheet.discountPercent ? `: ${sheet.discountPercent}%` : ""}</td>
-              <td>{peso(sheet.discount)}</td>
+              <td colSpan={2}>Less:{sheet.discountPercent ? ` ${sheet.discountPercent}%` : ""}</td>
+              <td>{sheet.discount ? peso(sheet.discount) : "-"}</td>
             </tr>
             <tr className={`${styles.strong} ${styles.ruled}`}>
               <td colSpan={2}>NET SELLING PRICE AFTER DISCOUNT</td>
               <td>{peso(sheet.net)}</td>
             </tr>
-            <tr>
-              <td>Add:</td>
-              <td>{vatRates(lines) || "No"} VAT</td>
-              <td>{sheet.vat ? peso(sheet.vat) : ""}</td>
+            <tr className={styles.muted}>
+              <td colSpan={2}>Add:</td>
+              <td />
             </tr>
+            {sheet.vat > 0 && (
+              <tr>
+                <td />
+                <td>{vatRates(lines)} VAT</td>
+                <td>{peso(sheet.vat)}</td>
+              </tr>
+            )}
             <tr>
               <td />
               <td>
                 {sheet.miscPercent ? `${sheet.miscPercent}% ` : ""}Miscellaneous Customer Charges
-                (MCC)
+                (MCC){" "}
+                {sheet.misc > 0 && (
+                  <span className="text-[11px] text-[#52525b]">
+                    ({miscOnBalance ? "with balance" : "monthly installment"})
+                  </span>
+                )}
               </td>
               <td>{peso(sheet.misc)}</td>
             </tr>
             <tr className={`${styles.strong} ${styles.total}`}>
-              <td colSpan={2}>TOTAL NET SELLING PRICE VRA RECEIVABLES</td>
+              <td colSpan={2}>TOTAL NET SELLING PRICE VRA LAND RECEIVABLE</td>
               <td>{peso(sheet.total)}</td>
             </tr>
           </tbody>
         </table>
 
         <div className={styles.band}>PAYMENT SCHEDULE</div>
+        {/* The downpayment: the reservation and the months, before the balance. */}
+        {downpayment > 0 && (
+          <p className={styles.downpayment}>
+            <span>
+              <b className={styles.chip}>{percentOf(downpayment)}</b> % DOWNPAYMENT (Net of Selling
+              Price after discount)
+            </span>
+            <b>{peso(downpayment)}</b>
+          </p>
+        )}
         <table className={styles.schedule}>
           <thead>
             <tr>
               <th />
-              <th>{months ? `${months} Months Downpayment` : "Payment"}</th>
-              <th>Due date</th>
-              <th>Amount</th>
-              <th>Misc</th>
-              <th>Total</th>
+              <th>{months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT"}</th>
+              <th>DUE DATE</th>
+              <th>AMOUNT</th>
+              <th>MCC</th>
+              <th>TOTAL</th>
             </tr>
           </thead>
           <tbody>
@@ -229,14 +282,14 @@ export default async function ComputationSheetPage({
                   {row.label === "Reservation"
                     ? "Reservation Deposit"
                     : row.label === "Balance"
-                      ? "Balance"
+                      ? `${percentOf(row.price)} % Balance`
                       : row.misc
                         ? "Monthly Downpayment + MCC"
                         : "Monthly Downpayment"}
                 </td>
                 <td>{due(row.dueOn)}</td>
                 <td>{peso(row.price)}</td>
-                <td>{row.misc ? peso(row.misc) : ""}</td>
+                <td>{row.misc ? peso(row.misc) : "-"}</td>
                 <td>{peso(row.total)}</td>
               </tr>
             ))}
@@ -244,7 +297,7 @@ export default async function ComputationSheetPage({
           <tfoot>
             <tr>
               <td />
-              <td>Total</td>
+              <td>TOTAL</td>
               <td />
               <td>{peso(totals.price)}</td>
               <td>{peso(totals.misc)}</td>
@@ -252,6 +305,53 @@ export default async function ComputationSheetPage({
             </tr>
           </tfoot>
         </table>
+
+        <div className={styles.note}>
+          <b>NOTE:</b>
+          <p>
+            Price is subject to change without prior notice. This table is for general reference
+            only.
+          </p>
+          <p>
+            Discounts may be conditional and are subject to change upon breach of such conditions.
+          </p>
+          <p>All check payments should be made payable to VRA LAND, INC.</p>
+          <p>
+            Reservation of units is subject to availability upon submission of the required
+            reservation documents and payment.
+          </p>
+        </div>
+
+        {balance > 0 && (
+          <table className={styles.financing}>
+            <thead>
+              <tr>
+                <th colSpan={2}>ESTIMATED FINANCING AMORTIZATIONS:</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FINANCING_ESTIMATES.map((option) => (
+                <tr key={option.lender}>
+                  <td>
+                    {option.lender} {option.years} years @ {option.rate}% assumed interest rate
+                  </td>
+                  <td>{peso(monthlyAmortization(balance, option.years, option.rate))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <div className={styles.signatures}>
+          <div>
+            <b>Prepared by:</b>
+            <span>Seller&apos;s signature over printed name</span>
+          </div>
+          <div>
+            <b>Conforme:</b>
+            <span>Buyer&apos;s signature over printed name</span>
+          </div>
+        </div>
       </article>
     </PageContainer>
   );
