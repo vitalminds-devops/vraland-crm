@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/utils/money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Car, FileDown } from "lucide-react";
@@ -430,10 +431,5 @@ function date(value: string | null): string | null {
 
 const label = (v: string) => v.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
-const money = (v: string | null, c: string) =>
-  v
-    ? new Intl.NumberFormat("en-PH", {
-        style: "currency",
-        currency: c,
-      }).format(Number(v))
-    : null;
+/** An amount as the opportunity shows it, two decimals; null when none is set. */
+const money = (v: string | null, c: string) => (v ? formatAmount(v, c) : null);

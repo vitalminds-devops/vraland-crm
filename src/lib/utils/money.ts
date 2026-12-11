@@ -25,6 +25,21 @@ export function formatAmount(
   return new Intl.NumberFormat("en-PH", { style: "currency", currency }).format(amount);
 }
 
+/** "₱6,200,000": rounded to whole pesos, for reports and rankings; null when there's no amount. */
+export function formatWholeMoney(
+  value: number | string | null | undefined,
+  currency = "PHP",
+): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return null;
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 /** Whole centavos, so amounts compare exactly ("100" and "100.004" are the same). */
 export function toCents(value: number | string): number;
 export function toCents(value: number | string | null | undefined): number | null;

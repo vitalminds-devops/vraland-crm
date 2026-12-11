@@ -1,3 +1,4 @@
+import { formatWholeMoney } from "@/lib/utils/money";
 import {
   Activity,
   CheckCircle2,
@@ -25,12 +26,7 @@ export default async function AgentReportPage({
   const filters = parseReportFilters(await searchParams);
   const [data, options] = await Promise.all([getAgentReport(filters), getReportOptions()]);
 
-  const money = (value: number) =>
-    new Intl.NumberFormat("en-PH", {
-      style: "currency",
-      currency: data.currency,
-      maximumFractionDigits: 0,
-    }).format(value);
+  const money = (value: number) => formatWholeMoney(value, data.currency) ?? "";
 
   const totals = data.agents.reduce(
     (acc, agent) => ({

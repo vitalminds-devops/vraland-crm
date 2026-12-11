@@ -1,3 +1,4 @@
+import { formatWholeMoney } from "@/lib/utils/money";
 import { CalendarClock, CheckCircle2, CircleDollarSign, Handshake, Layers } from "lucide-react";
 
 import { StatCard, StatStrip } from "@/components/common/stat-card";
@@ -19,12 +20,7 @@ export default async function SalesReportPage({
   const filters = parseReportFilters(await searchParams);
   const [data, options] = await Promise.all([getSalesReport(filters), getReportOptions()]);
 
-  const money = (value: number) =>
-    new Intl.NumberFormat("en-PH", {
-      style: "currency",
-      currency: data.currency,
-      maximumFractionDigits: 0,
-    }).format(value);
+  const money = (value: number) => formatWholeMoney(value, data.currency) ?? "";
   const closeDate = (value: string | null) =>
     value
       ? new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(

@@ -1,3 +1,4 @@
+import { formatAmount } from "@/lib/utils/money";
 import { ArimaForecastChart, ForecastChart } from "@/features/reports/components/report-charts";
 import { ListRow, RowList } from "@/components/common/list-row";
 import { StatCard, StatStrip } from "@/components/common/stat-card";
@@ -158,9 +159,4 @@ export default async function ForecastReportPage({
     </ReportShell>
   );
 }
-const currency = (code: string) => (value: number) =>
-  new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: code,
-    maximumFractionDigits: 2,
-  }).format(value);
+const currency = (code: string) => (value: number) => formatAmount(value, code) ?? "";

@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { formatAmount, formatMoney, formatMoneyShort, toAmount, toCents } from "./money";
+import {
+  formatAmount,
+  formatMoney,
+  formatMoneyShort,
+  formatWholeMoney,
+  toAmount,
+  toCents,
+} from "./money";
 
 it("formats pesos, dropping centavos on whole amounts", () => {
   expect(formatMoney(6200000)).toBe("₱6,200,000");
@@ -28,4 +35,11 @@ it("compares amounts in whole centavos", () => {
   expect(toCents("")).toBeNull();
   expect(toAmount(1234.5)).toBe("1234.50");
   expect(toAmount(null)).toBeNull();
+});
+
+it("rounds to whole pesos for reports, and gives nothing for no amount", () => {
+  expect(formatWholeMoney(6200000.5)).toBe("₱6,200,001");
+  expect(formatWholeMoney("145000")).toBe("₱145,000");
+  expect(formatWholeMoney(null)).toBeNull();
+  expect(formatWholeMoney("")).toBeNull();
 });

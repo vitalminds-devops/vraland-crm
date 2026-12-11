@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Money is formatted by the shared helpers everywhere: the opportunity page, Forecasting, Leaderboard and Sales performance no longer keep their own copies (no visible change).
+
 ## [0.54.0] - 2026-12-11
 
 ### Added
