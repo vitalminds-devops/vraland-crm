@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.1] - 2026-12-11
+
+### Fixed
+
+- VAT is spread evenly over the monthly downpayment, like the MCC, instead of landing on the Balance: Set months, Edit bill and the computation sheet follow it, and the schedule and sheet show a VAT column.
+
 ## [0.55.0] - 2026-12-11
 
 ### Added

@@ -691,6 +691,8 @@ export async function getDealBilling(dealId: string) {
         discount: toAmount(parts[index].discount / 100),
         /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
         misc: toAmount(parts[index].misc / 100),
+        /** Its VAT, spread over the monthly downpayment. */
+        vat: toAmount(parts[index].vat / 100),
         miscOnBalance: Boolean(line.miscOnBalance),
         reservationFee,
         monthlyAmortization,

@@ -76,3 +76,29 @@ it("keeps the MCC on the Balance when the line pays it there", () => {
     "10000.00",
   ]);
 });
+
+it("spreads the VAT over the months on top of the price, as Set months does", () => {
+  const saved = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "20000.00" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "40000.00" },
+    { label: "Month 2", dueOn: "2027-02-04", amount: "40000.00" },
+    { label: "Balance", dueOn: "2027-03-04", amount: "900000.00" },
+  ];
+  const rows = reschedule(
+    saved,
+    {
+      total: 112_000_000,
+      misc: 0,
+      vat: 12_000_000,
+      reservationFee: "20000",
+      monthlyAmortization: "40000",
+    },
+    0,
+  );
+  expect(rows.map((row) => row.amount)).toEqual([
+    "20000.00",
+    "100000.00",
+    "100000.00",
+    "900000.00",
+  ]);
+});

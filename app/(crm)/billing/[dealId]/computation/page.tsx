@@ -100,10 +100,11 @@ export default async function ComputationSheetPage({
   const totals = sheet.rows.reduce(
     (sum, row) => ({
       price: sum.price + row.price,
+      vat: sum.vat + row.vat,
       misc: sum.misc + row.misc,
       total: sum.total + row.total,
     }),
-    { price: 0, misc: 0, total: 0 },
+    { price: 0, vat: 0, misc: 0, total: 0 },
   );
 
   return (
@@ -239,6 +240,7 @@ export default async function ComputationSheetPage({
               <th>{months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT"}</th>
               <th>DUE DATE</th>
               <th>AMOUNT</th>
+              {sheet.vat > 0 && <th>VAT</th>}
               <th>MCC</th>
               <th>TOTAL</th>
             </tr>
@@ -252,12 +254,11 @@ export default async function ComputationSheetPage({
                     ? "Reservation Deposit"
                     : row.label === "Balance"
                       ? `${percentOf(row.price)} % Balance`
-                      : row.misc
-                        ? "Monthly Downpayment + MCC"
-                        : "Monthly Downpayment"}
+                      : `Monthly Downpayment${row.vat ? " + VAT" : ""}${row.misc ? " + MCC" : ""}`}
                 </td>
                 <td>{due(row.dueOn)}</td>
                 <td>{peso(row.price)}</td>
+                {sheet.vat > 0 && <td>{row.vat ? peso(row.vat) : "-"}</td>}
                 <td>{row.misc ? peso(row.misc) : "-"}</td>
                 <td>{peso(row.total)}</td>
               </tr>
@@ -269,6 +270,7 @@ export default async function ComputationSheetPage({
               <td>TOTAL</td>
               <td />
               <td>{peso(totals.price)}</td>
+              {sheet.vat > 0 && <td>{peso(totals.vat)}</td>}
               <td>{peso(totals.misc)}</td>
               <td>{peso(totals.total)}</td>
             </tr>

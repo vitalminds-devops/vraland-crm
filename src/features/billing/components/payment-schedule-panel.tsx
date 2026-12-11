@@ -2,7 +2,7 @@ import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toCents } from "@/lib/utils/money";
-import { spreadMisc } from "../lib/computation-sheet";
+import { spreadMisc, spreadVat } from "../lib/computation-sheet";
 import { calendarDate, peso } from "../lib/format";
 import {
   scheduleCents,
@@ -36,6 +36,7 @@ export function PaymentSchedulePanel({
     total: string;
     monthlyAmortization: string | null;
     misc: string;
+    vat: string;
     miscOnBalance: boolean;
     paid: string;
     schedule: readonly ScheduleRow[];
@@ -48,6 +49,8 @@ export function PaymentSchedulePanel({
   const statuses = scheduleStatuses(rows, paid, manilaToday());
   const mismatch = saved && scheduleCents(rows) !== toCents(total);
   const rowMisc = spreadMisc(rows, toCents(section.misc) ?? 0, section.miscOnBalance);
+  const vatCents = toCents(section.vat) ?? 0;
+  const rowVat = spreadVat(rows, vatCents);
   const cell = "hidden px-4 py-2.5 text-right whitespace-nowrap sm:table-cell";
   return (
     <Panel
@@ -64,6 +67,7 @@ export function PaymentSchedulePanel({
             total={total}
             monthlyAmortization={section.monthlyAmortization}
             misc={section.misc}
+            vat={section.vat}
             miscOnBalance={section.miscOnBalance}
           />
         )
@@ -89,6 +93,11 @@ export function PaymentSchedulePanel({
                 <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
                   Price
                 </th>
+                {vatCents > 0 && (
+                  <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
+                    VAT
+                  </th>
+                )}
                 <th scope="col" className="hidden px-4 py-2 text-right font-normal sm:table-cell">
                   MCC
                 </th>
@@ -108,8 +117,9 @@ export function PaymentSchedulePanel({
                     <td className="px-4 py-2.5 whitespace-nowrap">{calendarDate(row.dueOn)}</td>
                     <td className="px-4 py-2.5 break-words">{row.label}</td>
                     <td className={cell}>
-                      {peso(((toCents(row.amount) ?? 0) - rowMisc[index]) / 100)}
+                      {peso(((toCents(row.amount) ?? 0) - rowMisc[index] - rowVat[index]) / 100)}
                     </td>
+                    {vatCents > 0 && <td className={cell}>{peso(rowVat[index] / 100)}</td>}
                     <td className={cell}>{peso(rowMisc[index] / 100)}</td>
                     <td className="px-4 py-2.5 text-right font-medium whitespace-nowrap">
                       {peso(row.amount)}
