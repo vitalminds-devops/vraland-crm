@@ -217,12 +217,13 @@ it("saves the building, parking quantity, and authoritative total before moving"
   );
 });
 
-it("blocks a lead without a newly selected unit before saving files or changing stage", async () => {
+it("blocks a lead with no unit or parking picked before saving files or changing stage", async () => {
   const form = leadForm();
   form.delete("unitIds");
+  form.delete("parkingSlotIds");
   expect(await openOpportunity(form)).toMatchObject({
     success: false,
-    error: { message: "Select at least one unit." },
+    error: { message: "Select a unit or parking slot." },
   });
   expect(inventory.put).not.toHaveBeenCalled();
   expect(inventory.updates).toEqual([]);

@@ -14,12 +14,15 @@ export function OpportunityEstimatePanel({
   estimate,
   propertyId,
   unitIds,
+  hasParking,
   onUnitIdsChange,
   droppedPicks,
 }: {
   estimate: OpportunityEstimate | null;
   propertyId: string | null;
   unitIds: string[];
+  /** Parking alone is enough to work out a total. */
+  hasParking: boolean;
   onUnitIdsChange: (ids: string[]) => void;
   droppedPicks: number;
 }) {
@@ -47,10 +50,10 @@ export function OpportunityEstimatePanel({
                 </button>
               )}
             </>
-          ) : propertyId && unitIds.length ? (
+          ) : propertyId && (unitIds.length || hasParking) ? (
             "Calculating…"
           ) : (
-            "Select a property and unit to see the total."
+            "Select a unit or parking to see the total."
           )}
         </p>
       )}

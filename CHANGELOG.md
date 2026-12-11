@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.6] - 2026-12-11
+
+### Changed
+
+- A lead can move to Opportunity with parking only; a unit is no longer required.
+
+### Fixed
+
+- Moving to Reservation and to Won checks the reservation and monthly fees set on the bill, when every line sets them, instead of the quote's. A deal whose bill set a parking slot's fee to ₱0 no longer stays stuck in Opportunity.
+
 ## [0.55.5] - 2026-12-11
 
 ### Fixed

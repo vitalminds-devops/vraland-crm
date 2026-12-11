@@ -361,7 +361,7 @@ export function OpportunityDialog({
   const selectionKey = JSON.stringify([developmentId, propertyId, unitIds, parkingSlotIds]);
   const currentEstimate = estimate?.key === selectionKey ? estimate.result : null;
   useEffect(() => {
-    if (step !== 4 || !propertyId || !unitIds.length) return;
+    if (step !== 4 || !propertyId || (!unitIds.length && !parkingSlotIds.length)) return;
     let live = true;
     getOpportunityEstimate({ developmentId, propertyId, unitIds, parkingSlotIds }, dealId)
       .then((result) => {
@@ -425,10 +425,10 @@ export function OpportunityDialog({
       if (budget) setStep(4);
       return;
     }
-    if (!propertyId || !unitIds.length || !currentEstimate?.success) {
+    if (!propertyId || (!unitIds.length && !parkingSlotIds.length) || !currentEstimate?.success) {
       showMoveError(
-        "Select a unit",
-        "Choose an available unit before moving this lead to Opportunity.",
+        "Select a unit or parking",
+        "Choose an available unit or parking slot before moving this lead to Opportunity.",
       );
       return;
     }
@@ -690,6 +690,7 @@ export function OpportunityDialog({
                     estimate={currentEstimate}
                     propertyId={propertyId}
                     unitIds={unitIds}
+                    hasParking={parkingSlotIds.length > 0}
                     onUnitIdsChange={setUnitIds}
                     droppedPicks={droppedPicks}
                   />
@@ -734,7 +735,11 @@ export function OpportunityDialog({
                       ) : (
                         <Button
                           type="submit"
-                          disabled={pending || !unitIds.length || !currentEstimate?.success}
+                          disabled={
+                            pending ||
+                            (!unitIds.length && !parkingSlotIds.length) ||
+                            !currentEstimate?.success
+                          }
                         >
                           {pending ? "Saving…" : "Move to Opportunity"}
                         </Button>

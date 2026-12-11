@@ -3,9 +3,9 @@ import { z } from "zod";
 export const opportunitySelectionSchema = z.object({
   developmentId: z.uuid({ error: "Select a development." }),
   propertyId: z.uuid({ error: "Select a property." }),
+  // Units may be left out when parking is picked; estimateSelection needs one or the other.
   unitIds: z
     .array(z.uuid())
-    .min(1, "Select at least one unit.")
     .max(50)
     .refine((ids) => new Set(ids).size === ids.length, "Select each unit only once."),
   parkingSlotIds: z
@@ -28,7 +28,8 @@ export function opportunityPrice(
   const toCents = (price: string | null) => Math.round(Number(price) * 100);
   const unitCents = unitPrices.map(toCents);
   const slotCents = slotPrices.map(toCents);
-  if (!unitCents.length || unitCents.some((cents) => !(cents > 0))) return null;
+  if (!unitCents.length && !slotCents.length) return null;
+  if (unitCents.some((cents) => !(cents > 0))) return null;
   if (slotCents.some((cents) => !(cents > 0))) return null;
   const units = unitCents.reduce((sum, cents) => sum + cents, 0);
   const parking = slotCents.reduce((sum, cents) => sum + cents, 0);

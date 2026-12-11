@@ -171,6 +171,9 @@ export async function estimateSelection(
 ) {
   if (!context.permissions.has("properties.view"))
     return { success: false as const, message: "You cannot select units in this property." };
+  // Parking alone is a sale too; nothing at all is not.
+  if (!input.unitIds.length && !input.parkingSlotIds.length)
+    return { success: false as const, message: "Select a unit or parking slot." };
   const buildings = await getPropertiesForDevelopment(context, input.developmentId);
   const building = buildings.find((row) => row.id === input.propertyId);
   if (!building)

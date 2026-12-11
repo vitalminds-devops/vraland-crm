@@ -21,8 +21,24 @@ it("opens each gate with its own payment type or a full payment", () => {
 it("needs reservation payments to add up to the reservation fee", () => {
   const { sql } = render(dealReservationPaid);
   expect(sql).toContain(
-    `p."classification" = $2), 0) >= greatest(coalesce(coalesce("deals"."reservation_fee"`,
+    `p."classification" = $2), 0) >= greatest(coalesce((select case when count(*) > 0`,
   );
+  // Without fees on every bill line, the quote's: the deal's own fee first.
+  expect(sql).toContain(`coalesce(coalesce("deals"."reservation_fee"`);
+});
+
+it("takes the fees set on every bill line before the quote, for both gates", () => {
+  for (const [gate, column] of [
+    [dealReservationPaid, "reservation_fee"],
+    [dealFirstMonthPaid, "monthly_amortization"],
+  ] as const) {
+    const { sql } = render(gate);
+    expect(sql).toContain(
+      `case when count(*) > 0 and count(*) = count(bi."${column}") then sum(bi."${column}") end`,
+    );
+    expect(sql).toContain(`where b."deal_id" = "deals"."id")`);
+    expect(sql.indexOf(`count(bi."${column}")`)).toBeLessThan(sql.indexOf(`"deals"."${column}"`));
+  }
 });
 
 it("adds each parking slot's reservation fee", () => {

@@ -31,7 +31,6 @@ it("requires a building and unique unit and parking IDs", () => {
   const selection = { developmentId: id, propertyId: id, unitIds: [id], parkingSlotIds: [id] };
   expect(opportunitySelectionSchema.safeParse(selection).success).toBe(true);
   for (const invalid of [
-    { unitIds: [] },
     { unitIds: [id, id] },
     { propertyId: "" },
     { parkingSlotIds: ["invalid"] },
@@ -93,4 +92,21 @@ it("adds the units' House improvement prices to the total, kept apart", () => {
     houseImprovement: "500000.00",
     total: "2650000.00",
   });
+});
+
+it("prices parking alone, and nothing for an empty pick", () => {
+  expect(opportunityPrice([], ["350000"])).toMatchObject({
+    units: "0.00",
+    parking: "350000.00",
+    total: "350000.00",
+  });
+  expect(opportunityPrice([], [])).toBeNull();
+  expect(
+    opportunitySelectionSchema.safeParse({
+      developmentId: "00000000-0000-4000-8000-000000000001",
+      propertyId: "00000000-0000-4000-8000-000000000002",
+      unitIds: [],
+      parkingSlotIds: ["00000000-0000-4000-8000-000000000003"],
+    }).success,
+  ).toBe(true);
 });
