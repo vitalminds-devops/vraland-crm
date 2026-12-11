@@ -579,6 +579,7 @@ async function recordPaymentAs(
           miscellaneousFee: billItems.miscellaneousFee,
           reservationFee: billItems.reservationFee,
           monthlyAmortization: billItems.monthlyAmortization,
+          houseImprovement: billItems.houseImprovement,
         })
         .from(billItems)
         .where(eq(billItems.billId, bill.id))
@@ -603,18 +604,19 @@ async function recordPaymentAs(
           .from(payments)
           .where(and(eq(payments.billItemId, lines[index].id), isNull(payments.deletedAt)));
         balance = part / 100 - Number(line.paid);
-        // The line's own terms, else its share of the opportunity's.
+        // The line's own terms, else its share of the opportunity's; a House improvement has its
+        // own or none, never a share of the units' and parking's quote.
         const own = lines[index];
         fee =
           own.reservationFee !== null
             ? Number(own.reservationFee)
-            : whole
+            : !own.houseImprovement && whole
               ? (fee * part) / whole
               : 0;
         monthly =
           own.monthlyAmortization !== null
             ? Number(own.monthlyAmortization)
-            : whole
+            : !own.houseImprovement && whole
               ? (monthly * part) / whole
               : 0;
         feePaid = Number(line.reservation);

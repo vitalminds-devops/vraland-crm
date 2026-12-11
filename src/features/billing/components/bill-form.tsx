@@ -40,8 +40,6 @@ type BillInitial = {
   applicantAsOf?: string;
   /** House improvement lines the bill's units now have but the bill doesn't, to add on request. */
   houseImprovementToAdd?: BillLine[];
-  quotedReservation?: boolean;
-  quotedMonthly?: boolean;
 };
 
 /** Opens the bill form in a dialog, for a bill that already exists. */
@@ -144,8 +142,9 @@ export function BillForm({
               ...line,
               miscellaneousFee: line.miscellaneousFee || 0,
               vatRate: line.vatRate || 0,
-              reservationFee: line.reservationFee ?? "",
-              monthlyAmortization: line.monthlyAmortization ?? "",
+              // A cleared Reservation or Monthly is 0, as it shows; never a share of the quote.
+              reservationFee: line.reservationFee || "0",
+              monthlyAmortization: line.monthlyAmortization || "0",
             })),
             reservationDiscount: reservationDiscount || 0,
             notes,
@@ -268,14 +267,14 @@ export function BillForm({
                     )}
                   </label>
                 </div>
-                {/* This line's own terms; blank takes its share of the quote. */}
+                {/* This line's own terms; left empty, they are 0. */}
                 <div className="grid grid-cols-2 gap-3 border-border/60 @min-[44rem]:border-l @min-[44rem]:pl-4">
                   <label className={fieldClass}>
                     <span className={labelClass}>Reservation (₱)</span>
                     <MoneyInput
                       value={line.reservationFee ?? ""}
                       onValueChange={(value) => setLine(index, "reservationFee", value)}
-                      placeholder={initial.quotedReservation ? "Auto" : "0"}
+                      placeholder="0"
                     />
                   </label>
                   <label className={fieldClass}>
@@ -283,7 +282,7 @@ export function BillForm({
                     <MoneyInput
                       value={line.monthlyAmortization ?? ""}
                       onValueChange={(value) => setLine(index, "monthlyAmortization", value)}
-                      placeholder={initial.quotedMonthly ? "Auto" : "0"}
+                      placeholder="0"
                     />
                   </label>
                 </div>

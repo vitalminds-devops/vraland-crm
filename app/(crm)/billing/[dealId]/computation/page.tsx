@@ -169,7 +169,7 @@ export default async function ComputationSheetPage({
 
         <dl className={styles.facts}>
           <dt>Name of Buyer:</dt>
-          <dd style={{ gridColumn: "span 3" }}>{buyer}</dd>
+          <dd className={styles.wide}>{buyer}</dd>
           <dt>Project:</dt>
           <dd>{bill.developmentName}</dd>
           <dt>Unit type:</dt>
@@ -179,9 +179,7 @@ export default async function ComputationSheetPage({
           <dt>Floor Area:</dt>
           <dd>{area ? `${Number(area.toFixed(2))} sq m` : ""}</dd>
           <dt>Unit No.:</dt>
-          <dd style={{ gridColumn: "span 3" }}>
-            {unique(sheetUnits.map((unit) => unit.code)) || lines[0]?.unitLabel}
-          </dd>
+          <dd>{unique(sheetUnits.map((unit) => unit.code)) || lines[0]?.unitLabel}</dd>
         </dl>
 
         <div className={styles.band} aria-hidden="true" />

@@ -127,7 +127,7 @@ const rowOrder = (label: string) =>
 /**
  * Several lines' schedules as one (a unit and its House improvement, on one computation sheet):
  * rows of the same name add up (Reservation with Reservation, Month 3 with Month 3), each dated
- * by the earliest of them.
+ * by the earliest of them, except the Balance, dated by the latest (after the last month).
  */
 export function mergeSchedules(schedules: readonly (readonly ScheduleRow[])[]): ScheduleRow[] {
   const merged = new Map<string, ScheduleRow>();
@@ -138,7 +138,15 @@ export function mergeSchedules(schedules: readonly (readonly ScheduleRow[])[]): 
       seen
         ? {
             label: row.label,
-            dueOn: seen.dueOn < row.dueOn ? seen.dueOn : row.dueOn,
+            // The Balance falls due last, after every month; other rows by their earliest date.
+            dueOn:
+              row.label === "Balance"
+                ? seen.dueOn > row.dueOn
+                  ? seen.dueOn
+                  : row.dueOn
+                : seen.dueOn < row.dueOn
+                  ? seen.dueOn
+                  : row.dueOn,
             amount: toAmount(((toCents(seen.amount) ?? 0) + (toCents(row.amount) ?? 0)) / 100),
           }
         : { ...row },
@@ -146,5 +154,22 @@ export function mergeSchedules(schedules: readonly (readonly ScheduleRow[])[]): 
   }
   return [...merged.values()].sort(
     (a, b) => rowOrder(a.label) - rowOrder(b.label) || a.dueOn.localeCompare(b.dueOn),
+  );
+}
+
+/**
+ * A line with no monthly payments (say, a House improvement sold with its unit) pays its Balance
+ * together with the unit's: dated as the unit's Balance (else its last payment) when that comes
+ * later. A schedule with months of its own is left as it is.
+ */
+export function withUnitBalanceDate(
+  rows: readonly ScheduleRow[],
+  unitRows: readonly ScheduleRow[],
+): ScheduleRow[] {
+  const monthly = rows.some((row) => row.label !== "Reservation" && row.label !== "Balance");
+  const last = unitRows.findLast((row) => row.label === "Balance") ?? unitRows.at(-1);
+  if (monthly || !last) return [...rows];
+  return rows.map((row) =>
+    row.label === "Balance" && last.dueOn > row.dueOn ? { ...row, dueOn: last.dueOn } : row,
   );
 }

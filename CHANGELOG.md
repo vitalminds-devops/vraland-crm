@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Edit bill: an empty Reservation or Monthly saves as 0 (it showed "Auto" and came back as a share of the quote), so a line's monthly can be set to zero.
+- A House improvement never takes a share of the units' quoted reservation fee or monthly amortization: it has its own, or none, in Billing, its Fit-out agreement and the payment rules.
+- A House improvement with no monthly payments pays its Balance together with its unit's Balance (after the unit's last month), not a month after the reservation, in Billing and in the Fit-out agreement; a schedule set in Edit schedule is kept as set.
+- The merged computation sheet dates the combined Balance after the last month, as on the sales team's sheet.
+- The computation sheet lines up: the buyer and unit details run full width with labels in two even columns and every box the same size, the downpayment amount lines up with the other amounts, and on a phone the details stack and the schedule scrolls within the sheet.
+
 ## [0.53.0] - 2026-12-11
 
 ### Changed

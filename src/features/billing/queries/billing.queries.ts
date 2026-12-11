@@ -29,7 +29,7 @@ import {
 } from "@/lib/permissions/policy";
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate, manilaToday } from "@/lib/utils/manila-time";
-import { defaultSchedule } from "../lib/payment-schedule";
+import { defaultSchedule, withUnitBalanceDate } from "../lib/payment-schedule";
 import {
   lineTotals,
   missingHouseImprovement,
@@ -655,12 +655,16 @@ export async function getDealBilling(dealId: string) {
   // them filled in, so saving keeps them as the line's own.
   const billLines = listed.map((line, index) => ({
     ...line,
-    reservationFee: line.reservationFee ?? shareAmount(row.reservationFee, totals[index], whole),
+    // A House improvement has its own terms (else 0); the quote's are the units' and parking's.
+    reservationFee:
+      line.reservationFee ??
+      (line.houseImprovement ? null : shareAmount(row.reservationFee, totals[index], whole)),
     monthlyAmortization:
-      line.monthlyAmortization ?? shareAmount(row.monthlyAmortization, totals[index], whole),
+      line.monthlyAmortization ??
+      (line.houseImprovement ? null : shareAmount(row.monthlyAmortization, totals[index], whole)),
   }));
   // Each unit and parking slot is billed on its own: its schedule, payments and balance.
-  const sections = billLines.flatMap((line, index) => {
+  const lineSections = billLines.flatMap((line, index) => {
     if (!line.id) return [];
     const total = totals[index];
     const { reservationFee = null, monthlyAmortization = null } = line;
@@ -695,6 +699,25 @@ export async function getDealBilling(dealId: string) {
         saved: own.length > 0,
       },
     ];
+  });
+  // A House improvement with no monthly payments pays its Balance with its unit's Balance, not a
+  // month after the reservation; a schedule staff saved is kept as they set it.
+  const lineOf = new Map(billLines.map((line) => [line.id, line]));
+  const sections = lineSections.map((section) => {
+    const line = lineOf.get(section.id);
+    if (!line?.houseImprovement || !line.unitId) return section;
+    const unit = lineSections.find((other) => {
+      const otherLine = lineOf.get(other.id);
+      return (
+        otherLine !== undefined &&
+        otherLine.unitId === line.unitId &&
+        !otherLine.houseImprovement &&
+        !otherLine.parking
+      );
+    });
+    if (!unit) return section;
+    const suggested = withUnitBalanceDate(section.suggested, unit.schedule);
+    return { ...section, suggested, schedule: section.saved ? section.schedule : suggested };
   });
   // A bill made before its units' types had a House improvement can add those lines.
   const billedUnitIds = [

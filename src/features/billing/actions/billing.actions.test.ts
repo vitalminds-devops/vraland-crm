@@ -958,3 +958,42 @@ it("refuses to take a unit with payments off the bill", async () => {
   });
   expect(mock.writes.some((write) => write.table === billItems)).toBe(false);
 });
+
+it("holds a House improvement with no fee of its own to none, not a share of the units' fee", async () => {
+  const line = "4c1d2e3f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+  mock.reads = [
+    [{ dealId: input.dealId }],
+    [{ id: "bill", dealId: input.dealId, total: "2000", reservationDiscount: "0" }],
+    // The opportunity was quoted a ₱1,000 reservation fee (the unit's).
+    [{ paid: "0", reservationFee: "1000", reservationPaid: "0" }],
+    [
+      {
+        id: line,
+        unitPrice: "1000",
+        vatRate: "0",
+        miscellaneousFee: "0",
+        reservationFee: null,
+        monthlyAmortization: null,
+        houseImprovement: true,
+      },
+      {
+        id: "unit",
+        unitPrice: "1000",
+        vatRate: "0",
+        miscellaneousFee: "0",
+        reservationFee: "1000",
+      },
+    ],
+    [{ paid: "0", reservation: "0" }],
+    stages,
+  ];
+  // A ₱100 reservation on the House improvement is not held to half of the unit's ₱1,000 fee.
+  expect(
+    (
+      await recordPayment(
+        { ...paymentInput, billItemId: line, amount: 100, classification: "reservation" },
+        transactionSlip(),
+      )
+    ).success,
+  ).toBe(true);
+});

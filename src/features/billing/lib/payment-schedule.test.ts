@@ -6,6 +6,7 @@ import {
   MAX_SCHEDULE_ROWS,
   scheduleCents,
   mergeSchedules,
+  withUnitBalanceDate,
   rowPaidBy,
   scheduleStatuses,
 } from "./payment-schedule";
@@ -205,4 +206,36 @@ it("merges a unit's and its House improvement's schedules row by row", () => {
     { label: "Month 2", dueOn: "2027-02-04", amount: "16366.66" },
     { label: "Balance", dueOn: "2027-02-04", amount: "500000.00" },
   ]);
+});
+
+it("dates a merged Balance after the last month, as the unit's own Balance falls", () => {
+  const unit = [
+    { label: "Reservation", dueOn: "2026-11-05", amount: "15000.00" },
+    { label: "Month 1", dueOn: "2026-12-05", amount: "11000.00" },
+    { label: "Balance", dueOn: "2029-06-05", amount: "1455000.00" },
+  ];
+  // A House improvement with no monthly payments: one Balance, due a month after the reservation.
+  const improvement = [{ label: "Balance", dueOn: "2026-12-05", amount: "500000.00" }];
+  expect(mergeSchedules([unit, improvement]).at(-1)).toEqual({
+    label: "Balance",
+    dueOn: "2029-06-05",
+    amount: "1955000.00",
+  });
+});
+
+it("lets a line with no months pay its Balance with its unit's Balance", () => {
+  const unit = [
+    { label: "Reservation", dueOn: "2026-11-05", amount: "15000.00" },
+    { label: "Month 1", dueOn: "2026-12-05", amount: "11000.00" },
+    { label: "Balance", dueOn: "2029-06-05", amount: "1455000.00" },
+  ];
+  expect(
+    withUnitBalanceDate([{ label: "Balance", dueOn: "2026-12-05", amount: "535000.00" }], unit),
+  ).toEqual([{ label: "Balance", dueOn: "2029-06-05", amount: "535000.00" }]);
+  // A line with months of its own keeps its dates.
+  const monthly = [
+    { label: "Month 1", dueOn: "2026-12-05", amount: "9166.67" },
+    { label: "Balance", dueOn: "2027-01-05", amount: "1000.00" },
+  ];
+  expect(withUnitBalanceDate(monthly, unit)).toEqual(monthly);
 });

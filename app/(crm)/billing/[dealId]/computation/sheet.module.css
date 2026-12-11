@@ -31,11 +31,13 @@
   letter-spacing: 0.02em;
 }
 
+/* Padded like the table cells, so its amount lines up with every amount column. */
 .downpayment {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 0 0 0.75rem;
+  padding: 0 0.5rem;
   font-weight: 700;
 }
 
@@ -102,12 +104,19 @@
   font-size: 11px;
 }
 
+/* The buyer and unit details, as wide as the sheet so they line up with the bands; each label
+   column is one fixed width, so every box starts and ends on the same line. */
 .facts {
   display: grid;
-  grid-template-columns: max-content 1fr max-content 1fr;
-  gap: 0.35rem 0.75rem;
-  margin: 0 auto 1.25rem;
-  max-width: 38rem;
+  grid-template-columns: 8rem minmax(0, 1fr) 7rem minmax(0, 1fr);
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 1.25rem;
+  align-items: center;
+}
+
+/* Name of Buyer: from its label to the right edge, in either layout. */
+.wide {
+  grid-column: 2 / -1;
 }
 
 .facts dt {
@@ -116,11 +125,14 @@
 }
 
 .facts dd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.6rem;
   border: 1px solid #a1a1aa;
   background: #f4f4f5;
   padding: 0 0.5rem;
   text-align: center;
-  min-height: 1.4rem;
 }
 
 .band {
@@ -198,6 +210,24 @@
   font-size: 14px;
   padding-top: 0.35rem;
   padding-bottom: 0.35rem;
+}
+
+/* Phones: the details stack into two columns, the sheet's margins shrink, and the wide schedule
+   scrolls inside the sheet instead of spilling off the page. Print keeps the full layout. */
+@media screen and (max-width: 40rem) {
+  .sheet {
+    padding: 1.25rem 1rem;
+    overflow-x: auto;
+  }
+  .facts {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+  .facts dt {
+    text-align: left;
+  }
+  .head h1 {
+    font-size: 18px;
+  }
 }
 
 @media print {

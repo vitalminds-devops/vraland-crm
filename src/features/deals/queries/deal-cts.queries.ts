@@ -24,7 +24,7 @@ import { hasPermission } from "@/lib/permissions/policy";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { toAmount } from "@/lib/utils/money";
 import { lineTotals, shareAmount, shareSchedule } from "@/features/billing/lib/bill-lines";
-import { defaultSchedule } from "@/features/billing/lib/payment-schedule";
+import { defaultSchedule, withUnitBalanceDate } from "@/features/billing/lib/payment-schedule";
 import { isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
 import { forLine, latestBuyer, unitArea, type CtsInput } from "../lib/cts";
@@ -217,23 +217,48 @@ export async function getDealCts(id: string, lineId?: string | null) {
   // whole-bill schedule from before, else one made from its part of the quoted terms.
   const totals = lineTotals(lines, record.bill.reservationDiscount).map((line) => line.total);
   const whole = totals.reduce((sum, total) => sum + total, 0);
-  const part = totals[lines.indexOf(chosen)];
-  const own = savedSchedule.filter((row) => row.billItemId === chosen.id);
+  // A line's schedule as Billing shows it: the one staff saved, else its part of a whole-bill
+  // schedule from before, else one made from its part of the quoted terms.
   const shared = savedSchedule.filter((row) => !row.billItemId);
-  const schedule = own.length
-    ? own
-    : shared.length
-      ? shareSchedule(shared, part, whole)
-      : defaultSchedule({
-          total: toAmount(part / 100),
-          reservationFee: chosen.reservationFee ?? shareAmount(record.reservationFee, part, whole),
-          monthlyAmortization:
-            chosen.monthlyAmortization ?? shareAmount(record.monthlyAmortization, part, whole),
-          startOn:
-            paid.find((payment) => payment.classification === "reservation")?.paidOn ??
-            paid[0]?.paidOn ??
-            manilaToday(),
-        });
+  const startOn =
+    paid.find((payment) => payment.classification === "reservation")?.paidOn ??
+    paid[0]?.paidOn ??
+    manilaToday();
+  const scheduleOf = (line: (typeof lines)[number]) => {
+    const part = totals[lines.indexOf(line)];
+    const own = savedSchedule.filter((row) => row.billItemId === line.id);
+    return {
+      saved: own.length > 0,
+      rows: own.length
+        ? own
+        : shared.length
+          ? shareSchedule(shared, part, whole)
+          : defaultSchedule({
+              total: toAmount(part / 100),
+              // A House improvement has its own terms (else 0), never a share of the quote.
+              reservationFee:
+                line.reservationFee ??
+                (line.houseImprovement ? null : shareAmount(record.reservationFee, part, whole)),
+              monthlyAmortization:
+                line.monthlyAmortization ??
+                (line.houseImprovement
+                  ? null
+                  : shareAmount(record.monthlyAmortization, part, whole)),
+              startOn,
+            }),
+    };
+  };
+  const chosenSchedule = scheduleOf(chosen);
+  // A House improvement with no monthly payments pays its Balance with its unit's, as in Billing.
+  const unitLine = chosen.houseImprovement
+    ? lines.find(
+        (line) => line.unitId === chosen.unitId && !line.houseImprovement && line.id !== chosen.id,
+      )
+    : undefined;
+  const schedule =
+    unitLine && !chosenSchedule.saved
+      ? withUnitBalanceDate(chosenSchedule.rows, scheduleOf(unitLine).rows)
+      : chosenSchedule.rows;
   const unitRows = chosen.unitId
     ? await db
         .select({
