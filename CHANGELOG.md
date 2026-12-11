@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Computation sheet: a unit with House improvement can be shown with it on one sheet ("Unit 508 + House improvement" in the Unit picker): both lines' prices and totals, and their schedules added row by row.
+
+### Changed
+
+- Unit and parking types take the Miscellaneous fee as an amount in pesos, not a percent of the price, for the unit and its House improvement; new bills use it as is. Run migration 0121, which turns each type's percent into the amount it gave.
+- Roles & permissions describes everything each permission now covers: View billing (Paperwork's ARs, LOIs and contracts to sell, the computation sheet), Manage bills and payments (Edit schedule and MCC placement, moving payments, Void AR, AR and LOI templates), Manage prices (VAT rates and miscellaneous fees), Edit developments (CTS and Fit-out templates), and the dashboard's figures and properties panels.
+
+### Fixed
+
+- A deleted opportunity's payments no longer open an AR or LOI by link.
+
 ## [0.51.0] - 2026-12-11
 
 ### Added

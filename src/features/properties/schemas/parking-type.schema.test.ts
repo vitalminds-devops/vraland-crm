@@ -23,7 +23,7 @@ it("reads a parking type from form text, blank amounts as none", () => {
     reservationFee: null,
     monthlyAmortization: 4500,
     vatRate: null,
-    miscellaneousRate: null,
+    miscellaneousFee: null,
   });
 });
 
@@ -35,13 +35,10 @@ it("refuses a nameless type, an odd size or a negative price", () => {
   expect(parkingTypeSchema.safeParse({ ...base, price: -1 }).success).toBe(false);
 });
 
-it("takes VAT and miscellaneous fee as percents up to 100", () => {
+it("takes VAT as a percent up to 100 and the miscellaneous fee in pesos", () => {
   const base = { propertyId, name: "Standard", w: 2.5, h: 5 };
-  expect(parkingTypeSchema.parse({ ...base, vatRate: "12", miscellaneousRate: "7" })).toMatchObject(
-    {
-      vatRate: 12,
-      miscellaneousRate: 7,
-    },
-  );
+  expect(
+    parkingTypeSchema.parse({ ...base, vatRate: "12", miscellaneousFee: "24500" }),
+  ).toMatchObject({ vatRate: 12, miscellaneousFee: 24500 });
   expect(parkingTypeSchema.safeParse({ ...base, vatRate: "120" }).success).toBe(false);
 });

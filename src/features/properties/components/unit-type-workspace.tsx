@@ -82,10 +82,10 @@ export function UnitTypeWorkspace({
   );
   // Percents of the price that new bills start with; blank leaves the bill's default.
   const [vatRate, setVatRate] = useState(amount(from?.vatRate));
-  const [miscellaneousRate, setMiscellaneousRate] = useState(amount(from?.miscellaneousRate));
+  const [miscellaneousFee, setMiscellaneousFee] = useState(amount(from?.miscellaneousFee));
   const [hiVatRate, setHiVatRate] = useState(amount(from?.houseImprovementVatRate));
-  const [hiMiscellaneousRate, setHiMiscellaneousRate] = useState(
-    amount(from?.houseImprovementMiscellaneousRate),
+  const [hiMiscellaneousFee, setHiMiscellaneousFee] = useState(
+    amount(from?.houseImprovementMiscellaneousFee),
   );
   const removeHouseImprovement = () => {
     setHouseImprovement(false);
@@ -93,7 +93,7 @@ export function UnitTypeWorkspace({
     setHiReservationFee("");
     setHiMonthlyAmortization("");
     setHiVatRate("");
-    setHiMiscellaneousRate("");
+    setHiMiscellaneousFee("");
   };
   // Undo and redo cover rooms and size, like Design floor (Ctrl+Z, Ctrl+Shift+Z).
   const history = useLayoutHistory<UnitDesign>(() => from?.layout ?? defaultUnitDesign);
@@ -148,9 +148,9 @@ export function UnitTypeWorkspace({
         houseImprovementReservationFee: hiReservationFee,
         houseImprovementMonthlyAmortization: hiMonthlyAmortization,
         vatRate,
-        miscellaneousRate,
+        miscellaneousFee,
         houseImprovementVatRate: hiVatRate,
-        houseImprovementMiscellaneousRate: hiMiscellaneousRate,
+        houseImprovementMiscellaneousFee: hiMiscellaneousFee,
         layout: design,
       });
       if (!result.success) return void notify(result.error.message, "error");
@@ -168,9 +168,9 @@ export function UnitTypeWorkspace({
         houseImprovementReservationFee: hiPrice ? hiReservationFee || null : null,
         houseImprovementMonthlyAmortization: hiPrice ? hiMonthlyAmortization || null : null,
         vatRate: vatRate || null,
-        miscellaneousRate: miscellaneousRate || null,
+        miscellaneousFee: miscellaneousFee || null,
         houseImprovementVatRate: hiPrice ? hiVatRate || null : null,
-        houseImprovementMiscellaneousRate: hiPrice ? hiMiscellaneousRate || null : null,
+        houseImprovementMiscellaneousFee: hiPrice ? hiMiscellaneousFee || null : null,
         layout: design,
       });
     });
@@ -324,7 +324,7 @@ export function UnitTypeWorkspace({
                   ["Reservation fee", reservationFee, setReservationFee],
                   ["Monthly amortization", monthlyAmortization, setMonthlyAmortization],
                   ["VAT (%)", vatRate, setVatRate],
-                  ["Miscellaneous fee (%)", miscellaneousRate, setMiscellaneousRate],
+                  ["Miscellaneous fee", miscellaneousFee, setMiscellaneousFee],
                 ] as const
               ).map(([label, value, set]) => (
                 <label key={label} className="grid gap-1 text-xs text-muted-foreground">
@@ -348,7 +348,7 @@ export function UnitTypeWorkspace({
                     ["Reservation fee", hiReservationFee, setHiReservationFee],
                     ["Monthly amortization", hiMonthlyAmortization, setHiMonthlyAmortization],
                     ["VAT (%)", hiVatRate, setHiVatRate],
-                    ["Miscellaneous fee (%)", hiMiscellaneousRate, setHiMiscellaneousRate],
+                    ["Miscellaneous fee", hiMiscellaneousFee, setHiMiscellaneousFee],
                   ] as const
                 ).map(([label, value, set]) => (
                   <label key={label} className="grid gap-1 text-xs text-muted-foreground">

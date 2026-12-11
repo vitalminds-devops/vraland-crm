@@ -22,5 +22,6 @@ export const parkingTypeSchema = z.object({
   monthlyAmortization: amount,
   /** Percents of the price. */
   vatRate: amount.refine((value) => value === null || value <= 100, "Use 100 or less."),
-  miscellaneousRate: amount.refine((value) => value === null || value <= 100, "Use 100 or less."),
+  /** In pesos. */
+  miscellaneousFee: amount,
 });

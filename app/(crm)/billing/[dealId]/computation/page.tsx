@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { VraMark } from "@/components/common/vra-mark";
 import { PrintButton } from "@/components/common/print-button";
 import { computationSheet } from "@/features/billing/lib/computation-sheet";
+import { mergeSchedules } from "@/features/billing/lib/payment-schedule";
 import { amount } from "@/features/billing/lib/format";
 import { splitLines } from "@/features/billing/lib/parking-lines";
 import { vatRates } from "@/features/billing/lib/vat";
@@ -42,16 +43,49 @@ export default async function ComputationSheetPage({
   if (!bill) notFound();
 
   // One sheet per unit or parking slot, each with its own schedule; the first unless one is picked.
-  const section = bill.sections.find((option) => option.id === line) ?? bill.sections[0];
-  const lines = section ? bill.lines.filter((option) => option.id === section.id) : bill.lines;
+  // A unit with a House improvement can also be shown with it on one sheet ("merge:<unit line>").
+  const merges = bill.lines.flatMap((unitLine) => {
+    if (!unitLine.id || !unitLine.unitId || unitLine.houseImprovement || unitLine.parking)
+      return [];
+    const improvements = bill.lines.filter(
+      (other) => other.houseImprovement && other.unitId === unitLine.unitId && other.id,
+    );
+    if (!improvements.length) return [];
+    const label =
+      bill.sections.find((option) => option.id === unitLine.id)?.label ?? unitLine.unitLabel;
+    return [
+      {
+        id: `merge:${unitLine.id}`,
+        label: `${label} + House improvement`,
+        lineIds: [unitLine.id, ...improvements.map((other) => other.id!)],
+      },
+    ];
+  });
+  const merge = merges.find((option) => option.id === line);
+  const section = merge
+    ? undefined
+    : (bill.sections.find((option) => option.id === line) ?? bill.sections[0]);
+  const picked = merge
+    ? bill.sections.filter((option) => merge.lineIds.includes(option.id))
+    : section
+      ? [section]
+      : [];
+  const lines = picked.length
+    ? bill.lines.filter((option) => picked.some((each) => each.id === option.id))
+    : bill.lines;
   const sheet = computationSheet({
     lines,
-    reservationDiscount: section ? section.discount : bill.reservationDiscount,
-    schedule: section?.schedule ?? [],
-    miscOnBalance: section?.miscOnBalance,
+    reservationDiscount: picked.length
+      ? String(picked.reduce((sum, each) => sum + Number(each.discount), 0))
+      : bill.reservationDiscount,
+    schedule: merge
+      ? mergeSchedules(picked.map((each) => each.schedule))
+      : (section?.schedule ?? []),
+    // Merged, the MCC sits on the Balance only when every line puts it there.
+    miscOnBalance: picked.length > 0 && picked.every((each) => each.miscOnBalance),
   });
   const split = splitLines(lines);
-  const unitIds = lines.flatMap((option) => (option.unitId ? [option.unitId] : []));
+  const unitIds = [...new Set(lines.flatMap((option) => (option.unitId ? [option.unitId] : [])))];
   const sheetUnits = await getSheetUnits(unitIds);
   const applicant = bill.applicantDetails;
   const buyer =
@@ -86,12 +120,15 @@ export default async function ComputationSheetPage({
           description={`${bill.dealCode} · ${buyer || bill.title}`}
           actions={
             <>
-              {bill.sections.length > 1 && section && (
+              {bill.sections.length > 1 && (merge || section) && (
                 <UrlParamSelect
                   name="line"
                   label="Unit"
-                  options={bill.sections.map((option) => ({ id: option.id, label: option.label }))}
-                  value={section.id}
+                  options={[
+                    ...bill.sections.map((option) => ({ id: option.id, label: option.label })),
+                    ...merges.map((option) => ({ id: option.id, label: option.label })),
+                  ]}
+                  value={merge?.id ?? section!.id}
                 />
               )}
               <PrintButton />

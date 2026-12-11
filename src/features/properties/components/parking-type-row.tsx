@@ -127,7 +127,7 @@ export function ParkingTypeDialog({
     reservationFee: type?.reservationFee ?? null,
     monthlyAmortization: type?.monthlyAmortization ?? null,
     vatRate: type?.vatRate ?? null,
-    miscellaneousRate: type?.miscellaneousRate ?? null,
+    miscellaneousFee: type?.miscellaneousFee ?? null,
   });
   const [pending, startTransition] = useTransition();
   const w = Number(draft.w);
@@ -244,11 +244,11 @@ export function ParkingTypeDialog({
                     />
                   </label>
                   <label className="grid gap-1.5 text-sm font-medium">
-                    Miscellaneous fee (%)
+                    Miscellaneous fee
                     <MoneyInput
-                      value={draft.miscellaneousRate}
+                      value={draft.miscellaneousFee}
                       onValueChange={(next) =>
-                        setDraft({ ...draft, miscellaneousRate: next || null })
+                        setDraft({ ...draft, miscellaneousFee: next || null })
                       }
                       placeholder="0"
                       disabled={pending || !canManagePrices}

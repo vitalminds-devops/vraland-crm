@@ -39,7 +39,7 @@ export const permissionDetails = {
   },
   "dashboard.view_metrics": {
     allows:
-      "Show dashboard figures for sales values, payments received, properties, units, floors and contacts.",
+      "Show dashboard figures for sales values, payments received, properties, units, floors and contacts, and (with View billing) Sales by role and Sales by person.",
     conditions: [
       'Needs "View dashboard" to open the dashboard',
       'Active contacts card needs "View contacts & leads"; counts contacts not yet converted',
@@ -89,7 +89,8 @@ export const permissionDetails = {
     ],
   },
   "dashboard.view_inventory": {
-    allows: "Show how many properties are in each status.",
+    allows:
+      "Show how many properties are in each status, and how many units of each type are sold.",
     conditions: [
       'Needs "View dashboard" to open the dashboard',
       'Needs "View properties"',
@@ -259,7 +260,7 @@ export const permissionDetails = {
   },
   "properties.manage_prices": {
     allows:
-      "Set the price, reservation fee and monthly amortization of unit types, parking types, units and parking slots.",
+      "Set the price, reservation fee, monthly amortization, VAT rate and miscellaneous fee of unit types, parking types, units and parking slots.",
     conditions: [
       'Changing a type also needs "Design properties"',
       "Non-administrators also need access to the whole property",
@@ -322,7 +323,8 @@ export const permissionDetails = {
     conditions: ["Created in the user's own organization", "Shows the New development button"],
   },
   "developments.update": {
-    allows: "Edit a development's details and upload or remove its cover photo.",
+    allows:
+      "Edit a development's details, upload or remove its cover photo, and keep its CTS and Fit-out templates.",
     conditions: ["Any development in the organization; no data access or property access limit"],
   },
   "developments.delete": {
@@ -683,7 +685,7 @@ export const permissionDetails = {
   },
   "billing.view": {
     allows:
-      "See Billing and Payments: each opportunity's bill, payments and balance, and export both to CSV.",
+      "See Billing and Payments: each opportunity's bill, payments, schedule and balance, the computation sheet, and export both to CSV. Also Paperwork's ARs and LOIs (one per payment), and contracts to sell with View sales pipeline.",
     conditions: [
       "Only opportunities in the user's data access (own, team or all)",
       "Opportunities whose lead contact is archived are hidden",
@@ -693,7 +695,8 @@ export const permissionDetails = {
     ],
   },
   "billing.manage": {
-    allows: "Create and edit bills, and record and remove payments.",
+    allows:
+      "Create and edit bills and payment schedules (including where MCC is paid), record, move and remove payments, void ARs still waiting, and keep the AR and LOI templates.",
     conditions: [
       'Does nothing without "View billing"',
       "Only opportunities in the user's data access",

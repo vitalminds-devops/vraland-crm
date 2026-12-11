@@ -161,7 +161,7 @@ export function missingHouseImprovement(
         reservationFee: string | null;
         monthlyAmortization: string | null;
         vatRate?: string | null;
-        miscellaneousRate?: string | null;
+        miscellaneousFee?: string | null;
       }
     >
   >,
@@ -171,20 +171,18 @@ export function missingHouseImprovement(
     const type = line.unitId ? types[line.unitId] : undefined;
     if (!line.unitId || line.houseImprovement || !type || has.has(line.unitId)) return [];
     const unitPrice = cents(line.unitPrice);
-    // The type's own rate, else the same share as the unit's line.
-    const rate =
-      type.miscellaneousRate != null
-        ? Number(type.miscellaneousRate) / 100
-        : unitPrice
-          ? cents(line.miscellaneousFee) / unitPrice
-          : 0;
+    // The type's own amount, else the same share of its price as the unit's line.
+    const rate = unitPrice ? cents(line.miscellaneousFee) / unitPrice : 0;
     return [
       {
         unitId: line.unitId,
         houseImprovement: true,
         unitLabel: `House improvement · ${line.unitLabel}`.slice(0, 220),
         unitPrice: toAmount(cents(type.price) / 100),
-        miscellaneousFee: toAmount(Math.round(cents(type.price) * rate) / 100),
+        miscellaneousFee:
+          type.miscellaneousFee != null
+            ? toAmount(cents(type.miscellaneousFee) / 100)
+            : toAmount(Math.round(cents(type.price) * rate) / 100),
         vatRate: type.vatRate != null ? String(Number(type.vatRate)) : "0",
         reservationFee: type.reservationFee,
         monthlyAmortization: type.monthlyAmortization,
@@ -194,19 +192,17 @@ export function missingHouseImprovement(
 }
 
 /**
- * A new bill line with its unit type's rates: the miscellaneous fee as that percent of its price,
- * and its VAT. A rate left blank on the type leaves the line as it was.
+ * A new bill line with its unit or parking type's terms: its miscellaneous fee (an amount in pesos)
+ * and its VAT rate. Either left blank on the type leaves the line as it was.
  */
 export function withTypeRates<T extends { unitPrice: string; miscellaneousFee: string }>(
   line: T,
-  rates: { vatRate: string | null; miscellaneousRate: string | null },
+  rates: { vatRate: string | null; miscellaneousFee: string | null },
 ): T & { vatRate?: string } {
   return {
     ...line,
-    ...(rates.miscellaneousRate != null && {
-      miscellaneousFee: toAmount(
-        Math.round((cents(line.unitPrice) * Number(rates.miscellaneousRate)) / 100) / 100,
-      ),
+    ...(rates.miscellaneousFee != null && {
+      miscellaneousFee: toAmount(cents(rates.miscellaneousFee) / 100),
     }),
     ...(rates.vatRate != null && { vatRate: String(Number(rates.vatRate)) }),
   };

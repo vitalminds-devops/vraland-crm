@@ -11,7 +11,7 @@ export type ParkingType = {
   monthlyAmortization?: string | null;
   /** Percents of the price that new bills start with; missing leaves the bill's default. */
   vatRate?: string | null;
-  miscellaneousRate?: string | null;
+  miscellaneousFee?: string | null;
 };
 
 /**

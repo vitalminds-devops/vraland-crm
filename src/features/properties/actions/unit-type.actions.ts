@@ -58,13 +58,13 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
       ? toAmount(value.houseImprovementMonthlyAmortization)
       : null,
     houseImprovementVatRate: hasHouseImprovement ? toAmount(value.houseImprovementVatRate) : null,
-    houseImprovementMiscellaneousRate: hasHouseImprovement
-      ? toAmount(value.houseImprovementMiscellaneousRate)
+    houseImprovementMiscellaneousFee: hasHouseImprovement
+      ? toAmount(value.houseImprovementMiscellaneousFee)
       : null,
   };
   const rates = {
     vatRate: toAmount(value.vatRate),
-    miscellaneousRate: toAmount(value.miscellaneousRate),
+    miscellaneousFee: toAmount(value.miscellaneousFee),
   };
   // Amounts need "Manage prices"; without it a type can still be designed and renamed.
   if (!hasPermission(context, "properties.manage_prices")) {
@@ -78,9 +78,9 @@ export async function saveUnitType(input: unknown): Promise<ActionResult<{ id: s
             houseImprovementReservationFee: unitTypes.houseImprovementReservationFee,
             houseImprovementMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
             houseImprovementVatRate: unitTypes.houseImprovementVatRate,
-            houseImprovementMiscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
+            houseImprovementMiscellaneousFee: unitTypes.houseImprovementMiscellaneousFee,
             vatRate: unitTypes.vatRate,
-            miscellaneousRate: unitTypes.miscellaneousRate,
+            miscellaneousFee: unitTypes.miscellaneousFee,
           })
           .from(unitTypes)
           .where(and(eq(unitTypes.id, value.id), eq(unitTypes.propertyId, property.id)))

@@ -98,9 +98,9 @@ export const unitTypeSchema = z.object({
   houseImprovementMonthlyAmortization: optionalNumber(10_000_000_000),
   /** Percents of the price. */
   vatRate: optionalNumber(100),
-  miscellaneousRate: optionalNumber(100),
+  miscellaneousFee: optionalNumber(10_000_000_000),
   houseImprovementVatRate: optionalNumber(100),
-  houseImprovementMiscellaneousRate: optionalNumber(100),
+  houseImprovementMiscellaneousFee: optionalNumber(10_000_000_000),
   layout: unitDesignSchema,
 });
 

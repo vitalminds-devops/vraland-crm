@@ -79,6 +79,8 @@ async function paymentReceipt(paymentId: string) {
         eq(payments.id, paymentId),
         eq(payments.organizationId, context.organizationId),
         isNull(payments.deletedAt),
+        // A deleted opportunity's paperwork is gone, as on the AR list.
+        isNull(deals.deletedAt),
       ),
     )
     .limit(1);

@@ -351,9 +351,9 @@ export type UnitTypeFacts = {
   houseImprovementMonthlyAmortization?: string | null;
   /** Percents of the price. */
   vatRate?: string | null;
-  miscellaneousRate?: string | null;
+  miscellaneousFee?: string | null;
   houseImprovementVatRate?: string | null;
-  houseImprovementMiscellaneousRate?: string | null;
+  houseImprovementMiscellaneousFee?: string | null;
   layout: UnitDesign | null;
 };
 

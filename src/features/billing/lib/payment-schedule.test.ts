@@ -5,6 +5,7 @@ import {
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
   scheduleCents,
+  mergeSchedules,
   rowPaidBy,
   scheduleStatuses,
 } from "./payment-schedule";
@@ -185,4 +186,23 @@ it("finds the schedule row a payment pays, after what was paid before it", () =>
   // Part of Month 1 paid: the next payment still pays Month 1.
   expect(rowPaidBy(rows, 2_000_000)?.label).toBe("Month 1");
   expect(rowPaidBy(rows, 4_773_332)).toBeNull();
+});
+
+it("merges a unit's and its House improvement's schedules row by row", () => {
+  const unit = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "15000.00" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "16366.66" },
+    { label: "Month 2", dueOn: "2027-02-04", amount: "16366.66" },
+  ];
+  const improvement = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "3891.59" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "2800.00" },
+    { label: "Balance", dueOn: "2027-02-04", amount: "500000.00" },
+  ];
+  expect(mergeSchedules([unit, improvement])).toEqual([
+    { label: "Reservation", dueOn: "2026-12-04", amount: "18891.59" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "19166.66" },
+    { label: "Month 2", dueOn: "2027-02-04", amount: "16366.66" },
+    { label: "Balance", dueOn: "2027-02-04", amount: "500000.00" },
+  ]);
 });

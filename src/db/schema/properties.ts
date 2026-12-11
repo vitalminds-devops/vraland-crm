@@ -183,10 +183,11 @@ export const unitTypes = pgTable(
     }),
     /** Percents of the price that new bills start with; null leaves the bill's default. */
     vatRate: numeric("vat_rate", { precision: 5, scale: 2 }),
-    miscellaneousRate: numeric("miscellaneous_rate", { precision: 5, scale: 2 }),
+    /** In pesos: the miscellaneous fee a new bill's line takes. */
+    miscellaneousFee: numeric("miscellaneous_fee", { precision: 18, scale: 2 }),
     houseImprovementVatRate: numeric("house_improvement_vat_rate", { precision: 5, scale: 2 }),
-    houseImprovementMiscellaneousRate: numeric("house_improvement_miscellaneous_rate", {
-      precision: 5,
+    houseImprovementMiscellaneousFee: numeric("house_improvement_miscellaneous_fee", {
+      precision: 18,
       scale: 2,
     }),
     /** The unit's top-view design: its outline and rooms. */

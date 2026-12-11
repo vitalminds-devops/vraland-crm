@@ -158,13 +158,13 @@ it("finds the House improvement lines an older bill is missing, at the unit's MC
   ]);
 });
 
-it("starts a new line with its unit type's miscellaneous fee and VAT", () => {
+it("starts a new line with its unit type's miscellaneous fee (in pesos) and VAT", () => {
   const line = { unitPrice: "1800000", miscellaneousFee: "" };
-  expect(withTypeRates(line, { vatRate: "12.00", miscellaneousRate: "7.00" })).toEqual({
+  expect(withTypeRates(line, { vatRate: "12.00", miscellaneousFee: "126000" })).toEqual({
     unitPrice: "1800000",
     miscellaneousFee: "126000.00",
     vatRate: "12",
   });
   // Blank on the type: the line keeps its own.
-  expect(withTypeRates(line, { vatRate: null, miscellaneousRate: null })).toEqual(line);
+  expect(withTypeRates(line, { vatRate: null, miscellaneousFee: null })).toEqual(line);
 });

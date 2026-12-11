@@ -113,7 +113,7 @@ export const permissionMetadata = {
   "dashboard.view_metrics": {
     label: "Show dashboard figures",
     description:
-      "Show won sales, payments and reservations received, available units and parking, floors and active contacts. Sales figures need View sales pipeline; payments need View billing.",
+      "Show won sales, payments and reservations received, available units and parking, floors and active contacts. Sales figures need View sales pipeline; payments, Sales by role and Sales by person need View billing.",
   },
   "dashboard.view_revenue": {
     label: "Show won sales & forecast",
@@ -134,7 +134,7 @@ export const permissionMetadata = {
   },
   "dashboard.view_inventory": {
     label: "Show properties by status",
-    description: "Properties by status. Needs View properties.",
+    description: "Properties by status, and units sold by type. Needs View properties.",
   },
 
   "contacts.view": {
@@ -201,7 +201,7 @@ export const permissionMetadata = {
   "properties.manage_prices": {
     label: "Manage prices",
     description:
-      "Set prices, reservation fees and monthly amortization on unit and parking types, units and parking slots.",
+      "Set prices, reservation fees, monthly amortization, VAT rates and miscellaneous fees on unit and parking types, units and parking slots.",
   },
   "properties.manage_unit_pictures": {
     label: "Manage unit photos",
@@ -230,7 +230,8 @@ export const permissionMetadata = {
   },
   "developments.update": {
     label: "Edit developments",
-    description: "Change the details of a development.",
+    description:
+      "Change the details of a development, and its CTS and Fit-out templates in Paperwork.",
   },
   "developments.delete": {
     label: "Delete developments",
@@ -376,12 +377,12 @@ export const permissionMetadata = {
   "billing.view": {
     label: "View billing",
     description:
-      "Open Billing and Payments to view bills, payments and balances, print bills and export them.",
+      "Open Billing and Payments to view bills, payments, schedules and balances, print bills and the computation sheet, and export them. Also opens Paperwork's ARs and LOIs, and (with View sales pipeline) contracts to sell.",
   },
   "billing.manage": {
     label: "Manage bills and payments",
     description:
-      "Save bill, Edit bill, Record payment and Remove payment in Billing and Payments. Needs View billing.",
+      "Save bill, Edit bill, Edit schedule (including where MCC is paid), Record payment, move a payment to another unit, Remove payment, Void AR, and the AR and LOI templates in Paperwork. Needs View billing.",
   },
 
   "settings.view": {

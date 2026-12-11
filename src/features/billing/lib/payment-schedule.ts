@@ -113,3 +113,38 @@ export function rowPaidBy<T extends Pick<ScheduleRow, "amount">>(
   }
   return null;
 }
+
+/** Where a row sits when schedules are merged: the reservation, then the months in order, then the rest. */
+const rowOrder = (label: string) =>
+  label === "Reservation"
+    ? 0
+    : /^Month (\d+)$/.test(label)
+      ? Number(label.slice(6))
+      : label === "Balance"
+        ? Number.MAX_SAFE_INTEGER
+        : Number.MAX_SAFE_INTEGER - 1;
+
+/**
+ * Several lines' schedules as one (a unit and its House improvement, on one computation sheet):
+ * rows of the same name add up (Reservation with Reservation, Month 3 with Month 3), each dated
+ * by the earliest of them.
+ */
+export function mergeSchedules(schedules: readonly (readonly ScheduleRow[])[]): ScheduleRow[] {
+  const merged = new Map<string, ScheduleRow>();
+  for (const row of schedules.flat()) {
+    const seen = merged.get(row.label);
+    merged.set(
+      row.label,
+      seen
+        ? {
+            label: row.label,
+            dueOn: seen.dueOn < row.dueOn ? seen.dueOn : row.dueOn,
+            amount: toAmount(((toCents(seen.amount) ?? 0) + (toCents(row.amount) ?? 0)) / 100),
+          }
+        : { ...row },
+    );
+  }
+  return [...merged.values()].sort(
+    (a, b) => rowOrder(a.label) - rowOrder(b.label) || a.dueOn.localeCompare(b.dueOn),
+  );
+}

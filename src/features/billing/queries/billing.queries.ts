@@ -245,9 +245,9 @@ async function billLinesFor(
             hiReservationFee: unitTypes.houseImprovementReservationFee,
             hiMonthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
             vatRate: unitTypes.vatRate,
-            miscellaneousRate: unitTypes.miscellaneousRate,
+            miscellaneousFee: unitTypes.miscellaneousFee,
             hiVatRate: unitTypes.houseImprovementVatRate,
-            hiMiscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
+            hiMiscellaneousFee: unitTypes.houseImprovementMiscellaneousFee,
           })
           .from(units)
           .innerJoin(properties, eq(units.propertyId, properties.id))
@@ -359,7 +359,7 @@ async function billLinesFor(
                   reservationFee: unit.hiReservationFee,
                   monthlyAmortization: unit.hiMonthlyAmortization,
                 },
-                { vatRate: unit.hiVatRate, miscellaneousRate: unit.hiMiscellaneousRate },
+                { vatRate: unit.hiVatRate, miscellaneousFee: unit.hiMiscellaneousFee },
               ),
             ]
           : [own];
@@ -385,7 +385,7 @@ async function billLinesFor(
               reservationFee: slot.reservationFee,
               monthlyAmortization: slot.monthlyAmortization,
             },
-            { vatRate: type?.vatRate ?? null, miscellaneousRate: type?.miscellaneousRate ?? null },
+            { vatRate: type?.vatRate ?? null, miscellaneousFee: type?.miscellaneousFee ?? null },
           ),
         );
       });
@@ -708,7 +708,7 @@ export async function getDealBilling(dealId: string) {
           reservationFee: unitTypes.houseImprovementReservationFee,
           monthlyAmortization: unitTypes.houseImprovementMonthlyAmortization,
           vatRate: unitTypes.houseImprovementVatRate,
-          miscellaneousRate: unitTypes.houseImprovementMiscellaneousRate,
+          miscellaneousFee: unitTypes.houseImprovementMiscellaneousFee,
         })
         .from(units)
         .innerJoin(properties, eq(units.propertyId, properties.id))
