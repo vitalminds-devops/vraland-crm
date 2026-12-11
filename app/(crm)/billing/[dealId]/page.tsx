@@ -239,19 +239,30 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
           : []),
         ...group.lines.map((line, index) => {
           const terms = line.id ? termsOf.get(line.id) : undefined;
-          const vatRate = Number(line.vatRate) || 0;
+          const label = shortLabel(line.unitLabel);
+          // Its type as a tag (unless the name already says it), then its terms, each kept whole.
+          const type = line.unitType && !label.includes(line.unitType) ? line.unitType : null;
+          const reservation = terms?.reservationFee ? Number(terms.reservationFee) : 0;
+          const monthly = terms?.monthlyAmortization ? Number(terms.monthlyAmortization) : 0;
           return {
             key: line.id ?? `${group.name}-${index}`,
-            label: shortLabel(line.unitLabel),
+            label,
             detail:
-              [
-                line.unitType,
-                vatRate ? `VAT ${vatRate}%` : null,
-                terms?.reservationFee && `Reservation ${peso(terms.reservationFee)}`,
-                terms?.monthlyAmortization && `Monthly ${peso(terms.monthlyAmortization)}`,
-              ]
-                .filter(Boolean)
-                .join(" · ") || undefined,
+              type || reservation || monthly ? (
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {type && (
+                    <span className="rounded bg-muted px-1.5 py-px text-[11.5px] font-medium text-foreground/80">
+                      {type}
+                    </span>
+                  )}
+                  {reservation > 0 && (
+                    <span className="whitespace-nowrap">Reservation {peso(reservation)}</span>
+                  )}
+                  {monthly > 0 && (
+                    <span className="whitespace-nowrap">Monthly {peso(monthly)}</span>
+                  )}
+                </span>
+              ) : undefined,
             values: [
               peso(line.unitPrice),
               money(lineVats[index]),
