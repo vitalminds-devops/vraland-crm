@@ -76,3 +76,14 @@ it("keeps the MCC on the Balance when the line pays it there", () => {
     "10000.00",
   ]);
 });
+
+it("leaves nothing to schedule once the line is priced at 0", () => {
+  const saved = [
+    { label: "Reservation", dueOn: "2026-12-04", amount: "5000.00" },
+    { label: "Month 1", dueOn: "2027-01-04", amount: "2610.00" },
+    { label: "Balance", dueOn: "2027-02-04", amount: "408890.00" },
+  ];
+  expect(
+    reschedule(saved, { total: 0, misc: 0, reservationFee: "0", monthlyAmortization: "0" }, 0),
+  ).toEqual([]);
+});

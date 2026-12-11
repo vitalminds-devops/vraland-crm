@@ -309,6 +309,8 @@ export async function saveBill(
             oldParts[was].misc,
             before[was].miscOnBalance,
           );
+          // A line now priced at ₱0 has nothing left to schedule; it keeps no rows.
+          if (!remade.length) continue;
           await tx.insert(billScheduleRows).values(
             remade.map((row, position) => ({
               billId: saved.id,

@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.4] - 2026-12-11
+
+### Fixed
+
+- A bill saves when a line that had a payment schedule is changed to ₱0; it failed with "Couldn't save the bill."
+
 ## [0.55.3] - 2026-12-11
 
 ### Changed
