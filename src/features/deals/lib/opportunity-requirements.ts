@@ -47,6 +47,7 @@ export async function missingOpportunityDetails(
       developmentId: deals.developmentId,
       propertyId: deals.propertyId,
       unitCount: sql<number>`cardinality(${deals.unitIds})`,
+      parkingSlotCount: sql<number>`cardinality(${deals.parkingSlotIds})`,
       contactId: contacts.id,
       financing: contacts.financingPreference,
       tinNumber: contacts.tinNumber,
@@ -69,7 +70,7 @@ export async function missingOpportunityDetails(
   if (!opportunityInterestSchema.safeParse(row).success) missing.push("budget range");
   if (!row?.developmentId) missing.push("development");
   if (!row?.propertyId) missing.push("property");
-  if (!row?.unitCount) missing.push("unit");
+  if (!row?.unitCount && !row?.parkingSlotCount) missing.push("unit or parking");
   if (!row?.financing) missing.push("financing");
   if (!(Number(row?.amount) > 0)) missing.push("amount");
   const files = row?.contactId ? await documentsOnFile(tx, row.contactId) : { validId: false };

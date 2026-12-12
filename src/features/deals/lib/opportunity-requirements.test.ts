@@ -14,6 +14,7 @@ function transaction(tinNumber: string | null, overrides: Record<string, unknown
         developmentId: "development",
         propertyId: "building",
         unitCount: 1,
+        parkingSlotCount: 0,
         contactId: "contact",
         financing: "cash",
         tinNumber,
@@ -58,4 +59,18 @@ it("rejects a direct stage change that bypasses property interest", async () => 
   expect(
     await missingOpportunityDetails(transaction("123-456-789", { budgetMax: null }), "deal"),
   ).toBe("Add the budget range first.");
+});
+
+it("allows parking without a unit", async () => {
+  expect(
+    await missingOpportunityDetails(
+      transaction("123-456-789", { unitCount: 0, parkingSlotCount: 1 }),
+      "deal",
+    ),
+  ).toBeNull();
+});
+it("rejects neither a unit nor parking", async () => {
+  expect(
+    await missingOpportunityDetails(transaction("123-456-789", { unitCount: 0 }), "deal"),
+  ).toBe("Add the unit or parking first.");
 });
