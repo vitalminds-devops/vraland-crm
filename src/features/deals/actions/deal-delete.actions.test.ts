@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
+import { calendarEvents } from "@/db/schema";
 import { deleteDeal } from "./deal-delete.actions";
 
 const fixture = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const fixture = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
   updates: [] as Record<string, unknown>[],
   inserts: [] as Record<string, unknown>[],
+  deleted: [] as unknown[],
   waiting: false,
 }));
 const dealId = "12345678-5678-4234-8234-123456789abc";
@@ -40,6 +42,9 @@ vi.mock("@/db", () => ({
           values: async (value: Record<string, unknown>) => {
             fixture.inserts.push(value);
           },
+        }),
+        delete: (table: unknown) => ({
+          where: async () => void fixture.deleted.push(table),
         }),
       }),
   },
@@ -80,6 +85,7 @@ beforeEach(() => {
   };
   fixture.updates = [];
   fixture.inserts = [];
+  fixture.deleted = [];
   fixture.waiting = false;
 });
 
@@ -159,6 +165,8 @@ it("soft-deletes, closes open work, logs and revalidates", async () => {
     expect.objectContaining({ activityType: "deal.deleted", dealId, contactId: "contact" }),
     expect.objectContaining({ action: "delete", entityType: "deal", entityId: dealId }),
   ]);
+  // Its upcoming calendar events are removed (past ones and viewings stay).
+  expect(fixture.deleted).toEqual([calendarEvents]);
   expect(revalidatePath).toHaveBeenCalledWith("/pipeline");
   expect(revalidatePath).toHaveBeenCalledWith(`/contacts/contact`);
 });

@@ -228,3 +228,12 @@ export function reasonPromptFor(
 
   return null;
 }
+
+/**
+ * The stage history note for an approved move: the requester's reason, then the approver's note
+ * when there is one, within the note's 2,000 characters.
+ */
+export function approvedMoveNote(reason: string | null, approverNote: string): string {
+  const parts = [reason?.trim(), approverNote.trim() && `Approved: ${approverNote.trim()}`];
+  return (parts.filter(Boolean).join(" · ") || "Stage change approved").slice(0, 2000);
+}

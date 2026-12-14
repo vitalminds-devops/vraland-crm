@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
@@ -67,7 +68,7 @@ export async function getPipelineBoard() {
   const ranked = db
     .select({
       id: deals.id,
-      rank: sql<number>`row_number() over (partition by ${deals.stageId} order by ${deals.updatedAt} desc)`.as(
+      rank: sql<number>`row_number() over (partition by ${deals.stageId} order by ${deals.updatedAt} desc, ${deals.id} desc)`.as(
         "rank",
       ),
     })
@@ -190,7 +191,7 @@ export async function getPipelineBoard() {
           ),
         ),
       )
-      .orderBy(desc(deals.updatedAt)),
+      .orderBy(desc(deals.updatedAt), desc(deals.id)),
   ]);
 
   const userRole = resolveMoveRole(context);
@@ -255,7 +256,10 @@ export async function listDeals(input: {
   const where = and(
     eq(deals.organizationId, context.organizationId),
     isNull(deals.deletedAt),
-    input.stage ? eq(deals.stageId, input.stage) : undefined,
+    // The stage comes from the address; one that isn't an id filters nothing instead of failing.
+    input.stage && z.uuid().safeParse(input.stage).success
+      ? eq(deals.stageId, input.stage)
+      : undefined,
     input.status ? eq(deals.status, input.status) : undefined,
     input.search
       ? or(
@@ -294,7 +298,9 @@ export async function listDeals(input: {
       .leftJoin(floors, eq(units.floorId, floors.id))
       .leftJoin(users, eq(deals.agentUserId, users.id))
       .where(where)
-      .orderBy(desc(deals.updatedAt))
+      // Opportunities updated together (an agent change, the lead-expiry job) share a time; the id
+      // keeps their order fixed, so a page never repeats or skips one.
+      .orderBy(desc(deals.updatedAt), desc(deals.id))
       .limit(limit)
       .offset((input.page - 1) * limit),
     db

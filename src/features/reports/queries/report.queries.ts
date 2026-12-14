@@ -158,6 +158,8 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
   );
   const base = and(
     eq(deals.organizationId, context.organizationId),
+    // In the organization's currency only, as Forecasting adds them up.
+    eq(deals.currency, currency),
     isNull(deals.deletedAt),
     // Same rule as the dashboard: an archived client takes its opportunities out of the counts.
     leadNotArchived,

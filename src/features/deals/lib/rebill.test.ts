@@ -205,3 +205,22 @@ it("bills a unit's House improvement on its own line, kept apart from the unit's
   if ("error" in kept) throw new Error("refused");
   expect(kept.lines.map((line) => line.unitPrice)).toEqual(["2400000.00", "280000.00"]);
 });
+
+it("tells the parking and House improvement parts of what is billed", () => {
+  const bill = rebuildBill({
+    ...base,
+    units: [
+      {
+        id: "u1",
+        code: "1A",
+        price: "2500000",
+        houseImprovement: { price: "300000", reservationFee: null, monthlyAmortization: null },
+      },
+    ],
+  });
+  expect(bill).toMatchObject({
+    itemsTotal: "3300000.00",
+    parkingTotal: "500000.00",
+    houseImprovementTotal: "300000.00",
+  });
+});

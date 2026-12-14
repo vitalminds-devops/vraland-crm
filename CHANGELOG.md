@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Changing an opportunity's units keeps the units and parking that stay: their payments, payment schedule and own reservation fee and monthly amount are no longer lost. Taking off a unit with payments is refused until they are moved or removed, as in Edit bill.
+- Editing a contact no longer moves a won opportunity, or one holding units or parking, to the contact's preferred development.
+- Saving a contact form opened before its opportunity moved stage (for example after a payment in Billing) no longer moves the opportunity back. Its stage changes only when you pick another one in the form.
+- Mark lost accepts a note up to 2,000 characters, as its box allows, instead of failing with "Review the highlighted fields" above 500.
+- A reopened won opportunity handed to a new agent, by changing the contact's agent or handing over a user's work, now moves its commission to the new agent and broker instead of still paying the old ones.
+- Reassigning an opportunity whose new agent's broker was its old agent no longer fails with a database error.
+- Change unit can save parking only, with no unit ticked, as Move to Opportunity can.
+- The opportunity list no longer shows an opportunity on two pages and skips another when several were updated at the same moment (for example after an agent change).
+- After Change unit, an opportunity's amount (and its parking and House improvement parts) matches its bill: units already billed keep their billed price instead of today's.
+- Choosing Lost in Change stage no longer asks for a reason that was then thrown away; Mark lost, which opens next, asks for it.
+- An approved stage change keeps the requester's reason in the stage history, followed by the approver's note, instead of only "Stage change approved".
+- A broken stage in the opportunity list's address shows every stage instead of an error page; the CSV export no longer fails on it.
+- Marking an opportunity lost (or cancelled) stops its open tasks and follow-ups, as deleting does, and starts no new stage-change follow-ups.
+- Deleting an opportunity removes its upcoming calendar events; past events and viewings stay.
+- The sales report and the dashboard's sales figures count only opportunities in the organization's currency, as Forecasting does, instead of adding other currencies in as pesos.
+
 ## [0.55.9] - 2026-12-14
 
 ### Fixed

@@ -83,6 +83,10 @@ vi.mock("@/lib/permissions/authorization", () => ({
 vi.mock("@/lib/permissions/scope", () => ({ scopedAgentCondition: () => undefined }));
 vi.mock("@/features/contacts/lib/assignment", () => ({ eligibleAgent: () => undefined }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
+const commissionMoves = vi.hoisted(() => [] as unknown[][]);
+vi.mock("../lib/move-commissions", () => ({
+  moveCommissions: async (...args: unknown[]) => void commissionMoves.push(args.slice(1)),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 beforeEach(() => {
@@ -93,6 +97,7 @@ beforeEach(() => {
   fixture.inserts = [];
   fixture.deletes = 0;
   fixture.newBroker = "new-broker";
+  commissionMoves.length = 0;
 });
 
 const input = { dealId, agentUserId, reason: "Agent left the team" };
@@ -102,32 +107,23 @@ it("moves an open opportunity to the new agent and their broker, recomputing no 
   expect(fixture.updates[0]).toEqual(
     expect.objectContaining({ agentUserId: agentUserId, brokerUserId: "new-broker" }),
   );
-  // Shares kept from an earlier win (none on a deal never won) only change hands.
-  expect(fixture.updates.slice(1)).toEqual([{ userId: "new-broker" }, { userId: agentUserId }]);
   expect(fixture.inserts).toContainEqual({ dealId, userId: agentUserId, role: "primary" });
+  // Shares kept from an earlier win (none on a deal never won) only change hands.
+  expect(commissionMoves).toEqual([
+    [
+      dealId,
+      { agentUserId: "old-agent", brokerUserId: "broker" },
+      { agentUserId, brokerUserId: "new-broker" },
+    ],
+  ]);
 });
 
 it("makes an agent with no broker the opportunity's broker", async () => {
   fixture.newBroker = null;
   await reassignDealAgent(input);
   expect(fixture.updates[0]).toMatchObject({ brokerUserId: agentUserId });
-});
-
-it("moves a won opportunity's commission shares as they were won, not at today's rates", async () => {
-  fixture.status = "won";
-  expect((await reassignDealAgent(input)).success).toBe(true);
-  // The broker's share goes to the new broker, the seller's to the new agent; nothing recomputed.
-  expect(fixture.updates).toContainEqual({ userId: "new-broker" });
-  expect(fixture.updates).toContainEqual({ userId: agentUserId });
-  expect(fixture.deletes).toBe(1); // only the old primary agent link
-});
-
-it("drops the broker share when the new agent is their own broker", async () => {
-  fixture.status = "won";
-  fixture.newBroker = null;
-  await reassignDealAgent(input);
-  expect(fixture.deletes).toBe(2);
-  expect(fixture.updates).toContainEqual({ userId: agentUserId });
+  // The agent is their own broker, so the old broker's share is dropped (see move-commissions).
+  expect(commissionMoves[0][2]).toEqual({ agentUserId, brokerUserId: agentUserId });
 });
 
 it("refuses an agent who isn't eligible or in scope", async () => {

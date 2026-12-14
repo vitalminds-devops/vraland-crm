@@ -15,6 +15,7 @@ import {
   users,
 } from "@/db/schema";
 import { eligibleAgent } from "@/features/contacts/lib/assignment";
+import { moveCommissions } from "@/features/deals/lib/move-commissions";
 import { activeLead } from "@/features/contacts/lib/contact-stage-sql";
 import { brokerIdTargetRoleSlugs, masterBrokerRoleSlug } from "@/lib/permissions/catalog";
 import { allowsTeamMember, reportsToMasterBroker } from "@/lib/permissions/team-assignment";
@@ -322,6 +323,14 @@ export async function handOverWork(
       .insert(dealAgents)
       .values(ids.map((dealId) => ({ dealId, userId: toUserId, role: "primary" })))
       .onConflictDoNothing();
+    // A reopened won sale's commission rows follow its new agent and broker, as in moveOpenDeals.
+    for (const deal of worked)
+      await moveCommissions(
+        tx,
+        deal.id,
+        { agentUserId: fromUserId, brokerUserId: deal.brokerUserId },
+        { agentUserId: toUserId, brokerUserId: brokerForReceiver },
+      );
     await audit(
       "deal",
       worked.map((deal) => ({
@@ -335,7 +344,14 @@ export async function handOverWork(
     .update(deals)
     .set({ brokerUserId: toUserId, updatedBy: actorUserId, updatedAt: now })
     .where(and(openDeal, eq(deals.brokerUserId, fromUserId)))
-    .returning({ id: deals.id });
+    .returning({ id: deals.id, agentUserId: deals.agentUserId });
+  for (const deal of brokeredDeals)
+    await moveCommissions(
+      tx,
+      deal.id,
+      { agentUserId: deal.agentUserId, brokerUserId: fromUserId },
+      { agentUserId: deal.agentUserId, brokerUserId: toUserId },
+    );
   await audit(
     "deal",
     brokeredDeals.map((deal) => ({

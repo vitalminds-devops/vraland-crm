@@ -11,6 +11,8 @@ export const contactDealSchema = z.object({
   amount: optionalMoney,
   expectedCommission: optionalMoney,
   expectedCloseDate: z.union([z.iso.date(), z.literal("")]).transform((value) => value || null),
+  /** The stage when the form opened: the stage moves only when the user picked another one. */
+  openedStageId: z.uuid().optional(),
 });
 
 export type ContactDealInput = z.input<typeof contactDealSchema>;
@@ -18,7 +20,8 @@ export type ContactDealInput = z.input<typeof contactDealSchema>;
 export const stageChangeSchema = z.object({
   dealId: z.uuid(),
   stageId: z.uuid(),
-  note: z.string().trim().max(500).optional().default(""),
+  // As long as a loss note (lostDealSchema), which Mark lost passes on as the move's note.
+  note: z.string().trim().max(2000).optional().default(""),
   expectedUpdatedAt: z.iso.datetime().optional(),
 });
 export const lostDealSchema = z.object({

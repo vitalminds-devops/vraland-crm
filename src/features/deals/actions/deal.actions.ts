@@ -27,6 +27,7 @@ import { scopedAgentCondition } from "@/lib/permissions/scope";
 import { hasPermission } from "@/lib/permissions/policy";
 import { dealTitleFor } from "../lib/deal-label";
 import { applyStageChange, RequestAlreadyDecided } from "../lib/apply-stage-change";
+import { approvedMoveNote } from "../lib/stage-move";
 import { canStartDealInStage } from "../lib/stage-transitions";
 import {
   contactDealSchema,
@@ -267,6 +268,12 @@ export async function saveDealForContact(
           expectedCommission: deals.expectedCommission,
           expectedCloseDate: deals.expectedCloseDate,
           status: deals.status,
+          unitIds: deals.unitIds,
+          parkingSlotIds: deals.parkingSlotIds,
+          // Single-table select: Drizzle would render the outer column bare, so it is named in full.
+          developmentName: sql<
+            string | null
+          >`(select d."name" from "developments" d where d."id" = "deals"."development_id")`,
           earned: sql<boolean>`exists (select 1 from "deal_commissions" dc where dc."deal_id" = ${existing.id})`,
         })
         .from(deals)
@@ -277,15 +284,22 @@ export async function saveDealForContact(
       // A won sale's amount and commission were settled when it was won; the contact form can't
       // change them. The commission stays settled while a won deal is reopened.
       const won = before.status === "won";
+      // A won sale, or one holding units or parking, stays in the development they are in: the
+      // contact's preferred development is only a wish and must not move a sale away from them.
+      const settled = won || before.unitIds.length > 0 || before.parkingSlotIds.length > 0;
+      const keptDevelopmentId = settled ? before.developmentId : developmentId;
+      const keptTitle = settled
+        ? dealTitleFor(formatContactName(contactRow), before.developmentName)
+        : title;
       const amount = won ? before.amount : toAmount(v.amount);
       const expectedCommission =
         won || before.earned ? before.expectedCommission : toAmount(v.expectedCommission);
       await tx
         .update(deals)
         .set({
-          title,
+          title: keptTitle,
           dealType: v.dealType,
-          developmentId,
+          developmentId: keptDevelopmentId,
           amount,
           expectedCommission,
           expectedCloseDate: v.expectedCloseDate,
@@ -313,9 +327,9 @@ export async function saveDealForContact(
           expectedCloseDate: before.expectedCloseDate,
         },
         {
-          title,
+          title: keptTitle,
           dealType: v.dealType,
-          developmentId,
+          developmentId: keptDevelopmentId,
           amount,
           expectedCommission,
           expectedCloseDate: v.expectedCloseDate,
@@ -337,7 +351,14 @@ export async function saveDealForContact(
     logError("Deal update failed", error, { operation: "deal_update" });
     return databaseFailure("Couldn't update the opportunity because of a database error.");
   }
-  if (existing.stageId !== v.stageId) {
+  // Only a stage the user picked moves the opportunity; one that moved since the form opened (a
+  // payment in Billing, say) is never moved back by a save of the old form.
+  const picked = v.openedStageId === undefined || v.stageId !== v.openedStageId;
+  if (picked && existing.stageId !== v.stageId) {
+    if (v.openedStageId !== undefined && v.openedStageId !== existing.stageId)
+      return failure(
+        conflict("Its stage moved since you opened the form. Refresh and pick the stage again."),
+      );
     if (!hasPermission(context, "deals.change_stage")) return failure(permissionDenied());
     const moved = await applyStageChange(context, {
       dealId: existing.id,
@@ -386,7 +407,7 @@ export async function approveStageChange(input: unknown): Promise<DealActionResu
     {
       dealId: request.dealId,
       stageId: request.toStageId,
-      note: note || "Stage change approved",
+      note: approvedMoveNote(request.reason, note),
     },
     {
       allowTerminalOutcome: true,

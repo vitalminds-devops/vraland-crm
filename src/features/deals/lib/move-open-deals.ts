@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import type { db } from "@/db";
 import { auditLogs, dealAgents, dealContacts, deals } from "@/db/schema";
+import { moveCommissions } from "./move-commissions";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -60,6 +61,12 @@ export async function moveOpenDeals(
         .values(ids.map((dealId) => ({ dealId, userId: owner.agentUserId!, role: "primary" })))
         .onConflictDoNothing();
   }
+  // A reopened won sale keeps its commission rows: they follow the new agent and broker too.
+  for (const deal of open)
+    await moveCommissions(tx, deal.id, deal, {
+      agentUserId: owner.agentUserId === undefined ? deal.agentUserId : owner.agentUserId,
+      brokerUserId: owner.brokerUserId,
+    });
   await tx.insert(auditLogs).values(
     open.map((deal) => ({
       organizationId,

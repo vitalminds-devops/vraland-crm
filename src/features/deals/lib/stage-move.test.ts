@@ -1,5 +1,11 @@
-import { expect, it } from "vitest";
-import { canMoveDealToStage, dropHintFor, stageMoveBlock, type MoveStage } from "./stage-move";
+import { describe, expect, it } from "vitest";
+import {
+  approvedMoveNote,
+  canMoveDealToStage,
+  dropHintFor,
+  stageMoveBlock,
+  type MoveStage,
+} from "./stage-move";
 import { NO_FIRST_MONTH_MESSAGE, NO_RESERVATION_MESSAGE } from "./stage-transitions";
 
 const blockedMessage = (...args: Parameters<typeof stageMoveBlock>) =>
@@ -133,4 +139,19 @@ it("names the missing payment by code, so the pipeline never depends on the word
     ),
   ).toEqual({ message: NO_FIRST_MONTH_MESSAGE, payment: "first-month" });
   expect(stageMoveBlock(deal, stages[2], stages, true, "agent")?.payment).toBeUndefined();
+});
+
+describe("the note an approved move leaves in the stage history", () => {
+  it("keeps the requester's reason, with the approver's note after it", () => {
+    expect(approvedMoveNote("CTS signed 12/10", "")).toBe("CTS signed 12/10");
+    expect(approvedMoveNote("CTS signed 12/10", "Checked the copy")).toBe(
+      "CTS signed 12/10 · Approved: Checked the copy",
+    );
+    expect(approvedMoveNote(null, "Checked the copy")).toBe("Approved: Checked the copy");
+  });
+
+  it("says it was approved when neither gave a note, and stays within 2,000 characters", () => {
+    expect(approvedMoveNote(" ", "")).toBe("Stage change approved");
+    expect(approvedMoveNote("x".repeat(2000), "ok")).toHaveLength(2000);
+  });
 });

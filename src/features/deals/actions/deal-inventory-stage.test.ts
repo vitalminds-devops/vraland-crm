@@ -3,6 +3,7 @@ import { changeDealStage, markDealLost } from "./deal.actions";
 import { InventoryUnavailable, syncDealInventory } from "../lib/deal-inventory";
 import { missingOpportunityDetails } from "../lib/opportunity-requirements";
 import { recordDealCommissions } from "../lib/record-commissions";
+import { enrollByTrigger } from "@/features/marketing/lib/auto-enroll";
 
 const fixture = vi.hoisted(() => ({
   index: 0,
@@ -128,6 +129,7 @@ vi.mock("@/lib/permissions/authorization", () => ({
   canAccessResource: async () => true,
 }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
+vi.mock("@/features/marketing/lib/auto-enroll", () => ({ enrollByTrigger: vi.fn(async () => {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../lib/opportunity-requirements", () => ({
   missingOpportunityDetails: vi.fn(async () => null),
@@ -376,4 +378,19 @@ it("sets the commission on the first win and keeps it when won again after a reo
   expect((await changeDealStage({ dealId, stageId: ids[3] })).success).toBe(true);
   expect(recordDealCommissions).not.toHaveBeenCalled();
   expect(fixture.updates).toContainEqual({ expectedCommission: "150000.00" });
+});
+
+it("stops a lost opportunity's tasks and follow-ups, and starts none", async () => {
+  fixture.from = 1;
+  expect((await moveTo(4, "Bought elsewhere")).success).toBe(true);
+  // Its open tasks, and its active follow-ups.
+  expect(fixture.updates).toContainEqual({ status: "cancelled", updatedAt: expect.any(Date) });
+  expect(fixture.updates).toContainEqual({ status: "cancelled", completedAt: expect.any(Date) });
+  expect(enrollByTrigger).not.toHaveBeenCalled();
+});
+
+it("still starts stage-change follow-ups on other moves", async () => {
+  fixture.from = 1;
+  await changeDealStage({ dealId, stageId: ids[2] });
+  expect(enrollByTrigger).toHaveBeenCalledTimes(1);
 });

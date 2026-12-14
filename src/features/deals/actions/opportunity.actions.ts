@@ -2,7 +2,7 @@
 
 import { formatMoney } from "@/lib/utils/money";
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -17,6 +17,7 @@ import {
   deals,
   developments,
   documents,
+  payments,
   pipelineStages,
 } from "@/db/schema";
 import { extraDocumentTypes, requiredDocumentLabel } from "@/features/contacts/lib/contact-options";
@@ -65,9 +66,13 @@ import { opportunityChangeSchema, opportunityDetailsSchema } from "../schemas/op
 // 2 required + 3 extra files at 15 MB stay under the 80 MB server action body limit.
 const MAX_EXTRA_FILES = 3;
 class OpportunityChanged extends Error {}
+const paidLineMessage = (label = "A unit") =>
+  `${label} has payments. Move them to another unit or remove them before taking it off the bill.`;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Selection = { propertyId: string; unitIds: string[]; parkingSlotIds: string[] };
+/** An opportunity's worth as its rebuilt bill prices it (kept units keep their billed price). */
+type Billed = { total: string; parking: string; houseImprovement: string };
 
 /**
  * Rebuilds the opportunity's bill for a new pick, keeping its miscellaneous fee rate and payments.
@@ -88,7 +93,11 @@ async function rebillForSelection(
     };
     after: Selection;
   },
-): Promise<{ error: "discount" | "below-paid"; paid: number } | null> {
+): Promise<
+  | { error: "discount" | "below-paid" | "paid-line"; paid: number; label?: string }
+  | { billed: Billed }
+  | null
+> {
   const [bill] = await tx
     .select({
       id: bills.id,
@@ -102,6 +111,7 @@ async function rebillForSelection(
   if (!bill || !selectionChanged(input.before, input.after)) return null;
   const keep = await tx
     .select({
+      id: billItems.id,
       unitLabel: billItems.unitLabel,
       unitPrice: billItems.unitPrice,
       miscellaneousFee: billItems.miscellaneousFee,
@@ -135,11 +145,51 @@ async function rebillForSelection(
       updatedAt: new Date(),
     })
     .where(eq(bills.id, bill.id));
-  await tx.delete(billItems).where(eq(billItems.billId, bill.id));
-  await tx
-    .insert(billItems)
-    .values(rebuilt.lines.map((line, position) => ({ billId: bill.id, position, ...line })));
-  return null;
+  // Units and slots still picked stay the same line, so their payments, schedule and own fees
+  // stay with them; only lines taken off are removed, and only new picks are added.
+  const keptIds = rebuilt.lines.flatMap((line) => (line.id ? [line.id] : []));
+  const dropped = keep.filter((line) => !keptIds.includes(line.id));
+  if (dropped.length) {
+    // A line with payments can't go: its money would belong to no line (as in Edit bill).
+    const [paidLine] = await tx
+      .select({ label: billItems.unitLabel })
+      .from(payments)
+      .innerJoin(billItems, eq(billItems.id, payments.billItemId))
+      .where(
+        and(
+          inArray(
+            payments.billItemId,
+            dropped.map((line) => line.id),
+          ),
+          isNull(payments.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (paidLine) return { error: "paid-line", paid, label: paidLine.label };
+    await tx.delete(billItems).where(
+      inArray(
+        billItems.id,
+        dropped.map((line) => line.id),
+      ),
+    );
+  }
+  for (const [position, line] of rebuilt.lines.entries())
+    if (line.id)
+      await tx
+        .update(billItems)
+        .set({ position, unitLabel: line.unitLabel })
+        .where(eq(billItems.id, line.id));
+  const added = rebuilt.lines.flatMap((line, position) =>
+    line.id ? [] : [{ ...line, id: undefined, billId: bill.id, position }],
+  );
+  if (added.length) await tx.insert(billItems).values(added);
+  return {
+    billed: {
+      total: rebuilt.itemsTotal,
+      parking: rebuilt.parkingTotal,
+      houseImprovement: rebuilt.houseImprovementTotal,
+    },
+  };
 }
 
 export async function getOpportunityDraft(dealId: string) {
@@ -346,12 +396,16 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
         },
         after: v,
       });
-      if (rebilled)
+      if (rebilled && "error" in rebilled)
         throw new OpportunityChanged(
           rebilled.error === "discount"
             ? "The bill's reservation discount is more than the new price."
-            : `The new total is less than the ${formatMoney(rebilled.paid)} already paid.`,
+            : rebilled.error === "paid-line"
+              ? paidLineMessage(rebilled.label)
+              : `The new total is less than the ${formatMoney(rebilled.paid)} already paid.`,
         );
+      // With a bill, the opportunity is worth what the bill says, not today's price list.
+      const billed = rebilled?.billed;
       await tx
         .update(contacts)
         .set({
@@ -376,13 +430,13 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
       await tx
         .update(deals)
         .set({
-          amount: estimate.total,
+          amount: billed?.total ?? estimate.total,
           currency: estimate.currency,
           propertyId: v.propertyId,
           parkingSlotCount: v.parkingSlotIds.length,
           parkingSlotIds: v.parkingSlotIds,
-          parkingAmount: estimate.parking,
-          houseImprovementAmount: estimate.houseImprovement,
+          parkingAmount: billed?.parking ?? estimate.parking,
+          houseImprovementAmount: billed?.houseImprovement ?? estimate.houseImprovement,
           reservationFee: estimate.reservationFee,
           parkingReservationFee: estimate.parkingReservationFee,
           monthlyAmortization: estimate.monthlyAmortization,
@@ -450,12 +504,12 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
             developmentId: v.developmentId,
             unitIds: v.unitIds,
             financingPreference: v.financingPreference,
-            amount: estimate.total,
+            amount: billed?.total ?? estimate.total,
             propertyId: v.propertyId,
             parkingSlotCount: v.parkingSlotIds.length,
             parkingSlotIds: v.parkingSlotIds,
-            parkingAmount: estimate.parking,
-            houseImprovementAmount: estimate.houseImprovement,
+            parkingAmount: billed?.parking ?? estimate.parking,
+            houseImprovementAmount: billed?.houseImprovement ?? estimate.houseImprovement,
             documents: uploads.map((upload) => upload.name),
           },
         },
@@ -548,7 +602,10 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
         before: deal,
         after: v,
       });
-      if (rebilled) return { kind: rebilled.error, paid: rebilled.paid };
+      if (rebilled && "error" in rebilled)
+        return { kind: rebilled.error, paid: rebilled.paid, label: rebilled.label };
+      // With a bill, the opportunity is worth what the bill says, not today's price list.
+      const billed = rebilled?.billed;
 
       await tx
         .update(deals)
@@ -558,13 +615,13 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
           unitIds: v.unitIds,
           parkingSlotCount: v.parkingSlotIds.length,
           parkingSlotIds: v.parkingSlotIds,
-          parkingAmount: estimate.parking,
-          houseImprovementAmount: estimate.houseImprovement,
+          parkingAmount: billed?.parking ?? estimate.parking,
+          houseImprovementAmount: billed?.houseImprovement ?? estimate.houseImprovement,
           reservationFee: estimate.reservationFee,
           parkingReservationFee: estimate.parkingReservationFee,
           monthlyAmortization: estimate.monthlyAmortization,
           parkingMonthlyAmortization: estimate.parkingMonthlyAmortization,
-          amount: estimate.total,
+          amount: billed?.total ?? estimate.total,
           currency: estimate.currency,
           title: dealTitleFor(
             formatContactName({
@@ -608,7 +665,7 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
           propertyId: v.propertyId,
           unitIds: v.unitIds,
           parkingSlotIds: v.parkingSlotIds,
-          amount: estimate.total,
+          amount: billed?.total ?? estimate.total,
         },
       });
       return {
@@ -624,6 +681,7 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
       return validationFailure("Won, lost and cancelled opportunities cannot change units.");
     if (outcome.kind === "discount")
       return validationFailure("The bill's reservation discount is more than the new price.");
+    if (outcome.kind === "paid-line") return validationFailure(paidLineMessage(outcome.label));
     if (outcome.kind === "below-paid")
       return validationFailure(
         `The new total is less than the ${formatMoney(outcome.paid)} already paid.`,

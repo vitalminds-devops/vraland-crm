@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { dealFirstMonthPaid, dealReservationPaid } from "@/features/billing/lib/deal-payment";
@@ -9,7 +9,15 @@ import {
   readReservationReceived,
   readDealPayments,
 } from "@/features/billing/lib/billing-inventory";
-import { activities, auditLogs, deals, dealStageHistory, pipelineStages } from "@/db/schema";
+import {
+  activities,
+  auditLogs,
+  automationEnrollments,
+  deals,
+  dealStageHistory,
+  pipelineStages,
+  tasks,
+} from "@/db/schema";
 import { canAccessResource } from "@/lib/permissions/authorization";
 import { canManageBilling, type AuthorizationContext } from "@/lib/permissions/policy";
 import { enrollByTrigger } from "@/features/marketing/lib/auto-enroll";
@@ -291,11 +299,29 @@ export async function applyStageChange(
         changedBy: context.userId,
         note: note || `Moved to ${stage.name}`,
       });
-      await enrollByTrigger(tx, {
-        organizationId: context.organizationId,
-        trigger: "deal_stage_changed",
-        dealId,
-      });
+      if (stage.isLostStage || stage.isCancelledStage) {
+        // Nobody works a lost or cancelled opportunity: its open tasks and follow-ups stop, as on
+        // delete, and it starts no new ones.
+        const now = new Date();
+        await tx
+          .update(tasks)
+          .set({ status: "cancelled", updatedAt: now })
+          .where(and(eq(tasks.dealId, dealId), inArray(tasks.status, ["todo", "in_progress"])));
+        await tx
+          .update(automationEnrollments)
+          .set({ status: "cancelled", completedAt: now })
+          .where(
+            and(
+              eq(automationEnrollments.dealId, dealId),
+              eq(automationEnrollments.status, "active"),
+            ),
+          );
+      } else
+        await enrollByTrigger(tx, {
+          organizationId: context.organizationId,
+          trigger: "deal_stage_changed",
+          dealId,
+        });
       await tx.insert(activities).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,

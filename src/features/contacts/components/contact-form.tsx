@@ -395,7 +395,10 @@ export function ContactForm({
         savedContactId.current = result.data.id;
         if (dealValues && wantsDeal) {
           const saveDeal = contactId ? saveDealForContact : createDealForContact;
-          const dealResult = await saveDeal(result.data.id, values.agentUserId ?? null, dealValues);
+          const dealResult = await saveDeal(result.data.id, values.agentUserId ?? null, {
+            ...dealValues,
+            openedStageId: currentStageId ?? undefined,
+          });
           if (!dealResult.success) {
             const message = `${dealResult.error.message} The contact was saved, but its opportunity was not ${contactId ? "updated" : "created"}.`;
             setDealError(message);

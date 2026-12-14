@@ -1,6 +1,11 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { auditLogs, dealAgents, deals } from "@/db/schema";
 import { moveOpenDeals } from "./move-open-deals";
+
+const commissionMoves = vi.hoisted(() => [] as unknown[][]);
+vi.mock("./move-commissions", () => ({
+  moveCommissions: async (...args: unknown[]) => void commissionMoves.push(args.slice(1)),
+}));
 
 /** A transaction that returns `open` for the select and records every write. */
 function fakeTx(open: { id: string; agentUserId: string | null; brokerUserId: string | null }[]) {
@@ -65,4 +70,24 @@ it("writes nothing when the contact has no open opportunities", async () => {
   const { tx, writes } = fakeTx([]);
   expect(await moveOpenDeals(tx, { ...base, agentUserId: "a", brokerUserId: "b" })).toBe(0);
   expect(writes).toEqual([]);
+});
+
+it("moves a reopened won sale's commission to the new agent and broker", async () => {
+  commissionMoves.length = 0;
+  const { tx } = fakeTx([{ id: "d1", agentUserId: "old-agent", brokerUserId: "old-broker" }]);
+  await moveOpenDeals(tx, { ...base, agentUserId: "new-agent", brokerUserId: "new-broker" });
+  expect(commissionMoves).toEqual([
+    [
+      "d1",
+      { id: "d1", agentUserId: "old-agent", brokerUserId: "old-broker" },
+      { agentUserId: "new-agent", brokerUserId: "new-broker" },
+    ],
+  ]);
+});
+
+it("keeps the agent's commission when only the broker changes", async () => {
+  commissionMoves.length = 0;
+  const { tx } = fakeTx([{ id: "d1", agentUserId: "agent", brokerUserId: "old-broker" }]);
+  await moveOpenDeals(tx, { ...base, brokerUserId: "new-broker" });
+  expect(commissionMoves[0][2]).toEqual({ agentUserId: "agent", brokerUserId: "new-broker" });
 });

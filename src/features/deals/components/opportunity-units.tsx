@@ -116,11 +116,13 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
   const selection = { developmentId, propertyId: propertyId ?? "", unitIds, parkingSlotIds };
   const key = JSON.stringify(selection);
   const current = estimate?.key === key ? estimate.result : null;
+  // Parking alone is a sale too, as in Move to Opportunity.
+  const picked = unitIds.length > 0 || parkingSlotIds.length > 0;
   const unitsFee = current?.success
     ? unitsReservationFee(current.reservationFee, current.parkingReservationFee)
     : null;
   useEffect(() => {
-    if (!propertyId || !unitIds.length) return;
+    if (!propertyId || !picked) return;
     let live = true;
     getOpportunityEstimate(JSON.parse(key), dealId)
       .then((result) => live && setEstimate({ key, result }))
@@ -135,7 +137,7 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
     return () => {
       live = false;
     };
-  }, [key, propertyId, unitIds.length, dealId]);
+  }, [key, propertyId, picked, dealId]);
 
   const save = () =>
     startTransition(async () => {
@@ -231,9 +233,9 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
                     <span className={current ? "text-destructive" : "text-muted-foreground"}>
                       {current && !current.success
                         ? current.message
-                        : propertyId && unitIds.length
+                        : propertyId && picked
                           ? "Calculating…"
-                          : "Select a unit"}
+                          : "Select a unit or parking"}
                     </span>
                   )}
                 </div>

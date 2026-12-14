@@ -1,18 +1,6 @@
 import "server-only";
 
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  notInArray,
-  sql,
-  sum,
-} from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNull, lt, notInArray, sql, sum } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bills, deals, payments, pipelineStages, users } from "@/db/schema";
@@ -40,6 +28,7 @@ export async function salesRows({
   previousPeriodFrom,
   dealAccess,
   dealScope,
+  inOrganizationCurrency,
   monthExpression,
   forecastMonthExpression,
 }: DashboardScope) {
@@ -81,6 +70,7 @@ export async function salesRows({
           gte(deals.actualCloseDate, manilaDate(startOfManilaMonth(now, -5))),
           isNull(deals.deletedAt),
           dealScope,
+          inOrganizationCurrency,
         ),
       )
       .groupBy(monthExpression)
@@ -99,6 +89,7 @@ export async function salesRows({
           lt(deals.expectedCloseDate, manilaDate(startOfManilaMonth(now, 6))),
           isNull(deals.deletedAt),
           dealScope,
+          inOrganizationCurrency,
         ),
       )
       .groupBy(forecastMonthExpression)
@@ -205,6 +196,7 @@ export async function salesRows({
           inArray(deals.status, ["won", "lost"]),
           isNull(deals.deletedAt),
           dealAccess,
+          inOrganizationCurrency,
         ),
       ),
   ]);

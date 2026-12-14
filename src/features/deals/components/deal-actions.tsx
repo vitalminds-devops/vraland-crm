@@ -296,7 +296,8 @@ export function DealActions({
                   {hint.text}
                 </p>
               )}
-              {prompt && (
+              {/* Lost asks for its reason and notes in Mark lost, which opens next. */}
+              {prompt && !targetStage?.isLostStage && (
                 <Field label={prompt.label}>
                   <Textarea
                     required

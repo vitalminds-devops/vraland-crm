@@ -4,8 +4,9 @@ import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { activities, auditLogs, dealAgents, dealCommissions, deals, users } from "@/db/schema";
+import { activities, auditLogs, dealAgents, deals, users } from "@/db/schema";
 import { eligibleAgent } from "@/features/contacts/lib/assignment";
+import { moveCommissions } from "../lib/move-commissions";
 import { ActionErrorCode, outOfScope } from "@/lib/errors";
 import { logError } from "@/lib/logger";
 import { InactiveAssigneeError, lockActiveAssignees } from "@/lib/permissions/active-assignees";
@@ -98,26 +99,12 @@ export async function reassignDealAgent(input: unknown): Promise<ActionResult<{ 
         .insert(dealAgents)
         .values({ dealId, userId: agentUserId, role: "primary" })
         .onConflictDoNothing();
-      // A won sale's commission (kept while it is reopened) keeps the rates it was won at: the
-      // seller's share moves to the new agent and the broker's to the new broker (dropped when the
-      // agent is their own broker). A deal never won has no rows, so nothing changes.
-      const oldBroker =
-        deal.brokerUserId && deal.brokerUserId !== deal.agentUserId ? deal.brokerUserId : null;
-      if (oldBroker) {
-        const brokerShares = and(
-          eq(dealCommissions.dealId, dealId),
-          eq(dealCommissions.userId, oldBroker),
-        );
-        if (brokerUserId === agentUserId) await tx.delete(dealCommissions).where(brokerShares);
-        else await tx.update(dealCommissions).set({ userId: brokerUserId }).where(brokerShares);
-      }
-      if (deal.agentUserId)
-        await tx
-          .update(dealCommissions)
-          .set({ userId: agentUserId })
-          .where(
-            and(eq(dealCommissions.dealId, dealId), eq(dealCommissions.userId, deal.agentUserId)),
-          );
+      await moveCommissions(
+        tx,
+        dealId,
+        { agentUserId: deal.agentUserId, brokerUserId: deal.brokerUserId },
+        { agentUserId, brokerUserId },
+      );
       const name = `${agent.firstName ?? ""} ${agent.lastName ?? ""}`.trim();
       await tx.insert(activities).values({
         organizationId: context.organizationId,

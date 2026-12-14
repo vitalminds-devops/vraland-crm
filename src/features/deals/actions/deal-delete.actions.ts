@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
   activities,
   auditLogs,
   automationEnrollments,
+  calendarEvents,
   deals,
   dealStageChangeRequests,
   tasks,
@@ -119,6 +120,16 @@ export async function deleteDeal(input: unknown): Promise<ActionResult<{ id: str
         .set({ status: "cancelled", completedAt: now })
         .where(
           and(eq(automationEnrollments.dealId, dealId), eq(automationEnrollments.status, "active")),
+        );
+      // Its upcoming events go too; past ones stay as a record, and viewings belong to the contact.
+      await tx
+        .delete(calendarEvents)
+        .where(
+          and(
+            eq(calendarEvents.dealId, dealId),
+            gt(calendarEvents.startAt, now),
+            ne(calendarEvents.eventType, "viewing"),
+          ),
         );
       await tx
         .update(dealStageChangeRequests)

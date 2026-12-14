@@ -48,6 +48,9 @@ export function dashboardScope(context: AuthorizationContext, period: DashboardP
       });
   const dealAccess = organizationWide ? undefined : dealScopeCondition(context);
   const dealScope = and(dealAccess, leadNotArchived);
+  // Sales are added up in the organization's currency, as Forecasting does; an opportunity in
+  // another currency would be counted as if it were pesos.
+  const inOrganizationCurrency = sql`${deals.currency} = (select o.currency from organizations o where o.id = ${context.organizationId})`;
   // Closed outcomes count whatever became of the contact: lead expiry archives it, and archiving
   // must not rewrite how many were won or lost in a past month.
   const taskScope = organizationWide ? undefined : eq(tasks.assignedUserId, context.userId);
@@ -91,6 +94,7 @@ export function dashboardScope(context: AuthorizationContext, period: DashboardP
     propertyScope,
     dealAccess,
     dealScope,
+    inOrganizationCurrency,
     taskScope,
     newContactCondition,
     activeLeadCondition,

@@ -21,6 +21,8 @@ export type RebillInput = {
   previous: { itemsTotal: string; miscellaneousFee: string; reservationDiscount: string };
   /** The bill's current lines: a unit or slot already billed keeps its price and fee. */
   keep?: readonly {
+    /** The line's id, so a kept unit or slot stays the same line with its payments and schedule. */
+    id?: string;
     unitLabel: string;
     unitPrice: string;
     miscellaneousFee: string;
@@ -61,6 +63,7 @@ export function rebuildBill(input: RebillInput) {
   const oldPrice = Number(input.previous.itemsTotal);
   const miscRate = oldPrice > 0 ? Number(input.previous.miscellaneousFee) / oldPrice : 0;
   const keep = input.keep ?? [];
+  const taken = new Set<(typeof keep)[number]>();
   const line = (
     ref: {
       unitId: string | null;
@@ -74,21 +77,24 @@ export function rebuildBill(input: RebillInput) {
     fee: number,
   ) => {
     // A unit's own line and its House improvement line are kept apart.
+    const free = keep.filter((k) => !taken.has(k));
     const kept =
-      keep.find((k) =>
+      free.find((k) =>
         ref.unitId
           ? k.unitId === ref.unitId && Boolean(k.houseImprovement) === ref.houseImprovement
           : k.parkingSlotId === ref.parkingSlotId,
-      ) ?? keep.find((k) => !k.unitId && !k.parkingSlotId && k.unitLabel === unitLabel);
+      ) ?? free.find((k) => !k.unitId && !k.parkingSlotId && k.unitLabel === unitLabel);
+    if (kept) taken.add(kept);
     return kept
       ? {
           ...ref,
+          id: kept.id,
           unitLabel,
           price: Number(kept.unitPrice),
           fee: Number(kept.miscellaneousFee),
           vatRate: Number(kept.vatRate ?? 0),
         }
-      : { ...ref, unitLabel, price, fee, vatRate: 0 };
+      : { ...ref, id: undefined, unitLabel, price, fee, vatRate: 0 };
   };
   const plain = { houseImprovement: false, reservationFee: null, monthlyAmortization: null };
   const priced = [
@@ -143,9 +149,18 @@ export function rebuildBill(input: RebillInput) {
       .join(" + ")
       .slice(0, 220),
     itemsTotal: toAmount(itemsTotal),
+    // What the opportunity is worth as billed: its parking and House improvement parts of it.
+    parkingTotal: toAmount(
+      priced.filter((line) => line.parkingSlotId).reduce((sum, line) => sum + line.price, 0),
+    ),
+    houseImprovementTotal: toAmount(
+      priced.filter((line) => line.houseImprovement).reduce((sum, line) => sum + line.price, 0),
+    ),
     miscellaneousFee: toAmount(miscellaneousFee),
     vatAmount: toAmount(vatAmount),
     lines: priced.map((line) => ({
+      /** Set for a line already on the bill: it is updated in place, never re-created. */
+      id: line.id,
       unitId: line.unitId,
       parkingSlotId: line.parkingSlotId,
       houseImprovement: line.houseImprovement,

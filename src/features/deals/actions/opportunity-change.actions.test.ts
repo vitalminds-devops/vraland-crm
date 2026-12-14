@@ -26,7 +26,15 @@ const mock = vi.hoisted(() => ({
   bill: null as Record<string, string> | null,
   paid: 0,
   writes: [] as { kind: string; table: unknown; values: unknown }[],
-  billLines: [] as { unitLabel: string; unitPrice: string; miscellaneousFee: string }[],
+  billLines: [] as {
+    id: string;
+    unitLabel: string;
+    unitPrice: string;
+    miscellaneousFee: string;
+    unitId?: string;
+  }[],
+  /** A removed line that still has payments, when a test sets one. */
+  paidLine: null as { label: string } | null,
 }));
 
 /** A select chain whose terminal call resolves to the next queued rows. */
@@ -52,8 +60,10 @@ vi.mock("@/db", () => ({
         select: () => {
           const chain = {
             from: () => chain,
+            innerJoin: () => chain,
             where: () => chain,
             for: async () => (mock.bill ? [mock.bill] : []),
+            limit: async () => (mock.paidLine ? [mock.paidLine] : []),
             // The bill's current lines; none unless a test sets them.
             then: (resolve: (rows: unknown[]) => unknown) =>
               Promise.resolve(mock.billLines).then(resolve),
@@ -185,6 +195,7 @@ beforeEach(() => {
   };
   mock.bill = null;
   mock.billLines = [];
+  mock.paidLine = null;
   mock.paid = 0;
   mock.writes = [];
   mock.canUpdate = true;
@@ -245,9 +256,11 @@ it("keeps a held unit's billed price when another is added", async () => {
   // 1A was billed at 3.0M; its list price has since risen to 3.3M.
   mock.billLines = [
     {
+      id: "line-1a",
       unitLabel: "Unit 1A · Tower 2 · Fairfield",
       unitPrice: "3000000.00",
       miscellaneousFee: "150000.00",
+      unitId: unitA,
     },
   ];
   queueChange(reserved, [
@@ -255,11 +268,49 @@ it("keeps a held unit's billed price when another is added", async () => {
     { id: unitB, code: "1B", price: "2500000" },
   ]);
   expect((await changeOpportunityUnits(selection)).success).toBe(true);
-  const lines = written("insert", billItems)[0]?.values as {
-    unitLabel: string;
-    unitPrice: string;
-  }[];
-  expect(lines.find((line) => line.unitLabel.startsWith("Unit 1A"))?.unitPrice).toBe("3000000.00");
+  // 1A keeps its billed 3.0M; 1B and parking P1 come at today's 2.5M and 0.5M.
+  expect(written("update", bills)[0].values).toMatchObject({ itemsTotal: "6000000.00" });
+  // The opportunity is worth what is billed, not today's 6.3M list price.
+  expect(written("update", deals)[0].values).toMatchObject({
+    amount: "6000000.00",
+    parkingAmount: "500000.00",
+  });
+  // 1A stays the same line, so its payments, schedule and own fees stay with it.
+  expect(written("delete", billItems)).toEqual([]);
+  expect(written("update", billItems).map((write) => write.values)).toEqual([
+    { position: 0, unitLabel: "Unit 1A · Tower 2 · Fairfield" },
+  ]);
+  const lines = written("insert", billItems)[0]?.values as { unitLabel: string }[];
+  expect(lines.map((line) => line.unitLabel)).toEqual([
+    "Unit 1B · Tower 2 · Fairfield",
+    "Parking P1 · Tower 2",
+  ]);
+});
+
+it("refuses to take a unit with payments off the bill, and writes no line", async () => {
+  mock.bill = {
+    id: "bill",
+    itemsTotal: "3000000",
+    miscellaneousFee: "0",
+    reservationDiscount: "0",
+  };
+  mock.billLines = [
+    {
+      id: "line-9z",
+      unitLabel: "Unit 9Z · Tower 2 · Fairfield",
+      unitPrice: "3000000.00",
+      miscellaneousFee: "0.00",
+      unitId: uuid(99),
+    },
+  ];
+  mock.paidLine = { label: "Unit 9Z · Tower 2 · Fairfield" };
+  queueChange();
+  const result = await changeOpportunityUnits(selection);
+  expect(!result.success && result.error.message).toBe(
+    "Unit 9Z · Tower 2 · Fairfield has payments. Move them to another unit or remove them before taking it off the bill.",
+  );
+  expect(written("delete", billItems)).toEqual([]);
+  expect(written("insert", billItems)).toEqual([]);
 });
 
 it("rebuilds the bill for the new units at their fee rate, with a line per parking slot", async () => {
@@ -277,7 +328,7 @@ it("rebuilds the bill for the new units at their fee rate, with a line per parki
     // 5% on the units only; parking carries no miscellaneous fee.
     miscellaneousFee: "250000.00",
   });
-  expect(written("delete", billItems)).toHaveLength(1);
+  expect(written("delete", billItems)).toEqual([]);
   const lines = written("insert", billItems)[0].values as { unitLabel: string }[];
   expect(lines.map((line) => line.unitLabel)).toEqual([
     "Unit 1A · Tower 2 · Fairfield",
