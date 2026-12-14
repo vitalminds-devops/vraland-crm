@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.12] - 2026-12-14
+
 ### Fixed
 
 - Saving an email or SMS template says the name is taken only when it is; any other failure says the template couldn't be saved, and is logged.
