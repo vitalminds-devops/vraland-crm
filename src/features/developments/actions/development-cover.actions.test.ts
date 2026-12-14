@@ -127,12 +127,23 @@ it("saves a first cover photo and records it", async () => {
 });
 
 it("removes the old stored photo when a cover photo is replaced", async () => {
-  fixture.reads = [target("old-key")];
+  // The development, then its photo read again under the lock.
+  fixture.reads = [target("old-key"), [{ key: "old-key" }]];
   await saveDevelopmentCoverImage(form());
   expect(written(activities)[0].values).toMatchObject({
     activityType: "development.cover_image_replaced",
   });
   expect(fixture.removed).toEqual(["old-key"]);
+});
+
+it("replaces the photo another upload saved meanwhile, so none is left behind", async () => {
+  // Read before the upload: old-key. Under the lock, another upload's photo is there.
+  fixture.reads = [target("old-key"), [{ key: "other-upload-key" }]];
+  await saveDevelopmentCoverImage(form());
+  expect(fixture.removed).toEqual(["other-upload-key"]);
+  expect(written(auditLogs)[0].values).toMatchObject({
+    oldValues: { coverImageStorageKey: "other-upload-key" },
+  });
 });
 
 it("removes the newly stored photo and keeps the old one when the database write fails", async () => {
@@ -171,6 +182,6 @@ it("keeps the stored file when removing the cover photo hits a database error", 
   fixture.reads = [target("old-key")];
   fixture.failWrite = true;
   const result = await removeDevelopmentCoverImage(id);
-  expect(result).toEqual({ success: false, message: "Couldn't save the cover photo." });
+  expect(result).toEqual({ success: false, message: "Couldn't remove the cover photo." });
   expect(fixture.removed).toEqual([]);
 });

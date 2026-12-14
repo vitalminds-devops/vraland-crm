@@ -40,14 +40,14 @@ async function loadCoverTarget(
   return row ?? null;
 }
 
-function writeFailure(error: unknown): DevelopmentCoverActionResult {
+function writeFailure(
+  error: unknown,
+  message = "Couldn't save the cover photo.",
+): DevelopmentCoverActionResult {
   logError("Development cover write failed", error, {
     operation: "development_cover_write",
   });
-  return {
-    success: false,
-    message: "Couldn't save the cover photo.",
-  };
+  return { success: false, message };
 }
 
 export async function saveDevelopmentCoverImage(
@@ -74,8 +74,17 @@ export async function saveDevelopmentCoverImage(
     return writeFailure(error);
   }
 
+  // The photo being replaced, read under the lock: two uploads at once each replace (and
+  // remove) the one before them, so none is left behind in storage.
+  let previous: string | null = null;
   try {
     await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ key: developments.coverImageStorageKey })
+        .from(developments)
+        .where(eq(developments.id, development.id))
+        .for("update");
+      previous = locked?.key ?? null;
       await tx
         .update(developments)
         .set({
@@ -88,13 +97,11 @@ export async function saveDevelopmentCoverImage(
       await tx.insert(activities).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
-        activityType: development.coverImageStorageKey
+        activityType: previous
           ? "development.cover_image_replaced"
           : "development.cover_image_added",
         summary: `${development.name} ${
-          development.coverImageStorageKey
-            ? "was given a new cover photo"
-            : "was given a cover photo"
+          previous ? "was given a new cover photo" : "was given a cover photo"
         }.`,
         metadata: {
           developmentId: development.id,
@@ -108,7 +115,7 @@ export async function saveDevelopmentCoverImage(
         action: "update",
         entityType: "development",
         entityId: development.id,
-        oldValues: { coverImageStorageKey: development.coverImageStorageKey },
+        oldValues: { coverImageStorageKey: previous },
         newValues: {
           coverImageStorageKey: storageKey,
           mimeType: upload.mimeType,
@@ -125,8 +132,9 @@ export async function saveDevelopmentCoverImage(
     return writeFailure(error);
   }
 
-  if (development.coverImageStorageKey)
-    await storage.remove(development.coverImageStorageKey).catch((error) =>
+  const replaced: string | null = previous;
+  if (replaced)
+    await storage.remove(replaced).catch((error) =>
       logError("Replaced development cover cleanup failed", error, {
         operation: "development_cover_cleanup",
         developmentId: development.id,
@@ -176,7 +184,7 @@ export async function removeDevelopmentCoverImage(
       });
     });
   } catch (error) {
-    return writeFailure(error);
+    return writeFailure(error, "Couldn't remove the cover photo.");
   }
 
   await getDocumentStorage()

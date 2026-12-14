@@ -15,7 +15,8 @@ const fixture = vi.hoisted(() => ({
   writes: [] as { kind: string; table: unknown; values?: unknown }[],
   // Update and delete `.returning()` find no row, as when another request got there first.
   gone: false,
-  failInsert: false,
+  /** Inserts throw: a duplicate name, or any other database error. */
+  failInsert: false as false | "duplicate" | "outage",
   emailProvider: undefined as { send: () => Promise<void> } | undefined,
   delivery: { success: true, data: { status: "completed", processed: 2 } } as unknown,
 }));
@@ -78,7 +79,9 @@ vi.mock("@/db", () => {
     }),
     insert: (table: unknown) => ({
       values: (values: unknown) => {
-        if (fixture.failInsert) throw new Error("duplicate key value");
+        if (fixture.failInsert === "duplicate")
+          throw Object.assign(new Error("duplicate key value"), { code: "23505" });
+        if (fixture.failInsert) throw new Error("connection refused");
         fixture.writes.push({ kind: "insert", table, values });
         const list = Array.isArray(values) ? values : [values];
         return Object.assign(Promise.resolve(), {
@@ -194,6 +197,15 @@ it("saves a campaign with no time as a draft", async () => {
   expect(written(campaigns)[0].values).toMatchObject({ status: "draft", scheduledAt: null });
 });
 
+it("answers a database failure on create campaign with a plain message", async () => {
+  fixture.reads = [[{ id: templateId }], [{ id: contactA }, { id: contactB }]];
+  fixture.failInsert = "outage";
+  expect(await createCampaign(campaign)).toMatchObject({
+    success: false,
+    error: { message: "Couldn't create the campaign." },
+  });
+});
+
 it("passes on a failed delivery and records nothing", async () => {
   fixture.delivery = { success: false, error: { code: "CONFLICT", message: "Already sent." } };
   expect(await sendCampaign("c")).toEqual(fixture.delivery);
@@ -218,7 +230,7 @@ it.each([
 
 it("pauses a running campaign and records the status it had", async () => {
   fixture.reads = [[{ id: "c", status: "running" }]];
-  expect(await pauseCampaign("c")).toEqual({ success: true, data: { id: "row" } });
+  expect(await pauseCampaign("c")).toEqual({ success: true, data: { id: "c" } });
   expect(written(campaigns)).toEqual([
     expect.objectContaining({
       kind: "update",
@@ -244,7 +256,7 @@ it("deletes a draft campaign and records how many recipients it had", async () =
     [{ id: "c", name: "Launch", channel: "email", status: "draft" }],
     [{ count: 7 }],
   ];
-  expect(await deleteCampaign("c")).toEqual({ success: true, data: { id: "row" } });
+  expect(await deleteCampaign("c")).toEqual({ success: true, data: { id: "c" } });
   expect(written(campaigns)).toEqual([expect.objectContaining({ kind: "delete" })]);
   expect(audited()).toEqual([
     expect.objectContaining({
@@ -288,8 +300,8 @@ it("records nothing when the template to turn off is not found", async () => {
   expect(audited()).toEqual([]);
 });
 
-it("reports a duplicate name when saving an email template fails", async () => {
-  fixture.failInsert = true;
+it("reports a duplicate name when the template's name is taken", async () => {
+  fixture.failInsert = "duplicate";
   const result = await saveEmailTemplate({ name: "Welcome", subject: "Hi", bodyHtml: "<p>Hi</p>" });
   expect(result).toMatchObject({
     success: false,
@@ -298,8 +310,33 @@ it("reports a duplicate name when saving an email template fails", async () => {
   expect(written(emailTemplates)).toEqual([]);
 });
 
+it("reports any other database error as a failed save, not a duplicate name", async () => {
+  fixture.failInsert = "outage";
+  const result = await saveEmailTemplate({ name: "Welcome", subject: "Hi", bodyHtml: "<p>Hi</p>" });
+  expect(result).toMatchObject({
+    success: false,
+    error: { message: "Couldn't save the template." },
+  });
+});
+
+it("adds a step after the follow-up's last one", async () => {
+  // The follow-up, then (locked) the follow-up again, then the next step number.
+  fixture.reads = [[{ id: sequenceId }], [{ id: sequenceId }], [{ next: 3 }]];
+  const result = await addAutomationStep({
+    sequenceId,
+    actionType: "wait",
+    delayMinutes: 60,
+    emailTemplateId: "",
+    smsTemplateId: "",
+  });
+  expect(result.success).toBe(true);
+  expect(fixture.writes).toContainEqual(
+    expect.objectContaining({ kind: "insert", values: expect.objectContaining({ stepOrder: 3 }) }),
+  );
+});
+
 it("refuses a step whose settings are not valid JSON, and writes nothing", async () => {
-  fixture.reads = [[{ id: sequenceId }], [{ next: 3 }]];
+  fixture.reads = [[{ id: sequenceId }]];
   const result = await addAutomationStep({
     sequenceId,
     actionType: "wait",
@@ -377,7 +414,7 @@ it("fails the run and the enrollment when email is not set up, with a plain mess
   fixture.reads = [[enrollment()], [step()], [], [{ at: null }]];
   expect(await executeNextStep("enrollment")).toMatchObject({
     success: false,
-    error: { message: "Email provider configuration required" },
+    error: { message: "Email isn't set up yet. Ask an Administrator." },
   });
   expect(written(automationRuns).map((write) => write.values)).toEqual([
     expect.objectContaining({ status: "running" }),
@@ -401,8 +438,18 @@ it("gives a follow-up task to the contact's agent, not whoever ran the step", as
   expect(written(tasks)[0].values).toMatchObject({ title: "Call back", assignedUserId: agent });
 });
 
-it("creates no task for an archived contact", async () => {
+it("creates no task for an archived contact, and says why", async () => {
   fixture.reads = [[enrollment()], [step({ actionType: "create_task" })], [], [{ at: null }], []];
-  expect((await executeNextStep("enrollment")).success).toBe(false);
+  expect(await executeNextStep("enrollment")).toMatchObject({
+    success: false,
+    error: { message: "The contact is archived, so the follow-up stopped." },
+  });
   expect(written(tasks)).toEqual([]);
+  expect(audited()).toEqual([
+    expect.objectContaining({
+      newValues: expect.objectContaining({
+        errorMessage: "The contact is archived, so the follow-up stopped.",
+      }),
+    }),
+  ]);
 });

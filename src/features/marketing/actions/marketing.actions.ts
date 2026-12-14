@@ -21,7 +21,6 @@ import { lockActiveAssignees } from "@/lib/permissions/active-assignees";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { contactScopeCondition, dealScopeCondition } from "@/lib/permissions/scope";
 import { getEmailProvider, getSmsProvider } from "@/lib/messaging/providers";
-import { getUserFacingMessage } from "@/lib/error-handler";
 import { redactValue } from "@/lib/audit/redact";
 import { deliverCampaign, escapeHtml, render } from "../lib/campaign-delivery";
 import { stepDueAt } from "../lib/automation-timing";
@@ -35,9 +34,13 @@ import {
   validationFailureFromZod,
   databaseFailure,
 } from "@/lib/types/action-result";
-import { ActionErrorCode, conflict, outOfScope } from "@/lib/errors";
+import { ActionErrorCode, conflict, isUniqueViolation, outOfScope } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 
 export type MarketingResult = ActionResult<{ id: string }>;
+/** A follow-up step that can't run for a reason the user can act on; its message is shown. */
+class StepRefused extends Error {}
+const ARCHIVED_CONTACT = "The contact is archived, so the follow-up stopped.";
 const refresh = (path: string) => {
   revalidatePath("/marketing");
   revalidatePath(path);
@@ -70,8 +73,11 @@ export async function saveEmailTemplate(input: unknown): Promise<MarketingResult
     await audit(c, "create", "email_template", r.id, p.data);
     refresh("/marketing/email-templates");
     return success({ id: r.id });
-  } catch {
-    return failure(conflict("An email template with this name already exists."));
+  } catch (error) {
+    if (isUniqueViolation(error))
+      return failure(conflict("An email template with this name already exists."));
+    logError("Email template save failed", error, { operation: "email_template_save" });
+    return databaseFailure("Couldn't save the template.");
   }
 }
 export async function saveSmsTemplate(input: unknown): Promise<MarketingResult> {
@@ -97,8 +103,11 @@ export async function saveSmsTemplate(input: unknown): Promise<MarketingResult> 
     await audit(c, "create", "sms_template", r.id, p.data);
     refresh("/marketing/sms-templates");
     return success({ id: r.id });
-  } catch {
-    return failure(conflict("An SMS template with this name already exists."));
+  } catch (error) {
+    if (isUniqueViolation(error))
+      return failure(conflict("An SMS template with this name already exists."));
+    logError("SMS template save failed", error, { operation: "sms_template_save" });
+    return databaseFailure("Couldn't save the template.");
   }
 }
 export async function toggleMessageTemplate(
@@ -107,119 +116,124 @@ export async function toggleMessageTemplate(
   active: boolean,
 ): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
-  if (type !== "email" && type !== "sms")
-    return validationFailure("Choose an email or SMS template.");
-  const table = type === "email" ? emailTemplates : smsTemplates;
-  const [r] = await db
-    .update(table)
-    .set({ isActive: active, updatedAt: new Date() })
-    .where(and(eq(table.id, id), eq(table.organizationId, c.organizationId)))
-    .returning({ id: table.id });
-  if (!r) return failureFrom(ActionErrorCode.NOT_FOUND, "Template not found.");
-  await audit(c, "update", `${type}_template`, r.id, { isActive: active });
-  refresh(`/marketing/${type}-templates`);
-  return success({ id: r.id });
+  return withPlainFailure("template_toggle", "Couldn't change the template.", async () => {
+    if (type !== "email" && type !== "sms")
+      return validationFailure("Choose an email or SMS template.");
+    const table = type === "email" ? emailTemplates : smsTemplates;
+    const [r] = await db
+      .update(table)
+      .set({ isActive: active, updatedAt: new Date() })
+      .where(and(eq(table.id, id), eq(table.organizationId, c.organizationId)))
+      .returning({ id: table.id });
+    if (!r) return failureFrom(ActionErrorCode.NOT_FOUND, "Template not found.");
+    await audit(c, "update", `${type}_template`, r.id, { isActive: active });
+    refresh(`/marketing/${type}-templates`);
+    return success({ id: r.id });
+  });
 }
 export async function createCampaign(input: unknown): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
-  const p = z
-    .object({
-      name: z.string().trim().min(2).max(180),
-      channel: z.enum(["email", "sms", "social"]),
-      emailTemplateId: optionalUuid,
-      smsTemplateId: optionalUuid,
-      scheduledAt: z
-        .string()
-        .refine(
-          (value) => !value || !Number.isNaN(new Date(value).getTime()),
-          "Enter a valid date and time.",
-        ),
-      contactIds: z.array(z.uuid()).min(1),
-    })
-    .safeParse(input);
-  if (!p.success)
-    return validationFailureFromZod(
-      p.error,
-      "Enter campaign details and select at least one consenting recipient.",
-    );
-  const v = p.data;
-  if (v.channel === "email" && !v.emailTemplateId)
-    return validationFailure("Select an email template.");
-  if (v.channel === "sms" && !v.smsTemplateId) return validationFailure("Select an SMS template.");
-  if (v.emailTemplateId) {
-    const [template] = await db
-      .select({ id: emailTemplates.id })
-      .from(emailTemplates)
-      .where(
-        and(
-          eq(emailTemplates.id, v.emailTemplateId),
-          eq(emailTemplates.organizationId, c.organizationId),
-        ),
-      )
-      .limit(1);
-    if (!template) return validationFailure("Select an email template from your organization.");
-  }
-  if (v.smsTemplateId) {
-    const [template] = await db
-      .select({ id: smsTemplates.id })
-      .from(smsTemplates)
-      .where(
-        and(
-          eq(smsTemplates.id, v.smsTemplateId),
-          eq(smsTemplates.organizationId, c.organizationId),
-        ),
-      )
-      .limit(1);
-    if (!template) return validationFailure("Select an SMS template from your organization.");
-  }
-  const recipients = await db
-    .select({ id: contacts.id })
-    .from(contacts)
-    .where(
-      and(
-        eq(contacts.organizationId, c.organizationId),
-        eq(contacts.marketingConsent, true),
-        isNull(contacts.deletedAt),
-        contactScopeCondition(c),
-        inArray(contacts.id, v.contactIds),
-      ),
-    );
-  if (recipients.length !== new Set(v.contactIds).size)
-    return validationFailure("One or more recipients are unavailable or have not consented.");
-  const id = await db.transaction(async (tx) => {
-    const [r] = await tx
-      .insert(campaigns)
-      .values({
-        organizationId: c.organizationId,
-        name: v.name,
-        channel: v.channel,
-        status: v.scheduledAt ? "scheduled" : "draft",
-        emailTemplateId: v.emailTemplateId,
-        smsTemplateId: v.smsTemplateId,
-        scheduledAt: v.scheduledAt ? fromManilaDateTimeLocal(v.scheduledAt) : null,
-        createdBy: c.userId,
+  return withPlainFailure("campaign_create", "Couldn't create the campaign.", async () => {
+    const p = z
+      .object({
+        name: z.string().trim().min(2).max(180),
+        channel: z.enum(["email", "sms", "social"]),
+        emailTemplateId: optionalUuid,
+        smsTemplateId: optionalUuid,
+        scheduledAt: z
+          .string()
+          .refine(
+            (value) => !value || !Number.isNaN(new Date(value).getTime()),
+            "Enter a valid date and time.",
+          ),
+        contactIds: z.array(z.uuid()).min(1),
       })
-      .returning({ id: campaigns.id });
-    await tx
-      .insert(campaignRecipients)
-      .values(recipients.map((x) => ({ campaignId: r.id, contactId: x.id })));
-    await tx.insert(auditLogs).values({
-      organizationId: c.organizationId,
-      actorUserId: c.userId,
-      action: "create",
-      entityType: "campaign",
-      entityId: r.id,
-      newValues: {
-        name: v.name,
-        channel: v.channel,
-        recipientCount: recipients.length,
-        scheduledAt: v.scheduledAt,
-      },
+      .safeParse(input);
+    if (!p.success)
+      return validationFailureFromZod(
+        p.error,
+        "Enter campaign details and select at least one consenting recipient.",
+      );
+    const v = p.data;
+    if (v.channel === "email" && !v.emailTemplateId)
+      return validationFailure("Select an email template.");
+    if (v.channel === "sms" && !v.smsTemplateId)
+      return validationFailure("Select an SMS template.");
+    if (v.emailTemplateId) {
+      const [template] = await db
+        .select({ id: emailTemplates.id })
+        .from(emailTemplates)
+        .where(
+          and(
+            eq(emailTemplates.id, v.emailTemplateId),
+            eq(emailTemplates.organizationId, c.organizationId),
+          ),
+        )
+        .limit(1);
+      if (!template) return validationFailure("Select an email template from your organization.");
+    }
+    if (v.smsTemplateId) {
+      const [template] = await db
+        .select({ id: smsTemplates.id })
+        .from(smsTemplates)
+        .where(
+          and(
+            eq(smsTemplates.id, v.smsTemplateId),
+            eq(smsTemplates.organizationId, c.organizationId),
+          ),
+        )
+        .limit(1);
+      if (!template) return validationFailure("Select an SMS template from your organization.");
+    }
+    const recipients = await db
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(
+        and(
+          eq(contacts.organizationId, c.organizationId),
+          eq(contacts.marketingConsent, true),
+          isNull(contacts.deletedAt),
+          contactScopeCondition(c),
+          inArray(contacts.id, v.contactIds),
+        ),
+      );
+    if (recipients.length !== new Set(v.contactIds).size)
+      return validationFailure("One or more recipients are unavailable or have not consented.");
+    const id = await db.transaction(async (tx) => {
+      const [r] = await tx
+        .insert(campaigns)
+        .values({
+          organizationId: c.organizationId,
+          name: v.name,
+          channel: v.channel,
+          status: v.scheduledAt ? "scheduled" : "draft",
+          emailTemplateId: v.emailTemplateId,
+          smsTemplateId: v.smsTemplateId,
+          scheduledAt: v.scheduledAt ? fromManilaDateTimeLocal(v.scheduledAt) : null,
+          createdBy: c.userId,
+        })
+        .returning({ id: campaigns.id });
+      await tx
+        .insert(campaignRecipients)
+        .values(recipients.map((x) => ({ campaignId: r.id, contactId: x.id })));
+      await tx.insert(auditLogs).values({
+        organizationId: c.organizationId,
+        actorUserId: c.userId,
+        action: "create",
+        entityType: "campaign",
+        entityId: r.id,
+        newValues: {
+          name: v.name,
+          channel: v.channel,
+          recipientCount: recipients.length,
+          scheduledAt: v.scheduledAt,
+        },
+      });
+      return r.id;
     });
-    return r.id;
+    refresh("/marketing/campaigns");
+    return success({ id });
   });
-  refresh("/marketing/campaigns");
-  return success({ id });
 }
 export async function sendCampaign(id: string): Promise<MarketingResult> {
   const c = await requirePermission("marketing.send");
@@ -235,57 +249,65 @@ export async function sendCampaign(id: string): Promise<MarketingResult> {
 
 export async function pauseCampaign(id: string): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
-  const [campaign] = await db
-    .select({ id: campaigns.id, status: campaigns.status })
-    .from(campaigns)
-    .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
-    .limit(1);
-  if (!campaign) return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
-  if (campaign.status === "paused") return failure(conflict("That campaign is already paused."));
-  if (campaign.status === "completed")
-    return failure(conflict("A completed campaign cannot be paused."));
-  const [row] = await db
-    .update(campaigns)
-    .set({ status: "paused", updatedAt: new Date() })
-    .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
-    .returning({ id: campaigns.id });
-  if (!row) return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
-  await audit(c, "update", "campaign", row.id, { status: "paused" }, { status: campaign.status });
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      // Locked, so a delivery that completes meanwhile is never overwritten to Paused.
+      const [campaign] = await tx
+        .select({ status: campaigns.status })
+        .from(campaigns)
+        .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
+        .for("update");
+      if (!campaign) return "missing" as const;
+      if (campaign.status === "paused" || campaign.status === "completed") return campaign.status;
+      await tx
+        .update(campaigns)
+        .set({ status: "paused", updatedAt: new Date() })
+        .where(eq(campaigns.id, id));
+      await audit(
+        c,
+        "update",
+        "campaign",
+        id,
+        { status: "paused" },
+        { status: campaign.status },
+        tx,
+      );
+      return "paused-now" as const;
+    });
+    if (outcome === "missing") return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
+    if (outcome === "paused") return failure(conflict("That campaign is already paused."));
+    if (outcome === "completed") return failure(conflict("A completed campaign cannot be paused."));
+  } catch (error) {
+    logError("Campaign pause failed", error, { operation: "campaign_pause" });
+    return databaseFailure("Couldn't pause the campaign.");
+  }
   refresh("/marketing/campaigns");
   refresh(`/marketing/campaigns/${id}`);
-  return success({ id: row.id });
+  return success({ id });
 }
 
 export async function deleteCampaign(id: string): Promise<MarketingResult> {
   const c = await requirePermission("marketing.delete");
-  const [campaign] = await db
-    .select({
-      id: campaigns.id,
-      name: campaigns.name,
-      channel: campaigns.channel,
-      status: campaigns.status,
-    })
-    .from(campaigns)
-    .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
-    .limit(1);
-  if (!campaign) return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
-  if (["running", "completed"].includes(campaign.status))
-    return failure(conflict("Campaigns that started sending can't be deleted."));
-  const row = await db.transaction(async (tx) => {
-    const [recipients] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(campaignRecipients)
-      .where(eq(campaignRecipients.campaignId, id));
-    const [deleted] = await tx
-      .delete(campaigns)
-      .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
-      .returning({ id: campaigns.id });
-    if (deleted)
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      // Locked, so a delivery that starts meanwhile can't lose its campaign.
+      const [campaign] = await tx
+        .select({ name: campaigns.name, channel: campaigns.channel, status: campaigns.status })
+        .from(campaigns)
+        .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, c.organizationId)))
+        .for("update");
+      if (!campaign) return "missing" as const;
+      if (["running", "completed"].includes(campaign.status)) return "started" as const;
+      const [recipients] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(campaignRecipients)
+        .where(eq(campaignRecipients.campaignId, id));
+      await tx.delete(campaigns).where(eq(campaigns.id, id));
       await audit(
         c,
         "delete",
         "campaign",
-        deleted.id,
+        id,
         {
           name: campaign.name,
           channel: campaign.channel,
@@ -295,11 +317,17 @@ export async function deleteCampaign(id: string): Promise<MarketingResult> {
         undefined,
         tx,
       );
-    return deleted;
-  });
-  if (!row) return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
+      return "deleted" as const;
+    });
+    if (outcome === "missing") return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
+    if (outcome === "started")
+      return failure(conflict("Campaigns that started sending can't be deleted."));
+  } catch (error) {
+    logError("Campaign delete failed", error, { operation: "campaign_delete" });
+    return databaseFailure("Couldn't delete the campaign.");
+  }
   refresh("/marketing/campaigns");
-  return success({ id: row.id });
+  return success({ id });
 }
 
 export async function deleteSequence(id: string): Promise<MarketingResult> {
@@ -434,112 +462,129 @@ export async function deleteMessageTemplate(
 
 export async function createSequence(input: unknown): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
-  const p = z
-    .object({
-      name: z.string().trim().min(2).max(180),
-      description: z.string().trim().max(3000).optional(),
-      triggerType: z.enum(["lead_created", "deal_stage_changed", "viewing_completed", "manual"]),
-    })
-    .safeParse(input);
-  if (!p.success) return validationFailureFromZod(p.error, "Check the follow-up details.");
-  const [r] = await db
-    .insert(automationSequences)
-    .values({
-      organizationId: c.organizationId,
-      name: p.data.name,
-      description: p.data.description || null,
-      triggerType: p.data.triggerType,
-      createdBy: c.userId,
-    })
-    .returning({ id: automationSequences.id });
-  await audit(c, "create", "automation_sequence", r.id, p.data);
-  refresh("/marketing/automations");
-  return success({ id: r.id });
+  return withPlainFailure("sequence_create", "Couldn't create the follow-up.", async () => {
+    const p = z
+      .object({
+        name: z.string().trim().min(2).max(180),
+        description: z.string().trim().max(3000).optional(),
+        triggerType: z.enum(["lead_created", "deal_stage_changed", "viewing_completed", "manual"]),
+      })
+      .safeParse(input);
+    if (!p.success) return validationFailureFromZod(p.error, "Check the follow-up details.");
+    const [r] = await db
+      .insert(automationSequences)
+      .values({
+        organizationId: c.organizationId,
+        name: p.data.name,
+        description: p.data.description || null,
+        triggerType: p.data.triggerType,
+        createdBy: c.userId,
+      })
+      .returning({ id: automationSequences.id });
+    await audit(c, "create", "automation_sequence", r.id, p.data);
+    refresh("/marketing/automations");
+    return success({ id: r.id });
+  });
 }
 export async function addAutomationStep(input: unknown): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
-  const p = z
-    .object({
-      sequenceId: z.uuid(),
-      actionType: z.enum(["send_email", "send_sms", "create_task", "wait", "assign_user"]),
-      delayMinutes: z.coerce.number().int().min(0),
-      emailTemplateId: optionalUuid,
-      smsTemplateId: optionalUuid,
-      taskTitle: z.string().trim().max(220).optional(),
-      configuration: z.string().trim().max(5000).optional(),
-    })
-    .safeParse(input);
-  if (!p.success) return validationFailureFromZod(p.error, "Enter valid step details.");
-  const v = p.data;
-  const [sequence] = await db
-    .select({ id: automationSequences.id })
-    .from(automationSequences)
-    .where(
-      and(
-        eq(automationSequences.id, v.sequenceId),
-        eq(automationSequences.organizationId, c.organizationId),
-      ),
-    )
-    .limit(1);
-  if (!sequence) return failureFrom(ActionErrorCode.NOT_FOUND, "Follow-up not found.");
-  if (v.emailTemplateId) {
-    const [template] = await db
-      .select({ id: emailTemplates.id })
-      .from(emailTemplates)
+  return withPlainFailure("sequence_step_add", "Couldn't add the step.", async () => {
+    const p = z
+      .object({
+        sequenceId: z.uuid(),
+        actionType: z.enum(["send_email", "send_sms", "create_task", "wait", "assign_user"]),
+        delayMinutes: z.coerce.number().int().min(0),
+        emailTemplateId: optionalUuid,
+        smsTemplateId: optionalUuid,
+        taskTitle: z.string().trim().max(220).optional(),
+        configuration: z.string().trim().max(5000).optional(),
+      })
+      .safeParse(input);
+    if (!p.success) return validationFailureFromZod(p.error, "Enter valid step details.");
+    const v = p.data;
+    const [sequence] = await db
+      .select({ id: automationSequences.id })
+      .from(automationSequences)
       .where(
         and(
-          eq(emailTemplates.id, v.emailTemplateId),
-          eq(emailTemplates.organizationId, c.organizationId),
+          eq(automationSequences.id, v.sequenceId),
+          eq(automationSequences.organizationId, c.organizationId),
         ),
       )
       .limit(1);
-    if (!template) return validationFailure("Select an email template from your organization.");
-  }
-  if (v.smsTemplateId) {
-    const [template] = await db
-      .select({ id: smsTemplates.id })
-      .from(smsTemplates)
-      .where(
-        and(
-          eq(smsTemplates.id, v.smsTemplateId),
-          eq(smsTemplates.organizationId, c.organizationId),
-        ),
-      )
-      .limit(1);
-    if (!template) return validationFailure("Select an SMS template from your organization.");
-  }
-  const [position] = await db
-    .select({
-      next: sql<number>`coalesce(max(${automationSteps.stepOrder}),0)::int+1`,
-    })
-    .from(automationSteps)
-    .where(eq(automationSteps.sequenceId, v.sequenceId));
-  let config: unknown = {};
-  try {
-    config = v.configuration ? JSON.parse(v.configuration) : {};
-  } catch {
-    return validationFailure("Configuration must be valid JSON.");
-  }
-  const [r] = await db
-    .insert(automationSteps)
-    .values({
-      sequenceId: v.sequenceId,
-      stepOrder: position?.next ?? 1,
-      actionType: v.actionType,
-      delayMinutes: v.delayMinutes,
-      emailTemplateId: v.emailTemplateId,
-      smsTemplateId: v.smsTemplateId,
-      taskTitle: v.taskTitle || null,
-      configuration: config,
-    })
-    .returning({ id: automationSteps.id });
-  await audit(c, "create", "automation_step", r.id, {
-    sequenceId: v.sequenceId,
-    actionType: v.actionType,
-    order: position?.next,
+    if (!sequence) return failureFrom(ActionErrorCode.NOT_FOUND, "Follow-up not found.");
+    if (v.emailTemplateId) {
+      const [template] = await db
+        .select({ id: emailTemplates.id })
+        .from(emailTemplates)
+        .where(
+          and(
+            eq(emailTemplates.id, v.emailTemplateId),
+            eq(emailTemplates.organizationId, c.organizationId),
+          ),
+        )
+        .limit(1);
+      if (!template) return validationFailure("Select an email template from your organization.");
+    }
+    if (v.smsTemplateId) {
+      const [template] = await db
+        .select({ id: smsTemplates.id })
+        .from(smsTemplates)
+        .where(
+          and(
+            eq(smsTemplates.id, v.smsTemplateId),
+            eq(smsTemplates.organizationId, c.organizationId),
+          ),
+        )
+        .limit(1);
+      if (!template) return validationFailure("Select an SMS template from your organization.");
+    }
+    let config: unknown = {};
+    try {
+      config = v.configuration ? JSON.parse(v.configuration) : {};
+    } catch {
+      return validationFailure("Configuration must be valid JSON.");
+    }
+    const r = await db.transaction(async (tx) => {
+      // Locked, so two steps added at once take the next numbers in turn, never the same one.
+      await tx
+        .select({ id: automationSequences.id })
+        .from(automationSequences)
+        .where(eq(automationSequences.id, v.sequenceId))
+        .for("update");
+      const [position] = await tx
+        .select({
+          next: sql<number>`coalesce(max(${automationSteps.stepOrder}),0)::int+1`,
+        })
+        .from(automationSteps)
+        .where(eq(automationSteps.sequenceId, v.sequenceId));
+      const [step] = await tx
+        .insert(automationSteps)
+        .values({
+          sequenceId: v.sequenceId,
+          stepOrder: position?.next ?? 1,
+          actionType: v.actionType,
+          delayMinutes: v.delayMinutes,
+          emailTemplateId: v.emailTemplateId,
+          smsTemplateId: v.smsTemplateId,
+          taskTitle: v.taskTitle || null,
+          configuration: config,
+        })
+        .returning({ id: automationSteps.id });
+      await audit(
+        c,
+        "create",
+        "automation_step",
+        step.id,
+        { sequenceId: v.sequenceId, actionType: v.actionType, order: position?.next },
+        undefined,
+        tx,
+      );
+      return step;
+    });
+    refresh(`/marketing/automations/${v.sequenceId}`);
+    return success({ id: r.id });
   });
-  refresh(`/marketing/automations/${v.sequenceId}`);
-  return success({ id: r.id });
 }
 export async function enrollInSequence(input: unknown): Promise<MarketingResult> {
   const c = await requirePermission("marketing.manage");
@@ -729,17 +774,29 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
         ? await db
             .select({ userId: contacts.agentUserId })
             .from(contacts)
-            .where(and(eq(contacts.id, enrollment.contactId), isNull(contacts.deletedAt)))
+            .where(
+              and(
+                eq(contacts.id, enrollment.contactId),
+                eq(contacts.organizationId, c.organizationId),
+                isNull(contacts.deletedAt),
+              ),
+            )
             .limit(1)
         : [];
       // An archived or expired contact gets no new work, the same as email and SMS steps.
-      if (enrollment.contactId && !owner) throw new Error("Contact unavailable");
+      if (enrollment.contactId && !owner) throw new StepRefused(ARCHIVED_CONTACT);
       const [deal] =
         !owner?.userId && enrollment.dealId
           ? await db
               .select({ userId: deals.agentUserId })
               .from(deals)
-              .where(eq(deals.id, enrollment.dealId))
+              .where(
+                and(
+                  eq(deals.id, enrollment.dealId),
+                  eq(deals.organizationId, c.organizationId),
+                  isNull(deals.deletedAt),
+                ),
+              )
               .limit(1)
           : [];
       const assignedUserId = owner?.userId ?? deal?.userId ?? c.userId;
@@ -759,10 +816,10 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
     } else if (step.actionType === "send_email" || step.actionType === "send_sms") {
       const provider = step.actionType === "send_email" ? getEmailProvider() : getSmsProvider();
       if (!provider)
-        throw new Error(
+        throw new StepRefused(
           step.actionType === "send_email"
-            ? "Email provider configuration required"
-            : "SMS provider configuration required",
+            ? "Email isn't set up yet. Ask an Administrator."
+            : "SMS isn't set up yet. Ask an Administrator.",
         );
       const [contact] = enrollment.contactId
         ? await db
@@ -782,16 +839,22 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
             )
             .limit(1)
         : [];
-      if (!contact) throw new Error("Contact unavailable or has not consented");
+      if (!contact) throw new StepRefused(`${ARCHIVED_CONTACT} Or it has not agreed to marketing.`);
       if (step.actionType === "send_email") {
         const [template] = step.emailTemplateId
           ? await db
               .select()
               .from(emailTemplates)
-              .where(eq(emailTemplates.id, step.emailTemplateId))
+              .where(
+                and(
+                  eq(emailTemplates.id, step.emailTemplateId),
+                  eq(emailTemplates.organizationId, c.organizationId),
+                ),
+              )
               .limit(1)
           : [];
-        if (!contact.email || !template) throw new Error("Email address or template unavailable");
+        if (!contact.email || !template)
+          throw new StepRefused("The contact has no email address, or the template was removed.");
         await getEmailProvider()!.send({
           to: contact.email,
           subject: render(template.subject, contact.firstName),
@@ -803,10 +866,16 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
           ? await db
               .select()
               .from(smsTemplates)
-              .where(eq(smsTemplates.id, step.smsTemplateId))
+              .where(
+                and(
+                  eq(smsTemplates.id, step.smsTemplateId),
+                  eq(smsTemplates.organizationId, c.organizationId),
+                ),
+              )
               .limit(1)
           : [];
-        if (!contact.phone || !template) throw new Error("Phone number or template unavailable");
+        if (!contact.phone || !template)
+          throw new StepRefused("The contact has no mobile number, or the template was removed.");
         await getSmsProvider()!.send({
           to: contact.phone,
           body: render(template.body, contact.firstName),
@@ -827,7 +896,11 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
     refresh(`/marketing/automations/${enrollment.sequenceId}`);
     return success({ id: run.id });
   } catch (error) {
-    const message = getUserFacingMessage(error);
+    // A refusal says what to fix; anything else is logged, so its cause is never lost.
+    const message =
+      error instanceof StepRefused ? error.message : "Couldn't run the step. Try again.";
+    if (!(error instanceof StepRefused))
+      logError("Follow-up step failed", error, { operation: "sequence_step_run", enrollmentId });
     await db
       .update(automationRuns)
       .set({ status: "failed", executedAt: new Date(), errorMessage: message })
@@ -846,6 +919,23 @@ export async function executeNextStep(enrollmentId: string): Promise<MarketingRe
     return databaseFailure(message);
   }
 }
+/**
+ * Runs an action's work, so an unexpected database error is logged and the user gets a short
+ * message instead of a crash.
+ */
+async function withPlainFailure(
+  operation: string,
+  message: string,
+  work: () => Promise<MarketingResult>,
+): Promise<MarketingResult> {
+  try {
+    return await work();
+  } catch (error) {
+    logError("Marketing action failed", error, { operation });
+    return databaseFailure(message);
+  }
+}
+
 async function audit(
   c: { organizationId: string; userId: string },
   action: string,

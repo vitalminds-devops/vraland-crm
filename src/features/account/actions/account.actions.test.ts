@@ -110,11 +110,20 @@ it("records the old and new profile in the audit log", async () => {
         action: "update",
         entityType: "user_profile",
         entityId: me,
-        oldValues: { firstName: "ANA", lastName: "REYES", phone: "0917" },
-        newValues: { firstName: "ANA", lastName: "SANTOS", phone: "0918" },
+        // Only what changed: the first name stayed ANA.
+        oldValues: { lastName: "REYES", phone: "0917" },
+        newValues: { lastName: "SANTOS", phone: "0918" },
       },
     }),
   ]);
+});
+
+it("records nothing when a save changes nothing", async () => {
+  fixture.reads = [[{ firstName: "ANA", lastName: "REYES", phone: "0917" }]];
+  expect(
+    (await updateOwnProfile({ firstName: "Ana", lastName: "Reyes", phone: "0917" })).success,
+  ).toBe(true);
+  expect(written(auditLogs)).toEqual([]);
 });
 
 it("fails plainly when the user's record is missing, and writes nothing", async () => {

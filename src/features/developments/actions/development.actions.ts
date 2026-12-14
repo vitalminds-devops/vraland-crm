@@ -6,14 +6,16 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { activities, auditLogs, developments } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
-import { buildChangeSet } from "@/lib/audit/redact";
+import { buildChangeSet, isEmptyChangeSet } from "@/lib/audit/redact";
 import { logError } from "@/lib/logger";
 import {
   type ActionResult,
   success,
+  failureFrom,
   validationFailureFromZod,
   databaseFailure,
 } from "@/lib/types/action-result";
+import { ActionErrorCode } from "@/lib/errors";
 import { developmentSchema, type DevelopmentInput } from "../schemas/development.schema";
 
 export type DevelopmentActionResult = ActionResult<{ id: string }>;
@@ -33,7 +35,8 @@ function writeFailure(error: unknown): DevelopmentActionResult {
   );
 }
 
-const valuesFor = (value: DevelopmentInput) => ({
+/** Every field a development form saves, so the audit compares all of them. */
+const fieldsFor = (value: DevelopmentInput) => ({
   name: value.name,
   description: value.description,
   status: value.status,
@@ -44,8 +47,8 @@ const valuesFor = (value: DevelopmentInput) => ({
   postalCode: value.postalCode,
   launchDate: value.launchDate,
   completionDate: value.completionDate,
-  updatedAt: new Date(),
 });
+const valuesFor = (value: DevelopmentInput) => ({ ...fieldsFor(value), updatedAt: new Date() });
 
 export async function createDevelopment(input: DevelopmentInput): Promise<DevelopmentActionResult> {
   const context = await requirePermission("developments.create");
@@ -93,12 +96,17 @@ export async function updateDevelopment(
   const parsed = developmentSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
   try {
-    await db.transaction(async (tx) => {
+    const found = await db.transaction(async (tx) => {
       const [before] = await tx
         .select({
           name: developments.name,
+          description: developments.description,
           status: developments.status,
+          addressLine1: developments.addressLine1,
+          barangay: developments.barangay,
           city: developments.city,
+          province: developments.province,
+          postalCode: developments.postalCode,
           launchDate: developments.launchDate,
           completionDate: developments.completionDate,
         })
@@ -106,21 +114,18 @@ export async function updateDevelopment(
         .where(
           and(eq(developments.id, id), eq(developments.organizationId, context.organizationId)),
         )
-        .limit(1);
-      if (!before) throw new Error("Development not found");
+        .for("update");
+      // Gone, or another organization's: a refusal, not a database error.
+      if (!before) return false;
       await tx
         .update(developments)
         .set(valuesFor(parsed.data))
         .where(
           and(eq(developments.id, id), eq(developments.organizationId, context.organizationId)),
         );
-      const changes = buildChangeSet(before, {
-        name: parsed.data.name,
-        status: parsed.data.status,
-        city: parsed.data.city,
-        launchDate: parsed.data.launchDate,
-        completionDate: parsed.data.completionDate,
-      });
+      const changes = buildChangeSet(before, fieldsFor(parsed.data));
+      // A save that changed nothing is not an event.
+      if (isEmptyChangeSet(changes)) return true;
       await tx.insert(activities).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
@@ -137,7 +142,9 @@ export async function updateDevelopment(
         oldValues: changes.oldValues,
         newValues: changes.newValues,
       });
+      return true;
     });
+    if (!found) return failureFrom(ActionErrorCode.NOT_FOUND, "Couldn't find that development.");
     revalidatePath("/developments");
     revalidatePath(`/developments/${id}`);
     return success({ id });

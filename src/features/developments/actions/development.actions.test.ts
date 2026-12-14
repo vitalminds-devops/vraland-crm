@@ -115,7 +115,11 @@ it("refuses to change a development without Change developments, and writes noth
 
 it("refuses to change a development outside the user's organization, and writes nothing", async () => {
   fixture.reads = [[]];
-  expect(await updateDevelopment(id, input)).toMatchObject(plainFailure);
+  // Not found, not a database error.
+  expect(await updateDevelopment(id, input)).toMatchObject({
+    success: false,
+    error: { code: "NOT_FOUND", message: "Couldn't find that development." },
+  });
   expect(fixture.writes).toEqual([]);
 });
 
@@ -143,6 +147,22 @@ it("changes a development and records only the fields that changed", async () =>
     entityId: id,
     oldValues: { status: "planning" },
     newValues: { status: "active" },
+  });
+});
+
+it("records nothing when a save changes nothing", async () => {
+  fixture.reads = [[{ ...input }]];
+  expect(await updateDevelopment(id, input)).toEqual({ success: true, data: { id } });
+  expect(written(activities)).toEqual([]);
+  expect(written(auditLogs)).toEqual([]);
+});
+
+it("records a change to the description too", async () => {
+  fixture.reads = [[{ ...input, description: "Old text" }]];
+  await updateDevelopment(id, input);
+  expect(written(auditLogs)[0].values).toMatchObject({
+    oldValues: { description: "Old text" },
+    newValues: { description: null },
   });
 });
 

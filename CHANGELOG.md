@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Saving an email or SMS template says the name is taken only when it is; any other failure says the template couldn't be saved, and is logged.
+- Pausing or deleting a campaign checks its status while holding it, so a campaign that completes or starts sending at the same moment is no longer set back to Paused or deleted. Either action now shows a plain message instead of failing when the database is unavailable.
+- Creating a campaign, turning a template on or off, creating a follow-up and adding a follow-up step show a plain message instead of failing when the database is unavailable.
+- Two steps added to a follow-up at the same moment get the next numbers in turn instead of the same number.
+- A follow-up step that can't run says why (the contact is archived, email or SMS isn't set up, or the contact has no email address or mobile number), on screen and in its run history, instead of "An error occurred". Unexpected failures are logged.
+- Saving a development that was removed or isn't in your organization says "Couldn't find that development." instead of reporting a database error.
+- Saving a development or your own profile without changing anything no longer adds an entry to the activity and audit history. A development's description and address changes are now recorded there too.
+- Two cover photos uploaded for a development at the same moment no longer leave one of them behind in storage.
+- When removing a development's cover photo fails, the message says it couldn't be removed instead of "Couldn't save the cover photo."
+
+### Security
+
+- A follow-up step reads its template, contact and opportunity only from the same organization, and skips deleted opportunities.
+
 ## [0.55.11] - 2026-12-14
 
 ### Fixed

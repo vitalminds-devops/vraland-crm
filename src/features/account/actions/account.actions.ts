@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "@/db";
 import { auditLogs, authUser, users } from "@/db/schema";
+import { buildChangeSet, isEmptyChangeSet } from "@/lib/audit/redact";
 import { requireAuthorizationContext } from "@/lib/permissions/authorization";
 import { accountProfileSchema, type AccountProfileInput } from "../schemas/account.schema";
 import { logError } from "@/lib/logger";
@@ -58,19 +59,22 @@ export async function updateOwnProfile(input: AccountProfileInput): Promise<Acco
           updatedAt: new Date(),
         })
         .where(and(eq(authUser.id, context.authUserId), eq(authUser.crmUserId, context.userId)));
-      await tx.insert(auditLogs).values({
-        organizationId: context.organizationId,
-        actorUserId: context.userId,
-        action: "update",
-        entityType: "user_profile",
-        entityId: context.userId,
-        oldValues: before,
-        newValues: {
-          firstName: profile.firstName,
-          lastName: profile.lastName,
-          phone: profile.phone || null,
-        },
+      const changes = buildChangeSet(before, {
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        phone: profile.phone || null,
       });
+      // A save that changed nothing is not an audit event.
+      if (!isEmptyChangeSet(changes))
+        await tx.insert(auditLogs).values({
+          organizationId: context.organizationId,
+          actorUserId: context.userId,
+          action: "update",
+          entityType: "user_profile",
+          entityId: context.userId,
+          oldValues: changes.oldValues,
+          newValues: changes.newValues,
+        });
     });
     revalidatePath("/account");
     return success();
