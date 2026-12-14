@@ -113,10 +113,13 @@ it("writes the day as contracts do", () => {
   ]);
 });
 
-it("names a married buyer's spouse", () => {
-  expect(ctsFields({ ...input, buyer: { ...input.buyer, spouse: "BEN CRUZ" } }).buyer_spouse).toBe(
-    "BEN CRUZ",
-  );
+it("names a married buyer's spouse in capitals, however it was typed", () => {
+  const fields = ctsFields({
+    ...input,
+    buyer: { ...input.buyer, civilStatus: "Married", spouse: "mariphe morillo goco" },
+  });
+  expect(fields.buyer_spouse).toBe("MARIPHE MORILLO GOCO");
+  expect(fields.buyer_civil_status).toBe("married to MARIPHE MORILLO GOCO");
 });
 
 describe("the buyer as last edited", () => {
@@ -498,4 +501,46 @@ it("states the terms as the Contract to Sell does: reservation, equity and loan 
     tower: "Tower 1",
     unit_price: "1,800,000.00",
   });
+});
+
+it("keeps ₱0 monthly payments that carry only the MCC, as the computation sheet shows them", () => {
+  // ₱1,000,000, ₱50,000 MCC paid over two months with no price part, the price in the Balance.
+  const result = forLine({
+    lines: [{ unitPrice: "1000000", vatRate: "0", miscellaneousFee: "50000", chosen: true }],
+    reservationDiscount: "0",
+    schedule: [
+      { label: "Reservation", amount: "20000", dueOn: "2027-01-05" },
+      { label: "Month 1", amount: "25000", dueOn: "2027-02-05" },
+      { label: "Month 2", amount: "25000", dueOn: "2027-03-05" },
+      { label: "Balance", amount: "980000", dueOn: "2027-04-05" },
+    ],
+  });
+  const fields = ctsFields({ ...input, ...result });
+  expect(
+    (fields.schedule as ScheduleLine[]).map((row) => [row.label, row.amount, row.misc, row.total]),
+  ).toEqual([
+    ["Deposit", "20,000.00", "", "20,000.00"],
+    ["Month 1", "0.00", "25,000.00", "25,000.00"],
+    ["Month 2", "0.00", "25,000.00", "25,000.00"],
+    ["Balance", "980,000.00", "", "980,000.00"],
+  ]);
+  expect(fields).toMatchObject({
+    loan_balance: "980,000.00",
+    schedule_grand_total: "1,050,000.00",
+  });
+});
+
+it("takes the bill's discount share for the last line, to the centavo", () => {
+  // ₱0.07 shared over three equal lines: the bill gives the last one the leftover ₱0.03.
+  const line = { unitPrice: "100000", vatRate: "0", miscellaneousFee: "0" };
+  const result = forLine({
+    lines: [
+      { ...line, chosen: false },
+      { ...line, chosen: false },
+      { ...line, chosen: true },
+    ],
+    reservationDiscount: "0.07",
+    schedule: [{ label: "Balance", amount: "99999.97" }],
+  });
+  expect(result.bill.reservationDiscount).toBe("0.03");
 });

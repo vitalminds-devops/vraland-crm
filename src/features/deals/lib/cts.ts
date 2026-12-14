@@ -2,6 +2,7 @@ import Docxtemplater from "docxtemplater";
 import PizZip from "pizzip";
 
 import { amount } from "@/features/billing/lib/format";
+import { lineTotals } from "@/features/billing/lib/bill-lines";
 import { spreadMisc } from "@/features/billing/lib/computation-sheet";
 import { amountInWords, numberInWords } from "@/lib/utils/money-words";
 import { toCents } from "@/lib/utils/money";
@@ -143,24 +144,22 @@ export function forLine(input: {
   /** The chosen line's MCC paid with the Balance. */
   miscOnBalance?: boolean;
 }): Pick<CtsInput, "bill" | "schedule"> {
-  const cents = (value: string) => toCents(value);
-  const sold = input.lines.filter((line) => line.chosen);
-  const itemsTotal = sold.reduce((sum, line) => sum + cents(line.unitPrice), 0);
-  const allTotal = input.lines.reduce((sum, line) => sum + cents(line.unitPrice), 0);
-  const discount = allTotal
-    ? Math.round((cents(input.reservationDiscount) * itemsTotal) / allTotal)
-    : 0;
-  const vat = sold.reduce(
-    (sum, line) => sum + Math.round((cents(line.unitPrice) * (Number(line.vatRate) || 0)) / 100),
-    0,
+  // The bill's own split, so the contract's price is the bill line's to the centavo.
+  const sold = lineTotals(input.lines, input.reservationDiscount).filter(
+    (_, index) => input.lines[index].chosen,
   );
-  const misc = sold.reduce((sum, line) => sum + cents(line.miscellaneousFee), 0);
+  const add = (key: "price" | "discount" | "vat" | "misc") =>
+    sold.reduce((sum, line) => sum + line[key], 0);
+  const itemsTotal = add("price");
+  const discount = add("discount");
+  const vat = add("vat");
+  const misc = add("misc");
   // The bill's schedule carries the miscellaneous fee on the monthly payments (spreadMisc); the
   // contract's schedule pays the purchase price, so each payment gives back its exact share. The
   // reservation carries none and stays whole; the last payment takes any rounding.
   const price = itemsTotal - discount + vat;
   const spread = spreadMisc(input.schedule, misc, input.miscOnBalance);
-  const amounts = input.schedule.map((row, index) => cents(row.amount) - spread[index]);
+  const amounts = input.schedule.map((row, index) => toCents(row.amount) - spread[index]);
   if (amounts.length)
     amounts[amounts.length - 1] += price - amounts.reduce((sum, part) => sum + part, 0);
   return {
@@ -265,6 +264,8 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
   const down = reservation;
   const first = months.length ? toCents(months[0].amount) : 0;
   const balance = Math.max(0, price - down);
+  // Names read in capitals in the contract, like the buyer's; the spouse is saved as typed.
+  const spouse = input.buyer.spouse.toUpperCase();
   // A zero amount (no monthly payments yet) leaves the template's blank line, not "ZERO PESOS".
   const money = (name: string, cents: number) => ({
     [name]: cents ? amount(cents / 100) : "",
@@ -274,8 +275,8 @@ export function ctsFields(input: CtsInput): Record<string, string | ScheduleLine
     buyer_name: input.buyer.name,
     // An empty field stays empty: nothing is guessed or drawn in.
     buyer_citizenship: input.buyer.citizenship,
-    buyer_spouse: input.buyer.spouse,
-    buyer_civil_status: civilStatusPhrase(input.buyer.civilStatus, input.buyer.spouse),
+    buyer_spouse: spouse,
+    buyer_civil_status: civilStatusPhrase(input.buyer.civilStatus, spouse),
     // Templates write "…, Philippines" after the address, so an address ending in it would repeat.
     buyer_address: input.buyer.address.replace(/,?\s*Philippines\s*$/i, ""),
     buyer_phone: input.buyer.phone,
@@ -344,11 +345,14 @@ function scheduleTable(
 } {
   const due = (on?: string) => (on ? longDate.format(new Date(`${on}T00:00:00Z`)) : "");
   const peso = (cents: number) => (cents ? amount(cents / 100) : "");
-  // A Balance carrying only the MCC has no price part, but stays to show it.
-  const paid = rows.filter(
-    (row) => toCents(row.amount) || (miscOnBalance && misc && row.label === "Balance"),
+  // The MCC splits over the same rows as on the bill. A row carrying only MCC (a ₱0 monthly, or
+  // a Balance kept for it) has no price part, but stays to show it.
+  const shares = spreadMisc(rows, misc, miscOnBalance);
+  const kept = rows.flatMap((row, index) =>
+    toCents(row.amount) || shares[index] ? [{ row, share: shares[index] }] : [],
   );
-  const spread = spreadMisc(paid, misc, miscOnBalance);
+  const paid = kept.map((entry) => entry.row);
+  const spread = kept.map((entry) => entry.share);
   const total = paid.reduce((sum, row) => sum + toCents(row.amount), 0);
   const miscTotal = spread.reduce((sum, part) => sum + part, 0);
   // Each payment carries VAT in the price's proportion, the last one taking the rounding.

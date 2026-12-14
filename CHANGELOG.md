@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The spouse's name is in capitals in the generated CTS, like the buyer's.
+- The CTS payment schedule keeps monthly payments that pay only the MCC, as the computation sheet shows them, instead of moving their MCC onto the Balance.
+- The CTS price for a bill with several lines and a discount matches the bill to the centavo.
+
 ## [0.55.8] - 2026-12-14
 
 ### Changed
