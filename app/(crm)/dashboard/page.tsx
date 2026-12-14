@@ -100,7 +100,8 @@ export default async function DashboardPage({
               qualifier: monthName,
               value: money(data.kpis.collected),
               detail: count(data.kpis.payments, "payment", "payments"),
-              href: "/payments",
+              // The same days the figure counts.
+              href: `/payments?${new URLSearchParams(data.periodDays)}`,
             },
           ]
         : [],
@@ -123,7 +124,8 @@ export default async function DashboardPage({
               qualifier: monthName,
               value: data.kpis.newContacts.toLocaleString(),
               detail: periodDetail,
-              href: "/contacts",
+              // Newest first; the list has no date filter and leaves archived contacts out.
+              href: "/contacts?sort=createdAt&dir=desc",
             },
           ]
         : [],
@@ -149,6 +151,7 @@ export default async function DashboardPage({
       body: (
         <ThisWeek
           items={showPriorities ? data.priorities : null}
+          more={data.moreAgenda}
           load={sections.taskLoad ? data.taskLoad : null}
           now={new Date()}
         />
@@ -170,7 +173,7 @@ export default async function DashboardPage({
     },
     showInventory && {
       key: "inventory",
-      title: "Inventory",
+      title: "Properties",
       action: (
         <Link
           href="/properties"
@@ -308,7 +311,7 @@ function Section({
     <Card className={cn("@container", className)}>
       <CardHeader className="space-y-1.5 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-[15px]">{title}</CardTitle>
+          <CardTitle className="text-[14px]">{title}</CardTitle>
           {action}
         </div>
         {description && (

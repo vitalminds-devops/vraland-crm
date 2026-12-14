@@ -16,7 +16,7 @@ export async function sellerRows({
   context,
   periodFrom,
   nextPeriodFrom,
-  dealScope,
+  dealAccess,
 }: DashboardScope) {
   const rows = await db
     .select({
@@ -34,7 +34,8 @@ export async function sellerRows({
         isNull(deals.deletedAt),
         gte(payments.paidOn, manilaDate(periodFrom)),
         lt(payments.paidOn, manilaDate(nextPeriodFrom)),
-        dealScope,
+        // Money received stays received when the contact is archived later.
+        dealAccess,
       ),
     )
     .groupBy(deals.agentUserId);

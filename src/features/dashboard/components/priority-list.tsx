@@ -1,8 +1,4 @@
-/** The dashed placeholder every dashboard list falls back to when it is empty. */
+/** The short muted line every dashboard list shows when it is empty: no box inside a panel. */
 export function EmptyList({ message }: { message: string }) {
-  return (
-    <div className="grid min-h-24 place-items-center rounded-lg border border-dashed border-border/60 bg-muted/20 px-5 text-center text-sm leading-6 text-muted-foreground">
-      {message}
-    </div>
-  );
+  return <p className="py-6 text-center text-[13px] text-muted-foreground">{message}</p>;
 }

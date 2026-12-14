@@ -36,7 +36,7 @@ export function SalesByMonth({
       <dl className="flex flex-wrap gap-x-12 gap-y-3">
         <div>
           <dt className="text-[12.5px] text-muted-foreground">Won · last 6 months</dt>
-          <dd className="mt-0.5 text-[22px] leading-tight font-semibold tabular-nums">
+          <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
             {money(won)}
           </dd>
         </div>
@@ -44,7 +44,7 @@ export function SalesByMonth({
           <dt className="text-[12.5px] text-muted-foreground">Forecast · next 6 months</dt>
           <dd
             className={cn(
-              "mt-0.5 text-[22px] leading-tight font-semibold tabular-nums",
+              "mt-0.5 text-[18px] leading-tight font-semibold tabular-nums",
               !ahead && "text-muted-foreground",
             )}
           >

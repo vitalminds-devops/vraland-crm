@@ -92,7 +92,7 @@ export function InventoryPanel({
           <div>
             <div
               aria-hidden="true"
-              className="grid grid-cols-[minmax(0,1fr)_6rem_8rem] gap-3 border-b border-border/60 px-4 py-2 text-[12px] text-muted-foreground sm:px-5"
+              className="hidden grid-cols-[minmax(0,1fr)_6rem_8rem] gap-3 border-b border-border/60 px-4 py-2 text-[12px] text-muted-foreground sm:grid sm:px-5"
             >
               <span>Property</span>
               <span>Status</span>
@@ -104,11 +104,12 @@ export function InventoryPanel({
                 return (
                   <li
                     key={property.id}
-                    className="grid grid-cols-[minmax(0,1fr)_6rem_8rem] items-center gap-3 px-4 py-3 sm:px-5"
+                    // Phones: the name on its own line, status and units sold under it.
+                    className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_6rem_8rem] sm:gap-y-3 sm:px-5"
                   >
                     <span
                       className={cn(
-                        "truncate text-[14px] font-semibold",
+                        "col-span-2 truncate text-[14px] font-semibold sm:col-span-1",
                         empty && "font-normal text-muted-foreground",
                       )}
                       title={property.title}

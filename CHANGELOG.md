@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The dashboard shows a broker their team's tasks, as the Tasks page does, instead of only their own.
+- The dashboard's Pipeline panel counts a past year's wins, losses and value won within that year only, not the years after it.
+- The dashboard's "New contacts" counts every contact created in the period, including ones archived since (for example by lead expiry), so a past period no longer shrinks.
+- The dashboard's "Payments collected", Sales by role and Sales by person keep payments on a lost opportunity whose contact was archived later, matching the Payments page.
+- A won sale whose contact is archived later still counts in the dashboard's Sales by month and Sales by role, and in the Sales and Agents reports, as it already did in the Pipeline panel.
+- A lead's days left on the dashboard agree with the expiry date shown beside it, so it reads "Expires today" on its last day and the warnings come on time.
+- The dashboard's Sales by role won count and "Open now" stage counts follow the organization's currency, as its other sales figures do.
+- The dashboard's "More in Tasks" link shows only when more tasks or viewings are due than This week lists.
+- When the dashboard's lead search finds nothing among the leads it loaded, a "Search the pipeline" link searches every opportunity.
+- On phones, the dashboard's property rows show the full name on its own line, with status and units sold under it, instead of cutting the name to a few letters.
+- The dashboard's "Payments collected" for a period opens the Payments list filtered to the same days, shown above the list with a Clear link and kept in the CSV export. "New contacts" opens Contacts newest first.
+- Dashboard wording and look follow the house rules: the Inventory panel is called Properties, lead search says "agent", empty lists show a short line instead of a dashed box, and panel titles and chart figures use the standard sizes.
+
 ## [0.55.10] - 2026-12-14
 
 ### Fixed

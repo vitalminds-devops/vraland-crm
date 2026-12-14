@@ -53,11 +53,17 @@ export function dashboardScope(context: AuthorizationContext, period: DashboardP
   const inOrganizationCurrency = sql`${deals.currency} = (select o.currency from organizations o where o.id = ${context.organizationId})`;
   // Closed outcomes count whatever became of the contact: lead expiry archives it, and archiving
   // must not rewrite how many were won or lost in a past month.
-  const taskScope = organizationWide ? undefined : eq(tasks.assignedUserId, context.userId);
-  // Every contact created, whatever became of it: converting must not shrink a past month.
+  // The same people's tasks as the Tasks page: a broker sees their team's, an agent their own.
+  const taskScope = organizationWide
+    ? undefined
+    : dataScopeCondition(context, {
+        organizationId: tasks.organizationId,
+        ownerUserId: tasks.assignedUserId,
+      });
+  // Every contact created, whatever became of it: converting or archiving (lead expiry archives
+  // them) must not shrink a past month.
   const newContactCondition = and(
     eq(contacts.organizationId, context.organizationId),
-    isNull(contacts.deletedAt),
     contactScope,
   );
   const activeLeadCondition = and(

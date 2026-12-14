@@ -7,6 +7,7 @@ import { calendarEvents, propertyViewings, tasks } from "@/db/schema";
 import { taskDueToday, taskOverdue } from "@/features/tasks/lib/task-predicates";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
+import { AGENDA_LIMIT } from "../lib/dashboard-shaping";
 
 /** Tasks and viewings. */
 export async function workRows({
@@ -43,7 +44,8 @@ export async function workRows({
         asc(tasks.dueAt),
         sql`case ${tasks.priority} when 'urgent' then 1 when 'high' then 2 when 'medium' then 3 else 4 end`,
       )
-      .limit(8),
+      // One past the agenda's length, so the dashboard knows when more are waiting.
+      .limit(AGENDA_LIMIT + 1),
     db
       .select({
         id: propertyViewings.id,
@@ -65,7 +67,8 @@ export async function workRows({
         ),
       )
       .orderBy(asc(calendarEvents.startAt))
-      .limit(8),
+      // One past the agenda's length, so the dashboard knows when more are waiting.
+      .limit(AGENDA_LIMIT + 1),
     db
       .select({
         overdue: sql<number>`count(*) filter (where ${taskOverdue(now)})::int`,

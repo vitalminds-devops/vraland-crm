@@ -5,10 +5,13 @@ export const LEAD_EXPIRY_DAYS = 30;
 
 const DAY = 86_400_000;
 
-/** Whole days a lead has before it expires, from when it entered Leads; 0 once it is due. */
+/**
+ * Manila days from today to the lead's expiry date (leadExpiresOn), so the count and the date shown
+ * beside it always agree; 0 on the day it expires and after.
+ */
 export function leadDaysLeft(enteredLeads: Date | string, now = new Date()): number {
-  const elapsed = Math.floor((now.getTime() - new Date(enteredLeads).getTime()) / DAY);
-  return Math.max(0, LEAD_EXPIRY_DAYS - elapsed);
+  const days = (Date.parse(leadExpiresOn(enteredLeads)) - Date.parse(manilaDate(now))) / DAY;
+  return Math.max(0, Math.round(days));
 }
 
 /** The Manila date (yyyy-MM-dd) a lead expires on: LEAD_EXPIRY_DAYS after it entered Leads. */

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
-import { AGENDA_LIMIT } from "../lib/dashboard-shaping";
 import { agendaDetail, agendaGroups } from "../lib/agenda";
 import type { DashboardData } from "../queries/dashboard.queries";
 
@@ -10,11 +9,14 @@ import type { DashboardData } from "../queries/dashboard.queries";
  */
 export function ThisWeek({
   items,
+  more,
   load,
   now,
 }: {
   /** Tasks and viewings due soon; null without permission to see them. */
   items: DashboardData["priorities"] | null;
+  /** More are due than the agenda shows. */
+  more: boolean;
   /** Task counts; null without permission to see them. */
   load: DashboardData["taskLoad"] | null;
   now: Date;
@@ -113,7 +115,7 @@ export function ThisWeek({
         </div>
       )}
       {/* The agenda keeps to the 8 most pressing; the rest are on Tasks and Calendar. */}
-      {items && items.length >= AGENDA_LIMIT && (
+      {items && more && (
         <p className="border-t border-border/60 py-2.5 text-center">
           <Link
             href="/tasks"

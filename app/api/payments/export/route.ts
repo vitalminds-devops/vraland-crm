@@ -12,14 +12,21 @@ import { manilaDate } from "@/lib/utils/manila-time";
 // shortcut: one page of 10,000 payments; the file ends with a note when cut off.
 const EXPORT_LIMIT = 10_000;
 
-/** Every recorded payment matching the page's search, newest first. */
+/** Every recorded payment matching the page's search and paid-on range, newest first. */
 export async function GET(request: Request) {
   const context = await getAuthorizationContext();
   if (!context) return new Response("Authentication is required", { status: 401 });
   if (!canViewBilling(context)) return new Response("Forbidden", { status: 403 });
 
-  const search = new URL(request.url).searchParams.get("search") || undefined;
-  const data = await listPayments({ page: 1, pageSize: EXPORT_LIMIT, search });
+  const params = new URL(request.url).searchParams;
+  // The page's search and paid-on range; listPayments ignores a range that isn't a date.
+  const data = await listPayments({
+    page: 1,
+    pageSize: EXPORT_LIMIT,
+    search: params.get("search") || undefined,
+    paidFrom: params.get("from") || undefined,
+    paidTo: params.get("to") || undefined,
+  });
 
   return csvResponse(
     [

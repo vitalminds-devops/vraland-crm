@@ -2,9 +2,15 @@ import "server-only";
 
 import { requirePermission } from "@/lib/permissions/authorization";
 import { resolveDataScope } from "@/lib/permissions/policy";
-import { pipelineSummary, rankPriorities, revenueSeries } from "../lib/dashboard-shaping";
+import {
+  AGENDA_LIMIT,
+  pipelineSummary,
+  rankPriorities,
+  revenueSeries,
+} from "../lib/dashboard-shaping";
 import { leadDaysLeft, leadExpiresOn } from "@/features/deals/lib/lead-expiry";
 import { dashboardSections } from "@/lib/permissions/view-access";
+import { manilaDate } from "@/lib/utils/manila-time";
 import { ensurePipelineStages } from "@/features/deals/lib/ensure-pipeline-stages";
 import { dashboardScope } from "./dashboard-scope.queries";
 import { peopleRows } from "./dashboard-people.queries";
@@ -54,19 +60,22 @@ export async function getDashboardData(period: DashboardPeriod = "month") {
     soldByTypeRows,
   } = { ...people, ...sales, ...work, ...inventory };
 
-  const priorities = rankPriorities(
-    [
-      ...(canViewTasks ? taskRows.map((item) => ({ ...item, source: "task" as const })) : []),
-      ...(canViewCalendar
-        ? viewingRows.map((item) => ({ ...item, source: "viewing" as const }))
-        : []),
-    ],
-    now,
-  );
+  const agenda = [
+    ...(canViewTasks ? taskRows.map((item) => ({ ...item, source: "task" as const })) : []),
+    ...(canViewCalendar
+      ? viewingRows.map((item) => ({ ...item, source: "viewing" as const }))
+      : []),
+  ];
+  const priorities = rankPriorities(agenda, now);
 
   const currency = organizationRows[0]?.currency ?? "PHP";
   return {
     currency,
+    /** The period's first and last Manila day, for links to lists filtered the same way. */
+    periodDays: {
+      from: manilaDate(scope.periodFrom),
+      to: manilaDate(new Date(scope.nextPeriodFrom.getTime() - 1)),
+    },
     kpis: {
       activeLeads: activeLeadRows[0]?.value ?? 0,
       newContacts: newLeadRows[0]?.value ?? 0,
@@ -90,6 +99,8 @@ export async function getDashboardData(period: DashboardPeriod = "month") {
     revenueSeries: revenueSeries(closedSalesRows, forecastRows, now),
     pipeline: pipelineSummary(stageRows, closedRows[0], now, period),
     priorities,
+    /** More tasks and viewings are due than the agenda shows. */
+    moreAgenda: agenda.length > AGENDA_LIMIT,
     leads: leadRows.map((row) => ({
       id: row.id,
       title: row.title,

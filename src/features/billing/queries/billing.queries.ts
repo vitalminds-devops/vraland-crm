@@ -1,5 +1,19 @@
 import "server-only";
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { z } from "zod";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -802,7 +816,14 @@ export async function getPaymentSlip(id: string) {
 }
 
 /** Recorded payments on the opportunities in the user's data access, newest first. Reading them needs View billing. */
-export async function listPayments(input: { page: number; pageSize: number; search?: string }) {
+export async function listPayments(input: {
+  page: number;
+  pageSize: number;
+  search?: string;
+  /** Paid on or after / on or before these days (yyyy-MM-dd); anything else is ignored. */
+  paidFrom?: string;
+  paidTo?: string;
+}) {
   const context = await requireAuthorizationContext();
   if (!canViewBilling(context)) throw new AuthorizationError();
   const base = and(
@@ -811,8 +832,13 @@ export async function listPayments(input: { page: number; pageSize: number; sear
     dealInDataScope(context),
   );
   const term = input.search ? `%${input.search}%` : null;
+  const day = (value?: string) => (value && z.iso.date().safeParse(value).success ? value : null);
+  const paidFrom = day(input.paidFrom);
+  const paidTo = day(input.paidTo);
   const where = and(
     base,
+    paidFrom ? gte(payments.paidOn, paidFrom) : undefined,
+    paidTo ? lte(payments.paidOn, paidTo) : undefined,
     term
       ? or(
           ilike(payments.referenceNo, term),

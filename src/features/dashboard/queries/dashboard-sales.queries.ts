@@ -32,6 +32,11 @@ export async function salesRows({
   monthExpression,
   forecastMonthExpression,
 }: DashboardScope) {
+  // Closed in a period: from its start up to the next one's, so a past year never counts later wins.
+  const closedBetween = (from: Date, to: Date) =>
+    sql`${deals.actualCloseDate} >= ${manilaDate(from)} and ${deals.actualCloseDate} < ${manilaDate(to)}`;
+  const thisPeriod = closedBetween(periodFrom, nextPeriodFrom);
+  const lastPeriod = closedBetween(previousPeriodFrom, periodFrom);
   const [
     collectedRows,
     closedSalesRows,
@@ -57,7 +62,8 @@ export async function salesRows({
           gte(payments.paidOn, manilaDate(periodFrom)),
           lt(payments.paidOn, manilaDate(nextPeriodFrom)),
           isNull(deals.deletedAt),
-          dealScope,
+          // Money received stays received when the contact is archived later, as on Payments.
+          dealAccess,
         ),
       ),
     db
@@ -69,7 +75,8 @@ export async function salesRows({
           eq(deals.status, "won"),
           gte(deals.actualCloseDate, manilaDate(startOfManilaMonth(now, -5))),
           isNull(deals.deletedAt),
-          dealScope,
+          // A sale stays a sale when its contact is archived later, as in the Pipeline panel.
+          dealAccess,
           inOrganizationCurrency,
         ),
       )
@@ -108,6 +115,7 @@ export async function salesRows({
           eq(deals.organizationId, context.organizationId),
           isNull(deals.deletedAt),
           dealScope,
+          inOrganizationCurrency,
         ),
       )
       .where(
@@ -155,7 +163,7 @@ export async function salesRows({
           eq(payments.organizationId, context.organizationId),
           isNull(payments.deletedAt),
           isNull(deals.deletedAt),
-          dealScope,
+          dealAccess,
         ),
       ),
     // What all their bills add up to, all time: what is expected to be collected. Lost and
@@ -179,12 +187,12 @@ export async function salesRows({
     // Won and lost this period, the one before and all time, for the Pipeline panel's Closed switch.
     db
       .select({
-        wonMonth: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(periodFrom)})::int`,
-        lostMonth: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${deals.actualCloseDate} >= ${manilaDate(periodFrom)})::int`,
-        valueMonth: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(periodFrom)}), 0)`,
-        wonLast: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(previousPeriodFrom)} and ${deals.actualCloseDate} < ${manilaDate(periodFrom)})::int`,
-        lostLast: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${deals.actualCloseDate} >= ${manilaDate(previousPeriodFrom)} and ${deals.actualCloseDate} < ${manilaDate(periodFrom)})::int`,
-        valueLast: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${manilaDate(previousPeriodFrom)} and ${deals.actualCloseDate} < ${manilaDate(periodFrom)}), 0)`,
+        wonMonth: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${thisPeriod})::int`,
+        lostMonth: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${thisPeriod})::int`,
+        valueMonth: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${thisPeriod}), 0)`,
+        wonLast: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${lastPeriod})::int`,
+        lostLast: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${lastPeriod})::int`,
+        valueLast: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${lastPeriod}), 0)`,
         wonAll: sql<number>`count(*) filter (where ${deals.status} = 'won')::int`,
         lostAll: sql<number>`count(*) filter (where ${deals.status} = 'lost')::int`,
         valueAll: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won'), 0)`,

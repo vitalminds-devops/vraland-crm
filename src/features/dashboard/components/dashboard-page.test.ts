@@ -169,11 +169,11 @@ it("distinguishes collected all time, collected this month and expected", async 
   expect(html).toContain("₱1.3M");
 });
 
-it("shows the key figures first, then each property's units sold in Inventory", async () => {
+it("shows the key figures first, then each property's units sold in Properties", async () => {
   const html = await render();
   expect(html).toContain('aria-label="Key figures"');
-  expect(html).toContain(">Inventory<");
-  expect(html.indexOf("Key figures")).toBeLessThan(html.indexOf(">Inventory<"));
+  expect(html).toContain(">Properties<");
+  expect(html.indexOf("Key figures")).toBeLessThan(html.indexOf(">Properties<"));
   const text = html.replace(/<[^>]+>/g, " ");
   expect(text).toContain("Tower 2");
   expect(text).toMatch(/5\s+\/ 116/);

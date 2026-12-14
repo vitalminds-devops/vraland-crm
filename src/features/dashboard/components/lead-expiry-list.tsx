@@ -49,7 +49,7 @@ export function LeadExpiryList({ items }: { items: DashboardData["leads"] }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name, property or person"
+          placeholder="Search name, property or agent"
           aria-label="Search leads"
           className="h-9 pl-9 text-[13px]"
         />
@@ -101,7 +101,21 @@ export function LeadExpiryList({ items }: { items: DashboardData["leads"] }) {
           })}
         </ul>
       ) : (
-        <p className="px-5 py-8 text-center text-[13px] text-muted-foreground">No leads match.</p>
+        <p className="px-5 py-8 text-center text-[13px] text-muted-foreground">
+          No leads match.
+          {/* Only the soonest are loaded here; the list searches every one. */}
+          {total > items.length && (
+            <>
+              {" "}
+              <Link
+                href={`/pipeline/list?${new URLSearchParams({ search: query.trim() })}`}
+                className="rounded-sm underline underline-offset-4 hover:text-foreground"
+              >
+                Search the pipeline →
+              </Link>
+            </>
+          )}
+        </p>
       )}
       {/* Only the soonest are loaded; the rest are on the pipeline. */}
       {total > items.length && (

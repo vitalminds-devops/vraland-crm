@@ -156,19 +156,20 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
       ? sql`exists (select 1 from properties p where p.id = ${deals.propertyId} and p.organization_id = ${context.organizationId} and p.property_type = ${filters.propertyType})`
       : undefined,
   );
-  const base = and(
+  const scoped = and(
     eq(deals.organizationId, context.organizationId),
     // In the organization's currency only, as Forecasting adds them up.
     eq(deals.currency, currency),
     isNull(deals.deletedAt),
-    // Same rule as the dashboard: an archived client takes its opportunities out of the counts.
-    leadNotArchived,
     dealScope,
     filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
     propertyFilters,
   );
+  // Same rule as the dashboard: an archived client takes its open opportunities out of the
+  // counts, but a sale stays a sale whatever became of the contact.
+  const base = and(scoped, leadNotArchived);
   const closed = and(
-    base,
+    scoped,
     eq(deals.status, "won"),
     gte(deals.actualCloseDate, filters.from),
     lt(deals.actualCloseDate, endExclusive(filters.to)),
@@ -408,8 +409,8 @@ export async function getAgentReport(filters: ReportFilters) {
           and(
             eq(deals.organizationId, context.organizationId),
             isNull(deals.deletedAt),
-            // Same rule as the dashboard: an archived client takes its opportunities out of the counts.
-            leadNotArchived,
+            // Opportunities started and sales made stay counted when the contact is archived
+            // later, as on the dashboard.
             organizationWide ? undefined : dealScopeFor(context),
             filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
           ),
@@ -443,7 +444,6 @@ export async function getAgentReport(filters: ReportFilters) {
             eq(deals.organizationId, context.organizationId),
             eq(properties.organizationId, context.organizationId),
             isNull(deals.deletedAt),
-            leadNotArchived,
             eq(deals.status, "won"),
             eq(deals.dealType, "sale"),
             gte(deals.actualCloseDate, filters.from),

@@ -13,7 +13,13 @@ import type { DashboardScope } from "./dashboard-scope.queries";
  * Sales won and payments collected in the period per team lead (broker or network partner), with
  * their roles, on the opportunities in the viewer's access.
  */
-export async function teamRows({ context, periodFrom, nextPeriodFrom, dealScope }: DashboardScope) {
+export async function teamRows({
+  context,
+  periodFrom,
+  nextPeriodFrom,
+  dealAccess,
+  inOrganizationCurrency,
+}: DashboardScope) {
   const from = manilaDate(periodFrom);
   const until = manilaDate(nextPeriodFrom);
   const [wonRows, collectedRows] = await Promise.all([
@@ -27,7 +33,9 @@ export async function teamRows({ context, periodFrom, nextPeriodFrom, dealScope 
           gte(deals.actualCloseDate, from),
           lt(deals.actualCloseDate, until),
           isNull(deals.deletedAt),
-          dealScope,
+          // A sale stays a sale when its contact is archived later.
+          dealAccess,
+          inOrganizationCurrency,
         ),
       )
       .groupBy(deals.brokerUserId),
@@ -43,7 +51,8 @@ export async function teamRows({ context, periodFrom, nextPeriodFrom, dealScope 
           gte(payments.paidOn, from),
           lt(payments.paidOn, until),
           isNull(deals.deletedAt),
-          dealScope,
+          // Money received stays received when the contact is archived later.
+          dealAccess,
         ),
       )
       .groupBy(deals.brokerUserId),
