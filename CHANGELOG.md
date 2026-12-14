@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.9] - 2026-12-14
+
 ### Fixed
 
 - The spouse's name is in capitals in the generated CTS, like the buyer's.
