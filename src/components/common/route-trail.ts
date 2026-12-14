@@ -16,3 +16,13 @@ export function previousVisit(pathname: string): string | null {
   }
   return null;
 }
+
+/**
+ * Whether "Back to X" should step back through history: only when X is the page just left, so it
+ * keeps X's filters and scroll. Otherwise history could pass through other pages first, so the
+ * button goes straight to X. A plain "Back" names no page and always follows history.
+ */
+export function backFollowsHistory(pathname: string, fallbackHref: string, label: string) {
+  const previous = previousVisit(pathname);
+  return previous !== null && (previous === fallbackHref.split("?")[0] || label === "Back");
+}

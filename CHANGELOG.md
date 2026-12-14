@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- More automated checks for calendar, marketing, account and development actions.
+
+### Fixed
+
+- "Back to …" buttons go to the page they name in one click, even after visiting other pages in between. Changing the lines on the computation sheet or the document on Generate CTS no longer adds extra Back steps.
+
 ## [0.55.7] - 2026-12-12
 
 ### Fixed

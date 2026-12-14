@@ -22,7 +22,7 @@ export function SheetLinesPicker({
   const router = useRouter();
   const pathname = usePathname();
   const show = (ids: readonly string[]) =>
-    router.push(`${pathname}?${new URLSearchParams(ids.map((id) => ["line", id]))}`, {
+    router.replace(`${pathname}?${new URLSearchParams(ids.map((id) => ["line", id]))}`, {
       scroll: false,
     });
   const first = options.find((option) => value.includes(option.id));

@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { HeaderSlotContext } from "./header-slot";
-import { previousVisit } from "./route-trail";
+import { backFollowsHistory } from "./route-trail";
 
 /**
  * A labelled button on wider screens. Phones get the usual app-bar arrow before the page
@@ -25,7 +25,7 @@ export function BackButton({
   const pathname = usePathname();
   const slot = useContext(HeaderSlotContext);
   const goBack = () => {
-    if (previousVisit(pathname) !== null) router.back();
+    if (backFollowsHistory(pathname, fallbackHref, label)) router.back();
     else router.push(fallbackHref);
   };
 

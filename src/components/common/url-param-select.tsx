@@ -24,7 +24,7 @@ export function UrlParamSelect({
       aria-label={label}
       value={value}
       onChange={(event) =>
-        router.push(`${pathname}?${new URLSearchParams({ [name]: event.target.value })}`, {
+        router.replace(`${pathname}?${new URLSearchParams({ [name]: event.target.value })}`, {
           scroll: false,
         })
       }
