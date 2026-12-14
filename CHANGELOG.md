@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.10] - 2026-12-14
+
 ### Fixed
 
 - Changing an opportunity's units keeps the units and parking that stay: their payments, payment schedule and own reservation fee and monthly amount are no longer lost. Taking off a unit with payments is refused until they are moved or removed, as in Edit bill.
