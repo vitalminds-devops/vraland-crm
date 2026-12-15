@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.58.1] - 2026-12-15
+
 ### Changed
 
 - Add unit on the bill form picks a unit or parking slot from the property, like Change unit, instead of adding a blank line to type in.
