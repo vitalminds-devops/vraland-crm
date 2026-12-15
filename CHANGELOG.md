@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.14] - 2026-12-15
+
 ### Fixed
 
 - A computation sheet with a unit and parking merged shows the parking slot in a Parking No. box beside Unit No.
