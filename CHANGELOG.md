@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-15
+
 ### Added
 
 - Reserved and sold units and parking slots show the owner's last name under their number on the floor plan, and the full name on the unit's tag. Needs the new See unit owners permission (Administrators, Sales managers and Master brokers by default) and never shows in presentation mode.
