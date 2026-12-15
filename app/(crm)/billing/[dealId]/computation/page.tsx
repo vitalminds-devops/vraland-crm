@@ -194,14 +194,21 @@ export default async function ComputationSheetPage({
               <td colSpan={2}>SELLING PRICE</td>
               <td>{peso(sheet.selling)}</td>
             </tr>
-            <tr className={styles.muted}>
-              <td colSpan={2}>Less:{sheet.discountPercent ? ` ${sheet.discountPercent}%` : ""}</td>
-              <td>{sheet.discount ? peso(sheet.discount) : "-"}</td>
-            </tr>
-            <tr className={`${styles.strong} ${styles.ruled}`}>
-              <td colSpan={2}>NET SELLING PRICE AFTER DISCOUNT</td>
-              <td>{peso(sheet.net)}</td>
-            </tr>
+            {/* No discount: no empty Less line, and no net price that repeats the selling price. */}
+            {sheet.discount > 0 && (
+              <>
+                <tr className={styles.muted}>
+                  <td colSpan={2}>
+                    Less:{sheet.discountPercent ? ` ${sheet.discountPercent}%` : ""}
+                  </td>
+                  <td>{peso(sheet.discount)}</td>
+                </tr>
+                <tr className={`${styles.strong} ${styles.ruled}`}>
+                  <td colSpan={2}>NET SELLING PRICE AFTER DISCOUNT</td>
+                  <td>{peso(sheet.net)}</td>
+                </tr>
+              </>
+            )}
             <tr className={styles.muted}>
               <td colSpan={2}>Add:</td>
               <td />

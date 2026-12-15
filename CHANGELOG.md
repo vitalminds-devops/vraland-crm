@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The computation sheet leaves out the empty "Less:" line, and the net price that repeats the selling price, when there is no discount.
+
 ## [0.58.2] - 2026-12-15
 
 ### Changed
