@@ -34,8 +34,20 @@ vi.mock("@/features/billing/queries/billing.queries", async () => {
           miscellaneousFee: "161000",
           vatRate: "0",
         },
+        {
+          id: "parking-p12",
+          parkingSlotId: "p12",
+          parking: true,
+          unitLabel: "Parking P12 · Tower 1",
+          unitPrice: "350000",
+          miscellaneousFee: "0",
+          vatRate: "0",
+        },
       ],
-      sections: [{ id: "unit-508", label: "Unit 508", discount: "0", schedule }],
+      sections: [
+        { id: "unit-508", label: "Unit 508", discount: "0", schedule },
+        { id: "parking-p12", label: "Parking P12", discount: "0", schedule },
+      ],
     }),
   };
 });
@@ -43,11 +55,11 @@ vi.mock("@/features/billing/queries/computation-sheet.queries", () => ({
   getSheetUnits: async () => [{ code: "508", property: "Tower 1", type: "2 BR", area: "32" }],
 }));
 
-const render = async () =>
+const render = async (line: string | string[] = "unit-508") =>
   renderToStaticMarkup(
     await ComputationSheetPage({
       params: Promise.resolve({ dealId: "deal" }),
-      searchParams: Promise.resolve({ line: "unit-508" }),
+      searchParams: Promise.resolve({ line }),
     }),
   );
 const scheduleRows = (html: string) =>
@@ -69,4 +81,12 @@ it("shows a saved 30-month term with Reservation and Balance outside the month c
   expect(html).toContain("ESTIMATED FINANCING AMORTIZATIONS:");
   expect(html).toContain("Pag-IBIG 15 years @ 4.5% assumed interest rate");
   expect(html).toContain("Buyer&#x27;s signature over printed name");
+});
+
+it("shows the parking slot beside the unit when they are merged", async () => {
+  expect(await render("unit-508")).not.toContain("Parking No.:");
+  const html = await render(["unit-508", "parking-p12"]);
+  expect(html).toContain("<dt>Unit No.:</dt><dd>508</dd>");
+  expect(html).toContain("<dt>Parking No.:</dt><dd>P12</dd>");
+  expect(html).toContain("PARKING");
 });

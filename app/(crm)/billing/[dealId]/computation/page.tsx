@@ -79,6 +79,10 @@ export default async function ComputationSheetPage({
     applicant.firstName || applicant.lastName
       ? formatContactName(applicant)
       : [bill.firstName, bill.lastName].filter(Boolean).join(" ");
+  // Merged parking shows by its slot code, as its line names it ("Parking P12 · Tower 1").
+  const parkingCodes = unique(
+    split.parking.map((option) => option.unitLabel.split(" · ")[0].replace(/^Parking\s*/i, "")),
+  );
   const area = sheetUnits.every((unit) => unit.area)
     ? sheetUnits.reduce((sum, unit) => sum + Number(unit.area), 0)
     : null;
@@ -151,7 +155,13 @@ export default async function ComputationSheetPage({
           <dt>Floor Area:</dt>
           <dd>{area ? `${Number(area.toFixed(2))} sq m` : ""}</dd>
           <dt>Unit No.:</dt>
-          <dd>{unique(sheetUnits.map((unit) => unit.code)) || lines[0]?.unitLabel}</dd>
+          <dd>{unique(sheetUnits.map((unit) => unit.code)) || split.units[0]?.unitLabel}</dd>
+          {parkingCodes && (
+            <>
+              <dt>Parking No.:</dt>
+              <dd>{parkingCodes}</dd>
+            </>
+          )}
         </dl>
 
         <div className={styles.band} aria-hidden="true" />
