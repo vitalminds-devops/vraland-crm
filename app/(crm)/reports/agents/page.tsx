@@ -1,17 +1,7 @@
 import { formatWholeMoney } from "@/lib/utils/money";
-import {
-  Activity,
-  CheckCircle2,
-  CircleDollarSign,
-  Coins,
-  Handshake,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { ChevronDown, Users } from "lucide-react";
 
-import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ListRow, RowList } from "@/components/common/list-row";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { getAgentReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
@@ -51,8 +41,11 @@ export default async function AgentReportPage({
     },
   );
 
-  // Each agent's bar is measured against the top seller.
-  const topSales = Math.max(0, ...data.agents.map((agent) => agent.salesValue));
+  // Compare the metric that determines the ranking for this viewer.
+  const performance = (agent: (typeof data.agents)[number]) =>
+    data.canSeeBilling ? (agent.sales ?? 0) : agent.salesValue;
+  const topPerformance = Math.max(0, ...data.agents.map(performance));
+  const columns = "xl:grid-cols-[minmax(12rem,1fr)_repeat(4,minmax(0,8rem))]";
   return (
     <ReportShell
       title="Leaderboard"
@@ -61,145 +54,228 @@ export default async function AgentReportPage({
       filters={filters}
       options={options}
     >
-      <StatStrip>
-        <StatCard
-          label="People included"
-          value={data.agents.length.toLocaleString()}
-          detail={`${totals.activeLeads.toLocaleString()} active leads created in this period.`}
-          icon={Users}
-        />
-        <StatCard
-          label="Won opportunities"
-          value={totals.closedDeals.toLocaleString()}
-          detail="Won in the selected period."
-          icon={CheckCircle2}
-        />
-        <StatCard
-          label="Units sold"
-          value={totals.soldUnits.toLocaleString()}
-          detail="Units in sale opportunities won in this period."
-        />
-        <StatCard
-          label="Sales value"
-          value={money(totals.salesValue)}
-          detail="Won opportunity values, not payments collected."
-          icon={CircleDollarSign}
-        />
-        {data.canSeeBilling && (
-          <>
-            <StatCard
-              label="Sales"
-              value={totals.sales.toLocaleString()}
-              detail="Reservations paid in this period."
-              icon={Handshake}
-            />
-            <StatCard
-              label="Collected"
-              value={money(totals.collected)}
-              detail="Payments received in this period."
-              icon={Wallet}
-            />
-          </>
-        )}
-        <StatCard
-          label="Commissions"
-          value={money(totals.commission)}
-          detail="Earned on opportunities won in this period."
-          icon={Coins}
-        />
-        <StatCard
-          label="Activities"
-          value={totals.activities.toLocaleString()}
-          detail="Logged in period."
-          icon={Activity}
-        />
-      </StatStrip>
+      <section
+        aria-label="Leaderboard summary"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <dl
+          className={`-mt-px -ml-px grid grid-cols-2 ${data.canSeeBilling ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+        >
+          <SummaryMetric
+            label="People included"
+            value={data.agents.length.toLocaleString()}
+            detail={`${totals.activeLeads.toLocaleString()} active leads created in this period.`}
+          />
+          <SummaryMetric
+            label="Won opportunities"
+            value={totals.closedDeals.toLocaleString()}
+            detail="Won in the selected period."
+          />
+          <SummaryMetric
+            label="Units sold"
+            value={totals.soldUnits.toLocaleString()}
+            detail="Units in sale opportunities won in this period."
+          />
+          <SummaryMetric
+            label="Sales value"
+            value={money(totals.salesValue)}
+            detail="Won opportunity values, not payments collected."
+          />
+          {data.canSeeBilling && (
+            <>
+              <SummaryMetric
+                label="Sales"
+                value={totals.sales.toLocaleString()}
+                detail="Reservations paid in this period."
+              />
+              <SummaryMetric
+                label="Collected"
+                value={money(totals.collected)}
+                detail="Payments received in this period."
+              />
+            </>
+          )}
+          <SummaryMetric
+            label="Commissions"
+            value={money(totals.commission)}
+            detail="Earned on opportunities won in this period."
+          />
+          <SummaryMetric
+            label="Activities"
+            value={totals.activities.toLocaleString()}
+            detail="Logged in period."
+          />
+        </dl>
+      </section>
 
-      <section className="mt-6 overflow-hidden rounded-xl border border-border/50 bg-card shadow-xs dark:shadow-none">
-        <div className="p-5">
-          <h2 className="font-semibold">Results</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {data.canSeeBilling
-              ? "Ranked by sales made, then amount collected."
-              : "Ranked by sales value, then won opportunities."}
-          </p>
+      <section
+        aria-labelledby="leaderboard-results"
+        className="mt-5 overflow-hidden rounded-xl border border-border/60 bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-4 sm:px-5">
+          <div>
+            <h2 id="leaderboard-results" className="text-base font-semibold">
+              Results
+            </h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              {data.canSeeBilling
+                ? "Ranked by sales made, then amount collected."
+                : "Ranked by sales value, then won opportunities."}
+            </p>
+          </div>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {data.agents.length.toLocaleString()} people
+          </span>
         </div>
         {data.agents.length ? (
-          <div className="px-5 pb-3">
-            <RowList>
+          <>
+            <div
+              aria-hidden="true"
+              className={`hidden gap-5 border-b border-border/60 px-5 py-2.5 text-right text-xs text-muted-foreground xl:grid ${columns}`}
+            >
+              <span className="text-left">Rank · Person</span>
+              {data.canSeeBilling ? (
+                <>
+                  <span>Sales</span>
+                  <span>Collected</span>
+                  <span>Sales value</span>
+                  <span>Won</span>
+                </>
+              ) : (
+                <>
+                  <span>Sales value</span>
+                  <span>Won</span>
+                  <span>Units sold</span>
+                  <span>Commission</span>
+                </>
+              )}
+            </div>
+            <ol className="divide-y divide-border/60">
               {data.agents.map((agent, index) => (
-                <ListRow
+                <li
                   key={agent.id}
-                  title={
-                    <span className="inline-flex items-center gap-3">
-                      <span className="inline-grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs tabular-nums">
+                  className={`px-4 py-4 sm:px-5 print:break-inside-avoid ${index === 0 ? "bg-primary/[0.025]" : ""}`}
+                >
+                  <div className={`grid items-center gap-x-5 gap-y-4 ${columns}`}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-label={`Rank ${index + 1}`}
+                        className={`inline-grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold tabular-nums ${index === 0 ? "bg-primary text-primary-foreground" : index < 3 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+                      >
                         {index + 1}
                       </span>
-                      {agent.name}
-                    </span>
-                  }
-                  meta={[
-                    `${agent.soldUnits.toLocaleString()} units sold`,
-                    `${agent.activeLeads.toLocaleString()} active leads`,
-                    `${agent.deals.toLocaleString()} opportunities created`,
-                    `${agent.activities.toLocaleString()} activities`,
-                    `Won / leads ${agent.conversionRate}%`,
-                  ]}
-                  aside={
-                    <div className="min-w-0">
-                      {/* The figures side by side, each named, so a row reads at a glance. */}
-                      <dl className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-right tabular-nums">
-                        <Figure label="Sales value" value={money(agent.salesValue)} strong />
-                        <Figure label="Won" value={agent.closedDeals.toLocaleString()} />
-                        {agent.sales !== null && (
-                          <Figure label="Sales" value={agent.sales.toLocaleString()} />
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-[15px] font-semibold">{agent.name}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {agent.soldUnits.toLocaleString()} units sold ·{" "}
+                          {agent.activities.toLocaleString()} activities
+                        </p>
+                        {topPerformance > 0 && (
+                          <div
+                            role="progressbar"
+                            aria-label={
+                              data.canSeeBilling
+                                ? "Sales against the top seller"
+                                : "Sales value against the top seller"
+                            }
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.round((performance(agent) / topPerformance) * 100)}
+                            title={
+                              data.canSeeBilling
+                                ? `${agent.sales?.toLocaleString() ?? 0} sales`
+                                : `${money(agent.salesValue)} sales value`
+                            }
+                            className="mt-2 h-1 w-full max-w-40 overflow-hidden rounded-full bg-muted-foreground/15"
+                          >
+                            <div
+                              className="h-full rounded-full bg-brand-4"
+                              style={{ width: `${(performance(agent) / topPerformance) * 100}%` }}
+                            />
+                          </div>
                         )}
-                        <Figure label="Commission" value={money(agent.commission)} />
-                        {agent.collected !== null && (
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-5 gap-y-3 tabular-nums sm:grid-cols-4 xl:contents">
+                      {data.canSeeBilling ? (
+                        <>
+                          <Figure
+                            label="Sales"
+                            value={(agent.sales ?? 0).toLocaleString()}
+                            strong
+                          />
                           <Figure
                             label="Collected"
-                            value={money(agent.collected)}
+                            value={money(agent.collected ?? 0)}
                             tone="collected"
                           />
-                        )}
-                      </dl>
-                      {topSales > 0 && (
-                        <div
-                          role="progressbar"
-                          aria-label="Sales value against the top seller"
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-valuenow={Math.round((agent.salesValue / topSales) * 100)}
-                          className="mt-2 ml-auto h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted"
-                        >
-                          <div
-                            className="h-full rounded-full bg-brand-1/70"
-                            style={{ width: `${(agent.salesValue / topSales) * 100}%` }}
-                          />
-                        </div>
+                          <Figure label="Sales value" value={money(agent.salesValue)} />
+                          <Figure label="Won" value={agent.closedDeals.toLocaleString()} />
+                        </>
+                      ) : (
+                        <>
+                          <Figure label="Sales value" value={money(agent.salesValue)} strong />
+                          <Figure label="Won" value={agent.closedDeals.toLocaleString()} />
+                          <Figure label="Units sold" value={agent.soldUnits.toLocaleString()} />
+                          <Figure label="Commission" value={money(agent.commission)} />
+                        </>
                       )}
-                    </div>
-                  }
-                >
-                  {agent.soldUnitsByType.length > 0 && (
-                    <dl
-                      aria-label="Units sold by type"
-                      className="flex flex-wrap gap-x-5 gap-y-1 text-xs"
-                    >
-                      {agent.soldUnitsByType.map((item) => (
-                        <div key={item.type} className="flex items-baseline gap-1.5">
-                          <dt className="text-muted-foreground">{item.type}</dt>
-                          <dd className="font-medium tabular-nums">
-                            {item.count.toLocaleString()}
+                    </dl>
+                  </div>
+                  <details data-leaderboard-breakdown className="group mt-3">
+                    <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                      View breakdown
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                      />
+                    </summary>
+                    <div className="mt-3 space-y-3 border-t border-border/40 pt-3">
+                      <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+                        <div>
+                          <dt className="text-muted-foreground">Active leads</dt>
+                          <dd className="mt-1 font-medium tabular-nums">
+                            {agent.activeLeads.toLocaleString()}
                           </dd>
                         </div>
-                      ))}
-                    </dl>
-                  )}
-                </ListRow>
+                        <div>
+                          <dt className="text-muted-foreground">Opportunities created</dt>
+                          <dd className="mt-1 font-medium tabular-nums">
+                            {agent.deals.toLocaleString()}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Won / leads</dt>
+                          <dd className="mt-1 font-medium tabular-nums">{agent.conversionRate}%</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Commission</dt>
+                          <dd className="mt-1 font-medium tabular-nums">
+                            {money(agent.commission)}
+                          </dd>
+                        </div>
+                      </dl>
+                      {agent.soldUnitsByType.length > 0 && (
+                        <dl
+                          aria-label="Units sold by type"
+                          className="flex flex-wrap gap-x-5 gap-y-1 text-xs"
+                        >
+                          {agent.soldUnitsByType.map((item) => (
+                            <div key={item.type} className="flex items-baseline gap-1.5">
+                              <dt className="text-muted-foreground">{item.type}</dt>
+                              <dd className="font-medium tabular-nums">
+                                {item.count.toLocaleString()}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    </div>
+                  </details>
+                </li>
               ))}
-            </RowList>
-          </div>
+            </ol>
+          </>
         ) : (
           <EmptyState
             icon={Users}
@@ -208,11 +284,6 @@ export default async function AgentReportPage({
           />
         )}
       </section>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Won / leads = opportunities won in the selected period ÷ contacts created in that period and
-        assigned to them. Won opportunities may belong to older contacts. Super administrators are
-        excluded.
-      </p>
     </ReportShell>
   );
 }
@@ -229,21 +300,32 @@ function Figure({
   strong?: boolean;
   tone?: "collected";
 }) {
-  // One width for every figure, so each lines up under the same figure in the rows above.
   return (
-    <div className="w-24">
-      <dt className="text-[11.5px] text-muted-foreground">{label}</dt>
+    <div className="min-w-0 xl:text-right">
+      <dt className="text-xs text-muted-foreground xl:sr-only">{label}</dt>
       <dd
         className={
           strong
-            ? "text-[14px] font-semibold text-foreground"
+            ? "mt-1 break-words text-[15px] font-semibold text-foreground xl:mt-0"
             : tone === "collected"
-              ? "text-[13px] font-medium text-emerald-700 dark:text-emerald-400"
-              : "text-[13px] font-medium text-foreground"
+              ? "mt-1 break-words text-sm font-medium text-emerald-700 xl:mt-0 dark:text-emerald-400"
+              : "mt-1 break-words text-sm font-medium text-foreground xl:mt-0"
         }
       >
         {value}
       </dd>
+    </div>
+  );
+}
+
+function SummaryMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="min-w-0 border-t border-l border-border px-4 py-3.5 sm:px-5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words text-base font-semibold tracking-tight tabular-nums sm:text-xl">
+        {value}
+      </dd>
+      <dd className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</dd>
     </div>
   );
 }

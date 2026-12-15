@@ -43,11 +43,11 @@ export function TemplatesButton({
       <Button
         type="button"
         variant="secondary"
-        size="sm"
-        className="gap-1.5"
+        size="md"
+        className="gap-2"
         onClick={() => setOpen(true)}
       >
-        <FileCog aria-hidden="true" className="size-3.5" />
+        <FileCog aria-hidden="true" className="size-4" />
         Templates
       </Button>
       <Modal

@@ -13,7 +13,8 @@ export function LinkTabs({
   return (
     <nav
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-border/60 [scrollbar-width:none]"
+      style={{ scrollbarWidth: "none" }}
+      className="flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden border-b border-border/60"
     >
       {tabs.map((tab) => (
         <Link
@@ -21,7 +22,7 @@ export function LinkTabs({
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
-            "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[14px] font-medium whitespace-nowrap transition-colors",
+            "shrink-0 border-b-2 px-3 py-2.5 text-[14px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
             tab.active
               ? "border-primary text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground",

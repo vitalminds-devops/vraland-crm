@@ -28,4 +28,12 @@
   .report :global(figure) {
     break-inside: avoid;
   }
+  .report :global(details[data-leaderboard-breakdown])::details-content,
+  .report :global(details[data-forecast-method])::details-content {
+    content-visibility: visible;
+  }
+  .report :global(details[data-leaderboard-breakdown] > summary),
+  .report :global(details[data-forecast-method] > summary) {
+    display: none;
+  }
 }

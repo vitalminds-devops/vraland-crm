@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { monthlyAmortizationLines, quotedTerms, unitsReservationFee } from "./quoted-terms";
+import { quotedTerms, unitsReservationFee } from "./quoted-terms";
 
 it("splits the quoted price, reservation fee and monthly amortization into units, parking and total", () => {
   expect(
@@ -79,13 +79,22 @@ it("leaves the units' fee empty when parking takes all of it", () => {
   expect(unitsReservationFee("20000", null)).toBe("20000.00");
 });
 
-it("shows the monthly amortization split only when parking has one", () => {
-  expect(monthlyAmortizationLines("26500.50", "1500")).toEqual([
-    ["Unit monthly amortization", "25000.50"],
-    ["Parking monthly amortization", "1500.00"],
-  ]);
-  expect(monthlyAmortizationLines("25000", null)).toEqual([["Monthly amortization", "25000"]]);
-  expect(monthlyAmortizationLines(null, "0")).toEqual([["Monthly amortization", null]]);
+it("shows no units price when only parking was sold", () => {
+  const { rows } = quotedTerms({
+    amount: "350000",
+    parkingAmount: "350000",
+    reservationFee: "5000",
+    parkingReservationFee: "5000",
+    monthlyAmortization: null,
+    parkingMonthlyAmortization: null,
+  });
+  expect(rows[0]).toEqual({
+    label: "Units",
+    price: null,
+    reservationFee: null,
+    monthlyAmortization: null,
+  });
+  expect(rows[2]).toMatchObject({ label: "Total", price: "350000.00" });
 });
 
 it("adds a House improvement row and counts it in the total", () => {

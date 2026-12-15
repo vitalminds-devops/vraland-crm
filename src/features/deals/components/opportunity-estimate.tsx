@@ -75,7 +75,7 @@ export function OpportunityEstimatePanel({
  * A line per unit, House improvement and parking slot: price, reservation fee and monthly
  * amortization, then the totals the opportunity is quoted.
  */
-function EstimateTable({
+export function EstimateTable({
   estimate,
 }: {
   estimate: Extract<OpportunityEstimate, { success: true }>;

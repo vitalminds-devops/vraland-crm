@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   Legend,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -88,7 +87,7 @@ export function ForecastChart({
       aria-label="Total and probability-weighted pipeline values by expected close month"
     >
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
+        <BarChart data={data} barGap={4} margin={{ top: 12, right: 8, bottom: 0, left: -8 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis
             dataKey="month"
@@ -111,23 +110,23 @@ export function ForecastChart({
             contentStyle={tooltipStyle}
           />
           <Legend />
-          <Line
-            type="monotone"
+          <Bar
             dataKey="gross"
             name="Total pipeline value"
-            stroke="var(--brand-1)"
-            strokeWidth={2}
+            fill="color-mix(in oklab, var(--primary) 25%, var(--card))"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={36}
             isAnimationActive={false}
           />
-          <Line
-            type="monotone"
+          <Bar
             dataKey="weighted"
             name="Weighted sales forecast"
-            stroke="var(--brand-3)"
-            strokeWidth={2}
+            fill="var(--brand-4)"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={36}
             isAnimationActive={false}
           />
-        </LineChart>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

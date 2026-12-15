@@ -118,7 +118,7 @@ export default async function PaperworkPage({
           </>
         }
       />
-      <div className="mt-6 space-y-4">
+      <div className="space-y-4">
         {tabs}
         {tab === "cts" ? (
           <CtsReadyList rows={ctsRows ?? []} search={search} />

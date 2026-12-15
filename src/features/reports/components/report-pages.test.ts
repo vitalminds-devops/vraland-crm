@@ -7,7 +7,7 @@ import AgentsPage from "../../../../app/(crm)/reports/agents/page";
 import { GET } from "../../../../app/api/reports/[report]/export/route";
 import { reportMonth } from "../lib/report-metrics";
 
-const fixture = vi.hoisted(() => ({ empty: false }));
+const fixture = vi.hoisted(() => ({ empty: false, canSeeBilling: true }));
 vi.mock("@/lib/permissions/authorization", () => ({
   requirePagePermission: vi.fn(),
   getAuthorizationContext: async () => ({}),
@@ -97,7 +97,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
   }),
   getAgentReport: async () => ({
     currency: "PHP",
-    canSeeBilling: true,
+    canSeeBilling: fixture.canSeeBilling,
     agents: fixture.empty
       ? []
       : [
@@ -139,6 +139,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
 }));
 beforeEach(() => {
   fixture.empty = false;
+  fixture.canSeeBilling = true;
 });
 const search = {
   from: "2026-01-01",
@@ -163,19 +164,16 @@ it.each(["sales", "forecast"] as const)(
     expect(html).toContain('name="development"');
     expect(html).toContain('name="propertyType"');
     expect(html).toContain("Apply filters");
-    expect(html).toContain("Reporting period:");
-    expect(html).toContain("Dates use Manila time.");
     expect(html).toContain("development=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
     expect(html).toContain('aria-current="page"');
   },
 );
 
-it("avoids hidden property filters on the agent report and explains its ratio", async () => {
+it("avoids hidden property filters on the agent report and shows its results", async () => {
   const html = await render("agents");
   expect(html).not.toContain('name="development"');
   expect(html).not.toContain("development=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   expect(html).toContain("Won / leads");
-  expect(html).toContain("Won opportunities may belong to older contacts.");
   expect(html).toContain("Ranked by sales made, then amount collected.");
   expect(html).toContain("People included");
   expect(html).toContain("5 units sold");
@@ -231,16 +229,27 @@ it("shows report lists as rows, with bars where figures are compared", async () 
   for (const kind of ["sales", "forecast", "agents"] as const)
     expect(await render(kind)).not.toContain("<table");
   const agents = await render("agents");
-  // Ana sold 8M of the top 8M, Leo 4M: half a bar.
+  // Ranking uses paid reservations: Ana has 3, Leo 1.
   expect(agents).toContain('aria-valuenow="100"');
-  expect(agents).toContain('aria-valuenow="50"');
-  expect(agents).toContain("Won / leads 20%");
+  expect(agents).toContain('aria-valuenow="33"');
+  expect(agents).toContain(">Won / leads</dt>");
+  expect(agents).toContain("20%");
   const forecast = await render("forecast");
   expect(forecast).toContain("8 opportunities");
   expect(forecast).toContain("Between ₱3,500,000.00 and ₱6,500,000.00");
   const sales = await render("sales");
   expect(sales).toContain('href="/deals/deal"');
   expect(sales).toContain("Assigned to: Ana Santos");
+});
+
+it("uses sales value for viewers without billing access and hides payment metrics", async () => {
+  fixture.canSeeBilling = false;
+  const html = await render("agents");
+  expect(html).toContain("Ranked by sales value, then won opportunities.");
+  expect(html).toContain('aria-valuenow="50"');
+  expect(html).not.toContain(">Sales</dt>");
+  expect(html).not.toContain(">Collected</dt>");
+  expect(html).not.toContain("₱465,000");
 });
 
 it("shows each agent's sales and amount collected beside their sales value", async () => {

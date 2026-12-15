@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The Leaderboard shows its summary as one strip and each person as a row with figures in columns. Commission, active leads and units by type move under View breakdown. With billing access, the bar compares sales made instead of sales value.
+- The Forecast report leads with the weighted sales forecast, shows pipeline by close month as bars, and puts the ARIMA chart beside its monthly figures, with the method under Forecast method. Printing opens both breakdowns.
+- Reports no longer repeat the reporting period under the filters.
+- The Templates button matches the other page buttons, and Paperwork's tabs sit closer to the header.
+
+### Fixed
+
+- Tabs no longer show a vertical scrollbar, and the focused tab shows a focus ring.
+
+- Change unit shows a line for each unit, House improvement and parking slot with their price, reservation fee and monthly amortization, as Move to Opportunity does. The fee and monthly totals now include House improvement.
+- A bill's quoted terms show "—" for Units instead of ₱0.00 when only parking was sold.
+
 ## [0.55.12] - 2026-12-14
 
 ### Fixed

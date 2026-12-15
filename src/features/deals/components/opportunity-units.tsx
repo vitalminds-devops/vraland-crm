@@ -1,10 +1,9 @@
 "use client";
 
-import { formatAmount } from "@/lib/utils/money";
-import { monthlyAmortizationLines, unitsReservationFee } from "@/features/billing/lib/quoted-terms";
+import { cn } from "@/lib/utils/cn";
 import { ArrowLeftRight, CopyPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +23,7 @@ import {
   getOpportunityEstimate,
 } from "../actions/opportunity.actions";
 import type { OpportunityDraft } from "../queries/opportunity.queries";
+import { EstimateTable } from "./opportunity-estimate";
 import { OpportunityParkingSelector } from "./opportunity-parking-selector";
 
 const field =
@@ -118,9 +118,6 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
   const current = estimate?.key === key ? estimate.result : null;
   // Parking alone is a sale too, as in Move to Opportunity.
   const picked = unitIds.length > 0 || parkingSlotIds.length > 0;
-  const unitsFee = current?.success
-    ? unitsReservationFee(current.reservationFee, current.parkingReservationFee)
-    : null;
   useEffect(() => {
     if (!propertyId || !picked) return;
     let live = true;
@@ -220,62 +217,32 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
                     }
                   />
                 )}
+                {/* The same lines and totals as Move to Opportunity, House improvement included. */}
                 <div
-                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-primary/5 px-4 py-3 text-sm"
+                  className="rounded-lg border border-primary/20 bg-primary/5 p-4"
                   aria-live="polite"
                 >
-                  <span className="text-muted-foreground">New total</span>
+                  <h3 className="text-sm font-semibold">New total</h3>
                   {current?.success ? (
-                    <span className="text-base font-semibold text-primary tabular-nums">
-                      {formatAmount(current.total, current.currency)}
-                    </span>
+                    <EstimateTable estimate={current} />
                   ) : (
-                    <span className={current ? "text-destructive" : "text-muted-foreground"}>
+                    <p
+                      className={cn(
+                        "mt-2 text-sm",
+                        current ? "text-destructive" : "text-muted-foreground",
+                      )}
+                    >
                       {current && !current.success
                         ? current.message
                         : propertyId && picked
                           ? "Calculating…"
                           : "Select a unit or parking"}
-                    </span>
+                    </p>
                   )}
-                </div>
-                {current?.success && (
-                  <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-4 text-xs text-muted-foreground">
-                    <dt>
-                      {current.parkingReservationFee ? "Unit reservation fee" : "Reservation fee"}
-                    </dt>
-                    <dd className="tabular-nums">
-                      {unitsFee ? formatAmount(unitsFee, current.currency) : "—"}
-                    </dd>
-                    {current.parkingReservationFee && (
-                      <>
-                        <dt>Parking reservation fee</dt>
-                        <dd className="tabular-nums">
-                          {formatAmount(current.parkingReservationFee, current.currency)}
-                        </dd>
-                      </>
-                    )}
-                    {monthlyAmortizationLines(
-                      current.monthlyAmortization,
-                      current.parkingMonthlyAmortization,
-                    ).map(([label, amount]) => (
-                      <Fragment key={label}>
-                        <dt>{label}</dt>
-                        <dd className="tabular-nums">
-                          {amount ? formatAmount(amount, current.currency) : "—"}
-                        </dd>
-                      </Fragment>
-                    ))}
-                  </dl>
-                )}
-                {current?.success && current.missingFee && (
-                  <p role="note" className="text-xs text-amber-700 dark:text-amber-400">
-                    {current.missingFee}
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Old units go back to Available. Payments stay on the bill.
                   </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Old units go back to Available. Payments stay on the bill.
-                </p>
+                </div>
                 <div className="flex justify-end gap-2">
                   <DialogClose className={buttonVariants({ variant: "ghost" })}>Cancel</DialogClose>
                   <Button type="button" onClick={save} disabled={pending || !current?.success}>

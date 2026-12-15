@@ -161,16 +161,6 @@ export function ReportShell({
           </ButtonLink>
         </div>
       </form>
-      <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs leading-relaxed text-muted-foreground">
-        <span>
-          Reporting period:{" "}
-          <span className="font-medium text-foreground tabular-nums">
-            {dateLabel(filters.from)} – {dateLabel(filters.to)}
-          </span>
-          .
-        </span>
-        <span>Dates use Manila time.</span>
-      </p>
       <div className="mt-5">{children}</div>
     </PageContainer>
   );
@@ -188,10 +178,6 @@ const control =
   "h-10 min-w-0 rounded-md border border-border/60 bg-background px-3 text-sm text-foreground outline-none transition-all hover:border-border focus-visible:ring-2 focus-visible:ring-primary/25";
 const label = (value: string) =>
   value.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
-const dateLabel = (value: string) =>
-  new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(`${value}T00:00:00Z`),
-  );
 
 export function ReportEmpty({ children }: { children: ReactNode }) {
   return (

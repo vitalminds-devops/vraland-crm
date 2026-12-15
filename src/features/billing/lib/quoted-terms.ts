@@ -23,21 +23,6 @@ export function unitsReservationFee(
 }
 
 /**
- * The monthly amortization as quoted, as label and amount lines: the units' and parking's apart
- * when parking has one, else a single line.
- */
-export function monthlyAmortizationLines(
-  total: string | null | undefined,
-  parking: string | null | undefined,
-): [label: string, amount: string | null][] {
-  if (!toCents(parking)) return [["Monthly amortization", total ?? null]];
-  return [
-    ["Unit monthly amortization", unitsReservationFee(total, parking)],
-    ["Parking monthly amortization", amount(toCents(parking) ?? null)],
-  ];
-}
-
-/**
  * The quoted price and reservation fee, split into units, parking and House improvement with
  * their totals. The opportunity saves the total price, the parking price, the total fee and the
  * parking fee; the units' share of each is what is left. House improvement is billed on lines of
@@ -77,6 +62,8 @@ export function quotedTerms(input: {
   const quotedImprovement = toCents(input.houseImprovementAmount) ?? 0;
   if (quotedImprovement > 0) improvement.price = quotedImprovement;
   const hasImprovement = improvement.price > 0;
+  // Parking alone is a sale too: no units left shows "—", not ₱0.00.
+  const unitsPrice = total === null ? 0 : total - parking - quotedImprovement;
   const plus = (value: number | null, extra: number) =>
     value === null && !extra ? null : (value ?? 0) + extra;
   return {
@@ -84,7 +71,7 @@ export function quotedTerms(input: {
     rows: [
       {
         label: "Units",
-        price: amount(total === null ? null : total - parking - quotedImprovement),
+        price: amount(unitsPrice > 0 ? unitsPrice : null),
         reservationFee: unitsReservationFee(input.reservationFee, input.parkingReservationFee),
         monthlyAmortization: unitsReservationFee(
           input.monthlyAmortization,
