@@ -132,7 +132,8 @@ export function SceneFrame({
           }}
           dpr={[1, 1.5]}
           camera={{ position: [-12, 16, 16], fov: 36, near: 0.1, far: 2000 }}
-          gl={{ antialias: true }}
+          // Kept after each frame so Export as image saves the view as it is.
+          gl={{ antialias: true, preserveDrawingBuffer: true }}
           fallback={
             <div className="grid h-full place-content-center gap-3 p-5 text-center text-sm">
               <p>3D is unavailable on this device.</p>
@@ -547,7 +548,13 @@ function paintPlaque(unit: SceneUnit, selected: boolean, height: number) {
           colour: "#4b5563",
         },
         ...(unit.owner
-          ? [{ text: unit.owner, font: '600 44px "Inter", "Segoe UI", sans-serif', colour: "#1f2937" }]
+          ? [
+              {
+                text: unit.owner,
+                font: '600 44px "Inter", "Segoe UI", sans-serif',
+                colour: "#1f2937",
+              },
+            ]
           : []),
       ],
     ];

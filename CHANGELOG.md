@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Export as image saves the floor as the 3D view shows it, with its parking, colours and owners. The flat plan is used only where 3D is unavailable.
+
 ## [0.58.1] - 2026-12-15
 
 ### Changed

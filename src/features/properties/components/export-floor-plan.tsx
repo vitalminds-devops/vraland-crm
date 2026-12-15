@@ -72,9 +72,6 @@ export async function exportFloorPlan(input: {
     // The plan itself, not the first icon (the zoom buttons' come before it).
     const svg = host.querySelector<SVGSVGElement>(PLAN_SELECTOR);
     if (!svg) throw new Error("The floor plan did not render.");
-    const background = getComputedStyle(document.body).backgroundColor;
-    const text = getComputedStyle(document.body).color;
-    const font = getComputedStyle(document.body).fontFamily;
     const [, , vw, vh] = svg.getAttribute("viewBox")!.split(" ").map(Number);
     const width = Math.round(vw * SCALE);
     const height = Math.round(vh * SCALE);
@@ -89,24 +86,7 @@ export async function exportFloorPlan(input: {
       const image = new Image();
       image.src = url;
       await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height + HEADER;
-      const context = canvas.getContext("2d")!;
-      context.fillStyle = background;
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = text;
-      context.font = `600 28px ${font}`;
-      context.textBaseline = "middle";
-      context.fillText(input.label, 24, HEADER / 2);
-      context.drawImage(image, 0, HEADER);
-      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!png) throw new Error("The image could not be made.");
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(png);
-      link.download = `${input.label}.png`.replace(/[\\/:*?"<>|]+/g, " ");
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      await savePng(image, width, height, input.label);
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -114,4 +94,32 @@ export async function exportFloorPlan(input: {
     root.unmount();
     host.remove();
   }
+}
+
+/** Saves the 3D floor view as it is on screen, labels and parking included. */
+export async function exportFloorView(view: HTMLCanvasElement, label: string) {
+  await savePng(view, view.width, view.height, label);
+}
+
+/** The image under a header with the floor's name, saved as `<label>.png`. */
+async function savePng(image: CanvasImageSource, width: number, height: number, label: string) {
+  const page = getComputedStyle(document.body);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height + HEADER;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = page.backgroundColor;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = page.color;
+  context.font = `600 28px ${page.fontFamily}`;
+  context.textBaseline = "middle";
+  context.fillText(label, 24, HEADER / 2);
+  context.drawImage(image, 0, HEADER);
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!png) throw new Error("The image could not be made.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(png);
+  link.download = `${label}.png`.replace(/[\\/:*?"<>|]+/g, " ");
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

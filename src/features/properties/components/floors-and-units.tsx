@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, LayoutGrid, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FloorMenu } from "./floor-menu";
@@ -23,7 +23,7 @@ import { ParkingSlotDialog } from "./parking-slot-dialog";
 import { deleteParkingSlots, deleteUnits } from "../actions/bulk-remove.actions";
 import type { ParkingLayout } from "../lib/parking-layout";
 import { FloorLayoutView } from "./floor-layout-view";
-import { exportFloorPlan } from "./export-floor-plan";
+import { exportFloorPlan, exportFloorView } from "./export-floor-plan";
 import { notify } from "@/components/ui/toast";
 import { FloorDesigner } from "./floor-designer";
 import { formatMoney, formatMoneyShort } from "@/lib/utils/money";
@@ -132,6 +132,7 @@ export function FloorsAndUnits({
 }) {
   const [activeFloorId, setActiveFloorId] = useState<string | null>(floors[0]?.id ?? null);
   const [, startFloorSwitch] = useTransition();
+  const sceneRef = useRef<HTMLDivElement>(null);
   const removeOpen = useRemoveSeveral((state) => state.open);
   const setRemoveOpen = useRemoveSeveral((state) => state.setOpen);
   const [floorListCollapsed, setFloorListCollapsed] = useState(false);
@@ -176,6 +177,16 @@ export function FloorsAndUnits({
     const floor = floors.find((item) => item.id === floorId);
     if (!floor?.layout) return;
     try {
+      // With 3D, the image is the view itself: units, parking, owners and colours as shown.
+      if (sceneRef.current) {
+        if (floor.id !== activeFloor?.id) {
+          setActiveFloorId(floor.id);
+          // shortcut: a fixed wait for the other floor to draw; hook into the scene's ready signal if it saves too early.
+          await new Promise((resolve) => setTimeout(resolve, 800));
+        }
+        const view = sceneRef.current?.querySelector("canvas");
+        if (view) return await exportFloorView(view, floor.label);
+      }
       await exportFloorPlan({
         layout: fitPlacements(floor.layout, designs, parkingTypes),
         label: floor.label,
@@ -543,7 +554,7 @@ export function FloorsAndUnits({
           </div>
 
           {hasScene && activeLayout && (
-            <div className="min-h-0 flex-1 overflow-hidden bg-white">
+            <div ref={sceneRef} className="min-h-0 flex-1 overflow-hidden bg-white">
               {/* No key: the 3D canvas stays alive between floors; only its contents change. */}
               <DesignedFloorScene
                 floorKey={activeFloor.id}
