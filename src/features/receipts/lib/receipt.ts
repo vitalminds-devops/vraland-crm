@@ -107,5 +107,12 @@ export function receiptFields(input: {
   };
 }
 
+/** An AR's or LOI's fields dated `date` (yyyy-mm-dd) instead; unchanged without one. */
+export function redated(fields: Record<string, string>, date: string | null) {
+  if (!date) return fields;
+  const on = longDate(date);
+  return { ...fields, date: on, ...("received_date" in fields && { received_date: on }) };
+}
+
 /** "AR-0024": an AR's number, counted per organization in the order ARs were made. */
 export const receiptNumber = (number: number) => `AR-${String(number).padStart(4, "0")}`;

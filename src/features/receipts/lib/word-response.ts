@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 
 import { fillCts } from "@/features/deals/lib/cts";
-import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
+import { redated } from "@/features/receipts/lib/receipt";
+import { contentDisposition, documentDate, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 
 /**
  * An AR or LOI download: the company's Word template filled with `load`'s fields, or a preview
- * of it with `?preview`. `label` names it in the error a broken template gives.
+ * of it with `?preview`, dated `?date=` instead when given. `label` names it in the error a broken template gives.
  */
 export async function wordFileResponse(
   request: Request,
@@ -21,15 +22,19 @@ export async function wordFileResponse(
   if (record instanceof NextResponse) return record;
   try {
     const template = await getDocumentStorage().get(record.storageKey);
-    const preview = new URL(request.url).searchParams.has("preview");
-    return new NextResponse(new Uint8Array(fillCts(template, record.fields, { preview })), {
-      headers: {
-        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "Content-Disposition": contentDisposition("attachment", record.fileName),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
+    const params = new URL(request.url).searchParams;
+    const fields = redated(record.fields, documentDate(params.get("date")));
+    return new NextResponse(
+      new Uint8Array(fillCts(template, fields, { preview: params.has("preview") })),
+      {
+        headers: {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "Content-Disposition": contentDisposition("attachment", record.fileName),
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
       },
-    });
+    );
   } catch (error) {
     logError(`${label} generation failed`, error, {
       operation: `${label.toLowerCase()}_download`,

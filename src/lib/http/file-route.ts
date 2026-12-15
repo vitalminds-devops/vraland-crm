@@ -34,3 +34,7 @@ export function contentDisposition(type: "attachment" | "inline", name: string) 
   );
   return `${type}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
+
+/** A `?date=` that dates a generated document: a real yyyy-mm-dd, else null. */
+export const documentDate = (value: string | null | undefined) =>
+  z.iso.date().safeParse(value).success ? (value as string) : null;

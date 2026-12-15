@@ -5,7 +5,7 @@ vi.mock("@/lib/permissions/authorization", () => ({
 }));
 
 const { AuthorizationError } = await import("@/lib/permissions/authorization");
-const { contentDisposition, loadFileRecord } = await import("./file-route");
+const { contentDisposition, documentDate, loadFileRecord } = await import("./file-route");
 
 const id = "7f4a3c1e-2b6d-4e8f-9a0b-1c2d3e4f5a6b";
 
@@ -40,4 +40,11 @@ describe("contentDisposition", () => {
       `attachment; filename="John's _deal_ _ 5A.pdf"; filename*=UTF-8''John%27s%20%22deal%22%20%E2%80%93%205A.pdf`,
     );
   });
+});
+
+it("keeps only a real yyyy-mm-dd as a document date", () => {
+  expect(documentDate("2026-12-21")).toBe("2026-12-21");
+  expect(documentDate("2026-02-30")).toBeNull();
+  expect(documentDate("21/12/2026")).toBeNull();
+  expect(documentDate(null)).toBeNull();
 });

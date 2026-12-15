@@ -2,13 +2,13 @@ import { NextResponse } from "next/server";
 
 import { ctsFields, fillCts } from "@/features/deals/lib/cts";
 import { getDealCts } from "@/features/deals/queries/deal-cts.queries";
-import { contentDisposition, loadFileRecord } from "@/lib/http/file-route";
+import { contentDisposition, documentDate, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 
 /**
  * The opportunity's Contract to Sell for one bill line (`?line=`, a unit or parking slot): its
- * development's template with every field filled in.
+ * development's template with every field filled in, signed `?date=` instead of today when given.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,7 +28,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const template = await getDocumentStorage().get(record.storageKey);
     const preview = url.searchParams.has("preview");
-    const file = fillCts(template, ctsFields(record.input), { preview });
+    const on = documentDate(url.searchParams.get("date")) ?? record.input.signing.on;
+    const input = { ...record.input, signing: { ...record.input.signing, on } };
+    const file = fillCts(template, ctsFields(input), { preview });
     return new NextResponse(new Uint8Array(file), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

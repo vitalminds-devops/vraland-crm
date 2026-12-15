@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { receiptFields, receiptNumber } from "./receipt";
+import { receiptFields, receiptNumber, redated } from "./receipt";
 
 const input = {
   today: "2026-12-07",
@@ -99,4 +99,15 @@ it("says what any payment is for, and a House improvement line's", () => {
   expect(
     receiptFields({ ...base, classification: "reservation", houseImprovement: true }).payment_for,
   ).toBe("RESERVATION FEE – HOUSE IMPROVEMENT");
+});
+
+it("redates an AR's date and day received, and an LOI's date", () => {
+  const ar = redated({ date: "x", received_date: "x", payment_date: "y" }, "2026-12-21");
+  expect(ar).toEqual({
+    date: "December 21, 2026",
+    received_date: "December 21, 2026",
+    payment_date: "y",
+  });
+  expect(redated({ date: "x" }, "2026-12-21")).toEqual({ date: "December 21, 2026" });
+  expect(redated({ date: "x" }, null)).toEqual({ date: "x" });
 });

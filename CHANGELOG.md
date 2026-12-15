@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The AR, LOI and Contract to Sell can be printed or downloaded with a different date, picked beside Print.
+
 ## [0.58.3] - 2026-12-15
 
 ### Fixed
