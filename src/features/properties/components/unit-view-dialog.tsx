@@ -48,6 +48,8 @@ export function UnitViewDialog({
     unitTypeId?: string | null;
     floorArea?: string | null;
     price?: string | null;
+    /** Who reserved or bought it, for viewers who may see owners. */
+    owner?: string | null;
   };
   floorLabel: string;
   facts: {
@@ -182,6 +184,7 @@ export function UnitViewDialog({
     >
       <DetailList
         rows={[
+          ["Owner", unit.owner ?? null],
           ["Type", facts.typeName],
           ["Size", design ? `${design.width} × ${design.depth} m` : null],
           ["Floor area", formatArea(facts.floorArea)],

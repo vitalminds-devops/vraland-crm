@@ -47,7 +47,7 @@ export function ParkingSlotDialog({
   canManagePrices,
   onClose,
 }: {
-  slot: { id: string; code: string; status: string } & SlotAmounts;
+  slot: { id: string; code: string; status: string; owner?: string | null } & SlotAmounts;
   /** The bay's size on its floor, in metres. */
   size: { w: number; h: number };
   floorLabel: string;
@@ -112,6 +112,8 @@ export function ParkingSlotDialog({
     >
       <DetailList
         rows={[
+          // Shown only to viewers who may see owners.
+          ["Owner", slot.owner ?? null],
           ["Size", `${size.w} × ${size.h} m`],
           ["Price", formatMoney(slot.price, currency)],
           ["Reservation fee", formatMoney(slot.reservationFee, currency)],
