@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.55.13] - 2026-12-15
+
 ### Changed
 
 - The Leaderboard shows its summary as one strip and each person as a row with figures in columns. Commission, active leads and units by type move under View breakdown. With billing access, the bar compares sales made instead of sales value.
