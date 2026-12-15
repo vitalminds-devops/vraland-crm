@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-15
+
 ### Added
 
 - Opening a reserved or sold unit or parking slot on the floor plan shows its owner's full name, for users with See unit owners.
