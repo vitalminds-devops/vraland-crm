@@ -52,7 +52,8 @@ vi.mock("@/features/billing/queries/billing.queries", async () => {
   };
 });
 vi.mock("@/features/billing/queries/computation-sheet.queries", () => ({
-  getSheetUnits: async () => [{ code: "508", property: "Tower 1", type: "2 BR", area: "32" }],
+  getSheetUnits: async (ids: string[]) =>
+    ids.includes("508") ? [{ code: "508", property: "Tower 1", type: "2 BR", area: "32" }] : [],
 }));
 
 const render = async (line: string | string[] = "unit-508") =>
@@ -89,4 +90,12 @@ it("shows the parking slot beside the unit when they are merged", async () => {
   expect(html).toContain("<dt>Unit No.:</dt><dd>508</dd>");
   expect(html).toContain("<dt>Parking No.:</dt><dd>P12</dd>");
   expect(html).toContain("PARKING");
+});
+
+it("leaves out unit details and the unit price on a parking-only sheet", async () => {
+  const html = await render("parking-p12");
+  expect(html).toContain("<dt>Parking No.:</dt><dd>P12</dd>");
+  for (const label of ["Unit No.:", "Unit type:", "Floor Area:", "UNIT PRICE"])
+    expect(html).not.toContain(label);
+  expect(html).toContain("<td colSpan=\"2\">PARKING</td>");
 });

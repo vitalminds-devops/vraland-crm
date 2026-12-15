@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { Fragment } from "react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -86,6 +87,26 @@ export default async function ComputationSheetPage({
   const area = sheetUnits.every((unit) => unit.area)
     ? sheetUnits.reduce((sum, unit) => sum + Number(unit.area), 0)
     : null;
+  const unitNo = unique(sheetUnits.map((unit) => unit.code)) || split.units[0]?.unitLabel;
+  const facts = (
+    [
+      ["Project", bill.developmentName],
+      ["Unit type", unique(sheetUnits.map((unit) => unit.type))],
+      ["Tower", unique(sheetUnits.map((unit) => unit.property)) || bill.propertyTitle],
+      ["Floor Area", area ? `${Number(area.toFixed(2))} sq m` : ""],
+      ["Unit No.", unitNo],
+      ["Parking No.", parkingCodes],
+    ] as const
+  ).filter(([, value]) => value);
+  const unitPrice = (split.parking.length ? split.unitsTotal : sheet.selling) - improvement;
+  // Each part of the selling price the sheet has: no UNIT PRICE 0.00 for parking alone.
+  const parts = (
+    [
+      ["UNIT PRICE", unitPrice],
+      ["HOUSE IMPROVEMENT", improvement],
+      ["PARKING", split.parkingTotal],
+    ] as const
+  ).filter(([, cents]) => cents > 0);
   const months = sheet.rows.filter(
     (row) => row.label !== "Reservation" && row.label !== "Balance",
   ).length;
@@ -146,49 +167,29 @@ export default async function ComputationSheetPage({
         <dl className={styles.facts}>
           <dt>Name of Buyer:</dt>
           <dd className={styles.wide}>{buyer}</dd>
-          <dt>Project:</dt>
-          <dd>{bill.developmentName}</dd>
-          <dt>Unit type:</dt>
-          <dd>{unique(sheetUnits.map((unit) => unit.type))}</dd>
-          <dt>Tower:</dt>
-          <dd>{unique(sheetUnits.map((unit) => unit.property)) || bill.propertyTitle}</dd>
-          <dt>Floor Area:</dt>
-          <dd>{area ? `${Number(area.toFixed(2))} sq m` : ""}</dd>
-          <dt>Unit No.:</dt>
-          <dd>{unique(sheetUnits.map((unit) => unit.code)) || split.units[0]?.unitLabel}</dd>
-          {parkingCodes && (
-            <>
-              <dt>Parking No.:</dt>
-              <dd>{parkingCodes}</dd>
-            </>
-          )}
+          {/* Only the details this sheet has, so parking alone shows no empty unit boxes. */}
+          {facts.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt>{label}:</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
         </dl>
 
         <div className={styles.band} aria-hidden="true" />
         <table className={styles.prices}>
           <tbody>
-            <tr className={improvement ? styles.strong : `${styles.strong} ${styles.ruled}`}>
-              <td colSpan={2}>UNIT PRICE</td>
-              <td>
-                {peso((split.parking.length ? split.unitsTotal : sheet.selling) - improvement)}
-              </td>
-            </tr>
-            {improvement > 0 && (
+            {parts.map(([label, cents], index) => (
               <tr
+                key={label}
                 className={
-                  split.parking.length ? styles.strong : `${styles.strong} ${styles.ruled}`
+                  index === parts.length - 1 ? `${styles.strong} ${styles.ruled}` : styles.strong
                 }
               >
-                <td colSpan={2}>HOUSE IMPROVEMENT</td>
-                <td>{peso(improvement)}</td>
+                <td colSpan={2}>{label}</td>
+                <td>{peso(cents)}</td>
               </tr>
-            )}
-            {split.parking.length > 0 && (
-              <tr className={styles.strong}>
-                <td colSpan={2}>PARKING</td>
-                <td>{peso(split.parkingTotal)}</td>
-              </tr>
-            )}
+            ))}
             <tr className={`${styles.strong} ${styles.ruled}`}>
               <td colSpan={2}>SELLING PRICE</td>
               <td>{peso(sheet.selling)}</td>

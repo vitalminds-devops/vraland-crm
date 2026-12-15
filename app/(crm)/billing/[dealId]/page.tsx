@@ -190,6 +190,17 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
         .join(" · ") || line.unitLabel;
     return { key: line.id ?? String(index), kind, label } as const;
   });
+  // Named by what the bill sells, so parking alone never reads "Unit".
+  const hasUnits = split.units.length > 0 || (!bill.lines.length && Boolean(bill.unitCode));
+  const hasParkingLines = split.parking.length > 0 || Number(bill.parkingAmount) > 0;
+  const itemsHeading =
+    hasUnits && hasParkingLines
+      ? "Units & parking"
+      : hasParkingLines
+        ? "Parking"
+        : bill.lines.length > 1
+          ? "Units"
+          : "Unit";
   const total = Number(bill.total ?? 0);
   const paidPercent = total > 0 ? Math.min(100, (Number(bill.paid) / total) * 100) : 0;
   const billInitial = {
@@ -352,7 +363,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   })}
                   // Each unit and parking slot is paid on its own.
                   bills={bill.sections.length ? payable : undefined}
-                  pick="Unit"
+                  pick={
+                    !split.parking.length ? "Unit" : split.units.length ? "Unit or parking" : "Parking"
+                  }
                 />
               )}
               {bill.billId && <PrintButton label="Print bill" />}
@@ -851,13 +864,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 {(items.length > 0 || unitLabel) && (
                   <Detail
                     icon={LayoutGrid}
-                    label={
-                      Number(bill.parkingAmount) > 0
-                        ? "Units & parking"
-                        : bill.lines.length > 1
-                          ? "Units"
-                          : "Unit"
-                    }
+                    label={itemsHeading}
                   >
                     {items.length ? (
                       <ul className="grid gap-1.5">

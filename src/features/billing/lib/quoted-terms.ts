@@ -62,44 +62,51 @@ export function quotedTerms(input: {
   const quotedImprovement = toCents(input.houseImprovementAmount) ?? 0;
   if (quotedImprovement > 0) improvement.price = quotedImprovement;
   const hasImprovement = improvement.price > 0;
-  // Parking alone is a sale too: no units left shows "—", not ₱0.00.
   const unitsPrice = total === null ? 0 : total - parking - quotedImprovement;
   const plus = (value: number | null, extra: number) =>
     value === null && !extra ? null : (value ?? 0) + extra;
+  const units: QuotedRow = {
+    label: "Units",
+    price: amount(unitsPrice > 0 ? unitsPrice : null),
+    reservationFee: unitsReservationFee(input.reservationFee, input.parkingReservationFee),
+    monthlyAmortization: unitsReservationFee(
+      input.monthlyAmortization,
+      input.parkingMonthlyAmortization,
+    ),
+  };
+  const parts: QuotedRow[] = [
+    // Parking or House improvement alone is a sale too: no Units row of blanks then.
+    ...(units.price || units.reservationFee || units.monthlyAmortization || !(hasParking || hasImprovement)
+      ? [units]
+      : []),
+    ...(hasParking
+      ? [
+          {
+            label: "Parking",
+            price: amount(parking),
+            reservationFee: amount(parkingFee || null),
+            monthlyAmortization: amount(parkingMonthly || null),
+          },
+        ]
+      : []),
+    ...(hasImprovement
+      ? [
+          {
+            label: "House improvement",
+            price: amount(improvement.price),
+            reservationFee: amount(improvement.fee || null),
+            monthlyAmortization: amount(improvement.monthly || null),
+          },
+        ]
+      : []),
+  ];
   return {
     hasParking,
-    rows: [
-      {
-        label: "Units",
-        price: amount(unitsPrice > 0 ? unitsPrice : null),
-        reservationFee: unitsReservationFee(input.reservationFee, input.parkingReservationFee),
-        monthlyAmortization: unitsReservationFee(
-          input.monthlyAmortization,
-          input.parkingMonthlyAmortization,
-        ),
-      },
-      ...(hasParking
+    // A total only adds something when there are two parts or more.
+    rows:
+      parts.length > 1
         ? [
-            {
-              label: "Parking",
-              price: amount(parking),
-              reservationFee: amount(parkingFee || null),
-              monthlyAmortization: amount(parkingMonthly || null),
-            },
-          ]
-        : []),
-      ...(hasImprovement
-        ? [
-            {
-              label: "House improvement",
-              price: amount(improvement.price),
-              reservationFee: amount(improvement.fee || null),
-              monthlyAmortization: amount(improvement.monthly || null),
-            },
-          ]
-        : []),
-      ...(hasParking || hasImprovement
-        ? [
+            ...parts,
             {
               label: "Total",
               price: amount(quotedImprovement ? total : plus(total, improvement.price)),
@@ -109,7 +116,6 @@ export function quotedTerms(input: {
               ),
             },
           ]
-        : []),
-    ],
+        : parts,
   };
 }

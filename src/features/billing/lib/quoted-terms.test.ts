@@ -79,7 +79,7 @@ it("leaves the units' fee empty when parking takes all of it", () => {
   expect(unitsReservationFee("20000", null)).toBe("20000.00");
 });
 
-it("shows no units price when only parking was sold", () => {
+it("shows only parking when only parking was sold", () => {
   const { rows } = quotedTerms({
     amount: "350000",
     parkingAmount: "350000",
@@ -88,13 +88,14 @@ it("shows no units price when only parking was sold", () => {
     monthlyAmortization: null,
     parkingMonthlyAmortization: null,
   });
-  expect(rows[0]).toEqual({
-    label: "Units",
-    price: null,
-    reservationFee: null,
-    monthlyAmortization: null,
-  });
-  expect(rows[2]).toMatchObject({ label: "Total", price: "350000.00" });
+  expect(rows).toEqual([
+    {
+      label: "Parking",
+      price: "350000.00",
+      reservationFee: "5000.00",
+      monthlyAmortization: null,
+    },
+  ]);
 });
 
 it("adds a House improvement row and counts it in the total", () => {
