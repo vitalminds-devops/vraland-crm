@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each unit on the flat floor plan and in an exported floor plan shows its availability, and its owner's last name when you can see owners.
+
+### Fixed
+
+- Exporting a floor plan saves the floor again, instead of an image of a single black bar.
+
 ## [0.57.0] - 2026-12-15
 
 ### Added

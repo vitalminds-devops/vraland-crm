@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { footprint, formatArea, type FloorLayout, type UnitDesign } from "../lib/floor-layout";
+import { unitStatusLabel } from "../lib/unit-codes";
 import { PlacedLabel, SpaceArt, UnitArt, itemTransform } from "./layout-art";
 
 /** Strong enough to read each unit's status at a glance over its furniture. */
@@ -22,6 +23,8 @@ export type LayoutUnit = {
   typeName: string | null;
   bedrooms: number | null;
   floorArea: number | null;
+  /** Who reserved or bought it, for viewers who may see owners. */
+  owner?: string | null;
 };
 
 /** The floor as designed: every unit with its rooms, tinted by status, with number and size. */
@@ -155,6 +158,10 @@ export function FloorLayoutView({
                   <PlacedLabel
                     code={unit.code}
                     detail={[area, type].filter(Boolean).join(" · ")}
+                    // Availability in words, and the owner's last name when known.
+                    note={[unitStatusLabel(unit.status), unit.owner?.split(",")[0]?.trim()]
+                      .filter(Boolean)
+                      .join(" · ")}
                     w={fw}
                     h={fh}
                   />

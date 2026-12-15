@@ -44,3 +44,30 @@ it("draws visible units with their number, size and type, and hides the rest", (
   expect(html).toContain("Hallway");
   expect(html.match(/role="button"/g)).toHaveLength(1);
 });
+
+it("labels each unit with its availability and owner, and keeps the plan apart from the icons", () => {
+  const html = renderToStaticMarkup(
+    createElement(FloorLayoutView, {
+      layout,
+      label: "3rd Floor",
+      units: [
+        {
+          id: "u1",
+          code: "301",
+          status: "deposit_paid",
+          typeName: "2 BR",
+          bedrooms: 2,
+          floorArea: 48,
+          owner: "Manalo, Joy Marie",
+        },
+      ],
+      designs: new Map([["t1", design]]),
+      selectedUnitId: null,
+      onSelect: () => {},
+    }),
+  );
+  expect(html).toContain("Reserved · Manalo");
+  // The export picks the plan by this selector; the zoom icons are SVGs too and come first.
+  expect(html.match(/<svg[^>]*role="group"/g)).toHaveLength(1);
+  expect(html.indexOf("<svg")).toBeLessThan(html.indexOf('role="group"'));
+});

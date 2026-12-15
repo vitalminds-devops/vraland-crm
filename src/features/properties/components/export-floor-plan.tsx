@@ -8,6 +8,7 @@ import { FloorLayoutView, type LayoutUnit } from "./floor-layout-view";
 /** Pixels per metre in the saved image. */
 const SCALE = 60;
 const HEADER = 72;
+const PLAN_SELECTOR = 'svg[role="group"]';
 // The plan is drawn with Tailwind classes; an SVG drawn as an image has no stylesheet, so these are copied inline.
 const PAINT = [
   "fill",
@@ -68,7 +69,8 @@ export async function exportFloorPlan(input: {
         />,
       ),
     );
-    const svg = host.querySelector("svg");
+    // The plan itself, not the first icon (the zoom buttons' come before it).
+    const svg = host.querySelector<SVGSVGElement>(PLAN_SELECTOR);
     if (!svg) throw new Error("The floor plan did not render.");
     const background = getComputedStyle(document.body).backgroundColor;
     const text = getComputedStyle(document.body).color;

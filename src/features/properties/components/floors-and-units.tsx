@@ -183,6 +183,7 @@ export function FloorsAndUnits({
           id: unit.id,
           code: unit.code,
           status: unit.status,
+          owner: unit.owner,
           ...factsOf(unit),
         })),
         designs,
@@ -590,6 +591,7 @@ export function FloorsAndUnits({
                   id: unit.id,
                   code: unit.code,
                   status: unit.status,
+                  owner: unit.owner,
                   ...factsOf(unit),
                 }))}
                 selectedUnitId={selectedUnit?.id ?? null}

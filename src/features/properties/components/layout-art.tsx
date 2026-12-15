@@ -511,22 +511,29 @@ export function UnitThumbnail({ design, className }: { design: UnitDesign; class
 export function PlacedLabel({
   code,
   detail,
+  note,
   w,
   h,
 }: {
   code: string;
   detail: string;
+  /** A third line, such as "Reserved · Manalo". */
+  note?: string;
   w: number;
   h: number;
 }) {
   // Text widths are estimated from character counts: bold digits ~0.62em, small text ~0.55em.
   const textWidth = (size: number) =>
-    Math.max(code.length * size * 0.62, detail.length * size * 0.6 * 0.55);
+    Math.max(
+      code.length * size * 0.62,
+      detail.length * size * 0.6 * 0.55,
+      (note?.length ?? 0) * size * 0.6 * 0.55,
+    );
   let size = Math.min(0.8, Math.max(0.35, Math.min(w, h) / 6));
   const room = w * 0.86 - size * 0.8;
   if (textWidth(size) > room) size = Math.max(0.3, (size * room) / textWidth(size));
   const cardW = textWidth(size) + size * 0.8;
-  const cardH = size * (detail ? 2.1 : 1.3);
+  const cardH = size * (detail ? 2.1 : 1.3) + (note ? size * 0.75 : 0);
   return (
     <g className="pointer-events-none">
       <rect
@@ -555,6 +562,16 @@ export function PlacedLabel({
           className="fill-muted-foreground font-medium"
         >
           {detail}
+        </PlanText>
+      )}
+      {note && (
+        <PlanText
+          x={w / 2}
+          y={(h - cardH) / 2 + size * (detail ? 2.57 : 1.82)}
+          size={size * 0.6}
+          className="fill-foreground font-semibold"
+        >
+          {note}
         </PlanText>
       )}
     </g>
