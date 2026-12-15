@@ -43,7 +43,8 @@ import {
 } from "@/features/billing/schemas/billing.schema";
 import { formatContactName } from "@/features/contacts/lib/helpers";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
-import { canViewBilling } from "@/lib/permissions/policy";
+import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
+import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import styles from "./print.module.css";
 import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
 import { FigureTable, type FigureRow } from "@/components/common/figure-table";
@@ -211,6 +212,13 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     applicantAsOf: bill.applicantAsOf,
     houseImprovementToAdd: bill.houseImprovementToAdd,
   };
+  // Add unit is Change unit: it needs the same rights, on an open opportunity.
+  const addUnit = bill.canManage &&
+    hasPermission(context, "deals.change_stage") &&
+    hasPermission(context, "deals.update") &&
+    bill.dealStatus === "open" && <ChangeUnitsButton dealId={bill.dealId} add />;
+  // Remounted when Add unit re-bills, so the form shows the new lines.
+  const linesKey = bill.lines.map((line) => line.id ?? line.unitLabel).join();
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`
     : "No team lead";
@@ -363,7 +371,11 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   // Each unit and parking slot is paid on its own.
                   bills={bill.sections.length ? payable : undefined}
                   pick={
-                    !split.parking.length ? "Unit" : split.units.length ? "Unit or parking" : "Parking"
+                    !split.parking.length
+                      ? "Unit"
+                      : split.units.length
+                        ? "Unit or parking"
+                        : "Parking"
                   }
                 />
               )}
@@ -621,11 +633,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   ],
                   ["Paid", peso(bill.paid), "text-emerald-700 dark:text-emerald-400"],
                   ["Bill total", peso(bill.total), ""],
-                  [
-                    "Monthly amortization",
-                    monthlyTotal ? peso(monthlyTotal / 100) : "—",
-                    "",
-                  ],
+                  ["Monthly amortization", monthlyTotal ? peso(monthlyTotal / 100) : "—", ""],
                 ] as const
               ).map(([label, value, tone]) => (
                 <div key={label} className="min-w-0 px-4 py-3">
@@ -668,6 +676,8 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 actions={
                   bill.canManage && (
                     <EditBillButton
+                      key={linesKey}
+                      addUnit={addUnit}
                       dealId={bill.dealId}
                       initial={billInitial}
                       priceLocked={bill.dealStatus === "won"}
@@ -690,7 +700,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             ) : bill.canManage ? (
               <Panel title="Create bill">
                 <p className="mb-4 text-[12.5px] text-muted-foreground">Billed to {broker}.</p>
-                <BillForm dealId={bill.dealId} initial={billInitial} />
+                <BillForm
+                  key={linesKey}
+                  addUnit={addUnit}
+                  dealId={bill.dealId}
+                  initial={billInitial}
+                />
               </Panel>
             ) : (
               <Panel title="Bill">
@@ -862,10 +877,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   </Detail>
                 )}
                 {(items.length > 0 || unitLabel) && (
-                  <Detail
-                    icon={LayoutGrid}
-                    label={itemsHeading}
-                  >
+                  <Detail icon={LayoutGrid} label={itemsHeading}>
                     {items.length ? (
                       <ul className="grid gap-1.5">
                         {items.map((item) => (

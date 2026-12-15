@@ -2,7 +2,7 @@
 
 import { Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -31,6 +31,9 @@ const kindTone = {
 
 const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "", vatRate: "0" };
 
+/** Add unit picks a real unit or slot for the opportunity (Change unit), which re-bills it. */
+type AddUnit = { addUnit?: ReactNode };
+
 /** One line per unit; a lead buying two units is billed for both here. */
 type BillInitial = {
   lines: BillLine[];
@@ -47,7 +50,8 @@ export function EditBillButton({
   dealId,
   initial,
   priceLocked = false,
-}: {
+  addUnit,
+}: AddUnit & {
   dealId: string;
   initial: BillInitial;
   /** A won deal's price is fixed: its commissions were split from it. */
@@ -76,6 +80,7 @@ export function EditBillButton({
             dealId={dealId}
             initial={initial}
             priceLocked={priceLocked}
+            addUnit={addUnit}
             onSaved={() => setOpen(false)}
             onCancel={() => setOpen(false)}
           />
@@ -91,7 +96,8 @@ export function BillForm({
   onSaved,
   onCancel,
   priceLocked = false,
-}: {
+  addUnit,
+}: AddUnit & {
   dealId: string;
   initial: BillInitial;
   onSaved?: () => void;
@@ -295,26 +301,21 @@ export function BillForm({
       {priceLocked ? (
         <p className="text-xs text-muted-foreground">Won deal: price and discount are locked.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setLines((current) => [...current, emptyLine])}
-          >
-            <Plus className="size-4" /> Add unit
-          </Button>
-          {improvementsToAdd.length > 0 && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setLines((current) => [...current, ...improvementsToAdd])}
-            >
-              <Plus className="size-4" /> Add house improvement ({improvementsToAdd.length})
-            </Button>
-          )}
-        </div>
+        (addUnit || improvementsToAdd.length > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {addUnit}
+            {improvementsToAdd.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setLines((current) => [...current, ...improvementsToAdd])}
+              >
+                <Plus className="size-4" /> Add house improvement ({improvementsToAdd.length})
+              </Button>
+            )}
+          </div>
+        )
       )}
       <label className="grid gap-1.5">
         <span className="text-sm font-medium">Reservation discount (₱)</span>

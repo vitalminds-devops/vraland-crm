@@ -9,10 +9,19 @@ const fixture = vi.hoisted(() => ({
   canManage: true,
   assigned: true,
   parkingOnly: false,
+  canChangeUnits: true,
+  dealStatus: "open",
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
-vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
+vi.mock("@/lib/permissions/policy", () => ({
+  canViewBilling: () => true,
+  hasPermission: () => fixture.canChangeUnits,
+}));
+vi.mock("@/features/deals/components/opportunity-units", () => ({
+  ChangeUnitsButton: ({ add }: { add?: boolean }) =>
+    createElement("button", null, add ? "Add unit" : "Change unit"),
+}));
 vi.mock("@/features/billing/actions/billing.actions", () => ({ saveBill: vi.fn() }));
 vi.mock("@/features/receipts/actions/receipt-void.actions", () => ({ voidReceipt: vi.fn() }));
 vi.mock("@/features/billing/actions/payment-schedule.actions", () => ({
@@ -35,7 +44,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     dealCode: "DEAL-422BF615",
     title: "John Doe opportunity",
     stageName: "Opportunity",
-    dealStatus: "open",
+    dealStatus: fixture.dealStatus,
     brokerFirstName: "John",
     brokerLastName: "Doe",
     developmentName: "Fairfield Heights",
@@ -114,6 +123,8 @@ beforeEach(() => {
   fixture.canManage = true;
   fixture.assigned = true;
   fixture.parkingOnly = false;
+  fixture.canChangeUnits = true;
+  fixture.dealStatus = "open";
 });
 async function render() {
   return renderToStaticMarkup(
@@ -210,4 +221,13 @@ it("shows the whole bill's monthly amortization, not only the quoted units'", as
   const html = await render();
   // 11,000 + 4 × 2,500, not the deal's quoted 15,660,655.
   expect(html).toMatch(/Monthly amortization<\/dt><dd[^>]*>₱21,000\.00</);
+});
+
+it("adds a unit through the opportunity's unit picker, never as a blank line", async () => {
+  expect(await render()).toContain(">Add unit</button>");
+  fixture.canChangeUnits = false;
+  expect(await render()).not.toContain("Add unit");
+  fixture.canChangeUnits = true;
+  fixture.dealStatus = "lost";
+  expect(await render()).not.toContain("Add unit");
 });

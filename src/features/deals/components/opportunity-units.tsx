@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeftRight, CopyPlus, X } from "lucide-react";
+import { ArrowLeftRight, CopyPlus, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -57,9 +57,11 @@ export function AddOpportunityButton({ dealId }: { dealId: string }) {
   );
 }
 
-/** Moves an open opportunity to other units, tower or development. */
-export function ChangeUnitsButton({ dealId }: { dealId: string }) {
+/** Moves an open opportunity to other units, tower or development. `add` labels it Add unit (the bill form). */
+export function ChangeUnitsButton({ dealId, add = false }: { dealId: string; add?: boolean }) {
   const [open, setOpen] = useState(false);
+  const Icon = add ? Plus : ArrowLeftRight;
+  const title = add ? "Add unit" : "Change unit";
   return (
     <>
       <Button
@@ -69,15 +71,23 @@ export function ChangeUnitsButton({ dealId }: { dealId: string }) {
         className="gap-1.5"
         onClick={() => setOpen(true)}
       >
-        <ArrowLeftRight aria-hidden="true" className="size-4" />
-        Change unit
+        <Icon aria-hidden="true" className="size-4" />
+        {title}
       </Button>
-      {open && <ChangeUnitsDialog dealId={dealId} onClose={() => setOpen(false)} />}
+      {open && <ChangeUnitsDialog dealId={dealId} title={title} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () => void }) {
+function ChangeUnitsDialog({
+  dealId,
+  title,
+  onClose,
+}: {
+  dealId: string;
+  title: string;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState<OpportunityDraft | null>(null);
   const [failed, setFailed] = useState(false);
@@ -154,7 +164,7 @@ function ChangeUnitsDialog({ dealId, onClose }: { dealId: string; onClose: () =>
             className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-xl border border-border/60 bg-card p-5 shadow-2xl"
           >
             <header className="flex items-start justify-between gap-3">
-              <DialogTitle className="text-base font-semibold">Change unit</DialogTitle>
+              <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
               <DialogClose
                 aria-label="Close"
                 className="-mt-1 -mr-1 grid size-8 place-content-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
