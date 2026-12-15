@@ -37,7 +37,7 @@ export async function GET(request: Request) {
         "Contact",
         "Stage",
         "Team lead",
-        "Property / unit",
+        "Property / unit or parking",
         "Bill total (PHP)",
         "Paid (PHP)",
         "Balance (PHP)",

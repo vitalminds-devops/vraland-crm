@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { isParkingFloor, isParkingLine, splitLines } from "./parking-lines";
+import { isParkingFloor, isParkingLine, soldHeading, splitLines } from "./parking-lines";
 
 it("tells parking floors by name", () => {
   expect(isParkingFloor("Parking")).toBe(true);
@@ -27,4 +27,11 @@ it("calls a slot, a unit on a parking floor, or an old Parking line parking", ()
   expect(isParkingLine({ unitLabel: "Unit 2A", unitId: "u", floor: "2nd Floor" })).toBe(false);
   expect(isParkingLine({ unitLabel: "Parking (2 slots) · Tower 1" })).toBe(true);
   expect(isParkingLine({ unitLabel: "Parkview Tower" })).toBe(false);
+});
+
+it("names a sale by what it sells", () => {
+  expect(soldHeading(true, true, true)).toBe("Units & parking");
+  expect(soldHeading(false, true, false)).toBe("Parking");
+  expect(soldHeading(true, false, true)).toBe("Units");
+  expect(soldHeading(true, false, false)).toBe("Unit");
 });

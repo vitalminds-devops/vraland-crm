@@ -18,6 +18,7 @@ import { PropertyActionsMenu } from "@/features/properties/components/property-a
 import { NO_FLOOR } from "@/features/properties/lib/parking-codes";
 import { listParkingSlots } from "@/features/properties/queries/parking.queries";
 import { getPropertyInventory } from "@/features/properties/queries/property-floor-unit.queries";
+import { getUnitOwners } from "@/features/properties/queries/unit-owners.queries";
 import { getBilledUnitPrices } from "@/features/properties/queries/billed-prices.queries";
 import { getProperty } from "@/features/properties/queries/property.queries";
 import { accessPageMode } from "@/features/properties/lib/access-page-mode";
@@ -35,12 +36,14 @@ export default async function PropertyDetailPage({
   const context = await requirePagePermission("properties.view");
   const { id } = await params;
   const presenting = (await searchParams).presentation === "true";
-  const [data, inventory, parking, canWrite, billedPrices] = await Promise.all([
+  const [data, inventory, parking, canWrite, billedPrices, owners] = await Promise.all([
     getProperty(id),
     getPropertyInventory(context, id),
     listParkingSlots(context, id),
     canWriteProperty(context, id),
     getBilledUnitPrices(context, id),
+    // Buyers' names never show while presenting to a client.
+    presenting ? ({} as Record<string, string>) : getUnitOwners(context, id),
   ]);
   if (!data || !inventory.property) notFound();
   const p = data.record;
@@ -172,10 +175,10 @@ export default async function PropertyDetailPage({
               canManageUnits={!presenting && actions.canManageUnits}
               canManageUnitPictures={!presenting && actions.canManageUnitPictures}
               floors={inventory.floors}
-              units={inventory.units}
+              units={inventory.units.map((unit) => ({ ...unit, owner: owners[unit.id] }))}
               unitTypes={inventory.unitTypes}
               numbering={inventory.property.unitIdentifier}
-              parkingSlots={parking}
+              parkingSlots={parking.map((slot) => ({ ...slot, owner: owners[slot.id] }))}
               parkingTypes={inventory.property.parkingTypes}
               sections={inventory.property.sections}
               propertyType={inventory.property.propertyType}

@@ -25,6 +25,14 @@ export default async function DealCtsPage({
   // One contract per unit or parking slot on the bill; the first unless one is picked.
   const chosen = deal.lines.find((option) => option.id === line) ?? deal.lines[0];
   const file = `/api/deals/${id}/cts?line=${chosen.id}`;
+  // The picker is named by what its lines sell.
+  const parkingLines = deal.lines.filter((option) => option.parking).length;
+  const pick =
+    parkingLines === 0
+      ? "Unit"
+      : parkingLines === deal.lines.length
+        ? "Parking"
+        : "Unit or parking";
 
   return (
     <PageContainer>
@@ -34,7 +42,7 @@ export default async function DealCtsPage({
         actions={
           <>
             {deal.lines.length > 1 && (
-              <UrlParamSelect name="line" label="Unit" options={deal.lines} value={chosen.id} />
+              <UrlParamSelect name="line" label={pick} options={deal.lines} value={chosen.id} />
             )}
             <PrintCtsButton />
             <a

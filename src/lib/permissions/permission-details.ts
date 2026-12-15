@@ -309,6 +309,14 @@ export const permissionDetails = {
       'Also needs "View properties"',
     ],
   },
+  "properties.view_owners": {
+    allows: "See the owner's name on each reserved or sold unit and parking slot on the floor plan.",
+    conditions: [
+      "Shows the opportunity's primary contact, last name on the label and full name on the tag",
+      "Hidden in presentation mode",
+      'Also needs "View properties"',
+    ],
+  },
   "developments.view": {
     allows: "Open the Developments list, development pages and cover images.",
     conditions: [

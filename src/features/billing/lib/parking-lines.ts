@@ -30,3 +30,7 @@ export function splitLines<T extends { unitPrice: string; parking?: boolean }>(
     part.reduce((sum, line) => sum + (toCents(line.unitPrice) ?? 0), 0);
   return { units, parking, unitsTotal: total(units), parkingTotal: total(parking) };
 }
+
+/** What a sale's items are called: parking alone is "Parking", never "Unit". */
+export const soldHeading = (hasUnits: boolean, hasParking: boolean, many: boolean) =>
+  hasUnits && hasParking ? "Units & parking" : hasParking ? "Parking" : many ? "Units" : "Unit";

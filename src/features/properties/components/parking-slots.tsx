@@ -47,6 +47,8 @@ export type ParkingSlot = {
   ownPrice?: string | null;
   ownReservationFee?: string | null;
   ownMonthlyAmortization?: string | null;
+  /** Who reserved or bought it, for viewers who may see owners. */
+  owner?: string | null;
 };
 type ParkingFloor = {
   id: string;

@@ -4,7 +4,12 @@ import { beforeEach, expect, it, vi } from "vitest";
 import DealBillingPage from "../../../../app/(crm)/billing/[dealId]/page";
 import { billApplicantSchema } from "../schemas/bill-applicant.schema";
 
-const fixture = vi.hoisted(() => ({ saved: false, canManage: true, assigned: true }));
+const fixture = vi.hoisted(() => ({
+  saved: false,
+  canManage: true,
+  assigned: true,
+  parkingOnly: false,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));
@@ -35,7 +40,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     brokerLastName: "Doe",
     developmentName: "Fairfield Heights",
     reservationFee: "10655",
-    parkingAmount: "0",
+    parkingAmount: fixture.parkingOnly ? "350000" : "0",
     monthlyAmortization: "15660655",
     reservationDiscount: "0",
     notes: null,
@@ -45,7 +50,18 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     billId: fixture.saved ? "bill" : null,
     canManage: fixture.canManage,
     waitingReceipts: [],
-    lines: ["2A", "2C", "2B", "2D", "2E"].map((unit) => ({
+    lines: fixture.parkingOnly
+      ? [
+          {
+            id: "line-p30",
+            parkingSlotId: "p30",
+            parking: true,
+            unitLabel: "Parking P30 · Tower 1",
+            unitPrice: "350000",
+            miscellaneousFee: "0",
+          },
+        ]
+      : ["2A", "2C", "2B", "2D", "2E"].map((unit) => ({
       id: fixture.saved ? `line-${unit}` : undefined,
       unitLabel: `Unit ${unit} · Tower 1 · Fairfield Heights`,
       unitPrice: "2000000",
@@ -61,7 +77,8 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
           paid: index === 0 && fixture.assigned ? "1250000" : "0",
           discount: "0",
           reservationFee: null,
-          monthlyAmortization: null,
+          // The first unit pays 11,000 a month and the rest 2,500.
+          monthlyAmortization: index === 0 ? "11000" : "2500",
           schedule: [
             { label: "Reservation", dueOn: "2026-11-17", amount: "1250000" },
             { label: "Month 1", dueOn: "2026-11-30", amount: "750000" },
@@ -96,6 +113,7 @@ beforeEach(() => {
   fixture.saved = false;
   fixture.canManage = true;
   fixture.assigned = true;
+  fixture.parkingOnly = false;
 });
 async function render() {
   return renderToStaticMarkup(
@@ -176,4 +194,20 @@ it("shows a payment from before units were billed apart as Not assigned, to assi
   const html = await render();
   expect(html).toContain("Not assigned");
   expect(html).toContain("Assign to unit");
+});
+
+it("names a parking-only bill Parking and prints no Units ₱0.00", async () => {
+  fixture.saved = true;
+  fixture.parkingOnly = true;
+  const html = await render();
+  expect(html).not.toContain("<dt>Units</dt>");
+  expect(html).not.toContain("Units &amp; parking");
+  expect(html).toContain("Parking P30");
+});
+
+it("shows the whole bill's monthly amortization, not only the quoted units'", async () => {
+  fixture.saved = true;
+  const html = await render();
+  // 11,000 + 4 × 2,500, not the deal's quoted 15,660,655.
+  expect(html).toMatch(/Monthly amortization<\/dt><dd[^>]*>₱21,000\.00</);
 });

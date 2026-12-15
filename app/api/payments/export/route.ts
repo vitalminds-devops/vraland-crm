@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         "Opportunity",
         "Contact",
         "Team lead",
-        "Unit",
+        "Unit or parking",
         "Type",
         "Method",
         "Invoice no.",

@@ -30,6 +30,7 @@ export const permissionCatalog = {
     "properties.grant_unit_access",
     "properties.view_all_access",
     "properties.access_all",
+    "properties.view_owners",
   ],
   developments: [
     "developments.view",
@@ -218,6 +219,10 @@ export const permissionMetadata = {
   "properties.view_all_access": {
     label: "See everyone's property access",
     description: "Without it, see only access you can manage.",
+  },
+  "properties.view_owners": {
+    label: "See unit owners",
+    description: "See who reserved or bought each unit and parking slot on the floor plan.",
   },
 
   "developments.view": {

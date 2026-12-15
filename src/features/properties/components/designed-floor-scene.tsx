@@ -75,7 +75,7 @@ export default function DesignedFloorScene({
   /** What is drawn around the building, from the property type. */
   surroundings?: SurroundingsKind;
   /** The floor's parking slots, for their numbers and whether a car is parked. */
-  parking?: { id: string; code: string; status: string }[];
+  parking?: { id: string; code: string; status: string; owner?: string | null }[];
   /** The parking slot whose panel is open, and picking one; slots are clicked like units. */
   selectedSlotId?: string | null;
   onSelectSlot?: (id: string) => void;
@@ -213,7 +213,12 @@ export default function DesignedFloorScene({
                     selected={Boolean(slot) && slot?.id === selectedSlotId}
                   />
                   {slot && showLabels && (
-                    <ParkingChip code={slot.code} status={slot.status} w={spot.w} />
+                    <ParkingChip
+                      code={slot.code}
+                      status={slot.status}
+                      owner={slot.owner}
+                      w={spot.w}
+                    />
                   )}
                   {taken && (
                     // The parking scene's car, scaled up from its smaller lot to a 2.5 m bay.
@@ -267,6 +272,7 @@ export default function DesignedFloorScene({
                       code={unit.code}
                       status={unit.status}
                       group={unit.group}
+                      owner={unit.owner}
                       w={fw}
                       h={fh}
                     />

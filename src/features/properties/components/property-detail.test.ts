@@ -87,6 +87,9 @@ vi.mock("@/features/properties/queries/billed-prices.queries", () => ({
 vi.mock("@/features/properties/queries/parking.queries", () => ({
   listParkingSlots: vi.fn(async () => []),
 }));
+vi.mock("@/features/properties/queries/unit-owners.queries", () => ({
+  getUnitOwners: async () => ({}),
+}));
 vi.mock("@/components/common/back-button", () => ({
   BackButton: () => createElement("button", null, "Back to properties"),
 }));

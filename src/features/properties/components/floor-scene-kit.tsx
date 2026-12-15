@@ -28,6 +28,8 @@ export type SceneUnit = {
   group?: UnitGroup | null;
   /** Its price, already short, such as "₱30M". */
   price?: string | null;
+  /** Who reserved or bought it ("Manalo, Joy"), for viewers who may see owners. */
+  owner?: string | null;
 };
 export const statusColor: Record<string, string> = {
   available: "#2c74b3",
@@ -507,6 +509,7 @@ function paintPlaque(unit: SceneUnit, selected: boolean, height: number) {
     unit.group?.name,
     unit.group?.hex,
     unit.price,
+    unit.owner,
     selected,
   ].join("|");
   const cached = plaques.get(key);
@@ -543,6 +546,9 @@ function paintPlaque(unit: SceneUnit, selected: boolean, height: number) {
           font: '400 44px "Inter", "Segoe UI", sans-serif',
           colour: "#4b5563",
         },
+        ...(unit.owner
+          ? [{ text: unit.owner, font: '600 44px "Inter", "Segoe UI", sans-serif', colour: "#1f2937" }]
+          : []),
       ],
     ];
     const gap = 22;

@@ -44,7 +44,7 @@ export function BillingTable({
       >
         <span>Contact</span>
         <span>Opportunity</span>
-        <span>Unit</span>
+        <span>Unit or parking</span>
         <span className="text-right">Paid (₱)</span>
         <span className="text-right">Balance (₱)</span>
         <span />
@@ -86,7 +86,7 @@ export function BillingTable({
                 </p>
               </div>
               <div className="min-w-0" title={units ?? undefined}>
-                <p className="truncate">{firstUnit ?? "No unit"}</p>
+                <p className="truncate">{firstUnit ?? "Nothing selected"}</p>
                 {moreUnits.length > 0 && (
                   <p className="mt-0.5 text-xs text-muted-foreground">+{moreUnits.length} more</p>
                 )}

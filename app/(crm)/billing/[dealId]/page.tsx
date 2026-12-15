@@ -35,6 +35,7 @@ import {
   RemovePaymentButton,
 } from "@/features/billing/components/payment-dialogs";
 import { billStatusBadge, calendarDate, peso } from "@/features/billing/lib/format";
+import { toCents } from "@/lib/utils/money";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import {
   paymentClassificationLabels,
@@ -48,7 +49,7 @@ import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
 import { FigureTable, type FigureRow } from "@/components/common/figure-table";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
-import { splitLines } from "@/features/billing/lib/parking-lines";
+import { soldHeading, splitLines } from "@/features/billing/lib/parking-lines";
 import { lineVat, vatRates } from "@/features/billing/lib/vat";
 
 // Each payment type gets its own colour and icon in the payments panel.
@@ -193,14 +194,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   // Named by what the bill sells, so parking alone never reads "Unit".
   const hasUnits = split.units.length > 0 || (!bill.lines.length && Boolean(bill.unitCode));
   const hasParkingLines = split.parking.length > 0 || Number(bill.parkingAmount) > 0;
-  const itemsHeading =
-    hasUnits && hasParkingLines
-      ? "Units & parking"
-      : hasParkingLines
-        ? "Parking"
-        : bill.lines.length > 1
-          ? "Units"
-          : "Unit";
+  const itemsHeading = soldHeading(hasUnits, hasParkingLines, bill.lines.length > 1);
+  // The whole bill's monthly amount, in cents: every unit's, parking slot's and House
+  // improvement's, not only the units' quoted figure.
+  const monthlyTotal = bill.sections.length
+    ? bill.sections.reduce((sum, section) => sum + (toCents(section.monthlyAmortization) ?? 0), 0)
+    : (toCents(bill.monthlyAmortization) ?? 0);
   const total = Number(bill.total ?? 0);
   const paidPercent = total > 0 ? Math.min(100, (Number(bill.paid) / total) * 100) : 0;
   const billInitial = {
@@ -508,7 +507,8 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               )}
             </div>
             <dl className={styles.totals}>
-              {split.parking.length > 0 && (
+              {/* Split only when the bill sells both; parking alone is the selling price. */}
+              {split.parking.length > 0 && split.units.length > 0 && (
                 <>
                   <div>
                     <dt>Units</dt>
@@ -623,7 +623,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   ["Bill total", peso(bill.total), ""],
                   [
                     "Monthly amortization",
-                    bill.monthlyAmortization ? peso(bill.monthlyAmortization) : "—",
+                    monthlyTotal ? peso(monthlyTotal / 100) : "—",
                     "",
                   ],
                 ] as const

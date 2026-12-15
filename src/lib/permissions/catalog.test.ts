@@ -36,3 +36,19 @@ it("files users and roles permissions under Settings", () => {
   expect(permissionModule("deals.view")).toBe("deals");
   expect(permissionModule("retired.key")).toBe("retired");
 });
+
+it("shows unit owners to administrators, sales managers and master brokers by default", () => {
+  const owners = (Object.keys(rolePermissionDefaults) as RoleSlug[]).filter((role) =>
+    new Set<string>(rolePermissionDefaults[role]).has("properties.view_owners"),
+  );
+  expect(owners.sort()).toEqual(
+    [
+      "accounting-administrator",
+      "administrator",
+      "master-broker",
+      "sales-administrator",
+      "sales-manager",
+      "super-administrator",
+    ].sort(),
+  );
+});

@@ -369,14 +369,18 @@ export async function getDealCtsHeader(id: string) {
   return {
     code: row.code,
     title: row.title,
-    lines: lines.map((line) => ({ id: line.id, label: line.unitLabel })),
+    lines: lines.map((line) => ({
+      id: line.id,
+      label: line.unitLabel,
+      parking: isParkingLine({ ...line, parkingSlotId: line.slotCode }),
+    })),
   };
 }
 
 /**
  * The opportunity's value as units and parking, from its bill's lines (a unit on a floor named
- * Parking counts as parking), so it reads as the bill and the CTS do. Null without a bill or
- * without parking.
+ * Parking counts as parking), so it reads as the bill and the CTS do. Null unless the bill has
+ * both, since parking alone is the whole value.
  */
 export async function dealValueSplit(dealId: string) {
   const lines = await db
@@ -398,7 +402,7 @@ export async function dealValueSplit(dealId: string) {
       parking: isParkingLine(line),
     })),
   );
-  return split.parking.length
+  return split.parking.length && split.units.length
     ? { units: (split.unitsTotal / 100).toFixed(2), parking: (split.parkingTotal / 100).toFixed(2) }
     : null;
 }

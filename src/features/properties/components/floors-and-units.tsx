@@ -105,6 +105,8 @@ export function FloorsAndUnits({
     floorArea?: string | null;
     price?: string | null;
     group?: UnitGroup | null;
+    /** Who reserved or bought it, for viewers who may see owners. */
+    owner?: string | null;
   }[];
   unitTypes?: UnitTypeFacts[];
   /** How the property numbers its units; designed floors number new units with it. */

@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Reserved and sold units and parking slots show the owner's last name under their number on the floor plan, and the full name on the unit's tag. Needs the new See unit owners permission (Administrators, Sales managers and Master brokers by default) and never shows in presentation mode.
+
+### Fixed
+
+- An opportunity for parking alone lists its parking instead of "No units selected.", titled Parking. A unit on a Parking floor no longer reads "Unit P1", and Value no longer shows Units ₱0.00.
+- A printed bill for parking alone no longer shows a Units ₱0.00 line above Parking.
+- The Billing list's column reads "Unit or parking", and a bill with nothing chosen says "Nothing selected" instead of "No unit".
+- The Contract to Sell page's picker is named Parking, or Unit or parking, when the bill sells parking, instead of always Unit.
+- A bill's Balance shows the monthly amortization for the whole bill (units, parking and House improvement) instead of only the units' quoted amount.
+- The payments CSV export names its Unit column "Unit or parking", since it lists parking slots too.
+- The billing CSV export names its Property / unit column "Property / unit or parking".
+
 ## [0.55.15] - 2026-12-15
 
 ### Fixed

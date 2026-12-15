@@ -17,7 +17,7 @@ import {
   AddOpportunityButton,
   ChangeUnitsButton,
 } from "@/features/deals/components/opportunity-units";
-import { isParkingFloor } from "@/features/billing/lib/parking-lines";
+import { isParkingFloor, soldHeading } from "@/features/billing/lib/parking-lines";
 import { unitStatusLabel, unitStatusToneFor } from "@/features/properties/lib/unit-codes";
 import { getDeal, getDealOptions } from "@/features/deals/queries/deal.queries";
 import { dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
@@ -43,6 +43,12 @@ export default async function DealPage({
   const activity = data.activities.filter((a) => a.activityType !== "deal.stage_changed");
 
   const place = [data.developmentName, data.propertyTitle].filter(Boolean).join(" · ");
+  // Named by what is sold: a unit on a floor named Parking counts as parking.
+  const sold = data.units.length + data.parking.length > 0;
+  const hasUnits = data.units.some((unit) => !isParkingFloor(unit.floorLabel));
+  const hasParking =
+    data.parking.length > 0 || data.units.some((unit) => isParkingFloor(unit.floorLabel));
+  const soldTitle = soldHeading(hasUnits, hasParking, true);
 
   return (
     <PageContainer>
@@ -104,8 +110,8 @@ export default async function DealPage({
       <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <Panel
-            title="Units"
-            meta={data.units.length ? place : undefined}
+            title={soldTitle}
+            meta={sold ? place : undefined}
             actions={
               <>
                 {data.canChangeStage &&
@@ -118,7 +124,7 @@ export default async function DealPage({
               </>
             }
           >
-            {data.units.length ? (
+            {sold ? (
               <div className="space-y-2.5">
                 <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                   {data.units.map((unit) => (
@@ -128,10 +134,14 @@ export default async function DealPage({
                     >
                       <p className="flex items-baseline justify-between gap-3">
                         <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
-                          {isParkingFloor(unit.floorLabel) && (
-                            <Car aria-hidden="true" className="size-3.5 shrink-0" />
+                          {isParkingFloor(unit.floorLabel) ? (
+                            <>
+                              <Car aria-hidden="true" className="size-3.5 shrink-0" />
+                              <span className="truncate">{unit.code}</span>
+                            </>
+                          ) : (
+                            <span className="truncate">Unit {unit.code}</span>
                           )}
-                          <span className="truncate">Unit {unit.code}</span>
                         </span>
                         {unit.price && (
                           <span className="text-[13px] font-semibold tabular-nums">
