@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.59.2] - 2026-12-16
+
 ### Changed
 
 - A floor saved as an image has a header with the VRA Land logo, the floor's name and the date, and its labels are sharp enough to read.
