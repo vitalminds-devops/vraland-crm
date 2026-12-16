@@ -14,6 +14,8 @@ const FRAME_ID = "cts-preview";
  */
 const printCss = (width: string, height: string) => `
   body { margin: 0; }
+  /* Word underlines straight through a comma's tail; the browser broke the line around it. */
+  section.docx * { text-decoration-skip-ink: none; }
   /* A paragraph's own size is the browser's 16px, not its text's: as each line's minimum it made
      some lines taller than others. Its text keeps its own size; blank spacer lines keep theirs. */
   section.docx p:has(span:not(:empty)) { font-size: 0; }

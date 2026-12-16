@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- A floor saved as an image has a header with the VRA Land logo, the floor's name and the date, and its labels are sharp enough to read.
+
+### Fixed
+
+- Underlines on printed ARs, LOIs and contracts no longer break at commas.
+
 ## [0.59.1] - 2026-12-16
 
 ### Fixed

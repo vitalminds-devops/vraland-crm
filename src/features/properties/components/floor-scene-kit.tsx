@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { OrbitControls, RoundedBox } from "@react-three/drei";
 import {
   BoxGeometry,
@@ -44,6 +44,29 @@ export const statusColor: Record<string, string> = {
  */
 /** How far a top view leans from straight down, in radians: enough to fix which way is up. */
 const TOP_TILT = 0.02;
+
+/**
+ * Each 3D view's snapshot at a higher pixel ratio, for Export as image: labels are sized on
+ * screen, so a sharper copy keeps the same layout with text readable when zoomed in.
+ */
+export const sceneSnapshots = new WeakMap<
+  HTMLCanvasElement,
+  (ratio: number) => HTMLCanvasElement
+>();
+
+function snapshot(get: RootState["get"], ratio: number) {
+  const { gl, scene, camera } = get();
+  const before = gl.getPixelRatio();
+  gl.setPixelRatio(ratio);
+  gl.render(scene, camera);
+  const copy = document.createElement("canvas");
+  copy.width = gl.domElement.width;
+  copy.height = gl.domElement.height;
+  copy.getContext("2d")!.drawImage(gl.domElement, 0, 0);
+  gl.setPixelRatio(before);
+  gl.render(scene, camera);
+  return copy;
+}
 
 export function SceneFrame({
   width,
@@ -126,8 +149,9 @@ export function SceneFrame({
           // Standard shadow maps: the "soft" kind was removed from three.js and only logged a warning.
           shadows="percentage"
           frameloop="demand"
-          onCreated={({ gl, scene, camera }) => {
-            gl.render(scene, camera);
+          onCreated={(state) => {
+            state.gl.render(state.scene, state.camera);
+            sceneSnapshots.set(state.gl.domElement, (ratio) => snapshot(state.get, ratio));
             requestAnimationFrame(() => setReady(true));
           }}
           dpr={[1, 1.5]}
