@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A date picked for an AR also changes the payment date beside Bank and Branch, and an LOI's check date.
+
 ## [0.59.0] - 2026-12-15
 
 ### Added

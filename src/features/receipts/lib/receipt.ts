@@ -107,11 +107,16 @@ export function receiptFields(input: {
   };
 }
 
-/** An AR's or LOI's fields dated `date` (yyyy-mm-dd) instead; unchanged without one. */
+/**
+ * An AR's or LOI's fields dated `date` (yyyy-mm-dd) instead: its date, and the dates received
+ * and paid it shows. Unchanged without one.
+ */
 export function redated(fields: Record<string, string>, date: string | null) {
   if (!date) return fields;
   const on = longDate(date);
-  return { ...fields, date: on, ...("received_date" in fields && { received_date: on }) };
+  // A paid date left empty (the LOI's check date, when not a check) stays empty.
+  const shown = ["received_date", "payment_date", "check_date"].filter((key) => fields[key]);
+  return { ...fields, date: on, ...Object.fromEntries(shown.map((key) => [key, on])) };
 }
 
 /** "AR-0024": an AR's number, counted per organization in the order ARs were made. */

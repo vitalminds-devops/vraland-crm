@@ -101,13 +101,13 @@ it("says what any payment is for, and a House improvement line's", () => {
   ).toBe("RESERVATION FEE – HOUSE IMPROVEMENT");
 });
 
-it("redates an AR's date and day received, and an LOI's date", () => {
-  const ar = redated({ date: "x", received_date: "x", payment_date: "y" }, "2026-12-21");
-  expect(ar).toEqual({
-    date: "December 21, 2026",
-    received_date: "December 21, 2026",
-    payment_date: "y",
+it("redates an AR's and LOI's dates, leaving an empty one empty", () => {
+  const on = "December 21, 2026";
+  const ar = redated({ date: "x", received_date: "x", payment_date: "y", bank: "b" }, "2026-12-21");
+  expect(ar).toEqual({ date: on, received_date: on, payment_date: on, bank: "b" });
+  expect(redated({ date: "x", check_date: "" }, "2026-12-21")).toEqual({
+    date: on,
+    check_date: "",
   });
-  expect(redated({ date: "x" }, "2026-12-21")).toEqual({ date: "December 21, 2026" });
   expect(redated({ date: "x" }, null)).toEqual({ date: "x" });
 });
