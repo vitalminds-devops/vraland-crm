@@ -53,3 +53,14 @@ it("leaves the unit lines empty when the AR had no units", () => {
     check_mark: "",
   });
 });
+
+it("names the parking slot as the unit when the reservation is for parking alone", () => {
+  expect(
+    loiFields({
+      method: "cash",
+      referenceNo: null,
+      receipt: { ...receipt, parking: "L1-05" },
+      units: [],
+    }).unit_numbers,
+  ).toBe("Parking L1-05");
+});

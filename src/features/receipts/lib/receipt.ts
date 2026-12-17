@@ -34,7 +34,7 @@ export const RECEIPT_FIELDS = [
   ["location", "Development's city and province"],
   ["tower", "Tower"],
   ["floor", "Floor"],
-  ["units", "The unit paid for, as 2BR – 412"],
+  ["units", "The unit paid for, as 2BR – 412; for parking alone, as Parking B10"],
   ["parking", "The parking slot paid for, as B10"],
   ["received_by", "Who recorded the payment"],
   ["received_designation", "Their role"],
@@ -101,7 +101,12 @@ export function receiptFields(input: {
     location: [input.development?.city, input.development?.province].filter(Boolean).join(", "),
     tower: input.tower ?? "",
     floor: [...new Set(input.units.map((unit) => unit.floor).filter(Boolean))].join(", "),
-    units: unitsWithType(input.units),
+    // A parking-only payment names its slot here, so the template's Unit/s line isn't blank.
+    units: input.units.length
+      ? unitsWithType(input.units)
+      : input.parking.length
+        ? `Parking ${input.parking.join(", ")}`
+        : "",
     parking: input.parking.join(", "),
     received_by: input.receivedBy,
     received_designation: input.receivedDesignation,

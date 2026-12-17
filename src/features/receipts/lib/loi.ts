@@ -7,7 +7,7 @@ export const LOI_FIELDS = [
   ["two_br_mark", "★ when a unit is a 2BR"],
   ["three_br_mark", "★ when a unit is a 3BR"],
   ["floor", "Floor"],
-  ["unit_numbers", "Unit identifiers, as 412, 413"],
+  ["unit_numbers", "Unit identifiers, as 412, 413; for parking alone, as Parking B10"],
   ["amount", "Reservation fee, as 15,000.00"],
   ["cash_mark", "★ when paid in cash"],
   ["check_mark", "★ when paid by check"],
@@ -44,7 +44,12 @@ export function loiFields(input: {
     two_br_mark: isType("2BR") ? "★" : "",
     three_br_mark: isType("3BR") ? "★" : "",
     floor: distinct(units.map((unit) => unit.floor)),
-    unit_numbers: units.map((unit) => unit.code).join(", "),
+    // A parking-only reservation names its slot, from its AR.
+    unit_numbers: units.length
+      ? units.map((unit) => unit.code).join(", ")
+      : receipt.parking
+        ? `Parking ${receipt.parking}`
+        : "",
     amount: receipt.amount ?? "",
     cash_mark: input.method === "cash" ? "★" : "",
     check_mark: check ? "★" : "",

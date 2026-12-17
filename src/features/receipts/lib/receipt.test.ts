@@ -186,3 +186,11 @@ it("keeps only well-formed line ids", () => {
   expect(receiptLineIds(id)).toEqual([id]);
   expect(receiptLineIds(undefined)).toEqual([]);
 });
+
+it("names the parking slot on the Unit/s line when a payment is for parking alone", () => {
+  expect(receiptFields({ ...input, units: [], parking: ["L1-05"] })).toMatchObject({
+    units: "Parking L1-05",
+    parking: "L1-05",
+  });
+  expect(receiptFields({ ...input, units: [], parking: [] }).units).toBe("");
+});
