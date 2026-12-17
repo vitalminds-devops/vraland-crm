@@ -89,7 +89,11 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
           monthlyAmortization: index === 0 ? "11000" : "2500",
           schedule: [
             { label: "Reservation", dueOn: "2026-11-17", amount: "1250000" },
-            { label: "Month 1", dueOn: "2026-11-30", amount: "750000" },
+            {
+              label: "Month 1",
+              dueOn: "2026-11-30",
+              amount: index === 0 ? "11000" : "2500",
+            },
           ],
           suggested: [],
           saved: true,

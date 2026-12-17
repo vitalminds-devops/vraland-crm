@@ -111,3 +111,27 @@ export function monthlyAmortization(principal: number, years: number, rate: numb
   if (!principal || !months) return 0;
   return Math.round(r ? (principal * r) / (1 - (1 + r) ** -months) : principal / months);
 }
+
+/**
+ * What a bill line asks each month, in cents, MCC included when it is paid monthly: a saved
+ * schedule's first month already holds it; a suggested one's is the bare monthly amortization,
+ * so its MCC share is added. Without monthly payments, the line's monthly amortization.
+ */
+export function monthlyDue(section: {
+  schedule: readonly { label: string; amount: string }[];
+  saved: boolean;
+  misc: string;
+  miscOnBalance: boolean;
+  monthlyAmortization: string | null;
+}): number {
+  const month = section.schedule.findIndex(
+    (row) => row.label !== "Reservation" && row.label !== "Balance",
+  );
+  const base = toCents(section.monthlyAmortization);
+  if (month < 0) return base ?? 0;
+  const amount = toCents(section.schedule[month].amount) ?? 0;
+  if (section.saved || base === null) return amount;
+  return (
+    amount + spreadMisc(section.schedule, toCents(section.misc) ?? 0, section.miscOnBalance)[month]
+  );
+}

@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
   computationSheet,
   monthlyAmortization,
+  monthlyDue,
   spreadMisc,
   withoutMisc,
 } from "./computation-sheet";
@@ -122,4 +123,26 @@ it("splits the VAT-inclusive price 15/85 as the sales team's sheet does, MCC on 
   expect(sheet.rows.at(-1)).toMatchObject({ price: 456_960_000, misc: 0 });
   const downpayment = sheet.rows.slice(0, -1).reduce((sum, row) => sum + row.price, 0);
   expect(downpayment / sheet.netWithVat).toBe(0.15);
+});
+
+it("asks the monthly amount with its MCC share when the MCC is paid monthly", () => {
+  const schedule = [
+    { label: "Reservation", amount: "20000.00" },
+    { label: "Month 1", amount: "10500.00" },
+    { label: "Month 2", amount: "10500.00" },
+    { label: "Balance", amount: "500000.00" },
+  ];
+  const line = {
+    schedule,
+    saved: false,
+    misc: "3000",
+    miscOnBalance: false,
+    monthlyAmortization: "10500",
+  };
+  // Suggested: the bare 10,500 plus half of the 3,000 MCC.
+  expect(monthlyDue(line)).toBe(1_200_000);
+  expect(monthlyDue({ ...line, miscOnBalance: true })).toBe(1_050_000);
+  // Saved: the month already holds its MCC.
+  expect(monthlyDue({ ...line, saved: true })).toBe(1_050_000);
+  expect(monthlyDue({ ...line, schedule: schedule.slice(0, 1) })).toBe(1_050_000);
 });

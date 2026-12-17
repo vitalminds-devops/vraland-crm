@@ -48,6 +48,7 @@ import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import styles from "./print.module.css";
 import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
+import { monthlyDue } from "@/features/billing/lib/computation-sheet";
 import { FigureTable, type FigureRow } from "@/components/common/figure-table";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { quotedTerms } from "@/features/billing/lib/quoted-terms";
@@ -198,9 +199,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const hasParkingLines = split.parking.length > 0 || Number(bill.parkingAmount) > 0;
   const itemsHeading = soldHeading(hasUnits, hasParkingLines, bill.lines.length > 1);
   // The whole bill's monthly amount, in cents: every unit's, parking slot's and House
-  // improvement's, not only the units' quoted figure.
+  // improvement's, not only the units' quoted figure, with the MCC when it is paid monthly.
   const monthlyTotal = bill.sections.length
-    ? bill.sections.reduce((sum, section) => sum + (toCents(section.monthlyAmortization) ?? 0), 0)
+    ? bill.sections.reduce((sum, section) => sum + monthlyDue(section), 0)
     : (toCents(bill.monthlyAmortization) ?? 0);
   const total = Number(bill.total ?? 0);
   const paidPercent = total > 0 ? Math.min(100, (Number(bill.paid) / total) * 100) : 0;
