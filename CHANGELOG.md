@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-17
+
 ### Added
 
 - A bill has AR and LOI buttons beside Computation sheet. They open the latest one to view, print or download.
