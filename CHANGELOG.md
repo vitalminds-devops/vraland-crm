@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Each AR and LOI in Paperwork has a View button.
+
 ## [0.60.2] - 2026-12-17
 
 ### Changed

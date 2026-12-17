@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import { ListToolbar } from "@/components/common/list-toolbar";
+import { buttonVariants } from "@/components/ui/button";
 import { calendarDate, peso } from "@/features/billing/lib/format";
 import { paymentClassificationLabels } from "@/features/billing/schemas/billing.schema";
 import { receiptNumber } from "../lib/receipt";
 import type { listPaymentReceipts } from "../queries/payment-receipt.queries";
 
-/** The columns on wider screens: AR no., Buyer, Paid for and Amount, under their headings. */
+/** The columns on wider screens: AR no., Buyer, Paid for, Amount and View, under their headings. */
 const columns =
-  "sm:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_8rem] sm:items-center sm:gap-x-4";
+  "sm:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_8rem_4.5rem] sm:items-center sm:gap-x-4";
 
 /**
  * Paperwork's ARs or LOIs, one per payment (`doc`), newest first: AR no., buyer and date, the line
@@ -56,8 +58,8 @@ export function ReceiptList({
               return (
                 <li
                   key={row.id}
-                  // On a phone: AR no. and amount on top, buyer and line under them. Wider: one cell
-                  // per column (each placement reset with sm:*-auto).
+                  // On a phone: AR no. and amount on top, buyer and line under them, View on the
+                  // right. Wider: one cell per column (each placement reset with sm:*-auto).
                   className={`${columns} relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/30`}
                 >
                   <Link
@@ -85,6 +87,19 @@ export function ReceiptList({
                   </span>
                   <span className="col-start-2 row-start-1 text-right font-mono text-[13px] font-semibold tabular-nums sm:col-auto sm:row-auto">
                     {peso(row.amount).replace("₱", "")}
+                  </span>
+                  {/* Shows the row opens; the row's own link takes the click. */}
+                  <span
+                    aria-hidden="true"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                      className:
+                        "col-start-2 row-start-2 row-span-2 gap-1.5 self-center justify-self-end sm:col-auto sm:row-auto sm:row-span-1",
+                    })}
+                  >
+                    <Eye className="size-4" />
+                    View
                   </span>
                 </li>
               );
