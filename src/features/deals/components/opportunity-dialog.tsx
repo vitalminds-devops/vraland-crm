@@ -645,6 +645,9 @@ export function OpportunityDialog({
                         key={developmentId}
                         developmentId={developmentId}
                         initialUnitIds={developmentId === draft.developmentId ? unitIds : []}
+                        initialFloorId={
+                          developmentId === draft.developmentId ? draft.floorId : null
+                        }
                         initialBuildingId={
                           propertyId ??
                           (developmentId === draft.developmentId ? draft.propertyId : null)

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState, useTransition } from "react";
 
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify } from "@/components/ui/toast";
+import { openingFloor } from "../lib/opening-floor";
 import { unitStatusLabel } from "../lib/unit-codes";
 import type { UnitGroup } from "../lib/sections";
 import { PickTile, pickTileGrid } from "./pick-tile";
@@ -49,6 +50,8 @@ type Props = {
   /** Units already preferred on the record being edited. */
   initialUnitIds?: readonly string[];
   initialBuildingId?: string | null;
+  /** The floor to open on (the picked units'), when the chosen property has it. */
+  initialFloorId?: string | null;
   unitIds?: readonly string[];
   onBuildingChange?: (propertyId: string | null) => void;
   /** Called with the whole set whenever a unit is ticked or unticked. */
@@ -64,6 +67,7 @@ export function PropertyFloorUnitSelector({
   developmentId,
   initialUnitIds,
   initialBuildingId,
+  initialFloorId,
   unitIds: controlledUnitIds,
   onBuildingChange,
   onUnitsChange,
@@ -142,7 +146,7 @@ export function PropertyFloorUnitSelector({
         if (!response.ok) throw new Error("Failed to load floors");
         const data = await response.json();
         setFloorData({ key: selectedBuildingId, rows: data });
-        setSelectedFloorId(data.length === 1 ? data[0].id : null);
+        setSelectedFloorId(openingFloor(data, initialFloorId));
       } catch {
         if (controller.signal.aborted) return;
         notify("Couldn't load floors.", "error");
@@ -151,7 +155,7 @@ export function PropertyFloorUnitSelector({
     });
 
     return () => controller.abort();
-  }, [selectedBuildingId]);
+  }, [selectedBuildingId, initialFloorId]);
 
   // Load units when floor changes
   useEffect(() => {

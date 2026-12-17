@@ -9,6 +9,7 @@ import {
   developments,
   floors,
   pipelineStages,
+  properties,
   unitTypes,
   units,
 } from "@/db/schema";
@@ -136,13 +137,29 @@ export type OpportunityDraft = NonNullable<Awaited<ReturnType<typeof readOpportu
 export async function readOpportunityDraft(context: AuthorizationContext, dealId: string) {
   const row = await loadDeal(context, dealId);
   if (!row?.contactId) return null;
-  const [developmentRows, onFile] = await Promise.all([
+  const unitIds = row.unitIds?.length
+    ? row.unitIds
+    : row.firstDeal
+      ? (row.preferredUnitIds ?? [])
+      : [];
+  const [developmentRows, onFile, [firstUnit]] = await Promise.all([
     db
       .select({ id: developments.id, name: developments.name })
       .from(developments)
       .where(eq(developments.organizationId, context.organizationId))
       .orderBy(asc(developments.name)),
     documentsOnFile(db, row.contactId!),
+    // The picker opens on the floor of the first unit already picked.
+    unitIds.length
+      ? db
+          .select({ floorId: units.floorId })
+          .from(units)
+          .innerJoin(properties, eq(properties.id, units.propertyId))
+          .where(
+            and(eq(units.id, unitIds[0]), eq(properties.organizationId, context.organizationId)),
+          )
+          .limit(1)
+      : [],
   ]);
   return {
     developments: developmentRows,
@@ -150,7 +167,8 @@ export async function readOpportunityDraft(context: AuthorizationContext, dealId
     developmentId: row.developmentId ?? (row.firstDeal ? row.preferredDevelopmentId : null) ?? "",
     propertyId: row.propertyId,
     parkingSlotIds: row.parkingSlotIds,
-    unitIds: row.unitIds?.length ? row.unitIds : row.firstDeal ? (row.preferredUnitIds ?? []) : [],
+    unitIds,
+    floorId: firstUnit?.floorId ?? null,
     financingPreference: row.financingPreference ?? "",
     financingPreferenceOther: row.financingPreferenceOther ?? "",
     bankName: row.bankName ?? "",

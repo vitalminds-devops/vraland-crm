@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Add or change unit and Move to Opportunity open on the floor of the unit already picked.
+
 ## [0.60.4] - 2026-12-17
 
 ### Fixed

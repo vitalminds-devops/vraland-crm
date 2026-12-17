@@ -202,6 +202,7 @@ function ChangeUnitsDialog({
                     key={developmentId}
                     developmentId={developmentId}
                     initialUnitIds={developmentId === draft.developmentId ? draft.unitIds : []}
+                    initialFloorId={developmentId === draft.developmentId ? draft.floorId : null}
                     initialBuildingId={
                       developmentId === draft.developmentId ? draft.propertyId : null
                     }
