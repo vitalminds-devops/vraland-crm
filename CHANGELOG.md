@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A printed computation sheet no longer shows the browser's date, title and web address.
+- Manila City lists all its barangays in addresses, in number order.
+
 ## [0.59.2] - 2026-12-16
 
 ### Changed

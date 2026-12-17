@@ -231,9 +231,11 @@
 }
 
 @media print {
+  /* No page margin, so the browser has nowhere to print its date, title and URL; the sheet's
+     own padding, repeated on every page, keeps the 12mm instead. */
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 0;
   }
   :global(body):has(.sheet) {
     background: #fff;
@@ -254,8 +256,10 @@
   .sheet {
     border: 0;
     border-radius: 0;
-    padding: 0;
-    width: 52rem;
+    /* 12mm on paper, before the zoom. */
+    padding: 14.2mm;
+    box-decoration-break: clone;
+    width: calc(52rem + 28.4mm);
     max-width: none;
     margin: 0;
     zoom: 0.845;
