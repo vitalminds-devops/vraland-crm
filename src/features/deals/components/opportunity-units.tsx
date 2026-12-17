@@ -57,7 +57,7 @@ export function AddOpportunityButton({ dealId }: { dealId: string }) {
   );
 }
 
-/** Moves an open opportunity to other units, tower or development. `add` labels it Add unit (the bill form). */
+/** Moves an open opportunity to other units, tower or development. `add` labels it Add unit (a bill with no unit yet). */
 export function ChangeUnitsButton({ dealId, add = false }: { dealId: string; add?: boolean }) {
   const [open, setOpen] = useState(false);
   const Icon = add ? Plus : ArrowLeftRight;

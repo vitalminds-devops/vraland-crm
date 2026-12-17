@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { receiptFields, receiptNumber, redated } from "./receipt";
+import {
+  mergedReceiptHref,
+  mergeReceiptInputs,
+  receiptFields,
+  receiptLineIds,
+  receiptNumber,
+  redated,
+} from "./receipt";
 
 const input = {
   today: "2026-12-07",
@@ -110,4 +117,72 @@ it("redates an AR's and LOI's dates, leaving an empty one empty", () => {
     check_date: "",
   });
   expect(redated({ date: "x" }, null)).toEqual({ date: "x" });
+});
+
+it("merges payments made together into one AR", () => {
+  const parking = {
+    ...input,
+    amount: "10000.05",
+    referenceNo: "REF-2",
+    units: [],
+    parking: ["B11"],
+  };
+  const merged = mergeReceiptInputs([
+    input,
+    parking,
+    { ...parking, referenceNo: "REF-2", bank: "Other Bank" },
+  ]);
+  expect(merged).toMatchObject({
+    amount: "35000.10",
+    referenceNo: "REF-1, REF-2",
+    bank: "Bank, Other Bank",
+    branch: "Branch",
+    method: "bank_transfer",
+    houseImprovement: false,
+    tower: "Tower 1",
+    units: [{ type: "2BR", code: "412", floor: "4th" }],
+    parking: ["B10", "B11"],
+  });
+  expect(receiptFields(merged).amount).toBe("35,000.10");
+});
+
+it("says House improvement on a merged AR only when every payment is one", () => {
+  const improvement = { ...input, houseImprovement: true };
+  expect(mergeReceiptInputs([improvement, input]).houseImprovement).toBe(false);
+  expect(mergeReceiptInputs([improvement, improvement]).houseImprovement).toBe(true);
+});
+
+it("keeps one unit once when a unit and its House improvement merge", () => {
+  const improvement = { ...input, houseImprovement: true, parking: [] };
+  expect(mergeReceiptInputs([input, improvement]).units).toHaveLength(1);
+});
+
+it("links an AR with the lines paid with it that day, of its kind", () => {
+  const unit = {
+    id: "p1",
+    billItemId: "unit",
+    classification: "reservation",
+    paidOn: "2026-12-05",
+    method: "bank_transfer",
+  };
+  const payments = [
+    unit,
+    { ...unit, id: "p2", billItemId: "parking" },
+    { ...unit, id: "p3", billItemId: "parking" },
+    { ...unit, id: "p4", billItemId: "other", paidOn: "2026-12-06" },
+    { ...unit, id: "p5", billItemId: "other", classification: "monthly" },
+    { ...unit, id: "p6", billItemId: null },
+    { ...unit, id: "p7", billItemId: "cash", method: "cash" },
+  ];
+  expect(mergedReceiptHref(unit, payments, "loi")).toBe(
+    "/paperwork/receipts/p1?from=payment&doc=loi&line=parking",
+  );
+  expect(mergedReceiptHref(payments[5], payments)).toBe("/paperwork/receipts/p6?from=payment");
+});
+
+it("keeps only well-formed line ids", () => {
+  const id = "7f4a3c1e-2b6d-4e8f-9a0b-1c2d3e4f5a6b";
+  expect(receiptLineIds([id, "1; drop"])).toEqual([id]);
+  expect(receiptLineIds(id)).toEqual([id]);
+  expect(receiptLineIds(undefined)).toEqual([]);
 });

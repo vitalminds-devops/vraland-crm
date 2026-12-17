@@ -10,8 +10,10 @@ import { getLoiFile, getReceiptFile } from "@/features/receipts/queries/receipt.
 import {
   getPaymentLoiFile,
   getPaymentReceiptFile,
+  getReceiptLines,
 } from "@/features/receipts/queries/payment-receipt.queries";
-import { redated } from "@/features/receipts/lib/receipt";
+import { receiptLineIds, redated } from "@/features/receipts/lib/receipt";
+import { SheetLinesPicker } from "@/features/billing/components/sheet-lines-picker";
 import { VoidReceiptButton } from "@/features/receipts/components/void-receipt-button";
 import { documentDate } from "@/lib/http/file-route";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -20,23 +22,34 @@ import { canManageBilling } from "@/lib/permissions/policy";
 /**
  * One AR, or with `?doc=loi` the buyer's letter of intent, as Word lays it out. With
  * `?from=payment` the id is a payment's, whose AR is filled from its records; otherwise it is an
- * AR made before ARs came from payments. `?date=` dates the document instead.
+ * AR made before ARs came from payments. `?date=` dates the document instead, and on a payment's
+ * AR `?line=` merges the payments of its kind made that day on those bill lines.
  */
 export default async function ReceiptPreviewPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ doc?: string; from?: string; date?: string }>;
+  searchParams: Promise<{ doc?: string; from?: string; date?: string; line?: string | string[] }>;
 }) {
   const context = await requirePagePermission("billing.view");
-  const [{ id }, { doc, from, date: picked }] = await Promise.all([params, searchParams]);
+  const [{ id }, { doc, from, date: picked, line }] = await Promise.all([params, searchParams]);
   const loi = doc === "loi";
   const payment = from === "payment";
+  // The payment's own line always, plus the asked lines that have a payment to merge.
+  const merge = payment ? await getReceiptLines(id).catch(() => null) : null;
+  const lineIds = merge
+    ? [
+        merge.anchorLineId,
+        ...receiptLineIds(line).filter(
+          (lineId) =>
+            lineId !== merge.anchorLineId && merge.lines.some((option) => option.id === lineId),
+        ),
+      ]
+    : [];
   const load = payment
-    ? loi
-      ? getPaymentLoiFile
-      : getPaymentReceiptFile
+    ? (paymentId: string) =>
+        (loi ? getPaymentLoiFile : getPaymentReceiptFile)(paymentId, lineIds.slice(1))
     : loi
       ? getLoiFile
       : getReceiptFile;
@@ -45,7 +58,12 @@ export default async function ReceiptPreviewPage({
   const base = payment ? `/api/payments/${id}` : `/api/receipts/${id}`;
   const date = documentDate(picked);
   const path = loi ? `${base}/loi` : payment ? `${base}/ar` : base;
-  const file = date ? `${path}?date=${date}` : path;
+  // One address for the preview and the download, so both show the same document.
+  const query = new URLSearchParams([
+    ...lineIds.slice(1).map((lineId) => ["line", lineId]),
+    ...(date ? [["date", date]] : []),
+  ]);
+  const file = query.size ? `${path}?${query}` : path;
   const fields = redated(record.fields, date);
 
   return (
@@ -60,6 +78,9 @@ export default async function ReceiptPreviewPage({
             {/* A waiting AR on a lead has no bill to void it from. */}
             {!loi && "waiting" in record && record.waiting && canManageBilling(context) && (
               <VoidReceiptButton receiptId={id} />
+            )}
+            {merge && merge.lines.length > 1 && (
+              <SheetLinesPicker options={merge.lines} value={lineIds} locked={merge.anchorLineId} />
             )}
             <UrlParamDate
               name="date"
@@ -76,9 +97,10 @@ export default async function ReceiptPreviewPage({
               <Download aria-hidden="true" className="size-4" />
               Download Word
             </a>
+            {/* Opened from a bill, Paperwork or a contact: Back returns there. */}
             <BackButton
               fallbackHref={loi ? "/paperwork?tab=loi" : "/paperwork?tab=ar"}
-              label="Back to Paperwork"
+              label="Back"
             />
           </>
         }

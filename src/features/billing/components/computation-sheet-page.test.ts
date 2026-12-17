@@ -5,6 +5,7 @@ import ComputationSheetPage from "../../../../app/(crm)/billing/[dealId]/computa
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/billing/deal/computation",
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewBilling: () => true }));

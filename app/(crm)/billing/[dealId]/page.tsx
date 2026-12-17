@@ -27,6 +27,7 @@ import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
 import { WaitingReceipts } from "@/features/billing/components/waiting-receipts";
+import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
 import { AssignPaymentSelect } from "@/features/billing/components/assign-payment-select";
 import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
 import { PrintButton } from "@/components/common/print-button";
@@ -212,11 +213,21 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     applicantAsOf: bill.applicantAsOf,
     houseImprovementToAdd: bill.houseImprovementToAdd,
   };
-  // Add unit is Change unit: it needs the same rights, on an open opportunity.
+  // Change unit, named Add unit while the bill has none: it needs the same rights, on an open opportunity.
   const addUnit = bill.canManage &&
     hasPermission(context, "deals.change_stage") &&
     hasPermission(context, "deals.update") &&
-    bill.dealStatus === "open" && <ChangeUnitsButton dealId={bill.dealId} add />;
+    bill.dealStatus === "open" && (
+      <ChangeUnitsButton
+        dealId={bill.dealId}
+        add={!bill.lines.some((line) => line.unitId || line.parkingSlotId)}
+      />
+    );
+  // Payments come oldest first.
+  const latestPayment = bill.payments.at(-1);
+  const latestReservation = bill.payments.findLast(
+    (payment) => payment.classification === "reservation",
+  );
   // Remounted when Add unit re-bills, so the form shows the new lines.
   const linesKey = bill.lines.map((line) => line.id ?? line.unitLabel).join();
   const broker = bill.brokerFirstName
@@ -388,6 +399,27 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 >
                   <Calculator aria-hidden="true" className="size-4" />
                   Computation sheet
+                </ButtonLink>
+              )}
+              {/* The latest AR and LOI, with the lines paid with them that day merged in. */}
+              {latestPayment && (
+                <ButtonLink
+                  href={mergedReceiptHref(latestPayment, bill.payments)}
+                  variant="secondary"
+                  className="gap-2"
+                >
+                  <FileText aria-hidden="true" className="size-4" />
+                  AR
+                </ButtonLink>
+              )}
+              {latestReservation && (
+                <ButtonLink
+                  href={mergedReceiptHref(latestReservation, bill.payments, "loi")}
+                  variant="secondary"
+                  className="gap-2"
+                >
+                  <FileText aria-hidden="true" className="size-4" />
+                  LOI
                 </ButtonLink>
               )}
               <ButtonLink href={`/deals/${bill.dealId}`} variant="secondary" className="gap-2">
@@ -790,7 +822,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                           {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             <Link
-                              href={`/paperwork/receipts/${payment.id}?from=payment`}
+                              href={mergedReceiptHref(payment, bill.payments)}
                               className={docButton}
                             >
                               <FileText aria-hidden="true" className="size-3.5" />
@@ -798,7 +830,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                             </Link>
                             {payment.classification === "reservation" && (
                               <Link
-                                href={`/paperwork/receipts/${payment.id}?from=payment&doc=loi`}
+                                href={mergedReceiptHref(payment, bill.payments, "loi")}
                                 className={docButton}
                               >
                                 <FileText aria-hidden="true" className="size-3.5" />

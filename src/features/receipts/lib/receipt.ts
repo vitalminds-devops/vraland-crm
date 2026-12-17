@@ -1,7 +1,9 @@
 import { amount } from "@/features/billing/lib/format";
 import { unitsWithType } from "@/features/properties/lib/unit-codes";
 import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
+import { toAmount, toCents } from "@/lib/utils/money";
 import { amountInWords } from "@/lib/utils/money-words";
+import { z } from "zod";
 
 type PaymentMethod = (typeof paymentMethods)[number];
 
@@ -107,6 +109,39 @@ export function receiptFields(input: {
   };
 }
 
+export type ReceiptInput = Parameters<typeof receiptFields>[0];
+
+const distinctJoin = (values: readonly (string | null)[]) =>
+  [...new Set(values.filter((value): value is string => Boolean(value)))].join(", ");
+
+/**
+ * One AR for payments made together, the same way, on several bill lines (a unit and its
+ * parking, say): the first payment's date, the amounts added, every bank, invoice no., unit and
+ * slot. It is House improvement only when every payment is.
+ */
+export function mergeReceiptInputs([first, ...rest]: readonly [
+  ReceiptInput,
+  ...ReceiptInput[],
+]): ReceiptInput {
+  const all = [first, ...rest];
+  const units = all.flatMap((input) => input.units);
+  return {
+    ...first,
+    amount: toAmount(all.reduce((sum, input) => sum + toCents(input.amount), 0) / 100),
+    bank: distinctJoin(all.map((input) => input.bank)),
+    branch: distinctJoin(all.map((input) => input.branch)),
+    referenceNo: distinctJoin(all.map((input) => input.referenceNo)),
+    houseImprovement: all.every((input) => input.houseImprovement),
+    tower: distinctJoin(all.map((input) => input.tower)) || null,
+    units: units.filter(
+      (unit, index) =>
+        units.findIndex((other) => other.code === unit.code && other.floor === unit.floor) ===
+        index,
+    ),
+    parking: [...new Set(all.flatMap((input) => input.parking))],
+  };
+}
+
 /**
  * An AR's or LOI's fields dated `date` (yyyy-mm-dd) instead: its date, and the dates received
  * and paid it shows. Unchanged without one.
@@ -121,3 +156,45 @@ export function redated(fields: Record<string, string>, date: string | null) {
 
 /** "AR-0024": an AR's number, counted per organization in the order ARs were made. */
 export const receiptNumber = (number: number) => `AR-${String(number).padStart(4, "0")}`;
+
+/** The bill lines asked to merge onto an AR (`?line=a&line=b`), keeping only well-formed ids. */
+export const receiptLineIds = (requested: string | readonly string[] | null | undefined) =>
+  (typeof requested === "string" ? [requested] : (requested ?? [])).filter(
+    (id) => z.uuid().safeParse(id).success,
+  );
+
+type BillPayment = {
+  id: string;
+  billItemId: string | null;
+  classification: string;
+  paidOn: string;
+  method: string;
+};
+
+/**
+ * A payment's AR (or `loi`) page with the other lines paid with it merged in: payments of its
+ * kind, day and method, as one receipt for a unit and its parking paid together.
+ */
+export function mergedReceiptHref(
+  anchor: BillPayment,
+  payments: readonly BillPayment[],
+  doc?: "loi",
+) {
+  const lines = anchor.billItemId
+    ? payments.flatMap((payment) =>
+        payment.billItemId &&
+        payment.billItemId !== anchor.billItemId &&
+        payment.classification === anchor.classification &&
+        payment.paidOn === anchor.paidOn &&
+        payment.method === anchor.method
+          ? [payment.billItemId]
+          : [],
+      )
+    : [];
+  const query = new URLSearchParams([
+    ["from", "payment"],
+    ...(doc ? [["doc", doc]] : []),
+    ...[...new Set(lines)].map((line) => ["line", line]),
+  ]);
+  return `/paperwork/receipts/${anchor.id}?${query}`;
+}

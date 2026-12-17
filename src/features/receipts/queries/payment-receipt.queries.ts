@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -29,7 +29,7 @@ import { canAccessResource, requirePermission } from "@/lib/permissions/authoriz
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { hasOrganizationWideAccess } from "@/lib/permissions/policy";
 import { loiFields } from "../lib/loi";
-import { receiptFields } from "../lib/receipt";
+import { mergeReceiptInputs, receiptFields, type ReceiptInput } from "../lib/receipt";
 
 /** A payment's AR number: every payment of the organization, counted in the order recorded. */
 const paymentNumber = sql<number>`(select count(*)::int from ${payments} p2
@@ -48,6 +48,7 @@ async function paymentReceipt(paymentId: string) {
       id: payments.id,
       number: paymentNumber,
       dealId: bills.dealId,
+      billId: payments.billId,
       amount: payments.amount,
       paidOn: payments.paidOn,
       method: payments.method,
@@ -168,7 +169,7 @@ async function paymentReceipt(paymentId: string) {
   // Dated as the schedule row it pays (the reservation, Month 3, ...); else the day it was paid.
   const scheduled = rowPaidBy(schedule, toCents(before?.paid ?? "0") ?? 0);
   const buyerName = buyer ? formatContactName(buyer) : "";
-  const fields = receiptFields({
+  const input: ReceiptInput = {
     today: scheduled?.dueOn ?? row.paidOn,
     buyerName,
     amount: row.amount,
@@ -187,13 +188,80 @@ async function paymentReceipt(paymentId: string) {
     parking: slots.map((slot) => slot.code),
     receivedBy: [row.recorderFirstName, row.recorderLastName].filter(Boolean).join(" "),
     receivedDesignation: row.recorderRoles ?? "",
-  });
-  return { row, fields, picked, buyerName };
+  };
+  return { row, input, buyerName };
 }
 
-/** A payment's AR, filled from its records, for the AR route. */
-export async function getPaymentReceiptFile(paymentId: string) {
+/** The payments of the anchor's kind, day and method on its bill, which may share its AR. */
+const madeWith = (row: {
+  billId: string;
+  classification: string;
+  paidOn: string;
+  method: string;
+}) =>
+  and(
+    eq(payments.billId, row.billId),
+    eq(payments.classification, row.classification),
+    eq(payments.paidOn, row.paidOn),
+    eq(payments.method, row.method),
+    isNull(payments.deletedAt),
+  );
+
+/**
+ * One AR for `paymentId` and, on the bill lines in `lineIds`, the payments of its kind made the
+ * same day: found here from the anchor's own bill, never taken from the address.
+ */
+async function mergedReceipt(paymentId: string, lineIds: readonly string[]) {
+  const anchor = await paymentReceipt(paymentId);
+  if (!anchor) return null;
+  const others =
+    anchor.row.billItemId && lineIds.length
+      ? await db
+          .select({ id: payments.id })
+          .from(payments)
+          .where(
+            and(
+              madeWith(anchor.row),
+              inArray(payments.billItemId, [...lineIds]),
+              ne(payments.id, paymentId),
+            ),
+          )
+          .orderBy(asc(payments.createdAt), asc(payments.id))
+      : [];
+  const merged = (await Promise.all(others.map(({ id }) => paymentReceipt(id)))).flatMap((found) =>
+    found ? [found.input] : [],
+  );
+  const input = mergeReceiptInputs([anchor.input, ...merged]);
+  return {
+    row: anchor.row,
+    fields: receiptFields(input),
+    units: input.units,
+    buyerName: anchor.buyerName,
+  };
+}
+
+/**
+ * The bill lines whose payments can merge onto this payment's AR (its own first), for the
+ * picker: lines with a payment of its kind on its paid date. Empty for a payment on no line.
+ */
+export async function getReceiptLines(paymentId: string) {
   const found = await paymentReceipt(paymentId);
+  if (!found?.row.billItemId) return null;
+  const lines = await db
+    .selectDistinct({ id: billItems.id, label: billItems.unitLabel, position: billItems.position })
+    .from(payments)
+    .innerJoin(billItems, eq(billItems.id, payments.billItemId))
+    .where(madeWith(found.row))
+    .orderBy(asc(billItems.position));
+  return {
+    anchorLineId: found.row.billItemId,
+    lines: lines.map(({ id, label }) => ({ id, label })),
+  };
+}
+
+/** A payment's AR, merged with its kind's payments that day on `lineIds`, for the AR route. */
+export async function getPaymentReceiptFile(paymentId: string, lineIds: readonly string[] = []) {
+  const found = await mergedReceipt(paymentId, lineIds);
   if (!found?.row.arTemplate) return null;
   return {
     storageKey: found.row.arTemplate,
@@ -203,16 +271,16 @@ export async function getPaymentReceiptFile(paymentId: string) {
 }
 
 /** A reservation payment's letter of intent, filled from its AR, for the LOI route. */
-export async function getPaymentLoiFile(paymentId: string) {
-  const found = await paymentReceipt(paymentId);
+export async function getPaymentLoiFile(paymentId: string, lineIds: readonly string[] = []) {
+  const found = await mergedReceipt(paymentId, lineIds);
   if (!found?.row.loiTemplate || found.row.classification !== "reservation") return null;
   return {
     storageKey: found.row.loiTemplate,
     fields: loiFields({
       method: found.row.method,
-      referenceNo: found.row.referenceNo,
+      referenceNo: found.fields.reference_no,
       receipt: { ...found.fields, bank: found.row.bank ?? "", branch: found.row.branch ?? "" },
-      units: found.picked,
+      units: found.units,
     }),
     fileName: `LOI ${found.buyerName || "letter"}.docx`,
   };

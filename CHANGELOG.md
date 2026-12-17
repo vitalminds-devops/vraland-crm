@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A bill has AR and LOI buttons beside Computation sheet. They open the latest one to view, print or download.
+- An AR or LOI can merge the payments of the same kind made the same day on other lines, such as a unit and its parking, into one receipt.
+
+### Changed
+
+- On a bill that already has a unit or parking slot, Add unit is now Change unit, starting from the current selection.
+
 ## [0.59.4] - 2026-12-17
 
 ### Fixed

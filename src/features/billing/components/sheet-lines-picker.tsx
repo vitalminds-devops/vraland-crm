@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Layers } from "lucide-react";
 import {
   DropdownMenu,
@@ -11,20 +11,29 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** Picks the bill lines merged onto one computation sheet: one, several or all. */
+/**
+ * Picks the bill lines merged onto one computation sheet or AR: one, several or all. `locked` is
+ * a line that always stays (the AR's own payment).
+ */
 export function SheetLinesPicker({
   options,
   value,
+  locked,
 }: {
   options: readonly { id: string; label: string }[];
   value: readonly string[];
+  locked?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const show = (ids: readonly string[]) =>
-    router.replace(`${pathname}?${new URLSearchParams(ids.map((id) => ["line", id]))}`, {
-      scroll: false,
-    });
+  const searchParams = useSearchParams();
+  // Keeps the page's other choices (the AR's date and document).
+  const show = (ids: readonly string[]) => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("line");
+    for (const id of ids) params.append("line", id);
+    router.replace(`${pathname}?${params}`, { scroll: false });
+  };
   const first = options.find((option) => value.includes(option.id));
   const summary =
     value.length === options.length && value.length > 1
@@ -38,7 +47,7 @@ export function SheetLinesPicker({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Lines on this sheet"
+          aria-label="Merged lines"
           className="group flex h-10 max-w-64 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm shadow-xs outline-none transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-primary/25"
         >
           <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -57,7 +66,7 @@ export function SheetLinesPicker({
               key={option.id}
               checked={checked}
               // The last line stays: a sheet shows at least one.
-              disabled={checked && value.length === 1}
+              disabled={checked && (value.length === 1 || option.id === locked)}
               // Stays open so several lines can be ticked in a row.
               onSelect={(event) => event.preventDefault()}
               onCheckedChange={(next) =>
