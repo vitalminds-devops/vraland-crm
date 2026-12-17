@@ -59,10 +59,19 @@ const cities: City[] = getAllMunicipalities().map((m) => {
   };
 });
 
+// Manila's barangays sit under its districts (Tondo I/II, Sampaloc, ...), which the dataset files
+// as cities inside Manila City; list them under Manila City, the city people pick.
+const cityCodes = new Set(cities.map((city) => city.code));
+const parentCityOf = new Map(
+  cities
+    .filter((city) => cityCodes.has(city.provinceCode))
+    .map((city) => [city.code, city.provinceCode]),
+);
+
 const barangays: Barangay[] = getAllBarangays().map((b) => ({
   id: b.psgcCode,
   name: b.name,
-  municipalityCode: b.municipalCityCode,
+  municipalityCode: parentCityOf.get(b.municipalCityCode) ?? b.municipalCityCode,
   code: b.psgcCode,
 }));
 
@@ -90,7 +99,10 @@ export const citiesForProvince = (provinceName: string | null): City[] => {
 
 export const barangaysForCity = (municipalityCode: string | null): Barangay[] => {
   if (!municipalityCode) return [];
-  return getBarangaysByCity(municipalityCode).sort((a, b) => a.name.localeCompare(b.name));
+  // Numeric, so Manila's "Barangay 2" comes before "Barangay 10".
+  return getBarangaysByCity(municipalityCode).sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true }),
+  );
 };
 
 export const postalCodeForCity = (municipalityCode: string | null): string | null => {
