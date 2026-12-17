@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Change unit is now Add or change unit, on both the opportunity and its bill, since it does both.
+
 ## [0.60.0] - 2026-12-17
 
 ### Added

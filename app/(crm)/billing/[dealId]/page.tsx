@@ -213,22 +213,17 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     applicantAsOf: bill.applicantAsOf,
     houseImprovementToAdd: bill.houseImprovementToAdd,
   };
-  // Change unit, named Add unit while the bill has none: it needs the same rights, on an open opportunity.
+  // Add or change unit, as on the opportunity: it needs the same rights, on an open opportunity.
   const addUnit = bill.canManage &&
     hasPermission(context, "deals.change_stage") &&
     hasPermission(context, "deals.update") &&
-    bill.dealStatus === "open" && (
-      <ChangeUnitsButton
-        dealId={bill.dealId}
-        add={!bill.lines.some((line) => line.unitId || line.parkingSlotId)}
-      />
-    );
+    bill.dealStatus === "open" && <ChangeUnitsButton dealId={bill.dealId} />;
   // Payments come oldest first.
   const latestPayment = bill.payments.at(-1);
   const latestReservation = bill.payments.findLast(
     (payment) => payment.classification === "reservation",
   );
-  // Remounted when Add unit re-bills, so the form shows the new lines.
+  // Remounted when Add or change unit re-bills, so the form shows the new lines.
   const linesKey = bill.lines.map((line) => line.id ?? line.unitLabel).join();
   const broker = bill.brokerFirstName
     ? `${bill.brokerFirstName} ${bill.brokerLastName}`

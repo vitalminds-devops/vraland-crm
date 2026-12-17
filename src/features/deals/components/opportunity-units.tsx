@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeftRight, CopyPlus, Plus, X } from "lucide-react";
+import { ArrowLeftRight, CopyPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -57,11 +57,10 @@ export function AddOpportunityButton({ dealId }: { dealId: string }) {
   );
 }
 
-/** Moves an open opportunity to other units, tower or development. `add` labels it Add unit (a bill with no unit yet). */
-export function ChangeUnitsButton({ dealId, add = false }: { dealId: string; add?: boolean }) {
+/** Adds units to an open opportunity, or moves it to other units, tower or development. */
+export function ChangeUnitsButton({ dealId }: { dealId: string }) {
   const [open, setOpen] = useState(false);
-  const Icon = add ? Plus : ArrowLeftRight;
-  const title = add ? "Add unit" : "Change unit";
+  const title = "Add or change unit";
   return (
     <>
       <Button
@@ -71,7 +70,7 @@ export function ChangeUnitsButton({ dealId, add = false }: { dealId: string; add
         className="gap-1.5"
         onClick={() => setOpen(true)}
       >
-        <Icon aria-hidden="true" className="size-4" />
+        <ArrowLeftRight aria-hidden="true" className="size-4" />
         {title}
       </Button>
       {open && <ChangeUnitsDialog dealId={dealId} title={title} onClose={() => setOpen(false)} />}

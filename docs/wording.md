@@ -154,6 +154,7 @@ A button says exactly what it does: verb + thing. The toast repeats the verb in 
 | Move to … | Stage moves. | Move to Opportunity, Move to Reservation |
 | Reassign … | Hand over to another person. | Reassign, Reassign team lead |
 | Record payment, Schedule viewing, Send now, Give access | Domain actions; keep these exact words. | |
+| Add or change unit | Picks an open opportunity's units and parking, on the opportunity and its bill. Not Change unit or Add unit there. | |
 | Accept / Decline, Approve / Reject | Responses. | |
 | Cancel | Closes a form or dialog without saving. | |
 | Close | Dismisses something with nothing to save (viewer, popover, summary). | |

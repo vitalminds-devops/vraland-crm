@@ -31,7 +31,7 @@ const kindTone = {
 
 const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "", vatRate: "0" };
 
-/** Change unit (Add unit on a bill with none) picks the opportunity's units or slots, which re-bills it. */
+/** Add or change unit picks the opportunity's units or slots, which re-bills it. */
 type AddUnit = { addUnit?: ReactNode };
 
 /** One line per unit; a lead buying two units is billed for both here. */

@@ -19,8 +19,7 @@ vi.mock("@/lib/permissions/policy", () => ({
   hasPermission: () => fixture.canChangeUnits,
 }));
 vi.mock("@/features/deals/components/opportunity-units", () => ({
-  ChangeUnitsButton: ({ add }: { add?: boolean }) =>
-    createElement("button", null, add ? "Add unit" : "Change unit"),
+  ChangeUnitsButton: () => createElement("button", null, "Add or change unit"),
 }));
 vi.mock("@/features/billing/actions/billing.actions", () => ({ saveBill: vi.fn() }));
 vi.mock("@/features/receipts/actions/receipt-void.actions", () => ({ voidReceipt: vi.fn() }));
@@ -71,11 +70,11 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
           },
         ]
       : ["2A", "2C", "2B", "2D", "2E"].map((unit) => ({
-      id: fixture.saved ? `line-${unit}` : undefined,
-      unitLabel: `Unit ${unit} · Tower 1 · Fairfield Heights`,
-      unitPrice: "2000000",
-      miscellaneousFee: "0",
-    })),
+          id: fixture.saved ? `line-${unit}` : undefined,
+          unitLabel: `Unit ${unit} · Tower 1 · Fairfield Heights`,
+          unitPrice: "2000000",
+          miscellaneousFee: "0",
+        })),
     // Each unit has its own schedule and payments once the bill is saved.
     sections: fixture.saved
       ? ["2A", "2C", "2B", "2D", "2E"].map((unit, index) => ({
@@ -224,10 +223,10 @@ it("shows the whole bill's monthly amortization, not only the quoted units'", as
 });
 
 it("adds a unit through the opportunity's unit picker, never as a blank line", async () => {
-  expect(await render()).toContain(">Add unit</button>");
+  expect(await render()).toContain(">Add or change unit</button>");
   fixture.canChangeUnits = false;
-  expect(await render()).not.toContain("Add unit");
+  expect(await render()).not.toContain("Add or change unit");
   fixture.canChangeUnits = true;
   fixture.dealStatus = "lost";
-  expect(await render()).not.toContain("Add unit");
+  expect(await render()).not.toContain("Add or change unit");
 });
