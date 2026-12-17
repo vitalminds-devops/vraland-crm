@@ -1,7 +1,9 @@
 @media print {
+  /* No page margin, so the browser has nowhere to print its date, title and URL; the bill's
+     own padding, repeated on every page, keeps the 14mm instead. */
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0;
   }
   :global(body):has(.bill) {
     --background: #fff;
@@ -34,7 +36,8 @@
 
   .bill {
     max-width: none;
-    padding: 0;
+    padding: 14mm;
+    box-decoration-break: clone;
   }
 
   .statement {
