@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { ListToolbar } from "@/components/common/list-toolbar";
-import { buttonVariants } from "@/components/ui/button";
 import { calendarDate, peso } from "@/features/billing/lib/format";
 import { paymentClassificationLabels } from "@/features/billing/schemas/billing.schema";
 import { receiptNumber } from "../lib/receipt";
 import type { listPaymentReceipts } from "../queries/payment-receipt.queries";
 
-/** The columns on wider screens: AR no., Buyer, Paid for, Amount and the download, under their headings. */
+/** The columns on wider screens: AR no., Buyer, Paid for and Amount, under their headings. */
 const columns =
-  "sm:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_8rem_2.25rem] sm:items-center sm:gap-x-4";
+  "sm:grid-cols-[6.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_8rem] sm:items-center sm:gap-x-4";
 
 /**
  * Paperwork's ARs or LOIs, one per payment (`doc`), newest first: AR no., buyer and date, the line
- * paid for and amount, each opening the document with a download beside it.
+ * paid for and amount, each opening the document to view, print or download.
  */
 export function ReceiptList({
   rows,
@@ -58,8 +56,8 @@ export function ReceiptList({
               return (
                 <li
                   key={row.id}
-                  // On a phone: AR no. and amount on top, buyer and line under them, the download on
-                  // the right. Wider: one cell per column (each placement reset with sm:*-auto).
+                  // On a phone: AR no. and amount on top, buyer and line under them. Wider: one cell
+                  // per column (each placement reset with sm:*-auto).
                   className={`${columns} relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/30`}
                 >
                   <Link
@@ -88,20 +86,6 @@ export function ReceiptList({
                   <span className="col-start-2 row-start-1 text-right font-mono text-[13px] font-semibold tabular-nums sm:col-auto sm:row-auto">
                     {peso(row.amount).replace("₱", "")}
                   </span>
-                  <a
-                    href={`/api/payments/${row.id}/${doc}`}
-                    download
-                    aria-label={`Download the ${name} of ${receiptNumber(row.number)}`}
-                    title={`Download ${name}`}
-                    className={buttonVariants({
-                      variant: "secondary",
-                      size: "sm",
-                      className:
-                        "relative z-10 col-start-2 row-start-2 row-span-2 size-9 self-center justify-self-end p-0 sm:col-auto sm:row-auto sm:row-span-1",
-                    })}
-                  >
-                    <Download aria-hidden="true" className="size-4" />
-                  </a>
                 </li>
               );
             })}

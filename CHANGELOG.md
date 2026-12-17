@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The AR and LOI lists in Paperwork no longer have a download button. Open one to view, print or download it.
+
 ## [0.60.1] - 2026-12-17
 
 ### Changed
