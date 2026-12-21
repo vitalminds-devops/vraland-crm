@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Every AR ends with the payment schedule table, as the computation sheet lays it out, unless its template already has its own.
 - Settings → Commissions can export every earned commission to CSV.
 - Every required document on the bill's Documents tab has an Upload button, not only the contracts to sell.
 - The bill's Overview shows the quoted terms instead of the requirements, which stay on the Documents tab.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { fillCts } from "@/features/deals/lib/cts";
 import { redated } from "@/features/receipts/lib/receipt";
+import { appendScheduleTable } from "@/features/receipts/lib/schedule-table";
 import { contentDisposition, documentDate, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
@@ -28,9 +29,14 @@ export async function wordFileResponse(
     const template = await getDocumentStorage().get(record.storageKey);
     const params = new URL(request.url).searchParams;
     const fields = redated(record.fields, documentDate(params.get("date")));
+    const filled = new Uint8Array(
+      fillCts(template, { ...fields, ...record.table }, { preview: params.has("preview") }),
+    );
     return new NextResponse(
       new Uint8Array(
-        fillCts(template, { ...fields, ...record.table }, { preview: params.has("preview") }),
+        label === "AR" && record.table
+          ? appendScheduleTable(filled, template, record.table)
+          : filled,
       ),
       {
         headers: {
