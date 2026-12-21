@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each payment on a bill has a Generate CTS button for its own unit or parking.
+
 ## [0.60.6] - 2026-12-17
 
 ### Fixed

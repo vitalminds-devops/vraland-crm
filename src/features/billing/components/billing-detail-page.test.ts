@@ -10,13 +10,20 @@ const fixture = vi.hoisted(() => ({
   assigned: true,
   parkingOnly: false,
   canChangeUnits: true,
+  canViewDeals: true,
+  ctsReady: true,
   dealStatus: "open",
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({
   canViewBilling: () => true,
-  hasPermission: () => fixture.canChangeUnits,
+  hasPermission: (_context: unknown, permission: string) =>
+    permission === "deals.view" ? fixture.canViewDeals : fixture.canChangeUnits,
+}));
+vi.mock("@/features/deals/queries/deal-cts.queries", () => ({
+  getDealCtsHeader: async () =>
+    fixture.ctsReady ? { lines: [{ id: "line-2A" }, { id: "line-p30" }] } : null,
 }));
 vi.mock("@/features/deals/components/opportunity-units", () => ({
   ChangeUnitsButton: () => createElement("button", null, "Add or change unit"),
@@ -109,7 +116,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
       ? [
           {
             id: "payment",
-            billItemId: fixture.assigned ? "line-2A" : null,
+            billItemId: fixture.assigned ? (fixture.parkingOnly ? "line-p30" : "line-2A") : null,
             amount: "1250000",
             classification: "reservation",
             method: "bank_transfer",
@@ -127,6 +134,8 @@ beforeEach(() => {
   fixture.assigned = true;
   fixture.parkingOnly = false;
   fixture.canChangeUnits = true;
+  fixture.canViewDeals = true;
+  fixture.ctsReady = true;
   fixture.dealStatus = "open";
 });
 async function render() {
@@ -208,6 +217,26 @@ it("shows a payment from before units were billed apart as Not assigned, to assi
   const html = await render();
   expect(html).toContain("Not assigned");
   expect(html).toContain("Assign to unit");
+  expect(html).not.toContain('href="/deals/deal/cts?line=');
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Generate CTS/);
+});
+
+it("opens the payment's own unit or parking CTS using the live generator", async () => {
+  fixture.saved = true;
+  expect(await render()).toContain('href="/deals/deal/cts?line=line-2A"');
+  fixture.parkingOnly = true;
+  const html = await render();
+  expect(html).toContain('href="/deals/deal/cts?line=line-p30"');
+  expect(html).not.toContain('href="/deals/deal/cts?line=line-2A"');
+});
+
+it("hides payment CTS generation when unavailable or without deal access", async () => {
+  fixture.saved = true;
+  fixture.ctsReady = false;
+  expect(await render()).not.toContain("Generate CTS");
+  fixture.ctsReady = true;
+  fixture.canViewDeals = false;
+  expect(await render()).not.toContain("Generate CTS");
 });
 
 it("names a parking-only bill Parking and prints no Units ₱0.00", async () => {

@@ -21,7 +21,7 @@ import Image from "next/image";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { ButtonLink, buttonVariants } from "@/components/ui/button";
+import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
@@ -46,6 +46,7 @@ import { formatContactName } from "@/features/contacts/lib/helpers";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
+import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
 import styles from "./print.module.css";
 import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
 import { monthlyDue } from "@/features/billing/lib/computation-sheet";
@@ -100,7 +101,7 @@ const kindAccent: Record<string, FigureRow["accent"]> = {
   Parking: "sky",
 };
 
-/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
+/** A payment's documents as small buttons, easy to see and tap. */
 const docButton = buttonVariants({
   variant: "secondary",
   size: "sm",
@@ -114,6 +115,10 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const { dealId } = await params;
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
+  const cts =
+    bill.payments.length && hasPermission(context, "deals.view")
+      ? await getDealCtsHeader(dealId)
+      : null;
 
   // What the opportunity was quoted when its units and parking were chosen, split by kind.
   const quoted = quotedTerms({
@@ -767,6 +772,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 <ul className="divide-y divide-border/40">
                   {/* Newest first, so the latest payment is on top. */}
                   {[...bill.payments].reverse().map((payment) => {
+                    const ctsLine = cts?.lines.find((line) => line.id === payment.billItemId);
                     const look = paymentLook[payment.classification] ?? {
                       icon: Wallet,
                       tint: "bg-muted text-muted-foreground",
@@ -833,6 +839,28 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                                 LOI
                               </Link>
                             )}
+                            {ctsLine ? (
+                              <Link
+                                href={`/deals/${bill.dealId}/cts?line=${ctsLine.id}`}
+                                className={docButton}
+                                prefetch={false}
+                                title="Generate from this line's current bill values and payment schedule"
+                              >
+                                <FileText aria-hidden="true" className="size-3.5" />
+                                Generate CTS
+                              </Link>
+                            ) : cts?.lines.length ? (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                className={docButton}
+                                disabled
+                                title="Assign this payment to an eligible bill line first"
+                              >
+                                <FileText aria-hidden="true" className="size-3.5" />
+                                Generate CTS
+                              </Button>
+                            ) : null}
                             {payment.transactionSlipDocumentId && (
                               <a href={`/api/payments/${payment.id}/slip`} className={docButton}>
                                 <Paperclip aria-hidden="true" className="size-3.5" />
