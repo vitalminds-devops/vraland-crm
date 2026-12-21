@@ -188,7 +188,7 @@ export function BillItemsPanel({
 /** What the opportunity was quoted, per kind. */
 export function QuotedTermsPanel({ quoted }: { quoted: ReturnType<typeof quotedTerms> }) {
   return (
-    <Panel title="Quoted terms" meta="As agreed on Move to Opportunity" flush>
+    <Panel title="Quoted terms" meta="As agreed in sales pipeline" flush>
       <FigureTable
         label="Quoted terms"
         columns={["Price", "Reservation", "Monthly"]}

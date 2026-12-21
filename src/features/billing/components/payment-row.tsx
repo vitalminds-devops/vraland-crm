@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { FileCheck2, Paperclip } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { paymentReceiptHref } from "@/features/receipts/lib/receipt";
+import { cn } from "@/lib/utils/cn";
 import type { BillFigures, DealBill } from "../lib/bill-figures";
 import { calendarDate, peso } from "../lib/format";
 import { paymentTypeTone } from "../lib/payment-tone";
@@ -10,14 +10,15 @@ import { paymentClassificationLabels, paymentMethodLabels } from "../schemas/bil
 import { AssignPaymentSelect } from "./assign-payment-select";
 import { RemovePaymentButton } from "./payment-dialogs";
 
-/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
-const docLink = buttonVariants({
-  variant: "secondary",
-  size: "sm",
-  className: "h-8 gap-1.5 px-2.5 text-[12.5px]",
-});
+/** A payment's documents (AR, LOI, slip) as small quiet links. */
+const docLink =
+  "inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[12.5px] font-medium text-primary hover:bg-muted";
 
-/** One payment: amount and date, its type and line, method and invoice no., then its documents. */
+/** The columns the Payments header and every row share on wider screens. */
+export const paymentGrid =
+  "sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,9rem)_7.5rem_7.5rem_2rem] sm:items-center sm:gap-3";
+
+/** One payment: date, what it paid for and its type, method and invoice no., documents, amount. */
 export function PaymentRow({
   payment,
   sections,
@@ -29,46 +30,54 @@ export function PaymentRow({
 }) {
   const label =
     payment.billItemId && sections.find((section) => section.id === payment.billItemId)?.label;
+  const type =
+    paymentClassificationLabels[
+      payment.classification as keyof typeof paymentClassificationLabels
+    ] ?? payment.classification;
   return (
-    <li className="space-y-1 px-4 py-2.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[15px] font-semibold tabular-nums">{peso(payment.amount)}</p>
-        <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
-          {calendarDate(payment.paidOn)}
-        </span>
-      </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <DotBadge
-          tone={paymentTypeTone[payment.classification] ?? "gray"}
-          className="shrink-0 px-2 py-0.5 text-[11.5px]"
-        >
-          {paymentClassificationLabels[
-            payment.classification as keyof typeof paymentClassificationLabels
-          ] ?? payment.classification}
-        </DotBadge>
-        {label && <p className="truncate text-[13px] font-medium">{label}</p>}
-      </div>
-      {label
-        ? null
-        : sections.length > 0 && (
+    <li
+      className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-2.5", paymentGrid)}
+    >
+      {/* Phones stack it: amount and date, then what it paid for, method, documents. */}
+      <span className="order-2 text-right text-[12px] text-muted-foreground tabular-nums sm:order-none sm:text-left">
+        {calendarDate(payment.paidOn)}
+      </span>
+      <div className="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1">
+        {label ? (
+          <p className="truncate text-[13px] font-medium" title={label}>
+            {label}
+          </p>
+        ) : (
+          sections.length > 0 && (
             <>
               <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400">
                 Not assigned
               </p>
               {canManage && <AssignPaymentSelect paymentId={payment.id} lines={sections} />}
             </>
-          )}
-      <p className="text-[12px] break-words text-muted-foreground">
-        {[
-          paymentMethodLabels[payment.method as keyof typeof paymentMethodLabels] ?? payment.method,
-          payment.referenceNo && `Invoice no. ${payment.referenceNo}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      {payment.notes && <p className="text-[12px] text-muted-foreground">{payment.notes}</p>}
+          )
+        )}
+        <DotBadge
+          tone={paymentTypeTone[payment.classification] ?? "gray"}
+          className="mt-0.5 px-2 py-0 text-[11px]"
+        >
+          {type}
+        </DotBadge>
+        {payment.notes && <p className="text-[12px] text-muted-foreground">{payment.notes}</p>}
+      </div>
+      <div className="order-4 col-span-2 min-w-0 text-[12.5px] sm:order-none sm:col-span-1">
+        <p>
+          {paymentMethodLabels[payment.method as keyof typeof paymentMethodLabels] ??
+            payment.method}
+        </p>
+        {payment.referenceNo && (
+          <p className="truncate text-muted-foreground" title={payment.referenceNo}>
+            Invoice no. {payment.referenceNo}
+          </p>
+        )}
+      </div>
       {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+      <div className="order-5 -ml-1.5 flex flex-wrap items-center gap-0.5 sm:order-none">
         <Link href={paymentReceiptHref(payment.id)} className={docLink}>
           <FileCheck2 aria-hidden="true" className="size-3.5" />
           AR
@@ -85,12 +94,13 @@ export function PaymentRow({
             Slip
           </a>
         )}
-        {canManage && (
-          <span className="ml-auto">
-            <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />
-          </span>
-        )}
       </div>
+      <p className="order-1 text-[14px] font-semibold tabular-nums sm:order-none sm:text-right">
+        {peso(payment.amount)}
+      </p>
+      <span className="order-6 justify-self-end sm:order-none">
+        {canManage && <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />}
+      </span>
     </li>
   );
 }

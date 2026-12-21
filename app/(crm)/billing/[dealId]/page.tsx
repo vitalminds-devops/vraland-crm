@@ -203,7 +203,21 @@ export default async function DealBillingPage({
                     canRecord={bill.canManage && Boolean(bill.billId)}
                   />
                 )}
-                <BillPaymentsPanel bill={bill} sections={sections} />
+                <BillPaymentsPanel
+                  bill={bill}
+                  sections={sections}
+                  record={
+                    canRecord && (
+                      <RecordPaymentButton
+                        variant="secondary"
+                        size="sm"
+                        billId={bill.sections.length ? undefined : bill.billId!}
+                        bills={bill.sections.length ? payable : undefined}
+                        pick={pick}
+                      />
+                    )
+                  }
+                />
               </>
             )}
             {tab === "documents" &&
