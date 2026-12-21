@@ -74,10 +74,15 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 const DialogPopup = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ onInteractOutside, ...props }, ref) => (
+>(({ onInteractOutside, className, ...props }, ref) => (
   <DialogPrimitive.Content
     {...props}
     ref={ref}
+    // Every window grows in from the centre and shrinks away, so opening it feels smooth.
+    className={cn(
+      "duration-200 ease-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-90 data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 motion-reduce:animate-none",
+      className,
+    )}
     onInteractOutside={(event) => {
       onInteractOutside?.(event);
       if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]"))
