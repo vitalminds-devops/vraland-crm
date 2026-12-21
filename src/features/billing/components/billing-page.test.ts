@@ -50,16 +50,17 @@ async function render(status?: string) {
   );
 }
 
-it("shows each opportunity as a table row with create, record-payment and open actions", async () => {
+it("shows each opportunity as a table row with its agent, and create or open actions", async () => {
   const html = await render();
   expect(html).not.toContain("<table");
   expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(3);
   expect(html).toContain('aria-label="Create the bill for new"');
   expect(html).not.toContain("Bill a contact");
   expect(html).toContain("Create bill");
-  expect(html).toContain('data-bill="bill-unpaid" data-balance="1000"');
-  expect(html).toContain('data-bill="bill-partial" data-balance="600"');
-  expect(html).not.toContain('data-bill="bill-paid"');
+  // Payments are recorded on the bill itself, not from the list.
+  expect(html).not.toContain("data-bill=");
+  expect(html).toContain(">Assigned to</span>");
+  expect(html).toContain("Broker Name");
   expect(html).toContain("Fully paid");
   expect(html).toContain("Partially paid · 40%");
   // Footer totals: paid 0 + 400 + 1000, balance 1000 + 600 + 0.

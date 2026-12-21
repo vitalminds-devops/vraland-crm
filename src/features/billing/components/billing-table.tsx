@@ -3,13 +3,12 @@ import { formatContactName } from "@/features/contacts/lib/helpers";
 import { cn } from "@/lib/utils/cn";
 import type { listBilling } from "../queries/billing.queries";
 import { amount, billStatusBadge, paidShare, sumAmounts } from "../lib/format";
-import { RecordPaymentButton } from "./payment-dialogs";
 
 type BillingRow = Awaited<ReturnType<typeof listBilling>>["rows"][number];
 
-/** Contact, opportunity, unit, paid, balance, then actions; one grid so every row lines up. */
+/** Contact, opportunity, unit, assigned to, paid, balance, then actions; one grid so every row lines up. */
 const tableGrid =
-  "md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_auto] md:gap-x-6";
+  "md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_auto] md:gap-x-6";
 /** A header, row or footer that takes its columns from the table grid. */
 const subgridRow = "md:col-span-full md:grid md:grid-cols-subgrid";
 
@@ -45,6 +44,7 @@ export function BillingTable({
         <span>Contact</span>
         <span>Opportunity</span>
         <span>Unit or parking</span>
+        <span>Assigned to</span>
         <span className="text-right">Paid (₱)</span>
         <span className="text-right">Balance (₱)</span>
         <span />
@@ -60,6 +60,7 @@ export function BillingTable({
           // Several units are saved as "A + B"; show the first and a count, full text on hover.
           const [firstUnit, ...moreUnits] = units?.split(" + ") ?? [];
           const status = billStatusBadge[row.status].label;
+          const agent = [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" ");
           const creates = canManage && row.status === "unbilled";
           return (
             <li
@@ -91,6 +92,13 @@ export function BillingTable({
                   <p className="mt-0.5 text-xs text-muted-foreground">+{moreUnits.length} more</p>
                 )}
               </div>
+              <p
+                className="min-w-0 truncate text-muted-foreground max-md:basis-full max-md:text-xs"
+                title={agent || undefined}
+              >
+                <span className="md:hidden">Assigned to </span>
+                {agent || "—"}
+              </p>
               <div className="min-w-0 text-right tabular-nums max-md:basis-[calc(50%-0.5rem)] max-md:text-left">
                 <span className="text-xs text-muted-foreground md:hidden">Paid </span>
                 {total === null ? (
@@ -126,13 +134,6 @@ export function BillingTable({
                 )}
               </div>
               <div className="ml-auto flex items-center gap-2 md:ml-0">
-                {canManage && row.billId && remaining !== null && remaining > 0 && (
-                  <RecordPaymentButton
-                    billId={row.billId}
-                    balance={String(remaining)}
-                    size="icon"
-                  />
-                )}
                 <ButtonLink
                   href={`/billing/${row.dealId}`}
                   variant={creates ? "primary" : "secondary"}
@@ -152,7 +153,7 @@ export function BillingTable({
           subgridRow,
         )}
       >
-        <span className="text-muted-foreground md:col-span-3">
+        <span className="text-muted-foreground md:col-span-4">
           {rows.length.toLocaleString()} {rows.length === 1 ? "opportunity" : "opportunities"}
           {paged && " on this page"}
         </span>
