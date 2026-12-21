@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
-- Bill payments are a table: date, paid for and type, method, documents (AR, LOI and slip as small buttons) and amount, with Record payment and the total paid.
+- Bill payments are a table: date, paid for and type, method, documents (AR, LOI and slip as small buttons) and amount, with Record payment and the total paid. The type tag and note share one line.
 - Quoted terms read "As agreed in sales pipeline".
 - The bill's ⋯ menu no longer has AR; each payment keeps its own AR button.
 - Quoted terms sit under Details on the bill's Bill tab.

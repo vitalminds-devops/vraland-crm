@@ -61,13 +61,19 @@ export function PaymentRow({
             </>
           )
         )}
-        <DotBadge
-          tone={paymentTypeTone[payment.classification] ?? "gray"}
-          className="mt-0.5 px-2 py-0 text-[11px]"
-        >
-          {type}
-        </DotBadge>
-        {payment.notes && <p className="text-[12px] text-muted-foreground">{payment.notes}</p>}
+        <div className="mt-1 flex min-w-0 items-center gap-1.5">
+          <DotBadge
+            tone={paymentTypeTone[payment.classification] ?? "gray"}
+            className="shrink-0 px-1.5 py-0 text-[11px] leading-5"
+          >
+            {type}
+          </DotBadge>
+          {payment.notes && (
+            <span className="truncate text-[11.5px] text-muted-foreground" title={payment.notes}>
+              {payment.notes}
+            </span>
+          )}
+        </div>
       </div>
       <div className="order-4 col-span-2 min-w-0 text-[12.5px] sm:order-none sm:col-span-1">
         <p>
