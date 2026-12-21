@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - Quoted terms sit under Details on the bill's Bill tab.
-- "← Billing" sits on the same row as Record payment on the bill.
+- The bill has a "Back to billing" button beside Record payment, like the other pages.
 
 - A new contact starts with no required documents. Add them with Add standard checklist or Add document.
 - The bill is split into tabs: Overview, Bill, Schedule, Payments and Documents. Overview shows the balance, the next payment due and the missing requirements, each with Upload.
@@ -29,10 +29,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An opportunity moves to CTS Signed - Won only once every bill line's signed CTS is uploaded.
 - The bill's Documents rows keep one height, and the AR's computation table uses the computation sheet's own split.
 - Transaction slips and signed CTS files are stored by one shared step.
-
-### Removed
-- The extra round back arrow on the bill; "← Billing" is the only back link.
-
 
 ## [0.60.6] - 2026-12-17
 

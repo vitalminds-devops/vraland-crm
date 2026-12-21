@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageContainer } from "@/components/common/page-container";
+import { BackButton } from "@/components/common/back-button";
 import { LinkTabs } from "@/components/common/link-tabs";
 import { PageHeader } from "@/components/common/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -88,11 +88,6 @@ export default async function DealBillingPage({
       <div className="print:hidden [&>div]:pb-3">
         <PageHeader
           title={figures.leadName}
-          back={
-            <Link href="/billing" className="text-muted-foreground hover:text-foreground">
-              ← Billing
-            </Link>
-          }
           description={
             <>
               {[
@@ -142,6 +137,7 @@ export default async function DealBillingPage({
                 }
                 opportunityHref={`/deals/${bill.dealId}`}
               />
+              <BackButton fallbackHref="/billing" label="Back to billing" />
             </div>
           }
         />

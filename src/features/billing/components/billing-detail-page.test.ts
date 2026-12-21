@@ -346,7 +346,7 @@ it("shows on Overview the next payment due, without the requirements", async () 
   expect(html).not.toContain("waiting AR");
   // The header carries the status and the place; Details no longer repeats the contact.
   expect(html).toContain("Partially paid");
-  expect(html).toContain("← Billing");
+  expect(html).toContain("Back to billing");
   expect(html).not.toContain(">Contact</dt>");
   expect(html).toContain(">Assigned to</dt>");
 });
