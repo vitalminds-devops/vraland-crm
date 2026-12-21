@@ -16,13 +16,13 @@ export type FigureRow = {
 
 const accents = {
   violet: {
-    group: "border-l-2 border-primary bg-primary/10 text-primary",
+    group: "border-l-2 border-primary bg-primary text-primary-foreground",
   },
   amber: {
-    group: "border-l-2 border-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+    group: "border-l-2 border-orange-600 bg-orange-600 text-white",
   },
   sky: {
-    group: "border-l-2 border-sky-500 bg-sky-500/10 text-sky-800 dark:text-sky-300",
+    group: "border-l-2 border-sky-700 bg-sky-700 text-white",
   },
 } as const;
 

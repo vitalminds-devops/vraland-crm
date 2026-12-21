@@ -69,8 +69,8 @@ function certificateStatus(certificate: UserDocument, today: string) {
       86_400_000,
   );
   return daysRemaining <= 30
-    ? { label: "Expiring soon", styles: "bg-amber-500/15 text-amber-800" }
-    : { label: "Valid", styles: "bg-emerald-500/15 text-emerald-800" };
+    ? { label: "Expiring soon", styles: "bg-amber-600 text-white" }
+    : { label: "Valid", styles: "bg-emerald-600 text-white" };
 }
 
 function formatSize(size: number | null) {

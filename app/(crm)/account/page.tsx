@@ -49,7 +49,7 @@ export default async function AccountPage() {
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     user.status === "active"
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                      ? "bg-emerald-600 text-white"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
