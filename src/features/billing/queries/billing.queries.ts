@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import { paymentClassifications } from "../schemas/billing.schema";
 import {
   billItems,
   billScheduleRows,
@@ -823,6 +824,8 @@ export async function listPayments(input: {
   /** Paid on or after / on or before these days (yyyy-MM-dd); anything else is ignored. */
   paidFrom?: string;
   paidTo?: string;
+  /** Only payments of this type (reservation, monthly, full_payment); anything else is ignored. */
+  type?: string;
 }) {
   const context = await requireAuthorizationContext();
   if (!canViewBilling(context)) throw new AuthorizationError();
@@ -835,8 +838,10 @@ export async function listPayments(input: {
   const day = (value?: string) => (value && z.iso.date().safeParse(value).success ? value : null);
   const paidFrom = day(input.paidFrom);
   const paidTo = day(input.paidTo);
+  const type = paymentClassifications.find((value) => value === input.type);
   const where = and(
     base,
+    type ? eq(payments.classification, type) : undefined,
     paidFrom ? gte(payments.paidOn, paidFrom) : undefined,
     paidTo ? lte(payments.paidOn, paidTo) : undefined,
     term

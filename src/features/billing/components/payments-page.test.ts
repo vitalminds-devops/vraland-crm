@@ -117,3 +117,13 @@ it("lets View billing read payments, with Record payment only for Manage", async
   expect(html).toContain("DEAL-6FC1B03C");
   expect(html).toContain("Export");
 });
+
+it("filters by payment type with chips that keep the search", async () => {
+  const html = renderToStaticMarkup(
+    await PaymentsPage({ searchParams: Promise.resolve({ type: "reservation", search: "Ana" }) }),
+  );
+  expect(html).toContain('aria-label="Payment type"');
+  expect(html).toContain('href="?search=Ana&amp;type=monthly"');
+  expect(html).toContain('name="type" value="reservation"');
+  expect(html).toContain("type=reservation");
+});

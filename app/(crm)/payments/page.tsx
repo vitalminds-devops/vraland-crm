@@ -7,6 +7,7 @@ import {
   Ticket,
 } from "lucide-react";
 import Link from "next/link";
+import { FilterChips } from "@/components/common/filter-chips";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -20,6 +21,7 @@ import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { listOpenBills, listPayments } from "@/features/billing/queries/billing.queries";
 import {
   paymentClassificationLabels,
+  paymentClassifications,
   paymentMethodLabels,
 } from "@/features/billing/schemas/billing.schema";
 import { formatContactName } from "@/features/contacts/lib/helpers";
@@ -40,7 +42,13 @@ const lead = (row: { firstName: string | null; lastName: string | null }) =>
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; from?: string; to?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+    type?: string;
+  }>;
 }) {
   // View billing reads payments; recording one needs Manage bills and payments too.
   const context = await requirePagePermission("billing.view");
@@ -52,13 +60,23 @@ export default async function PaymentsPage({
   const day = (value?: string) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined);
   const from = day(q.from);
   const to = day(q.to);
+  // One type of payment only, as Reservation; anything unknown shows them all.
+  const type = paymentClassifications.find((value) => value === q.type);
   const kept = {
     ...(q.search ? { search: q.search } : {}),
+    ...(type ? { type } : {}),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
   };
   const [data, openBills] = await Promise.all([
-    listPayments({ page, pageSize: PAGE_SIZE, search: q.search, paidFrom: from, paidTo: to }),
+    listPayments({
+      page,
+      pageSize: PAGE_SIZE,
+      search: q.search,
+      paidFrom: from,
+      paidTo: to,
+      type,
+    }),
     canManage ? listOpenBills() : [],
   ]);
   const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
@@ -134,6 +152,28 @@ export default async function PaymentsPage({
             label: "Search payments",
             placeholder: "Search contact, team lead, unit or invoice no.",
           }}
+          keep={{ type, from, to }}
+          chips={
+            <FilterChips
+              name="type"
+              label="Payment type"
+              allLabel="All payments"
+              value={type}
+              options={paymentClassifications.map((value) => ({
+                value,
+                label: paymentClassificationLabels[value],
+                count:
+                  value === "reservation"
+                    ? data.summary.reservationCount
+                    : value === "monthly"
+                      ? data.summary.monthlyCount
+                      : data.summary.count -
+                        data.summary.reservationCount -
+                        data.summary.monthlyCount,
+              }))}
+              query={{ search: q.search, from, to }}
+            />
+          }
         />
         {(from || to) && (
           <p className="-mt-3 text-[13px] text-muted-foreground">
