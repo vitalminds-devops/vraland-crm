@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FileCheck2, Paperclip } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { paymentReceiptHref } from "@/features/receipts/lib/receipt";
 import { cn } from "@/lib/utils/cn";
@@ -10,9 +11,12 @@ import { paymentClassificationLabels, paymentMethodLabels } from "../schemas/bil
 import { AssignPaymentSelect } from "./assign-payment-select";
 import { RemovePaymentButton } from "./payment-dialogs";
 
-/** A payment's documents (AR, LOI, slip) as small quiet links. */
-const docLink =
-  "inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[12.5px] font-medium text-primary hover:bg-muted";
+/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
+const docLink = buttonVariants({
+  variant: "secondary",
+  size: "sm",
+  className: "h-7 gap-1 px-2 text-[12px]",
+});
 
 /** The columns the Payments header and every row share on wider screens. */
 export const paymentGrid =
@@ -77,7 +81,7 @@ export function PaymentRow({
         )}
       </div>
       {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-      <div className="order-5 -ml-1.5 flex flex-wrap items-center gap-0.5 sm:order-none">
+      <div className="order-5 flex flex-wrap items-center gap-1 sm:order-none">
         <Link href={paymentReceiptHref(payment.id)} className={docLink}>
           <FileCheck2 aria-hidden="true" className="size-3.5" />
           AR
