@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileCheck2, Paperclip } from "lucide-react";
+import { FileCheck2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { paymentReceiptHref } from "@/features/receipts/lib/receipt";
@@ -11,7 +11,7 @@ import { paymentClassificationLabels, paymentMethodLabels } from "../schemas/bil
 import { AssignPaymentSelect } from "./assign-payment-select";
 import { RemovePaymentButton } from "./payment-dialogs";
 
-/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
+/** A payment's documents (AR, LOI) as small buttons, easy to see and tap. */
 const docLink = buttonVariants({
   variant: "secondary",
   size: "sm",
@@ -97,12 +97,6 @@ export function PaymentRow({
             <FileCheck2 aria-hidden="true" className="size-3.5" />
             LOI
           </Link>
-        )}
-        {payment.transactionSlipDocumentId && (
-          <a href={`/api/payments/${payment.id}/slip`} className={docLink}>
-            <Paperclip aria-hidden="true" className="size-3.5" />
-            Slip
-          </a>
         )}
       </div>
       <p className="order-1 text-[14px] font-semibold tabular-nums sm:order-none sm:text-right">

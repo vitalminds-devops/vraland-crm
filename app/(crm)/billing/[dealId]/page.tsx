@@ -16,13 +16,9 @@ import { PaymentSchedulePanel } from "@/features/billing/components/payment-sche
 import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
 import { WaitingReceipts } from "@/features/billing/components/waiting-receipts";
 import { billFigures, billQuote, payableSections } from "@/features/billing/lib/bill-figures";
-import {
-  billTabHref,
-  billTabs,
-  nextDue,
-  parseBillTab,
-} from "@/features/billing/lib/bill-tabs";
-import { billStatusBadge, billStatusText } from "@/features/billing/lib/format";
+import { billTabHref, billTabs, nextDue, parseBillTab } from "@/features/billing/lib/bill-tabs";
+import { billStatusBadge, billStatusText, calendarDate } from "@/features/billing/lib/format";
+import { paymentClassificationLabels } from "@/features/billing/schemas/billing.schema";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
@@ -175,9 +171,7 @@ export default async function DealBillingPage({
               ) : (
                 <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
               ))}
-            {tab === "bill" && (
-              <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
-            )}
+            {tab === "bill" && <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />}
             {tab === "schedule" &&
               (sections.length ? (
                 sections.map((section) => (
@@ -221,7 +215,9 @@ export default async function DealBillingPage({
               </>
             )}
             {tab === "documents" &&
-              (requirements.length > 0 || ctsLines.length > 0 ? (
+              (requirements.length > 0 ||
+              ctsLines.length > 0 ||
+              bill.payments.some((payment) => payment.transactionSlipDocumentId) ? (
                 <RequirementsPreview
                   contactId={bill.contactId}
                   dealId={bill.dealId}
@@ -232,6 +228,24 @@ export default async function DealBillingPage({
                     bill.canManage && hasPermission(context, "requirements.manage")
                   }
                   canView={hasPermission(context, "documents.view")}
+                  slips={bill.payments.flatMap((payment) =>
+                    payment.transactionSlipDocumentId
+                      ? [
+                          {
+                            paymentId: payment.id,
+                            label: [
+                              sections.find((section) => section.id === payment.billItemId)?.label,
+                              paymentClassificationLabels[
+                                payment.classification as keyof typeof paymentClassificationLabels
+                              ] ?? payment.classification,
+                              calendarDate(payment.paidOn),
+                            ]
+                              .filter(Boolean)
+                              .join(" · "),
+                          },
+                        ]
+                      : [],
+                  )}
                 />
               ) : (
                 <Panel title="Documents">

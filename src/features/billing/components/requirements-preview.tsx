@@ -1,4 +1,4 @@
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, Paperclip } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
@@ -22,6 +22,7 @@ export function RequirementsPreview({
   canUpload,
   canUploadDocuments,
   canView,
+  slips = [],
 }: {
   contactId: string | null;
   dealId: string;
@@ -37,6 +38,8 @@ export function RequirementsPreview({
   canUploadDocuments: boolean;
   /** Whether the viewer can open documents. */
   canView: boolean;
+  /** The transaction slips attached to payments, each with what it paid. */
+  slips?: readonly { paymentId: string; label: string }[];
 }) {
   const items = requirementItems(requirements, ctsLines);
   const buyer = items.filter((item) => !item.line);
@@ -184,6 +187,27 @@ export function RequirementsPreview({
               {groupList.slice(shownGroups).map(ctsGroup)}
             </details>
           )}
+        </section>
+      )}
+      {slips.length > 0 && (
+        <section className="border-t border-border/40 pb-2">
+          {heading("Transaction slips", slips.length, slips.length)}
+          <ul className="text-[13px]">
+            {slips.map((slip) => (
+              <li key={slip.paymentId} className="flex min-h-11 items-center gap-2.5 px-4 py-1.5">
+                <Paperclip aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span title={slip.label} className="min-w-0 flex-1 truncate">
+                  {slip.label}
+                </span>
+                <a
+                  href={`/api/payments/${slip.paymentId}/slip`}
+                  className="text-[12.5px] font-medium text-primary hover:underline"
+                >
+                  View
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </Panel>

@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Transaction slips moved from each payment to the bill's Documents tab, listed with what each paid.
+
 ## [0.61.0] - 2026-12-21
 
 ### Added
