@@ -18,6 +18,14 @@ export const billStatusBadge: Record<BillStatus, { label: string; tone: DotBadge
   paid: { label: "Fully paid", tone: "green" },
 };
 
+/** The status as coloured text, for the bill's header. */
+export const billStatusText: Record<BillStatus, string> = {
+  unbilled: "text-muted-foreground",
+  unpaid: "text-muted-foreground",
+  partial: "text-orange-600 dark:text-orange-400",
+  paid: "text-emerald-700 dark:text-emerald-400",
+};
+
 /** Share of the total paid, rounded down to 0.1% so an unfinished bill never reads 100%. */
 export function paidShare(paid: string | number, total: number): string {
   if (total <= 0) return "0%";

@@ -282,7 +282,7 @@ it("shows the whole bill's monthly amortization, not only the quoted units'", as
   fixture.saved = true;
   const html = await render();
   // 11,000 + 4 × 2,500, not the deal's quoted 15,660,655.
-  expect(html).toMatch(/Monthly amortization<\/dt><dd[^>]*>₱21,000\.00</);
+  expect(html).toMatch(/Monthly<\/dt><dd[^>]*>₱21,000\.00</);
 });
 
 it("adds a unit through the opportunity's unit picker, never as a blank line", async () => {
@@ -334,16 +334,23 @@ it("shows each tab's own panel, with Details and the statement on every tab", as
   }
 });
 
-it("lists on Overview what is left: missing documents, signed CTS and the next payment due", async () => {
+it("shows on Overview the next payment due and only the missing requirements", async () => {
   fixture.saved = true;
   const html = await render();
-  expect(html).toContain("To do");
-  expect(html).toContain("Proof of billing");
-  expect(html).toContain("Signed CTS · 2BR – 2A");
-  expect(html).toContain('href="/billing/deal?tab=documents"');
   expect(html).toContain("Next due");
-  expect(html).toContain("Latest payments");
-  expect(html).toContain("All payments");
+  expect(html).toMatch(/\d+ days? overdue/);
+  // Unit 2A paid its reservation; 2C, the next line, still owes its own.
+  expect(html).toContain("Unit 2C · Tower 1 · due Nov 17, 2026");
+  expect(html).toContain("1 / 3 received");
+  expect(html).toContain("Proof of billing");
+  expect(html).toContain("Contract to sell · 2BR – 2A");
+  expect(html).not.toContain("Valid government-issued ID");
+  expect(html).not.toContain("waiting AR");
+  // The header carries the status and the place; Details no longer repeats the contact.
+  expect(html).toContain("Partially paid");
+  expect(html).toContain("← Billing");
+  expect(html).not.toContain(">Contact</dt>");
+  expect(html).toContain(">Assigned to</dt>");
 });
 
 it("counts the bill's units and parking in Details, with the address on two lines", async () => {
@@ -354,4 +361,6 @@ it("counts the bill's units and parking in Details, with the address on two line
   expect(html).toContain("1 parking");
   expect(html).not.toContain("+ House improvement");
   expect(html).toContain("Liboron</span>");
+  expect(html).toContain(">Slot P30 · Tower 1<");
+  expect(html).toContain("Catigbian, Bohol, 6343</span>");
 });

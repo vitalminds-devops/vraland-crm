@@ -21,59 +21,59 @@ export const billTabHref = (dealId: string, tab: BillTab) =>
 
 /** The earliest schedule row not yet paid in full, over every unit and parking slot. */
 export function nextDue(
-  sections: readonly { label: string; paid: string; schedule: readonly ScheduleRow[] }[],
+  sections: readonly {
+    id: string;
+    label: string;
+    paid: string;
+    schedule: readonly ScheduleRow[];
+  }[],
   today: string,
 ) {
-  let next: { label: string; dueOn: string; amount: string; overdue: boolean } | null = null;
+  let next: { id: string; label: string; dueOn: string; amount: string } | null = null;
   for (const section of sections) {
     const statuses = scheduleStatuses(section.schedule, section.paid, today);
-    const index = statuses.findIndex((status) => status !== "paid");
-    const row = section.schedule[index];
+    const row = section.schedule[statuses.findIndex((status) => status !== "paid")];
     if (row && (!next || row.dueOn < next.dueOn))
-      next = {
-        label: section.label,
-        dueOn: row.dueOn,
-        amount: row.amount,
-        overdue: statuses[index] === "overdue",
-      };
+      next = { id: section.id, label: section.label, dueOn: row.dueOn, amount: row.amount };
   }
   return next;
 }
 
-/** What is left to do on the bill, each item pointing at the tab that does it. */
-export function billToDo(input: {
-  canCreateBill: boolean;
-  waitingReceipts: number;
+/** "12 days overdue", "Due today" or "Due in 3 days", from two `yyyy-MM-dd` dates. */
+export function dueIn(dueOn: string, today: string) {
+  const days = Math.round((Date.parse(dueOn) - Date.parse(today)) / 86_400_000);
+  const plural = (count: number) => `${count} day${count === 1 ? "" : "s"}`;
+  if (days < 0) return { label: `${plural(-days)} overdue`, overdue: true };
+  return { label: days ? `Due in ${plural(days)}` : "Due today", overdue: false };
+}
+
+/**
+ * The contact's required documents and one signed CTS per bill line, as one list. The contact's
+ * own Contract to sell requirement is left out: the bill asks for it per line.
+ */
+export function requirementItems(
   requirements: readonly {
     id: string;
     documentType: string;
     label: string;
     documentId: string | null;
-  }[];
-  ctsLines: readonly { id: string; label: string; documentId: string | null }[];
-}): { key: string; label: string; tab: BillTab }[] {
+  }[],
+  ctsLines: readonly { id: string; label: string; documentId: string | null }[],
+) {
   return [
-    ...(input.canCreateBill
-      ? [{ key: "bill", label: "Create the bill", tab: "bill" as const }]
-      : []),
-    ...(input.waitingReceipts
-      ? [
-          {
-            key: "ars",
-            label: `Record ${input.waitingReceipts} waiting AR${input.waitingReceipts > 1 ? "s" : ""}`,
-            tab: "payments" as const,
-          },
-        ]
-      : []),
-    ...input.requirements
-      .filter((item) => !item.documentId && item.documentType !== signedCtsType)
-      .map((item) => ({ key: item.id, label: item.label, tab: "documents" as const })),
-    ...input.ctsLines
-      .filter((line) => !line.documentId)
-      .map((line) => ({
-        key: line.id,
-        label: `Signed CTS · ${line.label}`,
-        tab: "documents" as const,
+    ...requirements
+      .filter((item) => item.documentType !== signedCtsType)
+      .map((item) => ({
+        id: item.id,
+        label: item.label,
+        documentId: item.documentId,
+        line: false,
       })),
+    ...ctsLines.map((line) => ({
+      id: line.id,
+      label: `Contract to sell · ${line.label}`,
+      documentId: line.documentId,
+      line: true,
+    })),
   ];
 }

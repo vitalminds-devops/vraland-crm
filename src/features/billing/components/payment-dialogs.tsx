@@ -35,6 +35,7 @@ export function RecordPaymentButton({
   bills,
   pick = "Bill",
   size,
+  variant,
   suggested,
 }: {
   billId?: string;
@@ -51,6 +52,7 @@ export function RecordPaymentButton({
   /** The picker's label: "Bill", or "Unit" when the options are one bill's units. */
   pick?: string;
   size?: ButtonProps["size"];
+  variant?: ButtonProps["variant"];
   /** Amounts to fill in when a payment type is picked: reservation still due, a month, the balance. */
   suggested?: Partial<Record<string, string | null>>;
 }) {
@@ -87,7 +89,7 @@ export function RecordPaymentButton({
         type="button"
         size={size}
         // The icon size sits in table rows, where a filled button would outweigh Open.
-        variant={size === "icon" ? "secondary" : undefined}
+        variant={variant ?? (size === "icon" ? "secondary" : undefined)}
         title={size === "icon" ? "Record payment" : undefined}
         className="gap-2 whitespace-nowrap"
         onClick={() => {

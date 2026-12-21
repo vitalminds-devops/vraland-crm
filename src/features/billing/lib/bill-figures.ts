@@ -99,7 +99,6 @@ export function billFigures(bill: DealBill) {
       ? bill.sections.reduce((sum, section) => sum + monthlyDue(section), 0)
       : (toCents(bill.monthlyAmortization) ?? 0),
     paidPercent,
-    paidLabel: paidPercent > 0 && paidPercent < 1 ? "<1" : String(Math.round(paidPercent)),
     broker: bill.brokerFirstName
       ? `${bill.brokerFirstName} ${bill.brokerLastName}`
       : "No team lead",
@@ -173,13 +172,16 @@ export function detailItems(
   }[],
   label: (unitLabel: string) => string,
 ) {
-  return lines.flatMap((line, index) =>
+  const items = lines.flatMap((line, index) =>
     line.houseImprovement
       ? []
       : [
           {
             key: line.id ?? String(index),
-            label: label(line.unitLabel),
+            // A slot is named as Properties names parking, whatever floor it sits on.
+            label: line.parking
+              ? label(line.unitLabel).replace(/^(Unit|Parking)\s+/i, "Slot ")
+              : label(line.unitLabel),
             kind: line.parking ? ("Parking" as const) : ("Unit" as const),
             houseImprovement:
               !line.parking &&
@@ -188,18 +190,26 @@ export function detailItems(
           },
         ],
   );
+  // Units first, then parking, each in bill order.
+  return [
+    ...items.filter((item) => item.kind === "Unit"),
+    ...items.filter((item) => item.kind === "Parking"),
+  ];
 }
 
 /**
- * An address on up to two lines: street and barangay, then city, province and postal code.
- * shortcut: splits the one saved address text by commas, the last four parts on line two; use
+ * An address on up to two lines: street and barangay, then city, province and postal code, without
+ * the country.
+ * shortcut: splits the one saved address text by commas, the last three parts on line two; use
  * the address fields once the bill keeps them apart.
  */
 export function addressLines(address: string | null | undefined): string[] {
+  // As the CTS does: the country goes without saying.
   const parts = (address ?? "")
+    .replace(/,?\s*Philippines\s*$/i, "")
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  const cut = Math.max(1, parts.length - 4);
+  const cut = Math.max(1, parts.length - 3);
   return [parts.slice(0, cut).join(", "), parts.slice(cut).join(", ")].filter(Boolean);
 }

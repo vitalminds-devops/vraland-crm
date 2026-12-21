@@ -2,7 +2,7 @@ import { Check, Circle } from "lucide-react";
 import Link from "next/link";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
-import { signedCtsType } from "../lib/document-types";
+import { requirementItems } from "../lib/bill-tabs";
 import { SignedCtsUpload } from "./signed-cts-upload";
 
 /**
@@ -30,17 +30,7 @@ export function RequirementsPreview({
   /** Whether the viewer can open documents. */
   canView: boolean;
 }) {
-  const items = [
-    ...requirements
-      .filter((item) => item.documentType !== signedCtsType)
-      .map((item) => ({ ...item, line: false })),
-    ...ctsLines.map((line) => ({
-      id: line.id,
-      label: `Contract to sell · ${line.label}`,
-      documentId: line.documentId,
-      line: true,
-    })),
-  ];
+  const items = requirementItems(requirements, ctsLines);
   const submitted = items.filter((item) => item.documentId).length;
   return (
     <Panel

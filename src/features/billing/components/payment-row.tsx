@@ -33,7 +33,7 @@ export function PaymentRow({
   const label =
     payment.billItemId && sections.find((section) => section.id === payment.billItemId)?.label;
   return (
-    <li className="space-y-1 px-4 py-3">
+    <li className="space-y-1 px-4 py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[15px] font-semibold tabular-nums">{peso(payment.amount)}</p>
         <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">

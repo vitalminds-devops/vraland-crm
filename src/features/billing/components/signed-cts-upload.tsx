@@ -6,23 +6,38 @@ import { useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { notify, notifyLoading } from "@/components/ui/toast";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
+import { uploadRequirementDocument } from "@/features/contacts/actions/requirement.actions";
 import { uploadSignedCts } from "../actions/signed-cts.actions";
 
-/** A bill line's signed CTS: view it, and upload it (the last one moves Reservation to Won). */
+/**
+ * A bill line's signed CTS: view it, and upload it (the last one moves Reservation to Won). With
+ * `requirementId` it uploads that required document of the contact instead.
+ */
 export function SignedCtsUpload({
   dealId,
   billItemId,
   documentId,
   canUpload,
+  requirementId,
 }: {
   dealId: string;
   billItemId: string;
+  requirementId?: string;
   documentId: string | null;
   canUpload: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
+  const name = requirementId ? "Document" : "Signed CTS";
+  const upload = async (file: File) => {
+    if (!requirementId) return uploadSignedCts(dealId, billItemId, file);
+    const form = new FormData();
+    form.set("id", requirementId);
+    form.set("file", file);
+    const result = await uploadRequirementDocument(form);
+    return result.success ? { ...result, data: { message: "Uploaded." } } : result;
+  };
 
   return (
     <div className="flex items-center gap-2">
@@ -44,25 +59,25 @@ export function SignedCtsUpload({
             type="file"
             accept=".pdf,.jpg,.jpeg,.png"
             className="sr-only"
-            aria-label="Signed CTS file"
+            aria-label={`${name} file`}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
               if (!file) return;
               start(async () => {
-                const toastId = notifyLoading("Uploading signed CTS…", "signed-cts");
+                const toastId = notifyLoading(`Uploading ${name.toLowerCase()}…`, billItemId);
                 const fileError = await documentFileError(file, requirementFileTypes);
                 if (fileError) {
-                  notify("Signed CTS not accepted", "error", {
+                  notify(`${name} not accepted`, "error", {
                     id: toastId,
                     description: fileError,
                   });
                   return;
                 }
                 try {
-                  const result = await uploadSignedCts(dealId, billItemId, file);
+                  const result = await upload(file);
                   if (!result.success) {
-                    notify("Signed CTS not uploaded", "error", {
+                    notify(`${name} not uploaded`, "error", {
                       id: toastId,
                       description: result.error.message,
                     });

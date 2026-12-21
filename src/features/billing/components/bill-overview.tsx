@@ -1,74 +1,105 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { DotBadge } from "@/components/ui/dot-badge";
+import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
+import { cn } from "@/lib/utils/cn";
 import type { BillFigures, DealBill } from "../lib/bill-figures";
-import { billTabHref, type billToDo, type nextDue } from "../lib/bill-tabs";
+import { billTabHref, dueIn, type nextDue, type requirementItems } from "../lib/bill-tabs";
 import { calendarDate, peso } from "../lib/format";
 import { BillBalance } from "./bill-balance";
-import { BillPaymentsPanel } from "./bill-payments-panel";
+import { SignedCtsUpload } from "./signed-cts-upload";
 
-/** The bill at a glance: balance, the next payment due, what is left to do, the latest payments. */
+const shown = 4;
+
+/** The bill at a glance: balance, the next payment due, and the requirements still missing. */
 export function BillOverview({
   bill,
   figures,
   next,
-  todo,
+  today,
+  recordNext,
+  requirements,
+  canUploadDocuments,
+  canUploadCts,
 }: {
   bill: DealBill;
   figures: BillFigures;
   next: ReturnType<typeof nextDue>;
-  todo: ReturnType<typeof billToDo>;
+  today: string;
+  /** Record payment for the next due line, when the viewer may. */
+  recordNext: ReactNode;
+  requirements: ReturnType<typeof requirementItems>;
+  canUploadDocuments: boolean;
+  canUploadCts: boolean;
 }) {
+  const due = next && dueIn(next.dueOn, today);
+  const missing = requirements.filter((item) => !item.documentId);
+  const waiting = bill.billId ? bill.waitingReceipts.length : 0;
+  const rowClass = "flex min-h-11 items-center gap-2 px-4 py-2.5";
   return (
     <>
       {bill.billId && <BillBalance bill={bill} figures={figures} />}
-      {next && (
-        <Panel title="Next due" actions={next.overdue && <DotBadge tone="red">Overdue</DotBadge>}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
-            <span className="min-w-0 font-medium">{next.label}</span>
-            <span className="tabular-nums">
-              <span className="text-muted-foreground">{calendarDate(next.dueOn)} · </span>
-              <span className="font-semibold">{peso(next.amount)}</span>
+      {next && due && (
+        <Panel
+          title="Next due"
+          meta={
+            <span className={cn(due.overdue && "font-medium text-red-600 dark:text-red-400")}>
+              {due.label}
             </span>
+          }
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[16px] font-semibold tabular-nums">{peso(next.amount)}</p>
+              <p className="truncate text-[12.5px] text-muted-foreground">
+                {`${next.label} · due ${calendarDate(next.dueOn)}`}
+              </p>
+            </div>
+            {recordNext}
           </div>
         </Panel>
       )}
-      <Panel title="To do" meta={todo.length ? String(todo.length) : undefined} flush>
-        {todo.length ? (
+      {(missing.length > 0 || waiting > 0) && (
+        <Panel
+          title="Requirements"
+          meta={`${requirements.length - missing.length} / ${requirements.length} received`}
+          flush
+        >
           <ul className="divide-y divide-border/40 text-[13px]">
-            {todo.map((item) => (
-              <li key={item.key}>
+            {waiting > 0 && (
+              <li>
                 <Link
-                  href={billTabHref(bill.dealId, item.tab)}
-                  className="flex min-h-11 items-center gap-2 px-4 py-2 hover:bg-muted/50"
+                  href={billTabHref(bill.dealId, "payments")}
+                  className={cn(rowClass, "font-medium text-primary hover:underline")}
                 >
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  Record {waiting} waiting AR{waiting > 1 ? "s" : ""}
                 </Link>
+              </li>
+            )}
+            {missing.slice(0, shown).map((item) => (
+              <li key={item.id} className={rowClass}>
+                <span title={item.label} className="min-w-0 flex-1 truncate">
+                  {item.label}
+                </span>
+                <SignedCtsUpload
+                  dealId={bill.dealId}
+                  billItemId={item.id}
+                  requirementId={item.line ? undefined : item.id}
+                  documentId={null}
+                  canUpload={item.line ? canUploadCts : canUploadDocuments}
+                />
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">
-            Nothing left to do.
-          </p>
-        )}
-      </Panel>
-      <BillPaymentsPanel
-        bill={bill}
-        sections={figures.sections}
-        title="Latest payments"
-        limit={3}
-        more={
-          <Link
-            href={billTabHref(bill.dealId, "payments")}
-            className="block border-t border-border/40 px-4 py-2.5 text-[13px] font-medium text-primary hover:underline"
-          >
-            All payments
-          </Link>
-        }
-      />
+          {missing.length > shown && (
+            <Link
+              href={billTabHref(bill.dealId, "documents")}
+              className="block border-t border-border/40 px-4 py-2.5 text-center text-[13px] font-medium text-primary hover:underline"
+            >
+              Show {missing.length - shown} more
+            </Link>
+          )}
+        </Panel>
+      )}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
@@ -19,10 +20,11 @@ import { billFigures, billQuote, payableSections } from "@/features/billing/lib/
 import {
   billTabHref,
   billTabs,
-  billToDo,
   nextDue,
   parseBillTab,
+  requirementItems,
 } from "@/features/billing/lib/bill-tabs";
+import { billStatusBadge, billStatusText } from "@/features/billing/lib/format";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
@@ -46,7 +48,7 @@ export default async function DealBillingPage({
   if (!canViewBilling(context)) redirect("/forbidden");
   const [{ dealId }, query] = await Promise.all([params, searchParams]);
   const tab = parseBillTab(query.tab);
-  // Documents are loaded only where they show: Documents, and Overview's To do.
+  // Documents are loaded only where they show: Documents, and Overview's Requirements.
   const showsDocuments = tab === "overview" || tab === "documents";
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
@@ -76,13 +78,42 @@ export default async function DealBillingPage({
     balance > 0 &&
     bill.dealStatus !== "lost" &&
     bill.dealStatus !== "cancelled";
+  const payable = payableSections(bill, sections);
+  const pick = !split.parking.length ? "Unit" : split.units.length ? "Unit or parking" : "Parking";
+  const today = manilaToday();
+  const next = nextDue(sections, today);
+  const nextPayable = payable.filter((line) => line.id === next?.id);
 
   return (
     <PageContainer className={`max-w-6xl ${bill.billId ? styles.bill : ""}`}>
-      <div className="print:hidden">
+      {/* The shared header leaves a wide gap under its actions; the tabs sit closer. */}
+      <div className="print:hidden [&>div]:pb-3">
         <PageHeader
           title={figures.leadName}
-          description={`${bill.dealCode} · ${bill.stageName}`}
+          back={
+            <Link href="/billing" className="text-muted-foreground hover:text-foreground">
+              ← Billing
+            </Link>
+          }
+          description={
+            <>
+              {[
+                bill.dealCode,
+                [
+                  bill.developmentName,
+                  bill.propertyTitle !== bill.developmentName && bill.propertyTitle,
+                ]
+                  .filter(Boolean)
+                  .join(", "),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {" · "}
+              <span className={billStatusText[bill.status]}>
+                {billStatusBadge[bill.status].label}
+              </span>
+            </>
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               {canRecord && (
@@ -96,14 +127,8 @@ export default async function DealBillingPage({
                     payments: bill.payments,
                   })}
                   // Each unit and parking slot is paid on its own.
-                  bills={bill.sections.length ? payableSections(bill, sections) : undefined}
-                  pick={
-                    !split.parking.length
-                      ? "Unit"
-                      : split.units.length
-                        ? "Unit or parking"
-                        : "Parking"
-                  }
+                  bills={bill.sections.length ? payable : undefined}
+                  pick={pick}
                 />
               )}
               <BillDocumentsMenu
@@ -119,14 +144,17 @@ export default async function DealBillingPage({
                 }
                 opportunityHref={`/deals/${bill.dealId}`}
               />
-              <BackButton fallbackHref="/billing" label="Back to billing" />
+              {/* Phones only: the app-bar arrow; wider screens have the link above the title. */}
+              <span className="sm:hidden">
+                <BackButton fallbackHref="/billing" label="Back to billing" />
+              </span>
             </div>
           }
         />
       </div>
       {bill.billId && <BillStatement bill={bill} figures={figures} quoted={quoted} />}
 
-      <div className="mt-2 space-y-4 print:hidden">
+      <div className="space-y-3 print:hidden">
         <LinkTabs
           label="Bill"
           tabs={billTabs.map((item) => ({
@@ -135,21 +163,35 @@ export default async function DealBillingPage({
             active: item.id === tab,
           }))}
         />
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-4">
-            {tab === "overview" && (
-              <BillOverview
-                bill={bill}
-                figures={figures}
-                next={nextDue(sections, manilaToday())}
-                todo={billToDo({
-                  canCreateBill: bill.canManage && !bill.billId,
-                  waitingReceipts: bill.billId ? bill.waitingReceipts.length : 0,
-                  requirements,
-                  ctsLines,
-                })}
-              />
-            )}
+        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-3">
+            {tab === "overview" &&
+              (bill.billId ? (
+                <BillOverview
+                  bill={bill}
+                  figures={figures}
+                  next={next}
+                  today={today}
+                  recordNext={
+                    canRecord &&
+                    nextPayable.length > 0 && (
+                      <RecordPaymentButton
+                        variant="secondary"
+                        size="sm"
+                        bills={nextPayable}
+                        pick={pick}
+                      />
+                    )
+                  }
+                  requirements={requirementItems(requirements, ctsLines)}
+                  canUploadDocuments={
+                    bill.canManage && hasPermission(context, "requirements.manage")
+                  }
+                  canUploadCts={bill.canManage && bill.payments.length > 0}
+                />
+              ) : (
+                <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
+              ))}
             {tab === "bill" && (
               <>
                 <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
@@ -202,7 +244,7 @@ export default async function DealBillingPage({
                 </Panel>
               ))}
           </div>
-          <BillDetailsCard bill={bill} figures={figures} />
+          <BillDetailsCard figures={figures} />
         </div>
       </div>
     </PageContainer>

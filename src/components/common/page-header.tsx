@@ -7,10 +7,13 @@ import { HeaderSlotContext } from "./header-slot";
 export function PageHeader({
   title,
   description,
+  back,
   actions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
+  /** A small link above the title on wider screens; phones keep the app-bar arrow. */
+  back?: ReactNode;
   actions?: ReactNode;
 }) {
   const slot = useContext(HeaderSlotContext);
@@ -18,6 +21,7 @@ export function PageHeader({
   const titleBlock = (
     <div className="flex min-w-0 items-center gap-3">
       <div className="min-w-0">
+        {back ? <div className="hidden text-[12px] leading-4 sm:block">{back}</div> : null}
         <h1 className="truncate text-lg sm:text-xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
           {title}
         </h1>

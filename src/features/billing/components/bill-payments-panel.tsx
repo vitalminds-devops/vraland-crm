@@ -1,28 +1,21 @@
-import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
 import type { BillFigures, DealBill } from "../lib/bill-figures";
 import { peso } from "../lib/format";
 import { PaymentRow } from "./payment-row";
 
-/** The bill's payments, newest first; `limit` shows only the latest, with `more` under them. */
+/** The bill's payments, newest first. */
 export function BillPaymentsPanel({
   bill,
   sections,
-  title = "Payments",
-  limit,
-  more,
 }: {
   bill: DealBill;
   sections: BillFigures["sections"];
-  title?: string;
-  limit?: number;
-  more?: ReactNode;
 }) {
   // Payments come oldest first.
-  const newest = [...bill.payments].reverse().slice(0, limit);
+  const newest = [...bill.payments].reverse();
   return (
     <Panel
-      title={title}
+      title="Payments"
       meta={
         bill.payments.length ? (
           <span className="tabular-nums">{peso(bill.paid ?? 0)}</span>
@@ -47,7 +40,6 @@ export function BillPaymentsPanel({
           {bill.billId ? "No payments yet." : "Save the bill first."}
         </p>
       )}
-      {newest.length > 0 && more}
     </Panel>
   );
 }

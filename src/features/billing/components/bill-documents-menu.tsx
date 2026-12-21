@@ -4,7 +4,7 @@ import { Calculator, ExternalLink, FileText, Printer } from "lucide-react";
 import { RowActionsMenu, type MenuItem } from "@/components/ui/row-actions-menu";
 import { printInLightTheme } from "@/lib/utils/print";
 
-/** The bill's documents and links, in one menu so the header stays short. */
+/** The bill's documents and links, in one ⋯ menu so the header keeps one main action. */
 export function BillDocumentsMenu({
   canPrint,
   computationHref,
@@ -23,7 +23,7 @@ export function BillDocumentsMenu({
   return (
     <RowActionsMenu
       ariaLabel="Bill documents"
-      triggerLabel="Documents"
+      className="size-10 border border-input bg-card text-foreground"
       sections={[
         {
           label: "",
