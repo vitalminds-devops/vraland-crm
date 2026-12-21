@@ -260,7 +260,7 @@ export function EditScheduleButton({
               aria-label="MCC"
               className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-3"
             >
-              <span className="text-[12.5px] font-medium">Add MCC to</span>
+              <span className="text-[14px] font-semibold">Add MCC to</span>
               {(
                 [
                   [false, "Monthly"],

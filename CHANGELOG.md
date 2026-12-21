@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- "Add MCC to" in Edit schedule stands out more.
 - Status and type tags across the app, and the bill table's Units, House improvement and Parking headers, are solid colours with white text.
 - The bill form's Unit, Parking and House improvement tags are solid colours.
 - The bill's Documents tab has a progress bar, buyer requirements (missing first) and contracts to sell grouped by unit, with the rest of the units behind Show more.
