@@ -35,9 +35,12 @@ const withoutOutcome = (name: string) =>
 export function StageHistory({
   currentStage,
   changes,
+  limit,
 }: {
   currentStage: string;
   changes: StageChange[];
+  /** Show only the newest few moves; the header still counts them all. */
+  limit?: number;
 }) {
   const kinds = changes.map(stageMove);
   const lasted = timeInPreviousStage(changes);
@@ -66,7 +69,7 @@ export function StageHistory({
       </div>
       <Timeline
         noun={changes.length === 1 ? "change" : "changes"}
-        entries={changes.map((change, index) => {
+        entries={changes.slice(0, limit).map((change, index) => {
           const move = moves[kinds[index]];
           return {
             id: change.id,

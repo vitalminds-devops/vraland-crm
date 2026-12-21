@@ -18,7 +18,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowRightLeft, ChevronDown, Trash2, UserRoundCog, X } from "lucide-react";
+import { ArrowRightLeft, Trash2, UserRoundCog, X } from "lucide-react";
 import { changeDealStage, type DealActionResult } from "../actions/deal.actions";
 import { deleteDeal } from "../actions/deal-delete.actions";
 import {
@@ -29,13 +29,7 @@ import {
   type MoveRole,
   type MoveStage,
 } from "../lib/stage-move";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { ReassignAgentButton } from "./reassign-agent-button";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -171,31 +165,37 @@ export function DealActions({
       )}
       {/* Everything else, as on a property's page: rarely used, so kept behind one button. */}
       {(reassign || canDelete) && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="secondary" className="gap-2">
-              Actions <ChevronDown aria-hidden="true" className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            {reassign && (
-              <DropdownMenuItem onSelect={() => setReassigning(true)} className="min-h-10">
-                <UserRoundCog aria-hidden="true" />
-                Reassign
-              </DropdownMenuItem>
-            )}
-            {reassign && canDelete && <DropdownMenuSeparator />}
-            {canDelete && (
-              <DropdownMenuItem
-                onSelect={() => open("delete")}
-                className="min-h-10 text-destructive focus:text-destructive"
-              >
-                <Trash2 aria-hidden="true" />
-                Delete opportunity
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu
+          ariaLabel="More actions"
+          className="h-9 w-9"
+          sections={[
+            {
+              label: "",
+              items: reassign
+                ? [
+                    {
+                      label: "Reassign",
+                      icon: <UserRoundCog />,
+                      onSelect: () => setReassigning(true),
+                    },
+                  ]
+                : [],
+            },
+            {
+              label: "",
+              items: canDelete
+                ? [
+                    {
+                      label: "Delete opportunity",
+                      icon: <Trash2 />,
+                      onSelect: () => open("delete"),
+                      destructive: true,
+                    },
+                  ]
+                : [],
+            },
+          ]}
+        />
       )}
       {reassign && (
         <ReassignAgentButton
