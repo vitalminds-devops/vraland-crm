@@ -103,7 +103,7 @@ export default async function PaperworkPage({
   );
 
   return (
-    <PageContainer className="max-w-5xl">
+    <PageContainer>
       <PageHeader
         title="Paperwork"
         actions={
