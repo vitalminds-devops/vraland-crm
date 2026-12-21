@@ -18,7 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - Status and type tags across the app, and the bill table's Units, House improvement and Parking headers, are solid colours with white text.
-- The bill's ⋯ menu reads "More", and the bill form's Unit, Parking and House improvement tags are solid colours.
+- The bill form's Unit, Parking and House improvement tags are solid colours.
 - The bill's Documents tab has a progress bar, buyer requirements (missing first) and contracts to sell grouped by unit, with the rest of the units behind Show more.
 - Edit schedule rebuilds the months as you type the count or monthly payment (no Set months button), and a new schedule starts at 30 months.
 - The AR's computation table numbers, names and dates its rows as the computation sheet does (0 Reservation Deposit, 1 Monthly Downpayment + MCC, 09-Jan-27), and adds the month count.
