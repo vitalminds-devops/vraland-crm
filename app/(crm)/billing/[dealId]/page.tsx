@@ -16,7 +16,7 @@ import Image from "next/image";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { paymentTypeTone } from "@/features/billing/lib/payment-tone";
 import { Panel } from "@/components/ui/panel";
@@ -90,9 +90,12 @@ const kindAccent: Record<string, FigureRow["accent"]> = {
   Parking: "sky",
 };
 
-/** A payment's documents, as quiet links. */
-const docLink =
-  "inline-flex min-h-8 items-center gap-1.5 text-[12.5px] text-muted-foreground hover:text-foreground";
+/** A payment's documents (AR, LOI, slip) as small buttons, easy to see and tap. */
+const docLink = buttonVariants({
+  variant: "secondary",
+  size: "sm",
+  className: "h-8 gap-1.5 px-2.5 text-[12.5px]",
+});
 
 export default async function DealBillingPage({ params }: { params: Promise<{ dealId: string }> }) {
   const context = await getAuthorizationContext();
@@ -800,7 +803,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                           <p className="text-[12px] text-muted-foreground">{payment.notes}</p>
                         )}
                         {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           <Link
                             href={mergedReceiptHref(payment, bill.payments)}
                             className={docLink}
