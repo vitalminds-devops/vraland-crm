@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Download, Eye, Plus, Trash2, Upload, X } from "lucide-react";
@@ -23,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify, notifyLoading } from "@/components/ui/toast";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
+import { signedCtsType } from "@/features/billing/lib/document-types";
 import { defaultRequirementStatus, requiredDocumentTypes } from "../lib/contact-options";
 
 type RequirementRow = {
@@ -42,13 +45,19 @@ const missingStyle = "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
 
 export function RequirementChecklist({
   contactId,
-  requirements,
+  requirements: tracked,
   canManage,
+  lineRows = [],
 }: {
   contactId: string;
   requirements: RequirementRow[];
   canManage: boolean;
+  /** Contracts to sell, one per bill line, each with its own upload; they replace the contact's one. */
+  lineRows?: { id: string; label: string; documentId: string | null; action: ReactNode }[];
 }) {
+  const requirements = lineRows.length
+    ? tracked.filter((requirement) => requirement.documentType !== signedCtsType)
+    : tracked;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [showAdd, setShowAdd] = useState(false);
@@ -84,16 +93,15 @@ export function RequirementChecklist({
   };
 
   // A requirement counts as submitted only when a file is attached.
-  const submitted = requirements.filter((r) => r.documentId).length;
-  const notSubmitted = requirements.length - submitted;
+  const submitted = [...requirements, ...lineRows].filter((r) => r.documentId).length;
+  const total = requirements.length + lineRows.length;
+  const notSubmitted = total - submitted;
 
   return (
     <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span className="text-muted-foreground">
-          {requirements.length === 0
-            ? "No documents tracked yet."
-            : `${submitted} of ${requirements.length} submitted`}
+          {total === 0 ? "No documents tracked yet." : `${submitted} of ${total} submitted`}
         </span>
         {notSubmitted > 0 && (
           <span className={`rounded px-2 py-0.5 text-xs ${missingStyle}`}>
@@ -135,7 +143,7 @@ export function RequirementChecklist({
         </p>
       )}
 
-      {requirements.length > 0 && (
+      {total > 0 && (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {requirements.map((requirement) => (
             <li key={requirement.id} className="flex flex-wrap items-center gap-3 p-3">
@@ -211,6 +219,17 @@ export function RequirementChecklist({
                   </Button>
                 </>
               )}
+            </li>
+          ))}
+          {lineRows.map((row) => (
+            <li key={row.id} className="flex flex-wrap items-center gap-3 p-3">
+              <p className="min-w-0 flex-1 truncate text-sm font-medium">{row.label}</p>
+              <span
+                className={`rounded px-2 py-0.5 text-xs ${row.documentId ? submittedStyle : missingStyle}`}
+              >
+                {row.documentId ? "Submitted" : "Not submitted"}
+              </span>
+              {row.action}
             </li>
           ))}
         </ul>

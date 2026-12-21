@@ -5,7 +5,10 @@ import { PageHeader } from "@/components/common/page-header";
 import { RequirementChecklist, cardClass, formatContactName } from "@/features/contacts";
 import { getContact } from "@/features/contacts/queries/contact.queries";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
+import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
+import { getContactCtsLines } from "@/features/billing/queries/signed-cts.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
+import { canManageBilling } from "@/lib/permissions/policy";
 
 export default async function ContactDocumentsPage({
   params,
@@ -16,7 +19,11 @@ export default async function ContactDocumentsPage({
   const context = await requirePagePermission("requirements.view");
   const data = await getContact(id);
   if (!data) notFound();
-  const requirements = await listContactRequirements(id);
+  const [requirements, ctsLines] = await Promise.all([
+    listContactRequirements(id),
+    getContactCtsLines(id),
+  ]);
+  const canView = context.permissions.has("documents.view");
   return (
     <PageContainer>
       <PageHeader
@@ -29,6 +36,19 @@ export default async function ContactDocumentsPage({
           contactId={id}
           requirements={requirements}
           canManage={context.permissions.has("requirements.manage")}
+          lineRows={ctsLines.map((line) => ({
+            id: line.id,
+            label: `Contract to sell · ${line.label}`,
+            documentId: line.documentId,
+            action: (
+              <SignedCtsUpload
+                dealId={line.dealId}
+                billItemId={line.id}
+                documentId={canView ? line.documentId : null}
+                canUpload={canManageBilling(context)}
+              />
+            ),
+          }))}
         />
       </section>
     </PageContainer>
