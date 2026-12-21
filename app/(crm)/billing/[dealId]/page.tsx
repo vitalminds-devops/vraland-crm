@@ -1,11 +1,8 @@
 import Link from "next/link";
 import {
-  ExternalLink,
   type LucideIcon,
-  Calculator,
   FileText,
   FileCheck2,
-  Plus,
   Paperclip,
   UserRound,
   Building2,
@@ -19,7 +16,7 @@ import Image from "next/image";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { paymentTypeTone } from "@/features/billing/lib/payment-tone";
 import { Panel } from "@/components/ui/panel";
@@ -29,7 +26,6 @@ import { WaitingReceipts } from "@/features/billing/components/waiting-receipts"
 import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
 import { AssignPaymentSelect } from "@/features/billing/components/assign-payment-select";
 import { PaymentSchedulePanel } from "@/features/billing/components/payment-schedule-panel";
-import { PrintButton } from "@/components/common/print-button";
 import {
   RecordPaymentButton,
   RemovePaymentButton,
@@ -46,6 +42,7 @@ import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
+import { BillDocumentsMenu } from "@/features/billing/components/bill-documents-menu";
 import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
@@ -93,14 +90,9 @@ const kindAccent: Record<string, FigureRow["accent"]> = {
   Parking: "sky",
 };
 
-/** A payment's documents: quiet links, with Generate CTS as the one button. */
+/** A payment's documents, as quiet links. */
 const docLink =
   "inline-flex min-h-8 items-center gap-1.5 text-[12.5px] text-muted-foreground hover:text-foreground";
-const docButton = buttonVariants({
-  variant: "secondary",
-  size: "sm",
-  className: "h-8 gap-1.5 px-2.5 text-[12.5px]",
-});
 
 export default async function DealBillingPage({ params }: { params: Promise<{ dealId: string }> }) {
   const context = await getAuthorizationContext();
@@ -223,6 +215,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
     bill.dealStatus === "open" && <ChangeUnitsButton dealId={bill.dealId} />;
   // Payments come oldest first.
   const latestPayment = bill.payments.at(-1);
+  const latestCtsLine = cts?.lines.find((line) => line.id === latestPayment?.billItemId)?.id;
   const latestReservation = bill.payments.findLast(
     (payment) => payment.classification === "reservation",
   );
@@ -388,42 +381,28 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   }
                 />
               )}
-              {bill.billId && <PrintButton label="Print bill" />}
-              {bill.billId && (
+              <BillDocumentsMenu
+                canPrint={Boolean(bill.billId)}
+                computationHref={bill.billId ? `/billing/${bill.dealId}/computation` : undefined}
+                // The latest AR and LOI, with the lines paid with them that day merged in.
+                arHref={latestPayment && mergedReceiptHref(latestPayment, bill.payments)}
+                loiHref={
+                  latestReservation && mergedReceiptHref(latestReservation, bill.payments, "loi")
+                }
+                opportunityHref={`/deals/${bill.dealId}`}
+              />
+              {/* Opens on the latest payment's line; the CTS page picks the others. */}
+              {cts?.lines.length ? (
                 <ButtonLink
-                  href={`/billing/${bill.dealId}/computation`}
+                  href={`/deals/${bill.dealId}/cts${latestCtsLine ? `?line=${latestCtsLine}` : ""}`}
                   variant="secondary"
                   className="gap-2"
-                >
-                  <Calculator aria-hidden="true" className="size-4" />
-                  Computation sheet
-                </ButtonLink>
-              )}
-              {/* The latest AR and LOI, with the lines paid with them that day merged in. */}
-              {latestPayment && (
-                <ButtonLink
-                  href={mergedReceiptHref(latestPayment, bill.payments)}
-                  variant="secondary"
-                  className="gap-2"
-                >
-                  <FileText aria-hidden="true" className="size-4" />
-                  AR
-                </ButtonLink>
-              )}
-              {latestReservation && (
-                <ButtonLink
-                  href={mergedReceiptHref(latestReservation, bill.payments, "loi")}
-                  variant="secondary"
-                  className="gap-2"
+                  prefetch={false}
                 >
                   <FileText aria-hidden="true" className="size-4" />
-                  LOI
+                  CTS
                 </ButtonLink>
-              )}
-              <ButtonLink href={`/deals/${bill.dealId}`} variant="secondary" className="gap-2">
-                <ExternalLink aria-hidden="true" className="size-4" />
-                View opportunity
-              </ButtonLink>
+              ) : null}
               <BackButton fallbackHref="/billing" label="Back to billing" />
             </div>
           }
@@ -773,7 +752,6 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                 <ul className="divide-y divide-border/40">
                   {/* Newest first, so the latest payment is on top. */}
                   {[...bill.payments].reverse().map((payment) => {
-                    const ctsLine = cts?.lines.find((line) => line.id === payment.billItemId);
                     const label = payment.billItemId && sectionLabel.get(payment.billItemId);
                     return (
                       <li key={payment.id} className="space-y-1 px-4 py-3">
@@ -845,28 +823,6 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                               Slip
                             </a>
                           )}
-                          {ctsLine ? (
-                            <Link
-                              href={`/deals/${bill.dealId}/cts?line=${ctsLine.id}`}
-                              className={docButton}
-                              prefetch={false}
-                              title="Generate from this line's current bill values and payment schedule"
-                            >
-                              <Plus aria-hidden="true" className="size-3.5" />
-                              <span className="sr-only">Generate </span>CTS
-                            </Link>
-                          ) : cts?.lines.length ? (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              className={docButton}
-                              disabled
-                              title="Assign this payment to an eligible bill line first"
-                            >
-                              <Plus aria-hidden="true" className="size-3.5" />
-                              <span className="sr-only">Generate </span>CTS
-                            </Button>
-                          ) : null}
                           {bill.canManage && (
                             <span className="ml-auto">
                               <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />

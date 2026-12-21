@@ -183,7 +183,8 @@ it("shows saved totals, payment history and edit controls without a create form"
   const html = await render();
   for (const text of [
     "Balance due",
-    "Print bill",
+    // Print bill and the other documents sit in the Documents menu.
+    "Documents",
     "VRA Land Inc.",
     "Billing statement",
     "Payment history",
@@ -209,7 +210,7 @@ it("lets billing viewers print the branded statement without editing controls", 
   fixture.saved = true;
   fixture.canManage = false;
   const html = await render();
-  expect(html).toContain("Print bill");
+  expect(html).toContain("Documents");
   expect(html).toContain("Billing statement");
   expect(html).toContain("INV-2026-001");
   expect(html).not.toContain("Edit bill");
@@ -231,11 +232,12 @@ it("shows a payment from before units were billed apart as Not assigned, to assi
   const html = await render();
   expect(html).toContain("Not assigned");
   expect(html).toContain("Assign to unit");
+  // Not assigned to a line: the CTS opens on its first line, to pick there.
   expect(html).not.toContain('href="/deals/deal/cts?line=');
-  expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Generate <\/span>CTS/);
+  expect(html).toContain('href="/deals/deal/cts"');
 });
 
-it("opens the payment's own unit or parking CTS using the live generator", async () => {
+it("opens the CTS from the header on the latest payment's unit or parking", async () => {
   fixture.saved = true;
   expect(await render()).toContain('href="/deals/deal/cts?line=line-2A"');
   fixture.parkingOnly = true;
@@ -247,10 +249,10 @@ it("opens the payment's own unit or parking CTS using the live generator", async
 it("hides payment CTS generation when unavailable or without deal access", async () => {
   fixture.saved = true;
   fixture.ctsReady = false;
-  expect(await render()).not.toContain("Generate </span>CTS");
+  expect(await render()).not.toContain('href="/deals/deal/cts');
   fixture.ctsReady = true;
   fixture.canViewDeals = false;
-  expect(await render()).not.toContain("Generate </span>CTS");
+  expect(await render()).not.toContain('href="/deals/deal/cts');
 });
 
 it("names a parking-only bill Parking and prints no Units ₱0.00", async () => {

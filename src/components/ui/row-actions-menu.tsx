@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
+import { ChevronDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,6 +37,8 @@ export type RowActionsMenuProps = {
   sections: MenuSection[];
   align?: "start" | "center" | "end" | undefined;
   className?: string;
+  /** A labelled button (for a page header) instead of the ⋯ icon. */
+  triggerLabel?: string;
 };
 
 export function RowActionsMenu({
@@ -44,23 +46,31 @@ export function RowActionsMenu({
   sections,
   align = "end",
   className,
+  triggerLabel,
 }: RowActionsMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={ariaLabel}
-          onClick={(event) => event.stopPropagation()}
-          className={cn(
-            "inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
-            className,
-          )}
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </Button>
+        {triggerLabel ? (
+          <Button type="button" variant="secondary" className={cn("gap-2", className)}>
+            {triggerLabel}
+            <ChevronDown aria-hidden="true" className="size-4" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={ariaLabel}
+            onClick={(event) => event.stopPropagation()}
+            className={cn(
+              "inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
+              className,
+            )}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
