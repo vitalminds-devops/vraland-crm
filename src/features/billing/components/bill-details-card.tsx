@@ -1,49 +1,39 @@
 import Link from "next/link";
-import { type LucideIcon, Building2, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { Panel } from "@/components/ui/panel";
-import { cn } from "@/lib/utils/cn";
 import type { BillFigures, DealBill } from "../lib/bill-figures";
 
-/** Each kind's tag in Details, coloured as Edit bill tags its lines. */
-const kindTag = {
-  Unit: "bg-primary/10 text-primary",
-  "House improvement": "bg-amber-500/10 text-amber-800 dark:text-amber-300",
-  Parking: "bg-sky-500/10 text-sky-800 dark:text-sky-300",
-} as const;
-
-/** One detail: a small icon and label, the value under it. */
+/** One detail: a fixed label column, so values line up; label over value on a phone. */
 function Detail({
-  icon: Icon,
   label,
+  hint,
   children,
 }: {
-  icon: LucideIcon;
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="px-4 py-3">
-      <dt className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-        <Icon aria-hidden="true" className="size-3.5" />
+    <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:gap-3">
+      <dt className="shrink-0 text-muted-foreground sm:w-32">
         {label}
+        {hint && <span className="block text-[12px]">{hint}</span>}
       </dt>
-      <dd className="mt-1 font-medium break-words">{children}</dd>
+      <dd className="min-w-0 flex-1 break-words">{children}</dd>
     </div>
   );
 }
 
 /** Who and what the bill is for. */
 export function BillDetailsCard({ bill, figures }: { bill: DealBill; figures: BillFigures }) {
-  const { leadName, items, unitLabel, address } = figures;
+  const { leadName, items, unitLabel, addressLines } = figures;
   return (
     <Panel title="Details" flush>
-      {/* Label over value, so long names and addresses read left to right. */}
       <dl className="divide-y divide-border/40 text-[13px]">
-        <Detail icon={UserRound} label="Contact">
+        <Detail label="Contact">
           {bill.contactId ? (
             <Link
               href={`/contacts/${bill.contactId}`}
-              className="hover:text-primary hover:underline"
+              className="font-medium underline underline-offset-2 hover:text-primary"
             >
               {leadName}
             </Link>
@@ -52,44 +42,46 @@ export function BillDetailsCard({ bill, figures }: { bill: DealBill; figures: Bi
           )}
         </Detail>
         {(bill.propertyTitle || bill.developmentName) && (
-          <Detail icon={Building2} label="Development">
-            {bill.developmentName}
+          <Detail label="Development">
+            <span className="font-medium">{bill.developmentName}</span>
             {bill.propertyTitle && bill.propertyTitle !== bill.developmentName && (
-              <span className="block text-[12.5px] font-normal text-muted-foreground">
-                {bill.propertyTitle}
-              </span>
+              <span className="block text-muted-foreground">{bill.propertyTitle}</span>
             )}
           </Detail>
         )}
         {(items.length > 0 || unitLabel) && (
-          <Detail icon={LayoutGrid} label={figures.itemsHeading}>
+          <Detail label={figures.itemsHeading} hint={figures.itemsCount || undefined}>
             {items.length ? (
-              <ul className="grid gap-1.5">
+              <ul className="divide-y divide-border/40">
                 {items.map((item) => (
-                  <li key={item.key} className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[11.5px] font-medium",
-                        kindTag[item.kind],
-                      )}
-                    >
-                      {item.kind}
-                    </span>
-                    <span>{item.label}</span>
+                  <li key={item.key} className="py-1.5 first:pt-0 last:pb-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 font-semibold">{item.label}</span>
+                      <span className="shrink-0 text-[12px] text-muted-foreground">
+                        {item.kind}
+                      </span>
+                    </div>
+                    {item.houseImprovement && (
+                      <span className="block text-[12px] text-muted-foreground">
+                        + House improvement
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
             ) : (
-              unitLabel
+              <span className="whitespace-pre-line">{unitLabel}</span>
             )}
           </Detail>
         )}
-        <Detail icon={Users} label="Team lead">
-          {figures.broker}
-        </Detail>
-        {address && (
-          <Detail icon={MapPin} label="Address">
-            {address}
+        <Detail label="Team lead">{figures.broker}</Detail>
+        {addressLines.length > 0 && (
+          <Detail label="Address">
+            {addressLines.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
           </Detail>
         )}
       </dl>

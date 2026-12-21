@@ -41,21 +41,18 @@ export function billFigures(bill: DealBill) {
       .split(" · ")
       .filter((part) => part && part !== bill.developmentName)
       .join(" · ");
-  const items = bill.lines.map((line, index) => {
-    const kind = line.houseImprovement ? "House improvement" : line.parking ? "Parking" : "Unit";
-    const label =
-      line.unitLabel
-        .split(" · ")
-        .filter(
-          (part) =>
-            part &&
-            part !== bill.developmentName &&
-            part !== bill.propertyTitle &&
-            part !== "House improvement",
-        )
-        .join(" · ") || line.unitLabel;
-    return { key: line.id ?? String(index), kind, label } as const;
-  });
+  const strip = (label: string) =>
+    label
+      .split(" · ")
+      .filter(
+        (part) =>
+          part &&
+          part !== bill.developmentName &&
+          part !== bill.propertyTitle &&
+          part !== "House improvement",
+      )
+      .join(" · ") || label;
+  const items = detailItems(bill.lines, strip);
   // Named by what the bill sells, so parking alone never reads "Unit".
   const hasUnits = split.units.length > 0 || (!bill.lines.length && Boolean(bill.unitCode));
   const hasParkingLines = split.parking.length > 0 || Number(bill.parkingAmount) > 0;
@@ -79,6 +76,16 @@ export function billFigures(bill: DealBill) {
     // Each line's own MCC rate (as VAT shows its rates), not the total over the whole price.
     miscRate: miscRates(bill.lines),
     address: applicant.completeAddress,
+    addressLines: addressLines(applicant.completeAddress),
+    itemsCount: [
+      items.filter((item) => item.kind === "Unit").length,
+      items.filter((item) => item.kind === "Parking").length,
+    ]
+      .map((count, index) =>
+        count ? (index ? `${count} parking` : `${count} unit${count > 1 ? "s" : ""}`) : "",
+      )
+      .filter(Boolean)
+      .join(" · "),
     shortLabel,
     // The bill's units, one per line, or the deal's own unit before a bill exists.
     unitLabel:
@@ -150,4 +157,49 @@ export function payableSections(bill: DealBill, sections: BillFigures["sections"
       },
     ];
   });
+}
+
+/**
+ * Each unit and parking slot in bill order, a unit marked when the bill has a House improvement
+ * line for it. House improvement lines are not items of their own.
+ */
+export function detailItems(
+  lines: readonly {
+    id?: string;
+    unitLabel: string;
+    unitId?: string | null;
+    parking?: boolean;
+    houseImprovement?: boolean;
+  }[],
+  label: (unitLabel: string) => string,
+) {
+  return lines.flatMap((line, index) =>
+    line.houseImprovement
+      ? []
+      : [
+          {
+            key: line.id ?? String(index),
+            label: label(line.unitLabel),
+            kind: line.parking ? ("Parking" as const) : ("Unit" as const),
+            houseImprovement:
+              !line.parking &&
+              Boolean(line.unitId) &&
+              lines.some((other) => other.houseImprovement && other.unitId === line.unitId),
+          },
+        ],
+  );
+}
+
+/**
+ * An address on up to two lines: street and barangay, then city, province and postal code.
+ * shortcut: splits the one saved address text by commas, the last four parts on line two; use
+ * the address fields once the bill keeps them apart.
+ */
+export function addressLines(address: string | null | undefined): string[] {
+  const parts = (address ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const cut = Math.max(1, parts.length - 4);
+  return [parts.slice(0, cut).join(", "), parts.slice(cut).join(", ")].filter(Boolean);
 }

@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The bill is split into tabs: Overview, Bill, Schedule, Payments and Documents. Overview shows the balance, the next payment due and what is left to do.
+- The bill's Details lists each unit and parking slot, with its House improvement, plus the contact's address.
 - Calendar events, document requirements, campaigns, follow-ups, email and SMS templates, developments and unit types are archived instead of deleted. Archived developments have their own page, marketing lists have Show archived, and a contact's Documents lists archived requirements, each with Restore.
 - A payment's AR, LOI and slip on the bill are small buttons again, easier to see and tap.
 - The bill's header is shorter: Print bill, Computation sheet, AR, CTS and View opportunity are in one Documents menu instead of one button per payment; LOI is on each reservation payment.

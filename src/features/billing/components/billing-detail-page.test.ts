@@ -345,3 +345,13 @@ it("lists on Overview what is left: missing documents, signed CTS and the next p
   expect(html).toContain("Latest payments");
   expect(html).toContain("All payments");
 });
+
+it("counts the bill's units and parking in Details, with the address on two lines", async () => {
+  fixture.saved = true;
+  expect(await render()).toContain("5 units");
+  fixture.parkingOnly = true;
+  const html = await render();
+  expect(html).toContain("1 parking");
+  expect(html).not.toContain("+ House improvement");
+  expect(html).toContain("Liboron</span>");
+});
