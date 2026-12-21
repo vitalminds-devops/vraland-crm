@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.61.3] - 2026-12-21
+
 ### Changed
 - The Billing list shows who each opportunity is assigned to, and drops the per-row record payment button (record it from the bill).
 
