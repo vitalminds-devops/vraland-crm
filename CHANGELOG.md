@@ -8,7 +8,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Every required document on the bill's Documents tab has an Upload button, not only the contracts to sell.
 - The bill's Overview shows the quoted terms instead of the requirements, which stay on the Documents tab.
-
 - Each payment on a bill has a Generate CTS button for its own unit or parking.
 - The AR template can add a computation table (price, miscellaneous charges and total per payment), like the CTS.
 - The bill lists the contact's required documents, checked once submitted.
