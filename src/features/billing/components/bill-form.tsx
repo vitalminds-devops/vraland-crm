@@ -24,9 +24,9 @@ const fieldClass = "grid min-w-0 content-start gap-1.5";
 const labelClass = "text-[12.5px] text-muted-foreground";
 /** Each kind of line keeps one colour, so a long bill scans at a glance. */
 const kindTone = {
-  Unit: "bg-primary/10 text-primary",
-  Parking: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  "House improvement": "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  Unit: "bg-primary text-primary-foreground",
+  Parking: "bg-sky-700 text-white",
+  "House improvement": "bg-orange-600 text-white",
 } as const;
 
 const emptyLine: BillLine = { unitLabel: "", unitPrice: "", miscellaneousFee: "", vatRate: "0" };

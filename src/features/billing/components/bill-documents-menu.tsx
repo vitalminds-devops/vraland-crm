@@ -21,7 +21,8 @@ export function BillDocumentsMenu({
   return (
     <RowActionsMenu
       ariaLabel="Bill documents"
-      className="size-10 border border-input bg-card text-foreground"
+      label="More"
+      className="h-10 w-auto gap-2 border border-input bg-card px-3 text-sm font-medium text-foreground"
       sections={[
         {
           label: "",

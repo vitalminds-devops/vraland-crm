@@ -37,6 +37,8 @@ export type RowActionsMenuProps = {
   sections: MenuSection[];
   align?: "start" | "center" | "end" | undefined;
   className?: string;
+  /** Text beside the ⋯, for a menu that needs a name (for example "More"). */
+  label?: string;
 };
 
 export function RowActionsMenu({
@@ -44,6 +46,7 @@ export function RowActionsMenu({
   sections,
   align = "end",
   className,
+  label,
 }: RowActionsMenuProps) {
   return (
     <DropdownMenu>
@@ -60,6 +63,7 @@ export function RowActionsMenu({
           )}
         >
           <MoreHorizontal className="h-4 w-4" />
+          {label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
