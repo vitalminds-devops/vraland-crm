@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
-- A printed computation sheet shows its column headings once, at the top of the schedule, not again on each page.
+- A printed computation sheet and the AR's payment schedule show their column headings once, at the top of the schedule, not again on each page.
 
 ## [0.62.1] - 2026-12-21
 

@@ -24,8 +24,8 @@ const cell = (text: string, index: number, { bold, fill, line }: RowStyle) =>
     bold ? "<w:b/>" : ""
   }<w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p></w:tc>`;
 
-const tableRow = (cells: readonly string[], style: RowStyle = {}, header = false) =>
-  `<w:tr><w:trPr><w:cantSplit/>${header ? "<w:tblHeader/>" : ""}</w:trPr>${cells
+const tableRow = (cells: readonly string[], style: RowStyle = {}) =>
+  `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells
     .map((text, index) => cell(text, index, style))
     .join("")}</w:tr>`;
 
@@ -83,9 +83,7 @@ export function appendScheduleTable(
     .map((width) => `<w:gridCol w:w="${width}"/>`)
     .join("")}</w:tblGrid>${tableRow(
     ["", months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT", "DUE DATE", "AMOUNT", "MCC", "TOTAL"],
-    // Repeats on each page the table runs onto.
     { bold: true, fill: "DBE8FB", line: "bottom" },
-    true,
   )}${rows
     .map((row) => tableRow([row.no, row.label, row.due, row.amount, row.misc, row.total].map(text)))
     .join("")}${tableRow(
