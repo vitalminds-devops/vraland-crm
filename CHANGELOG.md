@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - An opportunity moves to CTS Signed - Won only once every bill line's signed CTS is uploaded.
+- The bill's Documents rows keep one height, and the AR's computation table uses the computation sheet's own split.
 
 ## [0.60.6] - 2026-12-17
 

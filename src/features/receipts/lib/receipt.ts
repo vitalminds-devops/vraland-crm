@@ -1,5 +1,5 @@
 import { amount } from "@/features/billing/lib/format";
-import { spreadMisc } from "@/features/billing/lib/computation-sheet";
+import { computationSheet } from "@/features/billing/lib/computation-sheet";
 import { unitsWithType } from "@/features/properties/lib/unit-codes";
 import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
 import { toAmount, toCents } from "@/lib/utils/money";
@@ -134,12 +134,13 @@ export function receiptSchedule(input: {
   misc: string;
   miscOnBalance: boolean;
 }) {
-  const spread = spreadMisc(input.rows, toCents(input.misc), input.miscOnBalance);
-  const parts = input.rows.map((row, index) => {
-    const total = toCents(row.amount);
-    const misc = Math.min(total, spread[index]);
-    return { label: row.label, due: longDate(row.dueOn), price: total - misc, misc, total };
-  });
+  // The sheet's own split, so the AR and the computation sheet never disagree.
+  const parts = computationSheet({
+    lines: [{ unitPrice: "0", miscellaneousFee: input.misc }],
+    reservationDiscount: null,
+    schedule: input.rows,
+    miscOnBalance: input.miscOnBalance,
+  }).rows.map((row) => ({ ...row, due: longDate(row.dueOn) }));
   const sum = (key: "price" | "misc" | "total") =>
     parts.length ? amount(parts.reduce((all, part) => all + part[key], 0) / 100) : "";
   return {

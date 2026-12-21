@@ -59,13 +59,17 @@ export function RequirementsPreview({
     >
       <ul className="divide-y divide-border/40 text-[13px]">
         {items.map((item) => (
-          <li key={item.id} className="flex items-center gap-2.5 px-4 py-2.5">
+          <li key={item.id} className="flex min-h-12 items-center gap-2.5 px-4 py-2">
             {item.documentId ? (
-              <Check aria-hidden="true" className="size-4 shrink-0 text-emerald-600" />
+              <Check
+                aria-hidden="true"
+                className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+              />
             ) : (
               <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/50" />
             )}
             <span
+              title={item.label}
               className={cn("min-w-0 flex-1 truncate", !item.documentId && "text-muted-foreground")}
             >
               {item.label}
