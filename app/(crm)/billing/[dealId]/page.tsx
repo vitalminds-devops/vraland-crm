@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
+import { LinkTabs } from "@/components/common/link-tabs";
 import { PageHeader } from "@/components/common/page-header";
+import { Panel } from "@/components/ui/panel";
 import { BillBalance } from "@/features/billing/components/bill-balance";
 import { BillDetailsCard } from "@/features/billing/components/bill-details-card";
 import { BillDocumentsMenu } from "@/features/billing/components/bill-documents-menu";
@@ -14,6 +16,7 @@ import { PaymentSchedulePanel } from "@/features/billing/components/payment-sche
 import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
 import { WaitingReceipts } from "@/features/billing/components/waiting-receipts";
 import { billFigures, billQuote, payableSections } from "@/features/billing/lib/bill-figures";
+import { billTabHref, billTabs, parseBillTab } from "@/features/billing/lib/bill-tabs";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
@@ -24,17 +27,26 @@ import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 
-export default async function DealBillingPage({ params }: { params: Promise<{ dealId: string }> }) {
+export default async function DealBillingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ dealId: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
   if (!canViewBilling(context)) redirect("/forbidden");
-  const { dealId } = await params;
+  const [{ dealId }, query] = await Promise.all([params, searchParams]);
+  const tab = parseBillTab(query.tab);
+  // Documents are loaded only where they show: Documents, and Overview's To do.
+  const showsDocuments = tab === "overview" || tab === "documents";
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
   const [cts, ctsLines, requirements] = await Promise.all([
     bill.payments.length && hasPermission(context, "deals.view") ? getDealCtsHeader(dealId) : null,
-    getSignedCtsLines(dealId),
-    bill.contactId && hasPermission(context, "requirements.view")
+    showsDocuments ? getSignedCtsLines(dealId) : [],
+    showsDocuments && bill.contactId && hasPermission(context, "requirements.view")
       ? listContactRequirements(bill.contactId)
       : [],
   ]);
@@ -114,42 +126,70 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
       {bill.billId && <BillStatement bill={bill} figures={figures} quoted={quoted} />}
 
       <div className="mt-2 space-y-4 print:hidden">
-        {bill.billId && <BillBalance bill={bill} figures={figures} />}
-
+        <LinkTabs
+          label="Bill"
+          tabs={billTabs.map((item) => ({
+            href: billTabHref(bill.dealId, item.id),
+            label: item.label,
+            active: item.id === tab,
+          }))}
+        />
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
-            <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
-            {sections.map((section) => (
-              <PaymentSchedulePanel
-                key={section.id}
-                dealId={bill.dealId}
-                section={section}
-                canManage={bill.canManage}
-              />
-            ))}
-          </div>
-
-          <div className="min-w-0 space-y-4">
-            {bill.waitingReceipts.length > 0 && (
-              <WaitingReceipts
-                receipts={bill.waitingReceipts}
-                canRecord={bill.canManage && Boolean(bill.billId)}
-              />
+            {tab === "overview" && bill.billId && <BillBalance bill={bill} figures={figures} />}
+            {tab === "bill" && (
+              <>
+                <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
+                {quoted && <QuotedTermsPanel quoted={quoted} />}
+              </>
             )}
-            <BillPaymentsPanel bill={bill} sections={sections} />
-            {quoted && <QuotedTermsPanel quoted={quoted} />}
-            {(requirements.length > 0 || ctsLines.length > 0) && (
-              <RequirementsPreview
-                contactId={bill.contactId}
-                dealId={bill.dealId}
-                requirements={requirements}
-                ctsLines={ctsLines}
-                canUpload={bill.canManage && bill.payments.length > 0}
-                canView={hasPermission(context, "documents.view")}
-              />
+            {tab === "schedule" &&
+              (sections.length ? (
+                sections.map((section) => (
+                  <PaymentSchedulePanel
+                    key={section.id}
+                    dealId={bill.dealId}
+                    section={section}
+                    canManage={bill.canManage}
+                  />
+                ))
+              ) : (
+                <Panel title="Schedule">
+                  <p className="text-center text-[13px] text-muted-foreground">
+                    {bill.billId ? "No payments scheduled." : "Save the bill first."}
+                  </p>
+                </Panel>
+              ))}
+            {tab === "payments" && (
+              <>
+                {bill.waitingReceipts.length > 0 && (
+                  <WaitingReceipts
+                    receipts={bill.waitingReceipts}
+                    canRecord={bill.canManage && Boolean(bill.billId)}
+                  />
+                )}
+                <BillPaymentsPanel bill={bill} sections={sections} />
+              </>
             )}
-            <BillDetailsCard bill={bill} figures={figures} />
+            {tab === "documents" &&
+              (requirements.length > 0 || ctsLines.length > 0 ? (
+                <RequirementsPreview
+                  contactId={bill.contactId}
+                  dealId={bill.dealId}
+                  requirements={requirements}
+                  ctsLines={ctsLines}
+                  canUpload={bill.canManage && bill.payments.length > 0}
+                  canView={hasPermission(context, "documents.view")}
+                />
+              ) : (
+                <Panel title="Documents">
+                  <p className="text-center text-[13px] text-muted-foreground">
+                    No documents required.
+                  </p>
+                </Panel>
+              ))}
           </div>
+          <BillDetailsCard bill={bill} figures={figures} />
         </div>
       </div>
     </PageContainer>

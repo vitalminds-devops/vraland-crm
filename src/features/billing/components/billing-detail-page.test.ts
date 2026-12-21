@@ -162,14 +162,18 @@ beforeEach(() => {
   fixture.ctsReady = true;
   fixture.dealStatus = "open";
 });
-async function render() {
+async function render(tab?: string) {
   return renderToStaticMarkup(
-    await DealBillingPage({ params: Promise.resolve({ dealId: "deal" }) }),
+    await DealBillingPage({
+      params: Promise.resolve({ dealId: "deal" }),
+      searchParams: Promise.resolve({ tab }),
+    }),
   );
 }
 
 it("puts per-unit prices and fees before expandable applicant details on bill creation", async () => {
-  const html = await render();
+  expect(await render("payments")).toContain("Save the bill first.");
+  const html = await render("bill");
   expect(html.indexOf("Bill items")).toBeLessThan(html.indexOf("Review applicant details"));
   // One label per line; each line names its kind.
   expect(html.match(/Miscellaneous fee \(₱\)/g)).toHaveLength(5);
@@ -179,7 +183,6 @@ it("puts per-unit prices and fees before expandable applicant details on bill cr
   // Quoted terms is a table: each item's price, reservation and monthly amount.
   expect(html).toContain('aria-label="Quoted terms"');
   expect(html).toMatch(/role="columnheader"[^>]*>Monthly</);
-  expect(html).toContain("Save the bill first.");
   expect(html).toContain('value="DOE"');
   expect(html).toMatch(/<details[^>]*><summary/);
   expect(html).not.toMatch(/<details[^>]*\bopen/);
@@ -191,6 +194,13 @@ it("puts per-unit prices and fees before expandable applicant details on bill cr
 it("shows saved totals, payment history and edit controls without a create form", async () => {
   fixture.saved = true;
   const html = await render();
+  expect(await render("bill")).toContain("Edit bill");
+  const payments = await render("payments");
+  expect(payments).toContain("Invoice no. INV-2026-001");
+  expect(payments).toContain("Unit 2A · Tower 1");
+  const schedule = await render("schedule");
+  for (const text of ["Paid ₱1,250,000.00 of ₱2,000,000.00", "Edit schedule", "Overdue"])
+    expect(schedule).toContain(text);
   for (const text of [
     "Balance due",
     // Print bill and the other documents sit in the Documents menu.
@@ -200,17 +210,11 @@ it("shows saved totals, payment history and edit controls without a create form"
     "Payment history",
     "Remaining balance",
     "₱8,750,000.00",
-    "Edit bill",
     "Record payment",
-    "Invoice no. INV-2026-001",
-    "Unit 2A · Tower 1",
-    "Paid ₱1,250,000.00 of ₱2,000,000.00",
-    "Edit schedule",
-    "Overdue",
   ])
     expect(html).toContain(text);
-  expect(html).not.toContain("Create bill");
-  expect(html).not.toContain("Save bill");
+  expect(await render("bill")).not.toContain("Create bill");
+  expect(await render("bill")).not.toContain("Save bill");
   expect(html).toContain('alt="VRA Land logo"');
   expect(html).toContain('src="/images/vra_logo.png"');
   expect(html).toContain('aria-label="Printable billing statement"');
@@ -223,14 +227,14 @@ it("lets billing viewers print the branded statement without editing controls", 
   expect(html).toContain("Documents");
   expect(html).toContain("Billing statement");
   expect(html).toContain("INV-2026-001");
-  expect(html).not.toContain("Edit bill");
-  expect(html).not.toContain("Edit schedule");
+  expect(await render("bill")).not.toContain("Edit bill");
+  expect(await render("schedule")).not.toContain("Edit schedule");
   expect(html).not.toContain("Record payment");
 });
 
 it("keeps bill creation hidden from viewers", async () => {
   fixture.canManage = false;
-  const html = await render();
+  const html = await render("bill");
   expect(html).toContain("No bill yet.");
   expect(html).not.toContain("Save bill");
   expect(html).not.toContain("Create bill");
@@ -239,7 +243,7 @@ it("keeps bill creation hidden from viewers", async () => {
 it("shows a payment from before units were billed apart as Not assigned, to assign it", async () => {
   fixture.saved = true;
   fixture.assigned = false;
-  const html = await render();
+  const html = await render("payments");
   expect(html).toContain("Not assigned");
   expect(html).toContain("Assign to unit");
   // Not assigned to a line: the CTS opens on its first line, to pick there.
@@ -282,20 +286,50 @@ it("shows the whole bill's monthly amortization, not only the quoted units'", as
 });
 
 it("adds a unit through the opportunity's unit picker, never as a blank line", async () => {
-  expect(await render()).toContain(">Add or change unit</button>");
+  expect(await render("bill")).toContain(">Add or change unit</button>");
   fixture.canChangeUnits = false;
-  expect(await render()).not.toContain("Add or change unit");
+  expect(await render("bill")).not.toContain("Add or change unit");
   fixture.canChangeUnits = true;
   fixture.dealStatus = "lost";
-  expect(await render()).not.toContain("Add or change unit");
+  expect(await render("bill")).not.toContain("Add or change unit");
 });
 
 it("lists the contact's required documents, checked once a file is attached", async () => {
   fixture.saved = true;
-  const html = await render();
+  const html = await render("documents");
   // The contact's one Contract to sell becomes one per bill line.
   expect(html).toContain("1 of 3 submitted");
   expect(html).toContain("Contract to sell · 2BR – 2A");
   expect(html).toContain("Valid government-issued ID");
   expect(html).toContain("Proof of billing");
+});
+
+it("opens on Overview, falls back to it for an unknown tab, and marks the open tab", async () => {
+  fixture.saved = true;
+  for (const html of [await render(), await render("nope")]) {
+    expect(html).toMatch(/aria-current="page"[^>]*>Overview</);
+    expect(html).toContain("Balance due");
+    expect(html).not.toContain("Edit schedule");
+  }
+  const payments = await render("payments");
+  expect(payments).toMatch(/aria-current="page"[^>]*>Payments</);
+  expect(payments).toContain('href="/billing/deal?tab=payments"');
+});
+
+it("shows each tab's own panel, with Details and the statement on every tab", async () => {
+  fixture.saved = true;
+  const panels = {
+    bill: "Quoted terms",
+    schedule: "Edit schedule",
+    payments: "Invoice no. INV-2026-001",
+    documents: "1 of 3 submitted",
+  };
+  for (const [tab, text] of Object.entries(panels)) {
+    const html = await render(tab);
+    expect(html).toContain(text);
+    expect(html).toContain(">Details</h2>");
+    expect(html).toContain("Billing statement");
+    for (const other of Object.values(panels))
+      if (other !== text) expect(html).not.toContain(other);
+  }
 });
