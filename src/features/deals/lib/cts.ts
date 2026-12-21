@@ -447,7 +447,7 @@ export function ctsTemplateError(template: Uint8Array): string | null {
  */
 export function fillCts(
   template: Uint8Array,
-  fields: ReturnType<typeof ctsFields>,
+  fields: Record<string, string | readonly Record<string, string>[]>,
   { preview = false }: { preview?: boolean } = {},
 ): Buffer {
   const doc = compile(template);

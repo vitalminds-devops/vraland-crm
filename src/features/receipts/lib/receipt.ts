@@ -1,4 +1,5 @@
 import { amount } from "@/features/billing/lib/format";
+import { spreadMisc } from "@/features/billing/lib/computation-sheet";
 import { unitsWithType } from "@/features/properties/lib/unit-codes";
 import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
 import { toAmount, toCents } from "@/lib/utils/money";
@@ -39,6 +40,14 @@ export const RECEIPT_FIELDS = [
   ["received_by", "Who recorded the payment"],
   ["received_designation", "Their role"],
   ["received_date", "Date received"],
+] as const;
+
+/** The computation table an AR template can add: the paid line's schedule, as on the sheet. */
+export const RECEIPT_TABLE_FIELDS = [
+  ["schedule", "Computation rows: {#schedule}{label} {due} {amount} {misc} {total}{/schedule}"],
+  ["schedule_total", "Computation total before miscellaneous charges"],
+  ["schedule_misc_total", "Miscellaneous charges in the computation"],
+  ["schedule_grand_total", "Everything the computation pays"],
 ] as const;
 
 /** "2026-12-07" → "December 7, 2026". */
@@ -111,6 +120,39 @@ export function receiptFields(input: {
     received_by: input.receivedBy,
     received_designation: input.receivedDesignation,
     received_date: longDate(input.today),
+  };
+}
+
+/**
+ * The line's computation table: each scheduled payment split into its price part (`amount`) and
+ * its miscellaneous part (`misc`) as the computation sheet spreads them, `total` being the
+ * payment itself. Empty without a saved schedule.
+ */
+export function receiptSchedule(input: {
+  rows: readonly { label: string; dueOn: string; amount: string }[];
+  /** The line's miscellaneous fee. */
+  misc: string;
+  miscOnBalance: boolean;
+}) {
+  const spread = spreadMisc(input.rows, toCents(input.misc), input.miscOnBalance);
+  const parts = input.rows.map((row, index) => {
+    const total = toCents(row.amount);
+    const misc = Math.min(total, spread[index]);
+    return { label: row.label, due: longDate(row.dueOn), price: total - misc, misc, total };
+  });
+  const sum = (key: "price" | "misc" | "total") =>
+    parts.length ? amount(parts.reduce((all, part) => all + part[key], 0) / 100) : "";
+  return {
+    schedule: parts.map((part) => ({
+      label: part.label,
+      due: part.due,
+      amount: amount(part.price / 100),
+      misc: part.misc ? amount(part.misc / 100) : "",
+      total: amount(part.total / 100),
+    })),
+    schedule_total: sum("price"),
+    schedule_misc_total: sum("misc"),
+    schedule_grand_total: sum("total"),
   };
 }
 

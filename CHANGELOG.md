@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Each payment on a bill has a Generate CTS button for its own unit or parking.
+- The AR template can add a computation table (price, miscellaneous charges and total per payment), like the CTS.
+- The bill lists the contact's required documents, checked once submitted.
 - Upload signed CTS on the bill. Uploading it moves a Reservation to CTS Signed - Won.
 
 ### Changed

@@ -13,9 +13,13 @@ import { getDocumentStorage } from "@/lib/storage/document-storage";
 export async function wordFileResponse(
   request: Request,
   id: string,
-  load: (
-    id: string,
-  ) => Promise<{ storageKey: string; fields: Record<string, string>; fileName: string } | null>,
+  load: (id: string) => Promise<{
+    storageKey: string;
+    fields: Record<string, string>;
+    /** Table rows and their totals, which `?date=` doesn't touch. */
+    table?: Record<string, string | Record<string, string>[]>;
+    fileName: string;
+  } | null>,
   label: "AR" | "LOI",
 ) {
   const record = await loadFileRecord(id, load);
@@ -25,7 +29,9 @@ export async function wordFileResponse(
     const params = new URL(request.url).searchParams;
     const fields = redated(record.fields, documentDate(params.get("date")));
     return new NextResponse(
-      new Uint8Array(fillCts(template, fields, { preview: params.has("preview") })),
+      new Uint8Array(
+        fillCts(template, { ...fields, ...record.table }, { preview: params.has("preview") }),
+      ),
       {
         headers: {
           "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

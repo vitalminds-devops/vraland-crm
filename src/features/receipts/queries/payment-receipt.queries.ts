@@ -29,7 +29,12 @@ import { canAccessResource, requirePermission } from "@/lib/permissions/authoriz
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { hasOrganizationWideAccess } from "@/lib/permissions/policy";
 import { loiFields } from "../lib/loi";
-import { mergeReceiptInputs, receiptFields, type ReceiptInput } from "../lib/receipt";
+import {
+  mergeReceiptInputs,
+  receiptFields,
+  receiptSchedule,
+  type ReceiptInput,
+} from "../lib/receipt";
 
 /** A payment's AR number: every payment of the organization, counted in the order recorded. */
 const paymentNumber = sql<number>`(select count(*)::int from ${payments} p2
@@ -61,6 +66,8 @@ async function paymentReceipt(paymentId: string) {
       lineUnitId: billItems.unitId,
       lineSlotId: billItems.parkingSlotId,
       houseImprovement: billItems.houseImprovement,
+      lineMisc: billItems.miscellaneousFee,
+      lineMiscOnBalance: billItems.miscOnBalance,
       dealUnitIds: deals.unitIds,
       dealSlotIds: deals.parkingSlotIds,
       recorderFirstName: users.firstName,
@@ -147,7 +154,11 @@ async function paymentReceipt(paymentId: string) {
     // The line's saved schedule, and what was paid on the line before this payment.
     row.billItemId
       ? db
-          .select({ dueOn: billScheduleRows.dueOn, amount: billScheduleRows.amount })
+          .select({
+            label: billScheduleRows.label,
+            dueOn: billScheduleRows.dueOn,
+            amount: billScheduleRows.amount,
+          })
           .from(billScheduleRows)
           .where(eq(billScheduleRows.billItemId, row.billItemId))
           .orderBy(asc(billScheduleRows.position))
@@ -189,7 +200,12 @@ async function paymentReceipt(paymentId: string) {
     receivedBy: [row.recorderFirstName, row.recorderLastName].filter(Boolean).join(" "),
     receivedDesignation: row.recorderRoles ?? "",
   };
-  return { row, input, buyerName };
+  const table = receiptSchedule({
+    rows: schedule,
+    misc: row.lineMisc ?? "0",
+    miscOnBalance: row.lineMiscOnBalance ?? false,
+  });
+  return { row, input, buyerName, table };
 }
 
 /** The payments of the anchor's kind, day and method on its bill, which may share its AR. */
@@ -237,6 +253,8 @@ async function mergedReceipt(paymentId: string, lineIds: readonly string[]) {
     fields: receiptFields(input),
     units: input.units,
     buyerName: anchor.buyerName,
+    // shortcut: a merged AR shows the anchor line's computation only; merge the lines' rows if asked.
+    table: anchor.table,
   };
 }
 
@@ -266,6 +284,7 @@ export async function getPaymentReceiptFile(paymentId: string, lineIds: readonly
   return {
     storageKey: found.row.arTemplate,
     fields: found.fields,
+    table: found.table,
     fileName: `AR ${found.buyerName || "receipt"} ${found.row.paidOn}.docx`,
   };
 }

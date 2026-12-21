@@ -1,10 +1,11 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   mergedReceiptHref,
   mergeReceiptInputs,
   receiptFields,
   receiptLineIds,
   receiptNumber,
+  receiptSchedule,
   redated,
 } from "./receipt";
 
@@ -193,4 +194,36 @@ it("names the parking slot on the Unit/s line when a payment is for parking alon
     parking: "L1-05",
   });
   expect(receiptFields({ ...input, units: [], parking: [] }).units).toBe("");
+});
+
+describe("receiptSchedule", () => {
+  const rows = [
+    { label: "Reservation", dueOn: "2026-12-01", amount: "20000.00" },
+    { label: "Month 1", dueOn: "2027-01-01", amount: "10000.00" },
+    { label: "Month 2", dueOn: "2027-02-01", amount: "10000.00" },
+  ];
+
+  it("splits each payment into price and miscellaneous parts, as the computation sheet does", () => {
+    const table = receiptSchedule({ rows, misc: "1000.00", miscOnBalance: false });
+    expect(table.schedule.map((row) => [row.amount, row.misc, row.total])).toEqual([
+      ["20,000.00", "", "20,000.00"],
+      ["9,500.00", "500.00", "10,000.00"],
+      ["9,500.00", "500.00", "10,000.00"],
+    ]);
+    expect(table.schedule[1].due).toBe("January 1, 2027");
+    expect([table.schedule_total, table.schedule_misc_total, table.schedule_grand_total]).toEqual([
+      "39,000.00",
+      "1,000.00",
+      "40,000.00",
+    ]);
+  });
+
+  it("is empty without a saved schedule", () => {
+    expect(receiptSchedule({ rows: [], misc: "0", miscOnBalance: false })).toEqual({
+      schedule: [],
+      schedule_total: "",
+      schedule_misc_total: "",
+      schedule_grand_total: "",
+    });
+  });
 });

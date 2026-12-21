@@ -47,6 +47,8 @@ import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
+import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
+import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
 import { getSignedCtsDocumentId } from "@/features/billing/queries/signed-cts.queries";
 import styles from "./print.module.css";
@@ -117,9 +119,12 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const { dealId } = await params;
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
-  const [cts, signedCtsId] = await Promise.all([
+  const [cts, signedCtsId, requirements] = await Promise.all([
     bill.payments.length && hasPermission(context, "deals.view") ? getDealCtsHeader(dealId) : null,
     getSignedCtsDocumentId(dealId),
+    bill.contactId && hasPermission(context, "requirements.view")
+      ? listContactRequirements(bill.contactId)
+      : [],
   ]);
 
   // What the opportunity was quoted when its units and parking were chosen, split by kind.
@@ -916,6 +921,10 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   }))}
                 />
               </Panel>
+            )}
+
+            {bill.contactId && requirements.length > 0 && (
+              <RequirementsPreview contactId={bill.contactId} requirements={requirements} />
             )}
 
             <Panel title="Details" flush>

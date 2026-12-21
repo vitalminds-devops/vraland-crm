@@ -20,7 +20,7 @@ import {
 import { ReceiptList } from "@/features/receipts/components/receipt-list";
 import { ButtonLink } from "@/components/ui/button";
 import { LOI_FIELDS } from "@/features/receipts/lib/loi";
-import { RECEIPT_FIELDS } from "@/features/receipts/lib/receipt";
+import { RECEIPT_FIELDS, RECEIPT_TABLE_FIELDS } from "@/features/receipts/lib/receipt";
 import { getPaperworkTemplate } from "@/features/receipts/queries/receipt.queries";
 import { listPaymentReceipts } from "@/features/receipts/queries/payment-receipt.queries";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
@@ -145,7 +145,7 @@ async function arTemplates() {
           remove: removeArTemplate,
         },
       ]}
-      fieldGroups={[{ title: "AR fields", fields: RECEIPT_FIELDS }]}
+      fieldGroups={[{ title: "AR fields", fields: [...RECEIPT_FIELDS, ...RECEIPT_TABLE_FIELDS] }]}
     />
   );
 }

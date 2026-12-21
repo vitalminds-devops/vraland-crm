@@ -21,6 +21,12 @@ vi.mock("@/lib/permissions/policy", () => ({
   hasPermission: (_context: unknown, permission: string) =>
     permission === "deals.view" ? fixture.canViewDeals : fixture.canChangeUnits,
 }));
+vi.mock("@/features/contacts/queries/requirement.queries", () => ({
+  listContactRequirements: async () => [
+    { id: "r1", label: "Valid government-issued ID", documentId: "doc" },
+    { id: "r2", label: "Proof of billing", documentId: null },
+  ],
+}));
 vi.mock("@/features/billing/queries/signed-cts.queries", () => ({
   getSignedCtsDocumentId: async () => null,
 }));
@@ -53,6 +59,7 @@ vi.mock("@/features/billing/components/payment-dialogs", () => ({
 vi.mock("@/features/billing/queries/billing.queries", () => ({
   getDealBilling: async () => ({
     dealId: "deal",
+    contactId: "contact",
     dealCode: "DEAL-422BF615",
     title: "John Doe opportunity",
     stageName: "Opportunity",
@@ -268,4 +275,12 @@ it("adds a unit through the opportunity's unit picker, never as a blank line", a
   fixture.canChangeUnits = true;
   fixture.dealStatus = "lost";
   expect(await render()).not.toContain("Add or change unit");
+});
+
+it("lists the contact's required documents, checked once a file is attached", async () => {
+  fixture.saved = true;
+  const html = await render();
+  expect(html).toContain("1 of 2 submitted");
+  expect(html).toContain("Valid government-issued ID");
+  expect(html).toContain("Proof of billing");
 });
