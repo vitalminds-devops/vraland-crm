@@ -34,13 +34,21 @@ export function SheetLinesPicker({
     for (const id of ids) params.append("line", id);
     router.replace(`${pathname}?${params}`, { scroll: false });
   };
+  // Every line names the same development; say it once, in the page, not on each line.
+  const shared = / · [^·]+$/.exec(options[0]?.label ?? "")?.[0];
+  const short = (label: string) =>
+    shared && options.every((option) => option.label.endsWith(shared))
+      ? label.slice(0, -shared.length)
+      : label;
   const first = options.find((option) => value.includes(option.id));
   const summary =
     value.length === options.length && value.length > 1
       ? "All merged"
       : value.length > 1
-        ? `${first?.label} + ${value.length - 1} more`
-        : (first?.label ?? "Pick");
+        ? `${short(first?.label ?? "")} + ${value.length - 1} more`
+        : first
+          ? short(first.label)
+          : "Pick";
 
   return (
     <DropdownMenu>
@@ -58,9 +66,10 @@ export function SheetLinesPicker({
           />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-64 rounded-lg p-1">
+      <DropdownMenuContent align="end" sideOffset={6} className="w-72 rounded-lg p-1">
         {options.map((option) => {
           const checked = value.includes(option.id);
+          const improvement = option.label.startsWith("House improvement");
           return (
             <DropdownMenuCheckboxItem
               key={option.id}
@@ -78,7 +87,14 @@ export function SheetLinesPicker({
               }
               className="min-h-9 cursor-pointer"
             >
-              <span className="truncate">{option.label}</span>
+              {/* House improvement sits under the unit it belongs to. */}
+              {improvement ? (
+                <span className="truncate pl-3 text-muted-foreground">+ House improvement</span>
+              ) : (
+                <span className="truncate" title={option.label}>
+                  {short(option.label)}
+                </span>
+              )}
             </DropdownMenuCheckboxItem>
           );
         })}
