@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-21
+
 ### Added
 - Payments can be filtered by type (Reservation, Monthly, Full payment), and the export follows the filter.
 
