@@ -6,11 +6,17 @@ import {
   readDealPayments,
   receiptWaiting,
 } from "@/features/billing/lib/billing-inventory";
+import { latestSignedCts } from "@/features/billing/lib/signed-cts";
 import { heldElsewhere, heldElsewhereMessage } from "./deal-inventory";
 import { missingOpportunityDetails } from "./opportunity-requirements";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type GuardStage = { slug: string; isLostStage: boolean; isCancelledStage: boolean };
+type GuardStage = {
+  slug: string;
+  isWonStage: boolean;
+  isLostStage: boolean;
+  isCancelledStage: boolean;
+};
 
 /**
  * Why the opportunity can't make this move for what it holds or has paid, or null when it can.
@@ -18,7 +24,12 @@ type GuardStage = { slug: string; isLostStage: boolean; isCancelledStage: boolea
  */
 export async function inventoryOrPaymentRefusal(
   tx: DbTransaction,
-  deal: { id: string; unitIds: readonly string[]; parkingSlotIds: readonly string[] },
+  deal: {
+    id: string;
+    organizationId: string;
+    unitIds: readonly string[];
+    parkingSlotIds: readonly string[];
+  },
   from: GuardStage,
   to: GuardStage,
 ): Promise<string | null> {
@@ -58,6 +69,13 @@ export async function inventoryOrPaymentRefusal(
       : from.slug === "leads"
         ? "This lead has an AR waiting. Void it from the contact's Documents before closing."
         : "This opportunity has an AR waiting. Record it from the bill, or void it, before closing it.";
+  // Won means the CTS is signed: its signed copy must be on the bill first.
+  if (
+    to.isWonStage &&
+    !from.isWonStage &&
+    !(await latestSignedCts(tx, deal.organizationId, deal.id))
+  )
+    return "Upload the signed CTS in Billing first.";
   // shortcut: no refund record. Closing would put paid-for units back on sale while the money
   // is still recorded, so any payment has to be removed first; add refunds before allowing this.
   if (to.isLostStage || to.isCancelledStage) {

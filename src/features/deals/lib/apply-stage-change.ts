@@ -190,7 +190,12 @@ export async function applyStageChange(
         };
       const refusal = await inventoryOrPaymentRefusal(
         tx,
-        { id: dealId, unitIds: before.unitIds, parkingSlotIds: before.parkingSlotIds },
+        {
+          id: dealId,
+          organizationId: context.organizationId,
+          unitIds: before.unitIds,
+          parkingSlotIds: before.parkingSlotIds,
+        },
         fromStage,
         toStage,
       );

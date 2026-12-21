@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const fixture = vi.hoisted(() => ({ paid: 0, receipt: false }));
+const fixture = vi.hoisted(() => ({ paid: 0, receipt: false, signedCts: null as string | null }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/billing/lib/billing-inventory", () => ({
   readDealPayments: async () => ({ paid: fixture.paid, total: 100 }),
@@ -11,16 +11,20 @@ vi.mock("./deal-inventory", () => ({
   heldElsewhere: async () => [],
   heldElsewhereMessage: () => "",
 }));
+vi.mock("@/features/billing/lib/signed-cts", () => ({
+  latestSignedCts: async () => fixture.signedCts,
+}));
 vi.mock("./opportunity-requirements", () => ({ missingOpportunityDetails: async () => null }));
 
 const { inventoryOrPaymentRefusal } = await import("./stage-guards");
 
-const deal = { id: "deal", unitIds: ["unit"], parkingSlotIds: [] };
+const deal = { id: "deal", organizationId: "org", unitIds: ["unit"], parkingSlotIds: [] };
 const stage = (
   slug: string,
-  flags: Partial<{ isLostStage: boolean; isCancelledStage: boolean }> = {},
+  flags: Partial<{ isWonStage: boolean; isLostStage: boolean; isCancelledStage: boolean }> = {},
 ) => ({
   slug,
+  isWonStage: false,
   isLostStage: false,
   isCancelledStage: false,
   ...flags,
@@ -50,4 +54,14 @@ it("keeps an opportunity with a waiting AR from going back to Leads or closing",
 it("lets an opportunity with no money held go back or close", async () => {
   expect(await refusal(stage("opportunity"), stage("leads"))).toBeNull();
   expect(await refusal(stage("opportunity"), stage("lost", { isLostStage: true }))).toBeNull();
+});
+
+it("needs the signed CTS before Won", async () => {
+  const won = stage("closed-won", { isWonStage: true });
+  expect(await refusal(stage("reservation"), won)).toBe("Upload the signed CTS in Billing first.");
+  fixture.signedCts = "doc";
+  expect(await refusal(stage("reservation"), won)).toBeNull();
+  fixture.signedCts = null;
+  // Already Won (say, an admin fixing the outcome) is not asked again.
+  expect(await refusal(won, won)).toBeNull();
 });

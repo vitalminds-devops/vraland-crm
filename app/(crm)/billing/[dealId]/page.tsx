@@ -47,6 +47,8 @@ import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
+import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
+import { getSignedCtsDocumentId } from "@/features/billing/queries/signed-cts.queries";
 import styles from "./print.module.css";
 import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
 import { monthlyDue } from "@/features/billing/lib/computation-sheet";
@@ -115,10 +117,10 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const { dealId } = await params;
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
-  const cts =
-    bill.payments.length && hasPermission(context, "deals.view")
-      ? await getDealCtsHeader(dealId)
-      : null;
+  const [cts, signedCtsId] = await Promise.all([
+    bill.payments.length && hasPermission(context, "deals.view") ? getDealCtsHeader(dealId) : null,
+    getSignedCtsDocumentId(dealId),
+  ]);
 
   // What the opportunity was quoted when its units and parking were chosen, split by kind.
   const quoted = quotedTerms({
@@ -766,6 +768,15 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             <Panel
               title="Payments"
               meta={bill.payments.length ? String(bill.payments.length) : undefined}
+              actions={
+                (bill.payments.length > 0 || signedCtsId) && (
+                  <SignedCtsUpload
+                    dealId={bill.dealId}
+                    documentId={hasPermission(context, "documents.view") ? signedCtsId : null}
+                    canUpload={bill.canManage && bill.payments.length > 0}
+                  />
+                )
+              }
               flush
             >
               {bill.payments.length ? (

@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Each payment on a bill has a Generate CTS button for its own unit or parking.
+- Upload signed CTS on the bill. Uploading it moves a Reservation to CTS Signed - Won.
+
+### Changed
+
+- An opportunity moves to CTS Signed - Won only once its signed CTS is uploaded.
 
 ## [0.60.6] - 2026-12-17
 

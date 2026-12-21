@@ -21,6 +21,12 @@ vi.mock("@/lib/permissions/policy", () => ({
   hasPermission: (_context: unknown, permission: string) =>
     permission === "deals.view" ? fixture.canViewDeals : fixture.canChangeUnits,
 }));
+vi.mock("@/features/billing/queries/signed-cts.queries", () => ({
+  getSignedCtsDocumentId: async () => null,
+}));
+vi.mock("@/features/billing/components/signed-cts-upload", () => ({
+  SignedCtsUpload: () => createElement("button", null, "Upload signed CTS"),
+}));
 vi.mock("@/features/deals/queries/deal-cts.queries", () => ({
   getDealCtsHeader: async () =>
     fixture.ctsReady ? { lines: [{ id: "line-2A" }, { id: "line-p30" }] } : null,
