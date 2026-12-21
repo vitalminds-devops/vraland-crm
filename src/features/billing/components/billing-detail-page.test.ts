@@ -298,8 +298,9 @@ it("lists the contact's required documents, checked once a file is attached", as
   fixture.saved = true;
   const html = await render("documents");
   // The contact's one Contract to sell becomes one per bill line.
-  expect(html).toContain("1 of 3 submitted");
-  expect(html).toContain("Contract to sell · 2BR – 2A");
+  expect(html).toContain("1 / 3");
+  expect(html).toContain("Contracts to sell");
+  expect(html).toContain("2BR – 2A");
   expect(html).toContain("Valid government-issued ID");
   expect(html).toContain("Proof of billing");
 });
@@ -322,7 +323,7 @@ it("shows each tab's own panel, with Details and the statement on every tab", as
     bill: "Quoted terms",
     schedule: "Edit schedule",
     payments: "Invoice no. INV-2026-001",
-    documents: "1 of 3 submitted",
+    documents: "1 / 3",
   };
   for (const [tab, text] of Object.entries(panels)) {
     const html = await render(tab);

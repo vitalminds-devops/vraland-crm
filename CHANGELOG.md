@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- The bill's Documents tab has a progress bar, buyer requirements (missing first) and contracts to sell grouped by unit, with the rest of the units behind Show more.
 - Edit schedule rebuilds the months as you type the count or monthly payment (no Set months button), and a new schedule starts at 30 months.
 - The AR's computation table numbers, names and dates its rows as the computation sheet does (0 Reservation Deposit, 1 Monthly Downpayment + MCC, 09-Jan-27), and adds the month count.
 - Record payment is wider, picks Reservation, Monthly or Full payment with buttons, and lists each unit with its House improvement, parking apart.
