@@ -232,7 +232,7 @@ it("shows a payment from before units were billed apart as Not assigned, to assi
   expect(html).toContain("Not assigned");
   expect(html).toContain("Assign to unit");
   expect(html).not.toContain('href="/deals/deal/cts?line=');
-  expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Generate CTS/);
+  expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Generate <\/span>CTS/);
 });
 
 it("opens the payment's own unit or parking CTS using the live generator", async () => {
@@ -247,10 +247,10 @@ it("opens the payment's own unit or parking CTS using the live generator", async
 it("hides payment CTS generation when unavailable or without deal access", async () => {
   fixture.saved = true;
   fixture.ctsReady = false;
-  expect(await render()).not.toContain("Generate CTS");
+  expect(await render()).not.toContain("Generate </span>CTS");
   fixture.ctsReady = true;
   fixture.canViewDeals = false;
-  expect(await render()).not.toContain("Generate CTS");
+  expect(await render()).not.toContain("Generate </span>CTS");
 });
 
 it("names a parking-only bill Parking and prints no Units ₱0.00", async () => {

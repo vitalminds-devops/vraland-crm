@@ -1,13 +1,11 @@
 import Link from "next/link";
 import {
-  CalendarClock,
-  CircleCheck,
   ExternalLink,
-  Ticket,
-  Wallet,
   type LucideIcon,
   Calculator,
   FileText,
+  FileCheck2,
+  Plus,
   Paperclip,
   UserRound,
   Building2,
@@ -59,16 +57,6 @@ import { quotedTerms } from "@/features/billing/lib/quoted-terms";
 import { soldHeading, splitLines } from "@/features/billing/lib/parking-lines";
 import { lineVat, vatRates } from "@/features/billing/lib/vat";
 
-// Each payment type gets its own colour and icon in the payments panel.
-const paymentLook: Record<string, { icon: LucideIcon; tint: string }> = {
-  reservation: { icon: Ticket, tint: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  monthly: { icon: CalendarClock, tint: "bg-blue-500/15 text-blue-700 dark:text-blue-400" },
-  full_payment: {
-    icon: CircleCheck,
-    tint: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  },
-};
-
 /** Each kind's tag in Details, coloured as Edit bill tags its lines. */
 const kindTag = {
   Unit: "bg-primary/10 text-primary",
@@ -104,7 +92,9 @@ const kindAccent: Record<string, FigureRow["accent"]> = {
   Parking: "sky",
 };
 
-/** A payment's documents as small buttons, easy to see and tap. */
+/** A payment's documents: quiet links, with Generate CTS as the one button. */
+const docLink =
+  "inline-flex min-h-8 items-center gap-1.5 text-[12.5px] text-muted-foreground hover:text-foreground";
 const docButton = buttonVariants({
   variant: "secondary",
   size: "sm",
@@ -771,7 +761,11 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             )}
             <Panel
               title="Payments"
-              meta={bill.payments.length ? String(bill.payments.length) : undefined}
+              meta={
+                bill.payments.length ? (
+                  <span className="tabular-nums">{peso(bill.paid ?? 0)}</span>
+                ) : undefined
+              }
               flush
             >
               {bill.payments.length ? (
@@ -779,108 +773,97 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                   {/* Newest first, so the latest payment is on top. */}
                   {[...bill.payments].reverse().map((payment) => {
                     const ctsLine = cts?.lines.find((line) => line.id === payment.billItemId);
-                    const look = paymentLook[payment.classification] ?? {
-                      icon: Wallet,
-                      tint: "bg-muted text-muted-foreground",
-                    };
+                    const label = payment.billItemId && sectionLabel.get(payment.billItemId);
                     return (
-                      <li key={payment.id} className="flex items-start gap-3 px-4 py-3">
-                        <span
-                          className={`grid size-8 shrink-0 place-items-center rounded-full ${look.tint}`}
-                        >
-                          <look.icon aria-hidden="true" className="size-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[14px] font-semibold tabular-nums">
+                      <li key={payment.id} className="space-y-1 px-4 py-3.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-[18px] font-semibold tabular-nums">
                             {peso(payment.amount)}
                           </p>
-                          <p className="text-[12px] break-words text-muted-foreground">
-                            {[
-                              paymentClassificationLabels[
-                                payment.classification as keyof typeof paymentClassificationLabels
-                              ] ?? payment.classification,
-                              paymentMethodLabels[
-                                payment.method as keyof typeof paymentMethodLabels
-                              ] ?? payment.method,
-                              payment.referenceNo && `Invoice no. ${payment.referenceNo}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                          {payment.notes && (
-                            <p className="mt-0.5 text-[12px] text-muted-foreground">
-                              {payment.notes}
-                            </p>
-                          )}
-                          {sections.length > 0 &&
-                            (payment.billItemId && sectionLabel.has(payment.billItemId) ? (
-                              <p className="mt-0.5 text-[12px] font-medium">
-                                {sectionLabel.get(payment.billItemId)}
-                              </p>
-                            ) : (
-                              <>
-                                <p className="mt-0.5 text-[12px] font-medium text-amber-700 dark:text-amber-400">
-                                  Not assigned
-                                </p>
-                                {bill.canManage && (
-                                  <AssignPaymentSelect paymentId={payment.id} lines={sections} />
-                                )}
-                              </>
-                            ))}
-                          {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            <Link
-                              href={mergedReceiptHref(payment, bill.payments)}
-                              className={docButton}
-                            >
-                              <FileText aria-hidden="true" className="size-3.5" />
-                              AR
-                            </Link>
-                            {payment.classification === "reservation" && (
-                              <Link
-                                href={mergedReceiptHref(payment, bill.payments, "loi")}
-                                className={docButton}
-                              >
-                                <FileText aria-hidden="true" className="size-3.5" />
-                                LOI
-                              </Link>
-                            )}
-                            {ctsLine ? (
-                              <Link
-                                href={`/deals/${bill.dealId}/cts?line=${ctsLine.id}`}
-                                className={docButton}
-                                prefetch={false}
-                                title="Generate from this line's current bill values and payment schedule"
-                              >
-                                <FileText aria-hidden="true" className="size-3.5" />
-                                Generate CTS
-                              </Link>
-                            ) : cts?.lines.length ? (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                className={docButton}
-                                disabled
-                                title="Assign this payment to an eligible bill line first"
-                              >
-                                <FileText aria-hidden="true" className="size-3.5" />
-                                Generate CTS
-                              </Button>
-                            ) : null}
-                            {payment.transactionSlipDocumentId && (
-                              <a href={`/api/payments/${payment.id}/slip`} className={docButton}>
-                                <Paperclip aria-hidden="true" className="size-3.5" />
-                                Slip
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          <span className="text-[12px] text-muted-foreground">
+                          <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
                             {calendarDate(payment.paidOn)}
                           </span>
+                        </div>
+                        {label ? (
+                          <p className="text-[13px] font-medium">{label}</p>
+                        ) : (
+                          sections.length > 0 && (
+                            <>
+                              <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400">
+                                Not assigned
+                              </p>
+                              {bill.canManage && (
+                                <AssignPaymentSelect paymentId={payment.id} lines={sections} />
+                              )}
+                            </>
+                          )
+                        )}
+                        <p className="text-[12.5px] break-words text-muted-foreground">
+                          {[
+                            paymentClassificationLabels[
+                              payment.classification as keyof typeof paymentClassificationLabels
+                            ] ?? payment.classification,
+                            paymentMethodLabels[
+                              payment.method as keyof typeof paymentMethodLabels
+                            ] ?? payment.method,
+                            payment.referenceNo && `Invoice no. ${payment.referenceNo}`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                        {payment.notes && (
+                          <p className="text-[12px] text-muted-foreground">{payment.notes}</p>
+                        )}
+                        {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1.5">
+                          <Link
+                            href={mergedReceiptHref(payment, bill.payments)}
+                            className={docLink}
+                          >
+                            <FileCheck2 aria-hidden="true" className="size-3.5" />
+                            AR
+                          </Link>
+                          {payment.classification === "reservation" && (
+                            <Link
+                              href={mergedReceiptHref(payment, bill.payments, "loi")}
+                              className={docLink}
+                            >
+                              <FileCheck2 aria-hidden="true" className="size-3.5" />
+                              LOI
+                            </Link>
+                          )}
+                          {payment.transactionSlipDocumentId && (
+                            <a href={`/api/payments/${payment.id}/slip`} className={docLink}>
+                              <Paperclip aria-hidden="true" className="size-3.5" />
+                              Slip
+                            </a>
+                          )}
+                          {ctsLine ? (
+                            <Link
+                              href={`/deals/${bill.dealId}/cts?line=${ctsLine.id}`}
+                              className={docButton}
+                              prefetch={false}
+                              title="Generate from this line's current bill values and payment schedule"
+                            >
+                              <Plus aria-hidden="true" className="size-3.5" />
+                              <span className="sr-only">Generate </span>CTS
+                            </Link>
+                          ) : cts?.lines.length ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              className={docButton}
+                              disabled
+                              title="Assign this payment to an eligible bill line first"
+                            >
+                              <Plus aria-hidden="true" className="size-3.5" />
+                              <span className="sr-only">Generate </span>CTS
+                            </Button>
+                          ) : null}
                           {bill.canManage && (
-                            <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />
+                            <span className="ml-auto">
+                              <RemovePaymentButton paymentId={payment.id} amount={payment.amount} />
+                            </span>
                           )}
                         </div>
                       </li>
