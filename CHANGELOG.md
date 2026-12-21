@@ -32,6 +32,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The bill's Documents rows keep one height, and the AR's computation table uses the computation sheet's own split.
 - Transaction slips and signed CTS files are stored by one shared step.
 
+### Fixed
+- A payment's AR and LOI show that payment's own amount, not other lines paid the same day.
+
 ## [0.60.6] - 2026-12-17
 
 ### Fixed

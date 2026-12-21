@@ -211,38 +211,7 @@ export const receiptLineIds = (requested: string | readonly string[] | null | un
     (id) => z.uuid().safeParse(id).success,
   );
 
-type BillPayment = {
-  id: string;
-  billItemId: string | null;
-  classification: string;
-  paidOn: string;
-  method: string;
-};
-
-/**
- * A payment's AR (or `loi`) page with the other lines paid with it merged in: payments of its
- * kind, day and method, as one receipt for a unit and its parking paid together.
- */
-export function mergedReceiptHref(
-  anchor: BillPayment,
-  payments: readonly BillPayment[],
-  doc?: "loi",
-) {
-  const lines = anchor.billItemId
-    ? payments.flatMap((payment) =>
-        payment.billItemId &&
-        payment.billItemId !== anchor.billItemId &&
-        payment.classification === anchor.classification &&
-        payment.paidOn === anchor.paidOn &&
-        payment.method === anchor.method
-          ? [payment.billItemId]
-          : [],
-      )
-    : [];
-  const query = new URLSearchParams([
-    ["from", "payment"],
-    ...(doc ? [["doc", doc]] : []),
-    ...[...new Set(lines)].map((line) => ["line", line]),
-  ]);
-  return `/paperwork/receipts/${anchor.id}?${query}`;
+/** A payment's AR (or `loi`) page: that payment alone, at its own amount. */
+export function paymentReceiptHref(paymentId: string, doc?: "loi") {
+  return `/paperwork/receipts/${paymentId}?from=payment${doc ? `&doc=${doc}` : ""}`;
 }

@@ -29,7 +29,6 @@ export function BillPaymentsPanel({
             <PaymentRow
               key={payment.id}
               payment={payment}
-              payments={bill.payments}
               sections={sections}
               canManage={bill.canManage}
             />

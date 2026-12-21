@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  mergedReceiptHref,
+  paymentReceiptHref,
   mergeReceiptInputs,
   receiptFields,
   receiptLineIds,
@@ -158,27 +158,9 @@ it("keeps one unit once when a unit and its House improvement merge", () => {
   expect(mergeReceiptInputs([input, improvement]).units).toHaveLength(1);
 });
 
-it("links an AR with the lines paid with it that day, of its kind", () => {
-  const unit = {
-    id: "p1",
-    billItemId: "unit",
-    classification: "reservation",
-    paidOn: "2026-12-05",
-    method: "bank_transfer",
-  };
-  const payments = [
-    unit,
-    { ...unit, id: "p2", billItemId: "parking" },
-    { ...unit, id: "p3", billItemId: "parking" },
-    { ...unit, id: "p4", billItemId: "other", paidOn: "2026-12-06" },
-    { ...unit, id: "p5", billItemId: "other", classification: "monthly" },
-    { ...unit, id: "p6", billItemId: null },
-    { ...unit, id: "p7", billItemId: "cash", method: "cash" },
-  ];
-  expect(mergedReceiptHref(unit, payments, "loi")).toBe(
-    "/paperwork/receipts/p1?from=payment&doc=loi&line=parking",
-  );
-  expect(mergedReceiptHref(payments[5], payments)).toBe("/paperwork/receipts/p6?from=payment");
+it("opens a payment's AR at that payment alone", () => {
+  expect(paymentReceiptHref("p1")).toBe("/paperwork/receipts/p1?from=payment");
+  expect(paymentReceiptHref("p1", "loi")).toBe("/paperwork/receipts/p1?from=payment&doc=loi");
 });
 
 it("keeps only well-formed line ids", () => {

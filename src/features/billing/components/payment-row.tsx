@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FileCheck2, Paperclip } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
-import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
+import { paymentReceiptHref } from "@/features/receipts/lib/receipt";
 import type { BillFigures, DealBill } from "../lib/bill-figures";
 import { calendarDate, peso } from "../lib/format";
 import { paymentTypeTone } from "../lib/payment-tone";
@@ -20,13 +20,10 @@ const docLink = buttonVariants({
 /** One payment: amount and date, its type and line, method and invoice no., then its documents. */
 export function PaymentRow({
   payment,
-  payments,
   sections,
   canManage,
 }: {
   payment: DealBill["payments"][number];
-  /** Every payment on the bill, to merge an AR with the lines paid with it that day. */
-  payments: DealBill["payments"];
   sections: BillFigures["sections"];
   canManage: boolean;
 }) {
@@ -72,12 +69,12 @@ export function PaymentRow({
       {payment.notes && <p className="text-[12px] text-muted-foreground">{payment.notes}</p>}
       {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        <Link href={mergedReceiptHref(payment, payments)} className={docLink}>
+        <Link href={paymentReceiptHref(payment.id)} className={docLink}>
           <FileCheck2 aria-hidden="true" className="size-3.5" />
           AR
         </Link>
         {payment.classification === "reservation" && (
-          <Link href={mergedReceiptHref(payment, payments, "loi")} className={docLink}>
+          <Link href={paymentReceiptHref(payment.id, "loi")} className={docLink}>
             <FileCheck2 aria-hidden="true" className="size-3.5" />
             LOI
           </Link>
