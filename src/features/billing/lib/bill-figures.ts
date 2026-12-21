@@ -1,0 +1,153 @@
+import { formatContactName } from "@/features/contacts/lib/helpers";
+import { toCents } from "@/lib/utils/money";
+import type { getDealBilling } from "../queries/billing.queries";
+import { miscRates } from "./bill-lines";
+import { monthlyDue } from "./computation-sheet";
+import { peso } from "./format";
+import { soldHeading, splitLines } from "./parking-lines";
+import { paymentSuggestions } from "./payment-suggestions";
+import { quotedTerms } from "./quoted-terms";
+import { lineVat, vatRates } from "./vat";
+
+export type DealBill = NonNullable<Awaited<ReturnType<typeof getDealBilling>>>;
+export type BillFigures = ReturnType<typeof billFigures>;
+
+/** What the bill page shows, worked out once from the deal's bill. */
+export function billFigures(bill: DealBill) {
+  const applicant = bill.applicantDetails;
+  const leadName =
+    applicant.firstName || applicant.lastName ? formatContactName(applicant) : bill.title;
+  const total = Number(bill.total ?? 0);
+  const balance = total - Number(bill.paid);
+  const sellingPrice = bill.lines.reduce((sum, line) => sum + Number(line.unitPrice), 0);
+  // Units, House improvement and parking each get their own group and subtotal; a bill of one
+  // kind lists its lines with no group heading.
+  const split = splitLines(bill.lines);
+  const sumOf = (lines: DealBill["lines"]) =>
+    lines.reduce((sum, line) => sum + Number(line.unitPrice || 0), 0);
+  const kinds = [
+    { name: "Units", lines: split.units.filter((line) => !line.houseImprovement) },
+    { name: "House improvement", lines: split.units.filter((line) => line.houseImprovement) },
+    { name: "Parking", lines: split.parking },
+  ].filter((group) => group.lines.length);
+  const groups =
+    kinds.length > 1
+      ? kinds.map((group) => ({ ...group, total: sumOf(group.lines) }))
+      : [{ name: "", lines: bill.lines, total: sellingPrice }];
+  const discount = Number(bill.reservationDiscount ?? 0);
+  // Line labels repeat the project, which already has its own row.
+  const shortLabel = (label: string) =>
+    label
+      .split(" · ")
+      .filter((part) => part && part !== bill.developmentName)
+      .join(" · ");
+  const items = bill.lines.map((line, index) => {
+    const kind = line.houseImprovement ? "House improvement" : line.parking ? "Parking" : "Unit";
+    const label =
+      line.unitLabel
+        .split(" · ")
+        .filter(
+          (part) =>
+            part &&
+            part !== bill.developmentName &&
+            part !== bill.propertyTitle &&
+            part !== "House improvement",
+        )
+        .join(" · ") || line.unitLabel;
+    return { key: line.id ?? String(index), kind, label } as const;
+  });
+  // Named by what the bill sells, so parking alone never reads "Unit".
+  const hasUnits = split.units.length > 0 || (!bill.lines.length && Boolean(bill.unitCode));
+  const hasParkingLines = split.parking.length > 0 || Number(bill.parkingAmount) > 0;
+  const paidPercent = total > 0 ? Math.min(100, (Number(bill.paid) / total) * 100) : 0;
+  const sections = bill.sections.map((section) => ({
+    ...section,
+    label: shortLabel(section.label),
+  }));
+  return {
+    leadName,
+    balance,
+    total,
+    sellingPrice,
+    split,
+    groups,
+    discount,
+    netPrice: sellingPrice - discount,
+    miscFee: bill.lines.reduce((sum, line) => sum + Number(line.miscellaneousFee), 0),
+    vat: bill.lines.reduce((sum, line) => sum + lineVat(line.unitPrice, line.vatRate), 0),
+    rates: vatRates(bill.lines),
+    // Each line's own MCC rate (as VAT shows its rates), not the total over the whole price.
+    miscRate: miscRates(bill.lines),
+    address: applicant.completeAddress,
+    shortLabel,
+    // The bill's units, one per line, or the deal's own unit before a bill exists.
+    unitLabel:
+      bill.lines.map((line) => shortLabel(line.unitLabel)).join("\n") ||
+      [bill.unitCode, bill.propertyTitle].filter(Boolean).join(" · "),
+    items,
+    itemsHeading: soldHeading(hasUnits, hasParkingLines, bill.lines.length > 1),
+    // The whole bill's monthly amount, in cents: every unit's, parking slot's and House
+    // improvement's, not only the units' quoted figure, with the MCC when it is paid monthly.
+    monthlyTotal: bill.sections.length
+      ? bill.sections.reduce((sum, section) => sum + monthlyDue(section), 0)
+      : (toCents(bill.monthlyAmortization) ?? 0),
+    paidPercent,
+    paidLabel: paidPercent > 0 && paidPercent < 1 ? "<1" : String(Math.round(paidPercent)),
+    broker: bill.brokerFirstName
+      ? `${bill.brokerFirstName} ${bill.brokerLastName}`
+      : "No team lead",
+    sections,
+    // Remounted when Add or change unit re-bills, so the form shows the new lines.
+    linesKey: bill.lines.map((line) => line.id ?? line.unitLabel).join(),
+  };
+}
+
+/** What the opportunity was quoted when its units and parking were chosen, split by kind. */
+export function billQuote(bill: DealBill) {
+  const quoted = quotedTerms({
+    amount: bill.amount,
+    parkingAmount: bill.parkingAmount,
+    reservationFee: bill.reservationFee,
+    parkingReservationFee: bill.parkingReservationFee,
+    monthlyAmortization: bill.monthlyAmortization,
+    parkingMonthlyAmortization: bill.parkingMonthlyAmortization,
+    houseImprovementAmount: bill.houseImprovementAmount,
+    // House improvement is billed on its own lines; their figures add to the quote.
+    houseImprovement: bill.lines
+      .filter((line) => line.houseImprovement)
+      .reduce(
+        (sum, line) => ({
+          price: sum.price + Number(line.unitPrice || 0),
+          reservationFee: sum.reservationFee + Number(line.reservationFee || 0),
+          monthlyAmortization: sum.monthlyAmortization + Number(line.monthlyAmortization || 0),
+        }),
+        { price: 0, reservationFee: 0, monthlyAmortization: 0 },
+      ),
+  });
+  return quoted.rows.some((row) => row.price || row.reservationFee || row.monthlyAmortization)
+    ? quoted
+    : null;
+}
+
+/** What Record payment offers: each unit or parking slot that still owes something. */
+export function payableSections(bill: DealBill, sections: BillFigures["sections"]) {
+  return sections.flatMap((section) => {
+    const owed = Number(section.total) - Number(section.paid);
+    if (owed <= 0) return [];
+    return [
+      {
+        id: section.id,
+        billId: bill.billId!,
+        billItemId: section.id,
+        label: `${section.label} · ${peso(owed)}`,
+        balance: String(owed),
+        suggested: paymentSuggestions({
+          reservationFee: section.reservationFee,
+          monthlyAmortization: section.monthlyAmortization,
+          balance: owed,
+          payments: bill.payments.filter((payment) => payment.billItemId === section.id),
+        }),
+      },
+    ];
+  });
+}

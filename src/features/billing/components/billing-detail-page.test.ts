@@ -57,6 +57,16 @@ vi.mock("@/features/billing/components/payment-dialogs", () => ({
   RecordPaymentButton: () => createElement("button", null, "Record payment"),
   RemovePaymentButton: () => createElement("button", null, "Remove payment"),
 }));
+// Menu items render only when opened, so the mock shows the CTS link the menu is given.
+vi.mock("@/features/billing/components/bill-documents-menu", () => ({
+  BillDocumentsMenu: ({ ctsHref }: { ctsHref?: string }) =>
+    createElement(
+      "span",
+      null,
+      "Documents",
+      ctsHref && createElement("a", { href: ctsHref }, "CTS"),
+    ),
+}));
 vi.mock("@/features/billing/queries/billing.queries", () => ({
   getDealBilling: async () => ({
     dealId: "deal",
