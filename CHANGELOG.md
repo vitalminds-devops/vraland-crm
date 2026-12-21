@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-21
+
 ### Added
 - Every AR shows the payment schedule table before the buyer's signature, as the computation sheet lays it out, unless its template already has its own, with space after it and the buyer's name close below the signature line.
 - Settings → Commissions can export every earned commission to CSV.
