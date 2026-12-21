@@ -334,17 +334,15 @@ it("shows each tab's own panel, with Details and the statement on every tab", as
   }
 });
 
-it("shows on Overview the next payment due and only the missing requirements", async () => {
+it("shows on Overview the next payment due, without the requirements", async () => {
   fixture.saved = true;
   const html = await render();
   expect(html).toContain("Next due");
   expect(html).toMatch(/\d+ days? overdue/);
   // Unit 2A paid its reservation; 2C, the next line, still owes its own.
   expect(html).toContain("Unit 2C · Tower 1 · due Nov 17, 2026");
-  expect(html).toContain("1 / 3 received");
-  expect(html).toContain("Proof of billing");
-  expect(html).toContain("Contract to sell · 2BR – 2A");
-  expect(html).not.toContain("Valid government-issued ID");
+  // Requirements live on the Documents tab.
+  expect(html).not.toContain("Proof of billing");
   expect(html).not.toContain("waiting AR");
   // The header carries the status and the place; Details no longer repeats the contact.
   expect(html).toContain("Partially paid");

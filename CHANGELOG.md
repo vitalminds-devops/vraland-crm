@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Every required document on the bill's Documents tab has an Upload button, not only the contracts to sell.
+- The bill's Overview shows the quoted terms instead of the requirements, which stay on the Documents tab.
 
 - Each payment on a bill has a Generate CTS button for its own unit or parking.
 - The AR template can add a computation table (price, miscellaneous charges and total per payment), like the CTS.
@@ -27,6 +28,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An opportunity moves to CTS Signed - Won only once every bill line's signed CTS is uploaded.
 - The bill's Documents rows keep one height, and the AR's computation table uses the computation sheet's own split.
 - Transaction slips and signed CTS files are stored by one shared step.
+
+### Removed
+- The extra round back arrow on the bill; "← Billing" is the only back link.
+
 
 ## [0.60.6] - 2026-12-17
 

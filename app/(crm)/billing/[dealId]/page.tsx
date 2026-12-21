@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { LinkTabs } from "@/components/common/link-tabs";
 import { PageHeader } from "@/components/common/page-header";
@@ -22,7 +21,6 @@ import {
   billTabs,
   nextDue,
   parseBillTab,
-  requirementItems,
 } from "@/features/billing/lib/bill-tabs";
 import { billStatusBadge, billStatusText } from "@/features/billing/lib/format";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
@@ -48,8 +46,8 @@ export default async function DealBillingPage({
   if (!canViewBilling(context)) redirect("/forbidden");
   const [{ dealId }, query] = await Promise.all([params, searchParams]);
   const tab = parseBillTab(query.tab);
-  // Documents are loaded only where they show: Documents, and Overview's Requirements.
-  const showsDocuments = tab === "overview" || tab === "documents";
+  // Documents are loaded only where they show.
+  const showsDocuments = tab === "documents";
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
   const [cts, ctsLines, requirements] = await Promise.all([
@@ -144,10 +142,6 @@ export default async function DealBillingPage({
                 }
                 opportunityHref={`/deals/${bill.dealId}`}
               />
-              {/* Phones only: the app-bar arrow; wider screens have the link above the title. */}
-              <span className="sm:hidden">
-                <BackButton fallbackHref="/billing" label="Back to billing" />
-              </span>
             </div>
           }
         />
@@ -183,11 +177,7 @@ export default async function DealBillingPage({
                       />
                     )
                   }
-                  requirements={requirementItems(requirements, ctsLines)}
-                  canUploadDocuments={
-                    bill.canManage && hasPermission(context, "requirements.manage")
-                  }
-                  canUploadCts={bill.canManage && bill.payments.length > 0}
+                  quoted={quoted && <QuotedTermsPanel quoted={quoted} />}
                 />
               ) : (
                 <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
