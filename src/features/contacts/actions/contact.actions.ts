@@ -2,12 +2,7 @@
 
 import { eligibleAgent } from "../lib/assignment";
 import { nextRecordCode } from "@/lib/record-codes";
-import {
-  defaultAdminApprovalStatus,
-  defaultRequirementStatus,
-  requiredDocumentTypes,
-  type ContactApprovalStatus,
-} from "../lib/contact-options";
+import { defaultAdminApprovalStatus, type ContactApprovalStatus } from "../lib/contact-options";
 import { parseContactCsvRow } from "../lib/contact-csv";
 import {
   findDuplicateInSet,
@@ -30,7 +25,6 @@ import {
   automationEnrollments,
   contactAssignmentHistory,
   contactBrokerHistory,
-  contactDocumentRequirements,
   contactNotes,
   contacts,
   dataJobs,
@@ -451,21 +445,6 @@ async function insertContactRow(
       summary: `${value.firstName} ${value.lastName} was added as a contact.`,
       contactId: record.id,
     });
-    await tx
-      .insert(contactDocumentRequirements)
-      .values(
-        requiredDocumentTypes.map((item) => ({
-          organizationId: context.organizationId,
-          contactId: record.id,
-          documentType: item.documentType,
-          label: item.label,
-          status: defaultRequirementStatus,
-        })),
-      )
-      .onConflictDoNothing({
-        target: [contactDocumentRequirements.contactId, contactDocumentRequirements.documentType],
-        where: sql`${contactDocumentRequirements.archivedAt} is null`,
-      });
     await tx.insert(auditLogs).values({
       organizationId: context.organizationId,
       actorUserId: context.userId,
