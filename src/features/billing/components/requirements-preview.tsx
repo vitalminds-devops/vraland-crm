@@ -15,6 +15,7 @@ export function RequirementsPreview({
   requirements,
   ctsLines,
   canUpload,
+  canUploadDocuments,
   canView,
 }: {
   contactId: string | null;
@@ -27,6 +28,8 @@ export function RequirementsPreview({
   }[];
   ctsLines: readonly { id: string; label: string; documentId: string | null }[];
   canUpload: boolean;
+  /** Whether the viewer can upload the contact's other required documents. */
+  canUploadDocuments: boolean;
   /** Whether the viewer can open documents. */
   canView: boolean;
 }) {
@@ -66,14 +69,13 @@ export function RequirementsPreview({
               {item.label}
             </span>
             <span className="sr-only">{item.documentId ? "Submitted" : "Not submitted"}</span>
-            {item.line && (
-              <SignedCtsUpload
-                dealId={dealId}
-                billItemId={item.id}
-                documentId={canView ? item.documentId : null}
-                canUpload={canUpload}
-              />
-            )}
+            <SignedCtsUpload
+              dealId={dealId}
+              billItemId={item.id}
+              requirementId={item.line ? undefined : item.id}
+              documentId={canView ? item.documentId : null}
+              canUpload={item.line ? canUpload : canUploadDocuments}
+            />
           </li>
         ))}
       </ul>

@@ -234,6 +234,9 @@ export default async function DealBillingPage({
                   requirements={requirements}
                   ctsLines={ctsLines}
                   canUpload={bill.canManage && bill.payments.length > 0}
+                  canUploadDocuments={
+                    bill.canManage && hasPermission(context, "requirements.manage")
+                  }
                   canView={hasPermission(context, "documents.view")}
                 />
               ) : (
