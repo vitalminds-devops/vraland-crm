@@ -1,7 +1,7 @@
 "use server";
 
 import { formatAmount, formatMoney, toAmount, toCents } from "@/lib/utils/money";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -14,7 +14,6 @@ import {
   bills,
   dealStageChangeRequests,
   deals,
-  documents,
   payments,
   pipelineStages,
 } from "@/db/schema";
@@ -39,6 +38,7 @@ import {
   dealReservationReceived,
 } from "../lib/deal-payment";
 import { stagesAfterPayment } from "../lib/payment-stage";
+import { storeDealFile } from "../lib/deal-file";
 import { receiptPayments } from "../lib/receipt-payment";
 import { lineVat } from "../lib/vat";
 import { keptLineIds, lineTotals, retermedLineIds } from "../lib/bill-lines";
@@ -670,29 +670,17 @@ async function recordPaymentAs(
       if (transactionSlip && slipBody) {
         transactionSlipDocumentId = randomUUID();
         storedKey = `${context.organizationId}/payments/${transactionSlipDocumentId}.${requirementFileTypes[transactionSlip.type]}`;
-        await getDocumentStorage().put(storedKey, slipBody);
-        await tx.insert(documents).values({
+        await storeDealFile(tx, {
           id: transactionSlipDocumentId,
+          key: storedKey,
+          file: transactionSlip,
+          body: slipBody,
           organizationId: context.organizationId,
+          userId: context.userId,
           dealId: bill.dealId,
-          name: transactionSlip.name.slice(0, 220),
           documentType: "transaction_slip",
           category: "payment",
-          isSensitive: true,
-          status: "final",
-          storageKey: storedKey,
-          mimeType: transactionSlip.type,
-          fileSizeBytes: transactionSlip.size,
-          checksumSha256: createHash("sha256").update(slipBody).digest("hex"),
-          createdBy: context.userId,
-        });
-        await tx.insert(auditLogs).values({
-          organizationId: context.organizationId,
-          actorUserId: context.userId,
-          action: "create",
-          entityType: "document",
-          entityId: transactionSlipDocumentId,
-          newValues: { documentType: "transaction_slip", billId: bill.id, dealId: bill.dealId },
+          audit: { billId: bill.id },
         });
       }
       const [payment] = await tx

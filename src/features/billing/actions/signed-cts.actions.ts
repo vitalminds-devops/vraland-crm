@@ -1,11 +1,11 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, billItems, bills, deals, documents, pipelineStages } from "@/db/schema";
+import { billItems, bills, deals, pipelineStages } from "@/db/schema";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { permissionDenied } from "@/lib/errors";
 import { logError } from "@/lib/logger";
@@ -21,7 +21,9 @@ import {
   validationFailure,
   type ActionResult,
 } from "@/lib/types/action-result";
-import { allCtsSigned, signedCtsType } from "../lib/signed-cts";
+import { storeDealFile } from "../lib/deal-file";
+import { signedCtsType } from "../lib/document-types";
+import { allCtsSigned } from "../lib/signed-cts";
 
 /**
  * Files the signed CTS of one bill line (a unit, a House improvement, a parking slot). Once every
@@ -72,35 +74,19 @@ export async function uploadSignedCts(
         )
         .limit(1);
       if (!line) return null;
-      await getDocumentStorage().put(key, body);
-      await tx.insert(documents).values({
+      await storeDealFile(tx, {
         id,
+        key,
+        file,
+        body,
         organizationId: context.organizationId,
+        userId: context.userId,
         dealId: dealId.data,
         billItemId: billItemId.data,
-        name: file.name.slice(0, 220),
         documentType: signedCtsType,
         category: "contract",
-        isSensitive: true,
-        status: "final",
-        storageKey: key,
-        mimeType: file.type,
-        fileSizeBytes: file.size,
-        checksumSha256: createHash("sha256").update(body).digest("hex"),
         signedAt: new Date(),
-        createdBy: context.userId,
-      });
-      await tx.insert(auditLogs).values({
-        organizationId: context.organizationId,
-        actorUserId: context.userId,
-        action: "create",
-        entityType: "document",
-        entityId: id,
-        newValues: {
-          documentType: signedCtsType,
-          dealId: dealId.data,
-          billItemId: billItemId.data,
-        },
+        audit: { billItemId: billItemId.data },
       });
       return deal.slug;
     });

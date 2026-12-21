@@ -49,6 +49,16 @@ src/db/schema/                 Drizzle tables; migrations are re-runnable
 
 If what you need is missing, add it once in the shared place. Don't write a local copy. There are already four local `money()` helpers, so don't add a fifth.
 
+## SOLID and DRY (always)
+
+- One job per file and per function. A query reads, an action writes, a component renders, `lib/` computes.
+- A rule lives in one place, and every path that needs it calls that place (for example, the stage guards for every move to Won).
+- Before writing logic, grep for it. A second copy of a flow (store a file, insert the document, write the audit log) becomes one shared helper in this change.
+- Constants and literals that both the server and a client file use (such as a document type) go in one non-client file, never typed twice.
+- Depend on what a function needs (`Pick<typeof db, "select">`, a transaction, plain values), not on the whole world, so it can be tested with a fake.
+- Don't abstract for a single caller. DRY means no repeated knowledge, not wrappers made in advance.
+- When you finish, say which existing helper you reused and any copy you left behind on purpose.
+
 ## Keep files small
 
 - Write a new file when the topic is different, not when the file gets long. Even so, a new file over ~400 lines is a sign to split it.
