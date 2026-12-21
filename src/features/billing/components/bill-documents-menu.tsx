@@ -9,14 +9,12 @@ export function BillDocumentsMenu({
   canPrint,
   computationHref,
   arHref,
-  loiHref,
   ctsHref,
   opportunityHref,
 }: {
   canPrint: boolean;
   computationHref?: string;
   arHref?: string;
-  loiHref?: string;
   ctsHref?: string;
   opportunityHref: string;
 }) {
@@ -35,7 +33,6 @@ export function BillDocumentsMenu({
               : []),
             ...link("Computation sheet", computationHref, <Calculator />),
             ...link("AR", arHref, <FileText />),
-            ...link("LOI", loiHref, <FileText />),
             ...link("CTS", ctsHref, <FileText />),
           ],
         },

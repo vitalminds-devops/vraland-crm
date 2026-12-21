@@ -16,10 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The bill is split into tabs: Overview, Bill, Schedule, Payments and Documents. Overview shows the balance, the next payment due and what is left to do.
-
 - Calendar events, document requirements, campaigns, follow-ups, email and SMS templates, developments and unit types are archived instead of deleted. Archived developments have their own page, marketing lists have Show archived, and a contact's Documents lists archived requirements, each with Restore.
 - A payment's AR, LOI and slip on the bill are small buttons again, easier to see and tap.
-- The bill's header is shorter: Print bill, Computation sheet, AR, LOI, CTS and View opportunity are in one Documents menu instead of one button per payment.
+- The bill's header is shorter: Print bill, Computation sheet, AR, CTS and View opportunity are in one Documents menu instead of one button per payment; LOI is on each reservation payment.
 - Payments (on the bill and the Payments page) are compact rows with a colour tag per type, in the Properties colours: Reservation orange, Monthly dark blue, Full payment green.
 - Bill payments read more cleanly: amount and date on top, then the unit, then the type, with AR, LOI and slip as quiet links and + CTS as the one button. The panel shows the total paid.
 - An opportunity moves to CTS Signed - Won only once every bill line's signed CTS is uploaded.

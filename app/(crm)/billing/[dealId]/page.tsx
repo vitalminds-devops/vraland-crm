@@ -4,9 +4,9 @@ import { PageContainer } from "@/components/common/page-container";
 import { LinkTabs } from "@/components/common/link-tabs";
 import { PageHeader } from "@/components/common/page-header";
 import { Panel } from "@/components/ui/panel";
-import { BillBalance } from "@/features/billing/components/bill-balance";
 import { BillDetailsCard } from "@/features/billing/components/bill-details-card";
 import { BillDocumentsMenu } from "@/features/billing/components/bill-documents-menu";
+import { BillOverview } from "@/features/billing/components/bill-overview";
 import { BillItemsPanel, QuotedTermsPanel } from "@/features/billing/components/bill-items-panel";
 import { BillPaymentsPanel } from "@/features/billing/components/bill-payments-panel";
 import { BillStatement } from "@/features/billing/components/bill-statement";
@@ -16,7 +16,13 @@ import { PaymentSchedulePanel } from "@/features/billing/components/payment-sche
 import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
 import { WaitingReceipts } from "@/features/billing/components/waiting-receipts";
 import { billFigures, billQuote, payableSections } from "@/features/billing/lib/bill-figures";
-import { billTabHref, billTabs, parseBillTab } from "@/features/billing/lib/bill-tabs";
+import {
+  billTabHref,
+  billTabs,
+  billToDo,
+  nextDue,
+  parseBillTab,
+} from "@/features/billing/lib/bill-tabs";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
@@ -25,6 +31,7 @@ import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
 import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
+import { manilaToday } from "@/lib/utils/manila-time";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
 
 export default async function DealBillingPage({
@@ -62,9 +69,6 @@ export default async function DealBillingPage({
   // Payments come oldest first.
   const latestPayment = bill.payments.at(-1);
   const latestCtsLine = cts?.lines.find((line) => line.id === latestPayment?.billItemId)?.id;
-  const latestReservation = bill.payments.findLast(
-    (payment) => payment.classification === "reservation",
-  );
   // A lost or cancelled deal takes no payments; reopen it first.
   const canRecord =
     bill.canManage &&
@@ -105,11 +109,8 @@ export default async function DealBillingPage({
               <BillDocumentsMenu
                 canPrint={Boolean(bill.billId)}
                 computationHref={bill.billId ? `/billing/${bill.dealId}/computation` : undefined}
-                // The latest AR and LOI, with the lines paid with them that day merged in.
+                // The latest AR, with the lines paid with it that day merged in.
                 arHref={latestPayment && mergedReceiptHref(latestPayment, bill.payments)}
-                loiHref={
-                  latestReservation && mergedReceiptHref(latestReservation, bill.payments, "loi")
-                }
                 // Opens on the latest payment's line; the CTS page picks the others.
                 ctsHref={
                   cts?.lines.length
@@ -136,7 +137,19 @@ export default async function DealBillingPage({
         />
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-4">
-            {tab === "overview" && bill.billId && <BillBalance bill={bill} figures={figures} />}
+            {tab === "overview" && (
+              <BillOverview
+                bill={bill}
+                figures={figures}
+                next={nextDue(sections, manilaToday())}
+                todo={billToDo({
+                  canCreateBill: bill.canManage && !bill.billId,
+                  waitingReceipts: bill.billId ? bill.waitingReceipts.length : 0,
+                  requirements,
+                  ctsLines,
+                })}
+              />
+            )}
             {tab === "bill" && (
               <>
                 <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />

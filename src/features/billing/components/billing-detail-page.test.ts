@@ -333,3 +333,15 @@ it("shows each tab's own panel, with Details and the statement on every tab", as
       if (other !== text) expect(html).not.toContain(other);
   }
 });
+
+it("lists on Overview what is left: missing documents, signed CTS and the next payment due", async () => {
+  fixture.saved = true;
+  const html = await render();
+  expect(html).toContain("To do");
+  expect(html).toContain("Proof of billing");
+  expect(html).toContain("Signed CTS · 2BR – 2A");
+  expect(html).toContain('href="/billing/deal?tab=documents"');
+  expect(html).toContain("Next due");
+  expect(html).toContain("Latest payments");
+  expect(html).toContain("All payments");
+});
