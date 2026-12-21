@@ -43,3 +43,13 @@ it("leaves a template with its own schedule loop, or no schedule, alone", () => 
   expect(appendScheduleTable(filled, own, table)).toBe(filled);
   expect(appendScheduleTable(filled, filled, { ...table, schedule: [] })).toBe(filled);
 });
+
+it("keeps two blank lines between the buyer's signature line and their name", () => {
+  const blank = "<w:p><w:pPr/></w:p>";
+  const filled = docx(
+    `<w:p><w:r><w:t>Buyer's signature</w:t></w:r></w:p>${blank.repeat(5)}<w:p><w:r><w:t>CRUZ</w:t></w:r></w:p>`,
+  );
+  const xml = xmlOf(appendScheduleTable(filled, filled, table));
+  const between = xml.slice(xml.indexOf("Buyer"), xml.indexOf("CRUZ"));
+  expect(between.split(blank).length - 1).toBe(2);
+});

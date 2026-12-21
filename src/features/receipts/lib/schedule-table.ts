@@ -21,6 +21,28 @@ const cell = (text: string, index: number, bold = false, fill?: string) =>
 const tableRow = (cells: readonly string[], bold = false, fill?: string) =>
   `<w:tr>${cells.map((text, index) => cell(text, index, bold, fill)).join("")}</w:tr>`;
 
+/** A paragraph with no text in it: the template's blank lines. */
+const blankParagraph = /<w:p(?:\s[^>]*)?>(?:(?!<w:t[ >])(?!<\/w:p>)[\s\S])*<\/w:p>|<w:p\/>/y;
+
+/**
+ * The blank lines between the buyer's signature line and their printed name, cut to two so the
+ * name sits close below, with room left to sign.
+ */
+function tightenSignature(xml: string) {
+  const end = xml.indexOf("</w:p>");
+  if (end === -1) return xml;
+  let at = end + "</w:p>".length;
+  const blanks: string[] = [];
+  for (;;) {
+    blankParagraph.lastIndex = at;
+    const match = blankParagraph.exec(xml);
+    if (!match) break;
+    blanks.push(match[0]);
+    at = blankParagraph.lastIndex;
+  }
+  return xml.slice(0, end + "</w:p>".length) + blanks.slice(0, 2).join("") + xml.slice(at);
+}
+
 /** Whether the template lays out the computation itself: a `{#schedule}` loop, tags removed. */
 const hasOwnTable = (template: Uint8Array) =>
   (new PizZip(template).file("word/document.xml")?.asText() ?? "")
@@ -67,13 +89,17 @@ export function appendScheduleTable(
     ],
     true,
     "F2F2F2",
-  )}</w:tbl><w:p/>`;
+  )}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="360"/></w:pPr></w:p>`;
   // Before the buyer's signature; without one, at the end before the page setup.
   const buyer = xml.search(/Buyer/i);
   const paragraph =
     buyer === -1 ? -1 : Math.max(xml.lastIndexOf("<w:p>", buyer), xml.lastIndexOf("<w:p ", buyer));
   const sectPr = xml.lastIndexOf("<w:sectPr");
   const at = paragraph !== -1 ? paragraph : sectPr !== -1 ? sectPr : xml.lastIndexOf("</w:body>");
-  zip.file("word/document.xml", xml.slice(0, at) + body + xml.slice(at));
+  const rest = xml.slice(at);
+  zip.file(
+    "word/document.xml",
+    xml.slice(0, at) + body + (paragraph !== -1 ? tightenSignature(rest) : rest),
+  );
   return zip.generate({ type: "uint8array" });
 }
