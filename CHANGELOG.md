@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- The CTS page names parking lines as parking (Parking · Slot 106), including slots added as units on a Parking floor.
+
 ## [0.61.1] - 2026-12-21
 
 ### Changed

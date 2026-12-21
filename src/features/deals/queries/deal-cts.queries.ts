@@ -98,6 +98,7 @@ async function withAreas(rows: UnitRow[]): Promise<CtsInput["units"]> {
 }
 
 const slotFloors = alias(floors, "slot_floors");
+const unitFloors = alias(floors, "unit_floors");
 
 /**
  * A bill's lines for the CTS, each a contract of its own: a unit, a parking slot or any other
@@ -122,9 +123,12 @@ async function ctsLines(billId: string, developmentId: string | null) {
       >`coalesce(${units.developmentId}, ${properties.developmentId})`,
       slotCode: parkingSlots.identifier,
       slotFloor: slotFloors.label,
+      // A unit on a floor named Parking is sold as parking.
+      unitFloor: unitFloors.label,
     })
     .from(billItems)
     .leftJoin(units, eq(billItems.unitId, units.id))
+    .leftJoin(unitFloors, eq(units.floorId, unitFloors.id))
     .leftJoin(properties, eq(units.propertyId, properties.id))
     .leftJoin(parkingSlots, eq(billItems.parkingSlotId, parkingSlots.id))
     .leftJoin(slotFloors, eq(parkingSlots.floorId, slotFloors.id))
@@ -369,11 +373,22 @@ export async function getDealCtsHeader(id: string) {
   return {
     code: row.code,
     title: row.title,
-    lines: lines.map((line) => ({
-      id: line.id,
-      label: line.unitLabel,
-      parking: isParkingLine({ ...line, parkingSlotId: line.slotCode }),
-    })),
+    lines: lines.map((line) => {
+      const parking = isParkingLine({
+        ...line,
+        parkingSlotId: line.slotCode,
+        floor: line.unitFloor,
+      });
+      // Named as parking in the picker, by its slot, even when its line reads as a unit.
+      const label = !parking
+        ? line.unitLabel
+        : line.slotCode
+          ? `Parking · Slot ${line.slotCode}`
+          : /^Parking/.test(line.unitLabel)
+            ? line.unitLabel
+            : `Parking · ${line.unitLabel}`;
+      return { id: line.id, label, parking };
+    }),
   };
 }
 
