@@ -199,7 +199,7 @@ it("shows saved totals, payment history and edit controls without a create form"
   expect(payments).toContain("Invoice no. INV-2026-001");
   expect(payments).toContain("Unit 2A · Tower 1");
   const schedule = await render("schedule");
-  for (const text of ["Paid ₱1,250,000.00 of ₱2,000,000.00", "Edit schedule", "Overdue"])
+  for (const text of ["₱1,250,000.00", "Edit schedule", "Overdue"])
     expect(schedule).toContain(text);
   for (const text of [
     "Balance due",

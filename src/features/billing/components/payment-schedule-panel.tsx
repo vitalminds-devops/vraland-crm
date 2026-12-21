@@ -54,7 +54,6 @@ export function PaymentSchedulePanel({
   const overdue = statuses.filter((status) => status === "overdue").length;
   // What needs attention: every overdue row, then the next few still owed.
   const owed = rows.flatMap((_, index) => (statuses[index] === "paid" ? [] : [index]));
-  const next = owed[0];
   const open = owed.slice(0, Math.max(3, overdue + 1));
   const table = (shown: readonly number[]) => (
     <table className="w-full text-[13px] tabular-nums">
@@ -105,7 +104,7 @@ export function PaymentSchedulePanel({
   return (
     <Panel
       title={section.label}
-      meta={`Paid ${peso(paid)} of ${peso(total)}${saved ? "" : " · Suggested"}`}
+      meta={saved ? undefined : "Suggested"}
       actions={
         canManage && (
           <EditScheduleButton
@@ -132,16 +131,16 @@ export function PaymentSchedulePanel({
         <>
           <dl className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
             {[
-              ["Paid", `${paidCount} of ${rows.length}`],
+              ["Paid", peso(paid)],
               ["Balance", peso(Math.max(0, (toCents(total) ?? 0) - (toCents(paid) ?? 0)) / 100)],
-              ["Next due", next === undefined ? "—" : calendarDate(rows[next].dueOn)],
+              ["Payments", `${paidCount} of ${rows.length} paid`],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0 px-4 py-2.5">
                 <dt className="text-[12px] text-muted-foreground">{label}</dt>
                 <dd
                   className={cn(
                     "truncate text-[14px] font-semibold tabular-nums",
-                    label === "Next due" && overdue > 0 && "text-red-600 dark:text-red-400",
+                    label === "Payments" && overdue > 0 && "text-red-600 dark:text-red-400",
                   )}
                 >
                   {value}

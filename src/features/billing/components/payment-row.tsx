@@ -20,7 +20,7 @@ const docLink = buttonVariants({
 
 /** The columns the Payments header and every row share on wider screens. */
 export const paymentGrid =
-  "sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,9rem)_7.5rem_7.5rem_2rem] sm:items-center sm:gap-3";
+  "sm:grid sm:grid-cols-[6rem_minmax(0,1.3fr)_minmax(0,1fr)_8.5rem_8rem_2rem] sm:items-center sm:gap-3";
 
 /** One payment: date, what it paid for and its type, method and invoice no., documents, amount. */
 export function PaymentRow({
