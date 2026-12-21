@@ -251,8 +251,9 @@
   :global(.crm-shell):has(.sheet) > :global(.crm-shell-content) {
     padding: 0;
   }
-  /* The total prints once, after the last row: a footer group would repeat on every page.
-     The column headings still repeat, so a long schedule reads on its own on each page. */
+  /* The headings and the total print once each: as header and footer groups the browser
+     would repeat them on every page. */
+  .schedule thead,
   .schedule tfoot {
     display: table-row-group;
   }
