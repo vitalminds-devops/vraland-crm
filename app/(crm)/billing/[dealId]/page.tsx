@@ -82,7 +82,7 @@ export default async function DealBillingPage({
   const nextPayable = payable.filter((line) => line.id === next?.id);
 
   return (
-    <PageContainer className={`max-w-6xl ${bill.billId ? styles.bill : ""}`}>
+    <PageContainer className={bill.billId ? styles.bill : undefined}>
       {/* The shared header leaves a wide gap under its actions; the tabs sit closer. */}
       <div className="print:hidden [&>div]:pb-3">
         <PageHeader
