@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- The bill's ⋯ menu no longer has AR; each payment keeps its own AR button.
 - Quoted terms sit under Details on the bill's Bill tab.
 - The bill has a "Back to billing" button beside Record payment, like the other pages.
 

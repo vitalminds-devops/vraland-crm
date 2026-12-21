@@ -8,13 +8,11 @@ import { printInLightTheme } from "@/lib/utils/print";
 export function BillDocumentsMenu({
   canPrint,
   computationHref,
-  arHref,
   ctsHref,
   opportunityHref,
 }: {
   canPrint: boolean;
   computationHref?: string;
-  arHref?: string;
   ctsHref?: string;
   opportunityHref: string;
 }) {
@@ -32,7 +30,6 @@ export function BillDocumentsMenu({
               ? [{ label: "Print bill", icon: <Printer />, onSelect: printInLightTheme }]
               : []),
             ...link("Computation sheet", computationHref, <Calculator />),
-            ...link("AR", arHref, <FileText />),
             ...link("CTS", ctsHref, <FileText />),
           ],
         },

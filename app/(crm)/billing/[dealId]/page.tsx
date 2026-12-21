@@ -29,7 +29,6 @@ import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
-import { mergedReceiptHref } from "@/features/receipts/lib/receipt";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { manilaToday } from "@/lib/utils/manila-time";
 import { canViewBilling, hasPermission } from "@/lib/permissions/policy";
@@ -127,8 +126,6 @@ export default async function DealBillingPage({
               <BillDocumentsMenu
                 canPrint={Boolean(bill.billId)}
                 computationHref={bill.billId ? `/billing/${bill.dealId}/computation` : undefined}
-                // The latest AR, with the lines paid with it that day merged in.
-                arHref={latestPayment && mergedReceiptHref(latestPayment, bill.payments)}
                 // Opens on the latest payment's line; the CTS page picks the others.
                 ctsHref={
                   cts?.lines.length
