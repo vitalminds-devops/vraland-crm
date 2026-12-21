@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -146,7 +146,12 @@ export async function readOpportunityDraft(context: AuthorizationContext, dealId
     db
       .select({ id: developments.id, name: developments.name })
       .from(developments)
-      .where(eq(developments.organizationId, context.organizationId))
+      .where(
+        and(
+          eq(developments.organizationId, context.organizationId),
+          isNull(developments.archivedAt),
+        ),
+      )
       .orderBy(asc(developments.name)),
     documentsOnFile(db, row.contactId!),
     // The picker opens on the floor of the first unit already picked.

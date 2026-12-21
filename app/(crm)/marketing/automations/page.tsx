@@ -1,4 +1,4 @@
-import { Plus, Workflow } from "lucide-react";
+import { Archive, Plus, Workflow } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -29,6 +29,7 @@ export default async function AutomationsPage({
     search?: string;
     active?: string;
     trigger?: string;
+    archived?: string;
   }>;
 }) {
   const query = await searchParams;
@@ -38,10 +39,12 @@ export default async function AutomationsPage({
     : DEFAULT_MARKETING_PAGE_SIZE;
   const context = await requirePagePermission("marketing.view");
   const canManage = context.permissions.has("marketing.manage");
+  const canDelete = context.permissions.has("marketing.delete");
   const data = await listSequences({
     page,
     pageSize,
     search: query.search,
+    archived: query.archived,
     active: query.active,
     trigger: query.trigger,
   });
@@ -49,6 +52,7 @@ export default async function AutomationsPage({
 
   const preserved = new URLSearchParams();
   if (query.search) preserved.set("search", query.search);
+  if (query.archived === "1") preserved.set("archived", "1");
   if (query.active) preserved.set("active", query.active);
   if (query.trigger) preserved.set("trigger", query.trigger);
   if (pageSize !== DEFAULT_MARKETING_PAGE_SIZE) preserved.set("pageSize", String(pageSize));
@@ -61,6 +65,20 @@ export default async function AutomationsPage({
         description="Messages sent to a person over days, step by step."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {canDelete ? (
+              <ButtonLink
+                href={
+                  query.archived === "1"
+                    ? "/marketing/automations"
+                    : "/marketing/automations?archived=1"
+                }
+                variant="secondary"
+                className="gap-2"
+              >
+                <Archive aria-hidden="true" className="size-4" />
+                {query.archived === "1" ? "Hide archived" : "Show archived"}
+              </ButtonLink>
+            ) : null}
             <BackButton fallbackHref="/marketing" label="Back to marketing" />
             {canManage ? (
               <ButtonLink href="/marketing/automations/new" variant="primary" className="gap-2">

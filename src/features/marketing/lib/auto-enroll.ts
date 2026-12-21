@@ -29,6 +29,7 @@ export async function enrollByTrigger(
         eq(automationSequences.organizationId, input.organizationId),
         eq(automationSequences.triggerType, input.trigger),
         eq(automationSequences.isActive, true),
+        isNull(automationSequences.archivedAt),
       ),
     );
   if (!sequences.length) return 0;

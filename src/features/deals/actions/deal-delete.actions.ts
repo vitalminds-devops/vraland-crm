@@ -121,12 +121,14 @@ export async function deleteDeal(input: unknown): Promise<ActionResult<{ id: str
         .where(
           and(eq(automationEnrollments.dealId, dealId), eq(automationEnrollments.status, "active")),
         );
-      // Its upcoming events go too; past ones stay as a record, and viewings belong to the contact.
+      // Its upcoming events are archived; past ones stay, and viewings belong to the contact.
       await tx
-        .delete(calendarEvents)
+        .update(calendarEvents)
+        .set({ archivedAt: now, updatedAt: now })
         .where(
           and(
             eq(calendarEvents.dealId, dealId),
+            isNull(calendarEvents.archivedAt),
             gt(calendarEvents.startAt, now),
             ne(calendarEvents.eventType, "viewing"),
           ),

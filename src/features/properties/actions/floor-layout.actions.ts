@@ -82,7 +82,13 @@ export async function saveFloorLayout(
     const found = await db
       .select({ id: unitTypes.id })
       .from(unitTypes)
-      .where(and(inArray(unitTypes.id, typeIds), eq(unitTypes.propertyId, source.propertyId)));
+      .where(
+        and(
+          inArray(unitTypes.id, typeIds),
+          eq(unitTypes.propertyId, source.propertyId),
+          isNull(unitTypes.archivedAt),
+        ),
+      );
     if (found.length !== typeIds.length)
       return validationFailure("A placed unit uses a type from another property.");
   }

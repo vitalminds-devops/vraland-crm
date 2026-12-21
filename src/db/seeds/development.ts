@@ -2,7 +2,7 @@ import "../../config/load-environment";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { manilaDate, startOfManilaDay } from "../../lib/utils/manila-time";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { closeDatabaseConnection, db } from "../client";
 import {
@@ -325,6 +325,7 @@ await db.transaction(async (tx) => {
       })
       .onConflictDoUpdate({
         target: [developments.organizationId, developments.code],
+        targetWhere: sql`${developments.archivedAt} is null`,
         set: {
           name: entry.development.name,
           status: entry.development.status,

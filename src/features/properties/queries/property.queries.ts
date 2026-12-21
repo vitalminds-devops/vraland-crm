@@ -237,7 +237,9 @@ export async function getPropertyOptions() {
       postalCode: developments.postalCode,
     })
     .from(developments)
-    .where(eq(developments.organizationId, context.organizationId))
+    .where(
+      and(eq(developments.organizationId, context.organizationId), isNull(developments.archivedAt)),
+    )
     .orderBy(asc(developments.name));
   return { developments: developmentRows };
 }

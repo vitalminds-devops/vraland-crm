@@ -1,12 +1,13 @@
 "use client";
 
-import { Eye, Pause, Send, Trash2 } from "lucide-react";
+import { Archive, Eye, Pause, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { RowActionsMenu, type MenuItem } from "@/components/ui/row-actions-menu";
 import { notify, notifyLoading } from "@/components/ui/toast";
-import { deleteCampaign, pauseCampaign, sendCampaign } from "../actions/marketing.actions";
+import { pauseCampaign, sendCampaign } from "../actions/marketing.actions";
+import { archiveMarketingRecord } from "../actions/marketing-archive.actions";
 
 const iconClass = "h-4 w-4 text-muted-foreground";
 
@@ -54,14 +55,14 @@ function useCampaignActions(id: string, name: string) {
   };
 
   const remove = () => {
-    if (!window.confirm(`Delete "${name}" and its recipient list? This cannot be undone.`)) return;
+    if (!window.confirm(`Archive "${name}"?`)) return;
     startTransition(async () => {
-      const result = await deleteCampaign(id);
+      const result = await archiveMarketingRecord("campaign", id);
       if (!result.success) {
         notify(result.error.message, "error");
         return;
       }
-      notify("Campaign deleted.", "success");
+      notify("Archived.", "success");
       router.push("/marketing/campaigns");
       router.refresh();
     });
@@ -99,7 +100,7 @@ export function CampaignHeaderActions({
       ) : null}
       {canDelete(status, canDeleteCampaign) ? (
         <Button type="button" variant="secondary" disabled={pending} onClick={remove}>
-          Delete
+          Archive
         </Button>
       ) : null}
       {canSend(status, channel, canSendMessages) ? (
@@ -120,6 +121,7 @@ export function CampaignRowActions({
   canManage,
   canSendMessages,
   canDeleteCampaign,
+  archived = false,
 }: {
   id: string;
   name: string;
@@ -128,6 +130,8 @@ export function CampaignRowActions({
   canManage: boolean;
   canSendMessages: boolean;
   canDeleteCampaign: boolean;
+  /** An archived campaign only opens; Restore is on its page. */
+  archived?: boolean;
 }) {
   const { pending, send, pause, remove } = useCampaignActions(id, name);
 
@@ -138,24 +142,24 @@ export function CampaignRowActions({
       href: `/marketing/campaigns/${id}`,
     },
   ];
-  if (canSend(status, channel, canSendMessages))
+  if (!archived && canSend(status, channel, canSendMessages))
     items.push({
       label: status === "paused" ? "Send now (resume)" : "Send now",
       icon: <Send className={iconClass} aria-hidden="true" />,
       onSelect: send,
       disabled: pending,
     });
-  if (canManage && canPause(status))
+  if (!archived && canManage && canPause(status))
     items.push({
       label: "Pause campaign",
       icon: <Pause className={iconClass} aria-hidden="true" />,
       onSelect: pause,
       disabled: pending,
     });
-  if (canDelete(status, canDeleteCampaign))
+  if (!archived && canDelete(status, canDeleteCampaign))
     items.push({
-      label: "Delete campaign",
-      icon: <Trash2 className={iconClass} aria-hidden="true" />,
+      label: "Archive campaign",
+      icon: <Archive className={iconClass} aria-hidden="true" />,
       onSelect: remove,
       disabled: pending,
       destructive: true,

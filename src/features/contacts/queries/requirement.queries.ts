@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { contactDocumentRequirements, documents, users } from "@/db/schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
@@ -41,7 +41,28 @@ export async function listContactRequirements(contactId: string): Promise<Contac
       and(
         eq(contactDocumentRequirements.contactId, contactId),
         eq(contactDocumentRequirements.organizationId, context.organizationId),
+        isNull(contactDocumentRequirements.archivedAt),
       ),
     )
     .orderBy(asc(contactDocumentRequirements.createdAt));
+}
+
+/** The contact's archived requirements, newest first, for Restore. */
+export async function listArchivedContactRequirements(
+  contactId: string,
+): Promise<{ id: string; label: string }[]> {
+  const context = await requirePermission("requirements.view");
+  if (!(await canAccessResource(context, { type: "contact", id: contactId }))) return [];
+  return db
+    .select({ id: contactDocumentRequirements.id, label: contactDocumentRequirements.label })
+    .from(contactDocumentRequirements)
+    .where(
+      and(
+        eq(contactDocumentRequirements.contactId, contactId),
+        eq(contactDocumentRequirements.organizationId, context.organizationId),
+        isNotNull(contactDocumentRequirements.archivedAt),
+      ),
+    )
+    .orderBy(desc(contactDocumentRequirements.archivedAt))
+    .limit(50);
 }

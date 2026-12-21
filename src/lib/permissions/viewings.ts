@@ -33,7 +33,7 @@ function isViewingOwner(
   return false;
 }
 
-/** Whether this user may change (or, with `permission` Delete viewings, delete) the viewing. */
+/** Whether this user may change (or, with `permission` Archive viewings, archive) the viewing. */
 export function canEditViewing(
   context: AuthorizationContext,
   viewing: ViewingReference,

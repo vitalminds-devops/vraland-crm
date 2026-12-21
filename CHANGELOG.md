@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Calendar events, document requirements, campaigns, follow-ups, email and SMS templates, developments and unit types are archived instead of deleted. Archived developments have their own page, marketing lists have Show archived, and a contact's Documents lists archived requirements, each with Restore.
 - A payment's AR, LOI and slip on the bill are small buttons again, easier to see and tap.
 - The bill's header is shorter: Print bill, Computation sheet, AR, LOI and View opportunity are in one Documents menu, and CTS is one button next to Back instead of one per payment.
 - Payments (on the bill and the Payments page) are compact rows with a colour tag per type, in the Properties colours: Reservation orange, Monthly dark blue, Full payment green.

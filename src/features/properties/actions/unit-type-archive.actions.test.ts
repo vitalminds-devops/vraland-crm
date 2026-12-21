@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { deleteUnitType } from "./unit-type.actions";
+import { archiveUnitType } from "./unit-type.actions";
 
 const typeId = "88f50ab3-567a-4a37-9271-eaa92a221995";
 
-const db = vi.hoisted(() => ({ unitsUsing: 0, deleted: false }));
+const db = vi.hoisted(() => ({ unitsUsing: 0, archived: false }));
 vi.mock("@/db", () => {
   // Every query chains; awaiting one resolves to what the step needs.
   const query = (rows: () => unknown[]): unknown =>
@@ -23,7 +23,11 @@ vi.mock("@/db", () => {
         work({
           select: (columns: Record<string, unknown>) =>
             query(() => ("value" in columns ? [{ value: db.unitsUsing }] : [{ id: typeId }])),
-          delete: () => ({ where: async () => void (db.deleted = true) }),
+          update: () => ({
+            set: (v: { archivedAt?: Date }) => ({
+              where: async () => void (db.archived = v.archivedAt instanceof Date),
+            }),
+          }),
           insert: () => ({ values: async () => {} }),
         }),
     },
@@ -39,20 +43,20 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 beforeEach(() => {
   db.unitsUsing = 0;
-  db.deleted = false;
+  db.archived = false;
 });
 
-it("refuses to remove a unit type while units use it, saying how many", async () => {
+it("refuses to archive a unit type while units use it, saying how many", async () => {
   db.unitsUsing = 12;
-  const result = await deleteUnitType(typeId);
+  const result = await archiveUnitType(typeId);
   expect(!result.success && result.error.message).toBe(
     "12 units use 2BR. Remove them in Design floor or give them another type first.",
   );
-  expect(db.deleted).toBe(false);
+  expect(db.archived).toBe(false);
 });
 
-it("removes a unit type nobody uses, and refuses a malformed id", async () => {
-  expect((await deleteUnitType(typeId)).success).toBe(true);
-  expect(db.deleted).toBe(true);
-  expect((await deleteUnitType("not-an-id")).success).toBe(false);
+it("archives a unit type nobody uses, and refuses a malformed id", async () => {
+  expect((await archiveUnitType(typeId)).success).toBe(true);
+  expect(db.archived).toBe(true);
+  expect((await archiveUnitType("not-an-id")).success).toBe(false);
 });

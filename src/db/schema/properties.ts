@@ -10,10 +10,12 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import { deals } from "./deals";
 import { organizations, users } from "./organization";
@@ -53,8 +55,14 @@ export const developments = pgTable(
     completionDate: date("completion_date"),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [unique().on(t.organizationId, t.code)],
+  (t) => [
+    uniqueIndex("developments_organization_id_code_unique")
+      .on(t.organizationId, t.code)
+      .where(sql`${t.archivedAt} is null`),
+    index("developments_org_archived_idx").on(t.organizationId, t.archivedAt),
+  ],
 );
 
 export const properties = pgTable(
@@ -194,6 +202,7 @@ export const unitTypes = pgTable(
     layout: jsonb().$type<UnitDesign>(),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   // Names may repeat: a property can have two "2BR" designs at different prices.
   (t) => [index("unit_types_property_idx").on(t.propertyId)],

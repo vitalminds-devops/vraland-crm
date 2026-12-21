@@ -109,6 +109,7 @@ export async function listCalendarEvents(input: { start: Date; end: Date; type?:
     .where(
       and(
         eq(calendarEvents.organizationId, context.organizationId),
+        isNull(calendarEvents.archivedAt),
         gte(calendarEvents.endAt, input.start),
         lt(calendarEvents.startAt, input.end),
         input.type ? eq(calendarEvents.eventType, input.type) : undefined,
@@ -187,6 +188,7 @@ export async function listViewings(input: {
         and(
           eq(propertyViewings.eventId, calendarEvents.id),
           eq(calendarEvents.organizationId, context.organizationId),
+          isNull(calendarEvents.archivedAt),
         ),
       )
       .innerJoin(properties, eq(propertyViewings.propertyId, properties.id))

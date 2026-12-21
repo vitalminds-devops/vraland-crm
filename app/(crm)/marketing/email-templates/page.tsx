@@ -1,4 +1,4 @@
-import { Mail, Plus } from "lucide-react";
+import { Archive, Mail, Plus } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -30,6 +30,7 @@ export default async function EmailTemplatesPage({
     search?: string;
     category?: string;
     active?: string;
+    archived?: string;
   }>;
 }) {
   const query = await searchParams;
@@ -39,11 +40,13 @@ export default async function EmailTemplatesPage({
     : DEFAULT_MARKETING_PAGE_SIZE;
   const context = await requirePagePermission("marketing.view");
   const canManage = context.permissions.has("marketing.manage");
+  const canDelete = context.permissions.has("marketing.delete");
   const [data, categories] = await Promise.all([
     listEmailTemplates({
       page,
       pageSize,
       search: query.search,
+      archived: query.archived,
       category: query.category,
       active: query.active,
     }),
@@ -53,6 +56,7 @@ export default async function EmailTemplatesPage({
 
   const preserved = new URLSearchParams();
   if (query.search) preserved.set("search", query.search);
+  if (query.archived === "1") preserved.set("archived", "1");
   if (query.category) preserved.set("category", query.category);
   if (query.active) preserved.set("active", query.active);
   if (pageSize !== DEFAULT_MARKETING_PAGE_SIZE) preserved.set("pageSize", String(pageSize));
@@ -65,6 +69,20 @@ export default async function EmailTemplatesPage({
         description="Reusable emails."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {canDelete ? (
+              <ButtonLink
+                href={
+                  query.archived === "1"
+                    ? "/marketing/email-templates"
+                    : "/marketing/email-templates?archived=1"
+                }
+                variant="secondary"
+                className="gap-2"
+              >
+                <Archive aria-hidden="true" className="size-4" />
+                {query.archived === "1" ? "Hide archived" : "Show archived"}
+              </ButtonLink>
+            ) : null}
             <BackButton fallbackHref="/marketing" label="Back to marketing" />
             {canManage ? (
               <ButtonLink href="/marketing/email-templates/new" variant="primary" className="gap-2">

@@ -108,7 +108,7 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 | Campaign, Email template, SMS template, Step | blast, automation | Marketing. |
 | Documents | files, library | The shared library of forms and templates. |
 | Contact documents | client documents, requirements | A contact's document checklist. |
-| Archive (verb), Archived (list) | trash, deleted, inactive | "Archived contacts", "Archived properties", "Archived users". |
+| Archive (verb), Archived (list) | trash, deleted, inactive, Delete, Remove | "Archived contacts", "Archived properties", "Archived users", "Archived developments". Lists toggle with "Show archived" / "Hide archived". Toasts "Archived." / "Restored.". |
 | Reports | analytics, insights | In sentences. The page is "Reports & analytics". |
 | Roles, Permissions | access rights, privileges | Settings pages and the user's Permissions section. |
 | Data access | scope, visibility | Group of three permissions: "See own records", "See team records", "See all records". |

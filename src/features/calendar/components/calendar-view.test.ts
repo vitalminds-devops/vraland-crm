@@ -5,7 +5,7 @@ import { CalendarView } from "./calendar-view";
 import { CalendarToolbar } from "./calendar-toolbar";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("../actions/calendar.actions", () => ({ deleteCalendarEvent: vi.fn() }));
+vi.mock("../actions/calendar.actions", () => ({ archiveCalendarEvent: vi.fn() }));
 vi.mock("../actions/event-response.actions", () => ({ respondToCalendarEvent: vi.fn() }));
 
 it.each([true, false])("keeps an empty month visible with creation permission %s", (canCreate) => {

@@ -320,6 +320,7 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
       and(
         eq(developments.id, v.developmentId),
         eq(developments.organizationId, context.organizationId),
+        isNull(developments.archivedAt),
       ),
     );
   if (!development) return validationFailure("Select a development.");
@@ -490,6 +491,7 @@ export async function openOpportunity(formData: FormData): Promise<DealActionRes
                 eq(contactDocumentRequirements.organizationId, context.organizationId),
                 eq(contactDocumentRequirements.documentType, upload.documentType),
                 isNull(contactDocumentRequirements.documentId),
+                isNull(contactDocumentRequirements.archivedAt),
               ),
             );
       }
@@ -580,6 +582,7 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
       and(
         eq(developments.id, v.developmentId),
         eq(developments.organizationId, context.organizationId),
+        isNull(developments.archivedAt),
       ),
     );
   if (!development) return validationFailure("Select a development.");

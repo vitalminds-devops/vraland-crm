@@ -29,7 +29,13 @@ export async function deliverCampaign(
   const [campaign] = await db
     .select()
     .from(campaigns)
-    .where(and(eq(campaigns.id, id), eq(campaigns.organizationId, organizationId)))
+    .where(
+      and(
+        eq(campaigns.id, id),
+        eq(campaigns.organizationId, organizationId),
+        isNull(campaigns.archivedAt),
+      ),
+    )
     .limit(1);
   if (!campaign) return failureFrom(ActionErrorCode.NOT_FOUND, "Campaign not found.");
   if (!["draft", "scheduled", "paused"].includes(campaign.status))
@@ -281,7 +287,13 @@ export async function sendDueCampaigns(now = new Date()): Promise<number> {
   const due = await db
     .select({ id: campaigns.id, organizationId: campaigns.organizationId })
     .from(campaigns)
-    .where(and(eq(campaigns.status, "scheduled"), lte(campaigns.scheduledAt, now)))
+    .where(
+      and(
+        eq(campaigns.status, "scheduled"),
+        lte(campaigns.scheduledAt, now),
+        isNull(campaigns.archivedAt),
+      ),
+    )
     .orderBy(asc(campaigns.scheduledAt))
     // Bounded: only the slots free in this process, plus the ones it is already sending.
     .limit(MAX_PARALLEL_SENDS + sending.size);

@@ -98,6 +98,7 @@ async function validateRelations(context: AuthorizationContext, value: PropertyI
         and(
           eq(developments.id, value.developmentId),
           eq(developments.organizationId, organizationId),
+          isNull(developments.archivedAt),
         ),
       )
       .limit(1);

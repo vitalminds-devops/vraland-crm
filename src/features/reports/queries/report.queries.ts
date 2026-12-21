@@ -108,7 +108,12 @@ export async function getReportOptions() {
     db
       .select({ id: developments.id, name: developments.name })
       .from(developments)
-      .where(eq(developments.organizationId, context.organizationId))
+      .where(
+        and(
+          eq(developments.organizationId, context.organizationId),
+          isNull(developments.archivedAt),
+        ),
+      )
       .orderBy(asc(developments.name)),
     db
       .selectDistinct({ value: properties.propertyType })

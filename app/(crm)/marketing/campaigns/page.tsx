@@ -1,4 +1,12 @@
-import { Mail, Megaphone, MessageSquare, Plus, Share2, type LucideIcon } from "lucide-react";
+import {
+  Archive,
+  Mail,
+  Megaphone,
+  MessageSquare,
+  Plus,
+  Share2,
+  type LucideIcon,
+} from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -38,6 +46,7 @@ export default async function CampaignsPage({
     search?: string;
     status?: string;
     channel?: string;
+    archived?: string;
   }>;
 }) {
   const query = await searchParams;
@@ -53,6 +62,7 @@ export default async function CampaignsPage({
     page,
     pageSize,
     search: query.search,
+    archived: query.archived,
     status: query.status,
     channel: query.channel,
   });
@@ -60,6 +70,7 @@ export default async function CampaignsPage({
 
   const preserved = new URLSearchParams();
   if (query.search) preserved.set("search", query.search);
+  if (query.archived === "1") preserved.set("archived", "1");
   if (query.status) preserved.set("status", query.status);
   if (query.channel) preserved.set("channel", query.channel);
   if (pageSize !== DEFAULT_MARKETING_PAGE_SIZE) preserved.set("pageSize", String(pageSize));
@@ -72,6 +83,20 @@ export default async function CampaignsPage({
         description="Send messages to your contacts."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {canDelete ? (
+              <ButtonLink
+                href={
+                  query.archived === "1"
+                    ? "/marketing/campaigns"
+                    : "/marketing/campaigns?archived=1"
+                }
+                variant="secondary"
+                className="gap-2"
+              >
+                <Archive aria-hidden="true" className="size-4" />
+                {query.archived === "1" ? "Hide archived" : "Show archived"}
+              </ButtonLink>
+            ) : null}
             <BackButton fallbackHref="/marketing" label="Back to marketing" />
             {canManage ? (
               <ButtonLink href="/marketing/campaigns/new" variant="primary" className="gap-2">
@@ -151,6 +176,7 @@ export default async function CampaignsPage({
                           canManage={canManage}
                           canSendMessages={canSend}
                           canDeleteCampaign={canDelete}
+                          archived={query.archived === "1"}
                         />
                       }
                     />

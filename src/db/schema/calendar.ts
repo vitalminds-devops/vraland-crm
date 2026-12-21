@@ -42,8 +42,12 @@ export const calendarEvents = pgTable(
     dealId: uuid("deal_id").references(() => deals.id, { onDelete: "set null" }),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [index("calendar_events_org_start_idx").on(t.organizationId, t.startAt)],
+  (t) => [
+    index("calendar_events_org_start_idx").on(t.organizationId, t.startAt),
+    index("calendar_events_archived_at_idx").on(t.organizationId, t.archivedAt),
+  ],
 );
 
 export const calendarEventUsers = pgTable(

@@ -4,7 +4,10 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { RequirementChecklist, cardClass, formatContactName } from "@/features/contacts";
 import { getContact } from "@/features/contacts/queries/contact.queries";
-import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
+import {
+  listArchivedContactRequirements,
+  listContactRequirements,
+} from "@/features/contacts/queries/requirement.queries";
 import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
 import { getContactCtsLines } from "@/features/billing/queries/signed-cts.queries";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -19,8 +22,9 @@ export default async function ContactDocumentsPage({
   const context = await requirePagePermission("requirements.view");
   const data = await getContact(id);
   if (!data) notFound();
-  const [requirements, ctsLines] = await Promise.all([
+  const [requirements, archived, ctsLines] = await Promise.all([
     listContactRequirements(id),
+    listArchivedContactRequirements(id),
     getContactCtsLines(id),
   ]);
   const canView = context.permissions.has("documents.view");
@@ -35,6 +39,7 @@ export default async function ContactDocumentsPage({
         <RequirementChecklist
           contactId={id}
           requirements={requirements}
+          archived={archived}
           canManage={context.permissions.has("requirements.manage")}
           lineRows={ctsLines.map((line) => ({
             id: line.id,

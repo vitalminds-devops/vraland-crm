@@ -151,6 +151,7 @@ async function upcomingEvents(context: AuthorizationContext, now: Date): Promise
     .where(
       and(
         eq(calendarEvents.organizationId, context.organizationId),
+        isNull(calendarEvents.archivedAt),
         gte(calendarEvents.startAt, startOfManilaDay(now)),
         lt(calendarEvents.startAt, startOfManilaDay(now, NOTICE_DAYS + 1)),
         or(

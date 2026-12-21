@@ -239,8 +239,8 @@ export const permissionMetadata = {
       "Change the details of a development, and its CTS and Fit-out templates in Paperwork.",
   },
   "developments.delete": {
-    label: "Delete developments",
-    description: "Remove an empty development.",
+    label: "Archive developments",
+    description: "Archive or restore an empty development.",
   },
 
   "deals.view": {
@@ -332,8 +332,8 @@ export const permissionMetadata = {
       "Edit and move viewings, and mark them confirmed, completed, no-show or cancelled.",
   },
   "calendar.delete_viewings": {
-    label: "Delete viewings",
-    description: "Remove a viewing that has no outcome on record.",
+    label: "Archive viewings",
+    description: "Archive a viewing that has no outcome on record.",
   },
 
   "marketing.view": {
@@ -349,8 +349,8 @@ export const permissionMetadata = {
     description: "Send campaigns and run follow-up steps.",
   },
   "marketing.delete": {
-    label: "Delete marketing records",
-    description: "Delete campaigns, follow-ups and templates. Sent campaigns are kept.",
+    label: "Archive marketing records",
+    description: "Archive or restore campaigns, follow-ups and templates.",
   },
 
   "documents.view": {

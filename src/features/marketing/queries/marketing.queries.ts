@@ -78,25 +78,43 @@ export async function getMarketingSummary() {
     db
       .select({ v: count() })
       .from(campaigns)
-      .where(eq(campaigns.organizationId, context.organizationId)),
+      .where(
+        and(eq(campaigns.organizationId, context.organizationId), isNull(campaigns.archivedAt)),
+      ),
     db
       .select({ v: count() })
       .from(automationSequences)
-      .where(eq(automationSequences.organizationId, context.organizationId)),
+      .where(
+        and(
+          eq(automationSequences.organizationId, context.organizationId),
+          isNull(automationSequences.archivedAt),
+        ),
+      ),
     db
       .select({ v: count() })
       .from(emailTemplates)
-      .where(eq(emailTemplates.organizationId, context.organizationId)),
+      .where(
+        and(
+          eq(emailTemplates.organizationId, context.organizationId),
+          isNull(emailTemplates.archivedAt),
+        ),
+      ),
     db
       .select({ v: count() })
       .from(smsTemplates)
-      .where(eq(smsTemplates.organizationId, context.organizationId)),
+      .where(
+        and(
+          eq(smsTemplates.organizationId, context.organizationId),
+          isNull(smsTemplates.archivedAt),
+        ),
+      ),
     db
       .select({ v: count() })
       .from(campaigns)
       .where(
         and(
           eq(campaigns.organizationId, context.organizationId),
+          isNull(campaigns.archivedAt),
           inArray(campaigns.status, ["scheduled", "running"]),
         ),
       ),
@@ -106,6 +124,7 @@ export async function getMarketingSummary() {
       .where(
         and(
           eq(automationSequences.organizationId, context.organizationId),
+          isNull(automationSequences.archivedAt),
           eq(automationSequences.isActive, true),
         ),
       ),
@@ -127,13 +146,18 @@ export type CampaignListInput = {
   search?: string;
   status?: string;
   channel?: string;
+  /** "1" lists archived records instead of live ones. */
+  archived?: string;
 };
 
 export async function listCampaigns(input: CampaignListInput = {}) {
   const context = await requirePermission("marketing.view");
   const { page, pageSize, offset } = pageBounds(input.page, input.pageSize);
 
-  const filters: SQL[] = [eq(campaigns.organizationId, context.organizationId)];
+  const filters: SQL[] = [
+    eq(campaigns.organizationId, context.organizationId),
+    input.archived === "1" ? isNotNull(campaigns.archivedAt) : isNull(campaigns.archivedAt),
+  ];
   const search = input.search?.trim();
   if (search) filters.push(ilike(campaigns.name, likePattern(search)));
   if (isCampaignStatus(input.status)) filters.push(eq(campaigns.status, input.status));
@@ -257,12 +281,18 @@ export type TemplateListInput = {
   search?: string;
   category?: string;
   active?: string;
+  archived?: string;
 };
 
 export async function listEmailTemplates(input: TemplateListInput = {}) {
   const context = await requirePermission("marketing.view");
   const { page, pageSize, offset } = pageBounds(input.page, input.pageSize);
-  const filters: SQL[] = [eq(emailTemplates.organizationId, context.organizationId)];
+  const filters: SQL[] = [
+    eq(emailTemplates.organizationId, context.organizationId),
+    input.archived === "1"
+      ? isNotNull(emailTemplates.archivedAt)
+      : isNull(emailTemplates.archivedAt),
+  ];
   const search = input.search?.trim();
   if (search) {
     const condition = or(
@@ -301,7 +331,10 @@ export async function listEmailTemplates(input: TemplateListInput = {}) {
 export async function listSmsTemplates(input: TemplateListInput = {}) {
   const context = await requirePermission("marketing.view");
   const { page, pageSize, offset } = pageBounds(input.page, input.pageSize);
-  const filters: SQL[] = [eq(smsTemplates.organizationId, context.organizationId)];
+  const filters: SQL[] = [
+    eq(smsTemplates.organizationId, context.organizationId),
+    input.archived === "1" ? isNotNull(smsTemplates.archivedAt) : isNull(smsTemplates.archivedAt),
+  ];
   const search = input.search?.trim();
   if (search) {
     const condition = or(
@@ -424,6 +457,7 @@ export async function getMarketingOptions() {
       .where(
         and(
           eq(emailTemplates.organizationId, context.organizationId),
+          isNull(emailTemplates.archivedAt),
           eq(emailTemplates.isActive, true),
         ),
       )
@@ -434,6 +468,7 @@ export async function getMarketingOptions() {
       .where(
         and(
           eq(smsTemplates.organizationId, context.organizationId),
+          isNull(smsTemplates.archivedAt),
           eq(smsTemplates.isActive, true),
         ),
       )
@@ -489,13 +524,19 @@ export type SequenceListInput = {
   search?: string;
   active?: string;
   trigger?: string;
+  archived?: string;
 };
 
 export async function listSequences(input: SequenceListInput = {}) {
   const context = await requirePermission("marketing.view");
   const { page, pageSize, offset } = pageBounds(input.page, input.pageSize);
 
-  const filters: SQL[] = [eq(automationSequences.organizationId, context.organizationId)];
+  const filters: SQL[] = [
+    eq(automationSequences.organizationId, context.organizationId),
+    input.archived === "1"
+      ? isNotNull(automationSequences.archivedAt)
+      : isNull(automationSequences.archivedAt),
+  ];
   const search = input.search?.trim();
   if (search) {
     const condition = or(

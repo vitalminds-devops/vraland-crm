@@ -1,11 +1,11 @@
 "use client";
 
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, Copy, Pencil, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/utils/money";
-import { deleteUnitType } from "../actions/unit-type.actions";
+import { archiveUnitType } from "../actions/unit-type.actions";
 import { formatArea, type UnitTypeFacts } from "../lib/floor-layout";
 import { UnitThumbnail } from "./layout-art";
 import { UnitDesigner } from "./unit-designer";
@@ -35,11 +35,11 @@ export function UnitTypesPanel({
   const [pending, startTransition] = useTransition();
 
   const remove = (type: UnitTypeFacts) => {
-    if (!window.confirm(`Remove ${type.name}?`)) return;
+    if (!window.confirm(`Archive ${type.name}?`)) return;
     startTransition(async () => {
-      const result = await deleteUnitType(type.id);
+      const result = await archiveUnitType(type.id);
       notify(
-        result.success ? "Unit type removed." : result.error.message,
+        result.success ? "Archived." : result.error.message,
         result.success ? "success" : "error",
       );
     });
@@ -146,11 +146,11 @@ export function UnitTypesPanel({
                   variant="ghost"
                   size="icon"
                   className="size-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={`Remove ${type.name}`}
+                  aria-label={`Archive ${type.name}`}
                   disabled={pending}
                   onClick={() => remove(type)}
                 >
-                  <Trash2 aria-hidden="true" className="size-4" />
+                  <Archive aria-hidden="true" className="size-4" />
                 </Button>
               </div>
             </li>

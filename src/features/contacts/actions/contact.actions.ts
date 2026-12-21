@@ -166,6 +166,7 @@ async function checkContactReferences(
         and(
           eq(developments.id, developmentId),
           eq(developments.organizationId, context.organizationId),
+          isNull(developments.archivedAt),
         ),
       )
       .limit(1);
@@ -463,6 +464,7 @@ async function insertContactRow(
       )
       .onConflictDoNothing({
         target: [contactDocumentRequirements.contactId, contactDocumentRequirements.documentType],
+        where: sql`${contactDocumentRequirements.archivedAt} is null`,
       });
     await tx.insert(auditLogs).values({
       organizationId: context.organizationId,
@@ -882,7 +884,7 @@ export async function archiveContact(id: string): Promise<ContactActionResult> {
           and(
             eq(propertyViewings.contactId, id),
             inArray(propertyViewings.status, ["scheduled", "confirmed"]),
-            sql`exists (select 1 from "calendar_events" e where e."id" = ${propertyViewings.eventId} and e."start_at" >= now())`,
+            sql`exists (select 1 from "calendar_events" e where e."id" = ${propertyViewings.eventId} and e."start_at" >= now() and e."archived_at" is null)`,
           ),
         );
       await tx.insert(activities).values({

@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
-import { DeleteTemplateButton } from "@/features/marketing/components/delete-buttons";
+import { MarketingArchiveButton } from "@/features/marketing/components/archive-buttons";
 import { MarketingNav } from "@/features/marketing/components/marketing-nav";
 import { MessagePreview } from "@/features/marketing/components/message-helpers";
 import { MarketingInfo, MarketingSection } from "@/features/marketing/components/marketing-section";
@@ -37,7 +37,12 @@ export default async function EmailTemplatePage({ params }: { params: Promise<{ 
               />
             ) : null}
             {canDelete ? (
-              <DeleteTemplateButton type="email" id={template.id} name={template.name} />
+              <MarketingArchiveButton
+                kind="email"
+                id={template.id}
+                name={template.name}
+                archived={Boolean(template.archivedAt)}
+              />
             ) : null}
           </div>
         }

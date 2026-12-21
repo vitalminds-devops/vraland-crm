@@ -97,6 +97,7 @@ export async function openDealForApprovedContact(
             and(
               eq(developments.id, contact.preferredDevelopmentId),
               eq(developments.organizationId, context.organizationId),
+              isNull(developments.archivedAt),
             ),
           )
           .limit(1)

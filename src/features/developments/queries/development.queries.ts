@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { developments, floors, properties, units } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
@@ -9,11 +9,17 @@ import {
   grantedUnitsCondition,
 } from "@/lib/permissions/property-access";
 
-export async function listDevelopments(input: { page: number; search?: string; status?: string }) {
+export async function listDevelopments(input: {
+  page: number;
+  search?: string;
+  status?: string;
+  archived?: boolean;
+}) {
   const context = await requirePermission("developments.view");
   const limit = 18;
   const where = and(
     eq(developments.organizationId, context.organizationId),
+    input.archived ? isNotNull(developments.archivedAt) : isNull(developments.archivedAt),
     input.status ? eq(developments.status, input.status) : undefined,
     input.search
       ? or(
@@ -103,7 +109,13 @@ export async function getDevelopment(id: string) {
   const [record] = await db
     .select()
     .from(developments)
-    .where(and(eq(developments.id, id), eq(developments.organizationId, context.organizationId)))
+    .where(
+      and(
+        eq(developments.id, id),
+        eq(developments.organizationId, context.organizationId),
+        isNull(developments.archivedAt),
+      ),
+    )
     .limit(1);
   if (!record) return null;
 
@@ -249,7 +261,9 @@ export async function listCtsTemplates() {
       fitOutName: developments.fitOutTemplateName,
     })
     .from(developments)
-    .where(eq(developments.organizationId, context.organizationId))
+    .where(
+      and(eq(developments.organizationId, context.organizationId), isNull(developments.archivedAt)),
+    )
     .orderBy(asc(developments.name))
     .limit(200);
 }

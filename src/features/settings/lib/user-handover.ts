@@ -28,7 +28,7 @@ const openTask = and(inArray(tasks.status, ["todo", "in_progress"]), isNull(task
 const upcomingViewing = (now: Date) =>
   and(
     inArray(propertyViewings.status, ["scheduled", "confirmed"]),
-    sql`exists (select 1 from "calendar_events" e where e."id" = ${propertyViewings.eventId} and e."start_at" >= ${now})`,
+    sql`exists (select 1 from "calendar_events" e where e."id" = ${propertyViewings.eventId} and e."start_at" >= ${now} and e."archived_at" is null)`,
   );
 
 /**

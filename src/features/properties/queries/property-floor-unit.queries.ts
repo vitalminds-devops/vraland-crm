@@ -305,7 +305,7 @@ async function loadInventory(
         layout: unitTypes.layout,
       })
       .from(unitTypes)
-      .where(eq(unitTypes.propertyId, propertyId))
+      .where(and(eq(unitTypes.propertyId, propertyId), isNull(unitTypes.archivedAt)))
       .orderBy(asc(unitTypes.name)),
   ]);
 

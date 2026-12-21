@@ -57,7 +57,7 @@ vi.mock("@/db", () => {
   return { db };
 });
 
-const { createCalendarEvent, createViewing, updateCalendarEvent, deleteCalendarEvent } =
+const { createCalendarEvent, createViewing, updateCalendarEvent, archiveCalendarEvent } =
   await import("./calendar.actions");
 const me = "00000000-0000-4000-8000-0000000000aa";
 const other = "00000000-0000-4000-8000-0000000000bb";
@@ -218,7 +218,7 @@ it("puts a rescheduled viewing back on the schedule once it has a new time", asy
 
 it("refuses to change someone else's event without Change others' events", async () => {
   fixture.reads = [[saved({ createdBy: other })]];
-  const result = await deleteCalendarEvent(eventId);
+  const result = await archiveCalendarEvent(eventId);
   expect(result).toMatchObject({
     success: false,
     error: { message: "You can only change your own events and viewings." },
@@ -226,21 +226,27 @@ it("refuses to change someone else's event without Change others' events", async
   expect(fixture.writes).toEqual([]);
 });
 
-it.each(["completed", "no_show"])("refuses to delete a %s viewing", async (viewingStatus) => {
+it.each(["completed", "no_show"])("refuses to archive a %s viewing", async (viewingStatus) => {
   fixture.reads = [[saved({ viewingId: "viewing", viewingAgentId: me, viewingStatus })], []];
-  const result = await deleteCalendarEvent(eventId);
+  const result = await archiveCalendarEvent(eventId);
   expect(result).toMatchObject({
     success: false,
-    error: { message: "This viewing has an outcome on record and can't be deleted." },
+    error: { message: "This viewing has an outcome on record and can't be archived." },
   });
   expect(fixture.writes).toEqual([]);
 });
 
-it("deletes a scheduled viewing and records what it was", async () => {
+it("archives a scheduled viewing and records what it was", async () => {
   fixture.reads = [
     [saved({ viewingId: "viewing", viewingAgentId: me, viewingStatus: "scheduled" })],
     [],
   ];
-  expect(await deleteCalendarEvent(eventId)).toEqual({ success: true, data: { id: eventId } });
-  expect(written(calendarEvents)).toEqual([expect.objectContaining({ kind: "delete" })]);
+  expect(await archiveCalendarEvent(eventId)).toEqual({ success: true, data: { id: eventId } });
+  expect(written(calendarEvents)).toEqual([
+    {
+      kind: "update",
+      table: calendarEvents,
+      values: expect.objectContaining({ archivedAt: expect.any(Date) }),
+    },
+  ]);
 });

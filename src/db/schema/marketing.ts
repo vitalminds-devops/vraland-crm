@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -7,9 +8,11 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import { contacts } from "./contacts";
 import { deals } from "./deals";
@@ -34,8 +37,13 @@ export const emailTemplates = pgTable(
     }),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [unique().on(t.organizationId, t.name)],
+  (t) => [
+    uniqueIndex("email_templates_organization_id_name_unique")
+      .on(t.organizationId, t.name)
+      .where(sql`${t.archivedAt} is null`),
+  ],
 );
 
 export const smsTemplates = pgTable(
@@ -54,33 +62,43 @@ export const smsTemplates = pgTable(
     }),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [unique().on(t.organizationId, t.name)],
+  (t) => [
+    uniqueIndex("sms_templates_organization_id_name_unique")
+      .on(t.organizationId, t.name)
+      .where(sql`${t.archivedAt} is null`),
+  ],
 );
 
-export const campaigns = pgTable("campaigns", {
-  id: uuid().defaultRandom().primaryKey(),
-  organizationId: uuid("organization_id")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  name: varchar({ length: 180 }).notNull(),
-  channel: varchar({ length: 20 }).notNull(),
-  status: varchar({ length: 20 }).default("draft").notNull(),
-  emailTemplateId: uuid("email_template_id").references(() => emailTemplates.id, {
-    onDelete: "set null",
-  }),
-  smsTemplateId: uuid("sms_template_id").references(() => smsTemplates.id, {
-    onDelete: "set null",
-  }),
-  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
-  startedAt: timestamp("started_at", { withTimezone: true }),
-  completedAt: timestamp("completed_at", { withTimezone: true }),
-  createdBy: uuid("created_by").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  createdAt,
-  updatedAt,
-});
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: varchar({ length: 180 }).notNull(),
+    channel: varchar({ length: 20 }).notNull(),
+    status: varchar({ length: 20 }).default("draft").notNull(),
+    emailTemplateId: uuid("email_template_id").references(() => emailTemplates.id, {
+      onDelete: "set null",
+    }),
+    smsTemplateId: uuid("sms_template_id").references(() => smsTemplates.id, {
+      onDelete: "set null",
+    }),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt,
+    updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [index("campaigns_org_archived_idx").on(t.organizationId, t.archivedAt)],
+);
 
 export const campaignRecipients = pgTable(
   "campaign_recipients",
@@ -101,21 +119,26 @@ export const campaignRecipients = pgTable(
   (t) => [primaryKey({ columns: [t.campaignId, t.contactId] })],
 );
 
-export const automationSequences = pgTable("automation_sequences", {
-  id: uuid().defaultRandom().primaryKey(),
-  organizationId: uuid("organization_id")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  name: varchar({ length: 180 }).notNull(),
-  description: text(),
-  triggerType: varchar("trigger_type", { length: 50 }).notNull(),
-  isActive: boolean("is_active").default(true).notNull(),
-  createdBy: uuid("created_by").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  createdAt,
-  updatedAt,
-});
+export const automationSequences = pgTable(
+  "automation_sequences",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: varchar({ length: 180 }).notNull(),
+    description: text(),
+    triggerType: varchar("trigger_type", { length: 50 }).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt,
+    updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+  },
+  (t) => [index("automation_sequences_org_archived_idx").on(t.organizationId, t.archivedAt)],
+);
 
 export const automationSteps = pgTable(
   "automation_steps",

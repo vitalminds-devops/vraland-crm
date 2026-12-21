@@ -292,6 +292,7 @@ export async function getContactOptions() {
       .where(
         and(
           eq(developments.organizationId, context.organizationId),
+          isNull(developments.archivedAt),
           inArray(developments.status, ["active", "pre_selling"]),
         ),
       )

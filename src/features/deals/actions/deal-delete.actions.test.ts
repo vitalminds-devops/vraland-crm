@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
-import { calendarEvents } from "@/db/schema";
 import { deleteDeal } from "./deal-delete.actions";
 
 const fixture = vi.hoisted(() => ({
@@ -156,17 +155,19 @@ it("refuses while an AR waits on the opportunity", async () => {
 it("soft-deletes, closes open work, logs and revalidates", async () => {
   expect(await deleteDeal({ dealId })).toMatchObject({ success: true, data: { id: dealId } });
   expect(fixture.updates[0]).toMatchObject({ deletedAt: expect.any(Date), updatedBy: "actor" });
+  const archivedAt = fixture.updates[0]!.deletedAt;
   expect(fixture.updates.slice(1)).toEqual([
     expect.objectContaining({ status: "cancelled" }),
     expect.objectContaining({ status: "cancelled" }),
+    // Its upcoming calendar events are archived with it (past ones and viewings stay).
+    { archivedAt, updatedAt: archivedAt },
     expect.objectContaining({ status: "cancelled", decidedBy: "actor" }),
   ]);
   expect(fixture.inserts).toEqual([
     expect.objectContaining({ activityType: "deal.deleted", dealId, contactId: "contact" }),
     expect.objectContaining({ action: "delete", entityType: "deal", entityId: dealId }),
   ]);
-  // Its upcoming calendar events are removed (past ones and viewings stay).
-  expect(fixture.deleted).toEqual([calendarEvents]);
+  expect(fixture.deleted).toEqual([]);
   expect(revalidatePath).toHaveBeenCalledWith("/pipeline");
   expect(revalidatePath).toHaveBeenCalledWith(`/contacts/contact`);
 });

@@ -7,7 +7,7 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
-import { DeleteSequenceButton } from "@/features/marketing/components/delete-buttons";
+import { MarketingArchiveButton } from "@/features/marketing/components/archive-buttons";
 import { EnrollmentForm } from "@/features/marketing/components/enrollment-form";
 import { ExecuteStepButton } from "@/features/marketing/components/execute-step-button";
 import {
@@ -54,7 +54,14 @@ export default async function SequencePage({ params }: { params: Promise<{ id: s
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <BackButton fallbackHref="/marketing/automations" label="Back to follow-ups" />
-            {canDelete ? <DeleteSequenceButton id={sequence.id} name={sequence.name} /> : null}
+            {canDelete ? (
+              <MarketingArchiveButton
+                kind="sequence"
+                id={sequence.id}
+                name={sequence.name}
+                archived={Boolean(sequence.archivedAt)}
+              />
+            ) : null}
           </div>
         }
       />

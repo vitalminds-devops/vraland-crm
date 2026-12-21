@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Archive, Plus } from "lucide-react";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -20,12 +20,20 @@ export default async function DevelopmentsPage({
         title="Developments"
         description="Projects and their properties."
         actions={
-          context.permissions.has("developments.create") ? (
-            <ButtonLink href="/developments/new" variant="primary" className="gap-2">
-              <Plus aria-hidden="true" className="size-4" />
-              Add development
-            </ButtonLink>
-          ) : undefined
+          <>
+            {context.permissions.has("developments.delete") && (
+              <ButtonLink href="/developments/archive" variant="secondary" className="gap-2">
+                <Archive aria-hidden="true" className="size-4" />
+                Archive
+              </ButtonLink>
+            )}
+            {context.permissions.has("developments.create") && (
+              <ButtonLink href="/developments/new" variant="primary" className="gap-2">
+                <Plus aria-hidden="true" className="size-4" />
+                Add development
+              </ButtonLink>
+            )}
+          </>
         }
       />
 

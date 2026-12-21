@@ -310,7 +310,8 @@ export const permissionDetails = {
     ],
   },
   "properties.view_owners": {
-    allows: "See the owner's name on each reserved or sold unit and parking slot on the floor plan.",
+    allows:
+      "See the owner's name on each reserved or sold unit and parking slot on the floor plan.",
     conditions: [
       "Shows the opportunity's primary contact, last name on the label and full name on the tag",
       "Hidden in presentation mode",
@@ -336,13 +337,13 @@ export const permissionDetails = {
     conditions: ["Any development in the organization; no data access or property access limit"],
   },
   "developments.delete": {
-    allows: "Delete an empty development from its page.",
+    allows:
+      "Archive an empty development from its page, and restore it from Archived developments.",
     conditions: [
       "Only developments in the user's organization",
       "Refused while any property uses it, archived ones included",
       "Refused while any unit or opportunity uses it",
-      "Contacts that only prefer it don't block it; the preference is cleared",
-      "Its cover photo is removed too; the deletion can't be undone",
+      "Restore is refused while a live development uses its code",
     ],
   },
   "deals.view": {
@@ -571,10 +572,10 @@ export const permissionDetails = {
     ],
   },
   "calendar.delete_viewings": {
-    allows: "Delete a viewing.",
+    allows: "Archive a viewing.",
     conditions: [
       "Only viewings assigned to you, created by you or on your opportunity, unless See all records",
-      "Completed or no-show viewings cannot be deleted",
+      "Completed or no-show viewings cannot be archived",
     ],
   },
 
@@ -616,13 +617,15 @@ export const permissionDetails = {
     ],
   },
   "marketing.delete": {
-    allows: "Delete campaigns, follow-up automations, and email or SMS templates.",
+    allows: "Archive and restore campaigns, follow-up automations, and email or SMS templates.",
     conditions: [
-      "Needs View marketing to reach the delete buttons",
-      "Campaigns that started sending or completed cannot be deleted",
-      "Follow-ups with anyone enrolled, ever, cannot be deleted",
-      "Templates used by an unfinished campaign cannot be deleted",
-      "Templates used by an active follow-up cannot be deleted",
+      "Needs View marketing to reach the Archive and Restore buttons",
+      "Campaigns that started sending or completed cannot be archived",
+      "Follow-ups with anyone enrolled, ever, cannot be archived",
+      "Templates used by an unfinished campaign cannot be archived",
+      "Templates used by an active follow-up cannot be archived",
+      "A restored campaign comes back as a draft",
+      "Restore is refused while a live template uses its name",
       "Applies to any marketing record in the organization",
     ],
   },

@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { activities, auditLogs, contactDocumentRequirements, documents } from "@/db/schema";
@@ -44,7 +44,12 @@ export async function seedContactRequirements(input: {
   const existing = await db
     .select({ documentType: contactDocumentRequirements.documentType })
     .from(contactDocumentRequirements)
-    .where(eq(contactDocumentRequirements.contactId, parsed.data.contactId));
+    .where(
+      and(
+        eq(contactDocumentRequirements.contactId, parsed.data.contactId),
+        isNull(contactDocumentRequirements.archivedAt),
+      ),
+    );
   const known = new Set(existing.map((row) => row.documentType));
   const missing = requiredDocumentTypes.filter((item) => !known.has(item.documentType));
   if (!missing.length) return failure(conflict("Every standard document is already listed."));
@@ -157,6 +162,7 @@ export async function uploadRequirementDocument(
       and(
         eq(contactDocumentRequirements.id, id.data.id),
         eq(contactDocumentRequirements.organizationId, context.organizationId),
+        isNull(contactDocumentRequirements.archivedAt),
       ),
     )
     .limit(1);
@@ -231,9 +237,24 @@ export async function uploadRequirementDocument(
   }
 }
 
-export async function removeContactRequirement(input: {
+/** Archives one requirement; it leaves the checklist and can be restored. */
+export async function archiveContactRequirement(input: {
   id: string;
 }): Promise<RequirementActionResult> {
+  return setRequirementArchived(input, true);
+}
+
+/** Brings an archived requirement back, unless a live one of the same type replaced it. */
+export async function restoreContactRequirement(input: {
+  id: string;
+}): Promise<RequirementActionResult> {
+  return setRequirementArchived(input, false);
+}
+
+async function setRequirementArchived(
+  input: { id: string },
+  archive: boolean,
+): Promise<RequirementActionResult> {
   const context = await requirePermission("requirements.manage");
   const parsed = requirementDeleteSchema.safeParse(input);
   if (!parsed.success) return notFoundFailure("Document");
@@ -244,30 +265,52 @@ export async function removeContactRequirement(input: {
       and(
         eq(contactDocumentRequirements.id, parsed.data.id),
         eq(contactDocumentRequirements.organizationId, context.organizationId),
+        archive
+          ? isNull(contactDocumentRequirements.archivedAt)
+          : isNotNull(contactDocumentRequirements.archivedAt),
       ),
     )
     .limit(1);
   if (!existing) return notFoundFailure("Document");
-  if (
-    !(await canAccessResource(context, {
-      type: "contact",
-      id: existing.contactId,
-    }))
-  )
+  if (!(await canAccessResource(context, { type: "contact", id: existing.contactId })))
     return notFoundFailure("Contact");
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(contactDocumentRequirements)
-      .where(eq(contactDocumentRequirements.id, parsed.data.id));
-    await tx.insert(auditLogs).values({
-      organizationId: context.organizationId,
-      actorUserId: context.userId,
-      action: "delete",
-      entityType: "contact_document_requirement",
-      entityId: existing.id,
-      oldValues: { label: existing.label, status: existing.status },
+  try {
+    const done = await db.transaction(async (tx) => {
+      if (!archive) {
+        const [live] = await tx
+          .select({ id: contactDocumentRequirements.id })
+          .from(contactDocumentRequirements)
+          .where(
+            and(
+              eq(contactDocumentRequirements.contactId, existing.contactId),
+              eq(contactDocumentRequirements.documentType, existing.documentType),
+              isNull(contactDocumentRequirements.archivedAt),
+            ),
+          )
+          .limit(1);
+        if (live) return false;
+      }
+      const archivedAt = archive ? new Date() : null;
+      await tx
+        .update(contactDocumentRequirements)
+        .set({ archivedAt, updatedAt: new Date() })
+        .where(eq(contactDocumentRequirements.id, existing.id));
+      await tx.insert(auditLogs).values({
+        organizationId: context.organizationId,
+        actorUserId: context.userId,
+        action: archive ? "archive" : "restore",
+        entityType: "contact_document_requirement",
+        entityId: existing.id,
+        oldValues: { label: existing.label, status: existing.status },
+        newValues: { archivedAt: archivedAt?.toISOString() ?? null },
+      });
+      return true;
     });
-  });
+    if (!done) return failure(conflict(`${existing.label} is already on the checklist.`));
+  } catch (error) {
+    logError("Requirement archive failed", error, { operation: "requirement_archive" });
+    return databaseFailure(archive ? "Couldn't archive the document." : "Couldn't restore it.");
+  }
   revalidatePath(`/contacts/${existing.contactId}`);
-  return success({ id: parsed.data.id });
+  return success({ id: existing.id });
 }

@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -77,6 +77,7 @@ async function viewingClash(
         inArray(propertyViewings.status, ACTIVE_VIEWING),
         lt(calendarEvents.startAt, endAt),
         gt(calendarEvents.endAt, startAt),
+        isNull(calendarEvents.archivedAt),
         exceptEventId ? ne(calendarEvents.id, exceptEventId) : undefined,
       ),
     )
@@ -114,7 +115,11 @@ async function editableEvent(
     .from(calendarEvents)
     .leftJoin(propertyViewings, eq(propertyViewings.eventId, calendarEvents.id))
     .where(
-      and(eq(calendarEvents.id, id), eq(calendarEvents.organizationId, context.organizationId)),
+      and(
+        eq(calendarEvents.id, id),
+        eq(calendarEvents.organizationId, context.organizationId),
+        isNull(calendarEvents.archivedAt),
+      ),
     )
     .limit(1);
   if (!row) return "missing" as const;
@@ -425,6 +430,7 @@ export async function updateViewingStatus(input: unknown): Promise<CalendarResul
       and(
         eq(propertyViewings.eventId, calendarEvents.id),
         eq(calendarEvents.organizationId, context.organizationId),
+        isNull(calendarEvents.archivedAt),
       ),
     )
     .where(eq(propertyViewings.id, v.id))
@@ -655,27 +661,29 @@ export async function updateCalendarEvent(input: unknown): Promise<CalendarResul
   }
 }
 
-/** Removes one event, and its viewing when it is one; the audit log keeps what it was. */
-export async function deleteCalendarEvent(id: string): Promise<CalendarResult> {
+/** Archives one event, and with it its viewing; both leave the calendar and every list. */
+export async function archiveCalendarEvent(id: string): Promise<CalendarResult> {
   const context = await requirePermission("calendar.view");
   if (!z.uuid().safeParse(id).success) return notFoundFailure("Event");
   const before = await editableEvent(context, id, "calendar.delete_viewings");
   if (before === "missing") return notFoundFailure("Event");
   if (before === "denied") return cannotChange();
   if (before.viewingStatus && FINISHED_VIEWING.includes(before.viewingStatus))
-    return failure(conflict("This viewing has an outcome on record and can't be deleted."));
+    return failure(conflict("This viewing has an outcome on record and can't be archived."));
   try {
     await db.transaction(async (tx) => {
+      const now = new Date();
       await tx
-        .delete(calendarEvents)
+        .update(calendarEvents)
+        .set({ archivedAt: now, updatedAt: now })
         .where(
           and(eq(calendarEvents.id, id), eq(calendarEvents.organizationId, context.organizationId)),
         );
       await tx.insert(activities).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
-        activityType: "calendar.deleted",
-        summary: `${before.title} was deleted from the calendar.`,
+        activityType: "calendar.archived",
+        summary: `${before.title} was archived.`,
         contactId: before.contactId,
         propertyId: before.propertyId,
         dealId: before.dealId,
@@ -684,9 +692,10 @@ export async function deleteCalendarEvent(id: string): Promise<CalendarResult> {
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
-        action: "delete",
+        action: "archive",
         entityType: "calendar_event",
         entityId: id,
+        newValues: { archivedAt: now.toISOString() },
         oldValues: {
           title: before.title,
           startAt: before.startAt.toISOString(),
@@ -699,7 +708,7 @@ export async function deleteCalendarEvent(id: string): Promise<CalendarResult> {
     refresh();
     return success({ id });
   } catch (error) {
-    logError("Event delete failed", error, { operation: "event_delete" });
-    return databaseFailure("Couldn't delete the calendar event.");
+    logError("Event archive failed", error, { operation: "event_archive" });
+    return databaseFailure("Couldn't archive the calendar event.");
   }
 }

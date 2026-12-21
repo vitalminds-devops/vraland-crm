@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { activities, auditLogs, calendarEvents, calendarEventUsers } from "@/db/schema";
@@ -43,6 +43,7 @@ export async function respondToCalendarEvent(
             eq(calendarEventUsers.eventId, v.eventId),
             eq(calendarEventUsers.userId, context.userId),
             eq(calendarEvents.organizationId, context.organizationId),
+            isNull(calendarEvents.archivedAt),
           ),
         )
         .for("update")

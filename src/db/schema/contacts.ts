@@ -193,9 +193,12 @@ export const contactDocumentRequirements = pgTable(
     }),
     createdAt,
     updatedAt,
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (t) => [
-    unique().on(t.contactId, t.documentType),
+    uniqueIndex("contact_document_requirements_contact_id_document_type_unique")
+      .on(t.contactId, t.documentType)
+      .where(sql`${t.archivedAt} is null`),
     foreignKey({
       columns: [t.organizationId],
       foreignColumns: [organizations.id],

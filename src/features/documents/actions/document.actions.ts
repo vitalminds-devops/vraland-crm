@@ -140,6 +140,7 @@ export async function uploadDocument(formData: FormData): Promise<DocumentResult
               eq(contactDocumentRequirements.organizationId, context.organizationId),
               eq(contactDocumentRequirements.documentType, v.documentType),
               isNull(contactDocumentRequirements.documentId),
+              isNull(contactDocumentRequirements.archivedAt),
             ),
           );
       await tx.insert(activities).values({
@@ -320,6 +321,7 @@ export async function restoreDocument(id: string): Promise<DocumentResult> {
             eq(contactDocumentRequirements.organizationId, context.organizationId),
             eq(contactDocumentRequirements.documentType, before.documentType),
             isNull(contactDocumentRequirements.documentId),
+            isNull(contactDocumentRequirements.archivedAt),
           ),
         );
     await tx.insert(activities).values({

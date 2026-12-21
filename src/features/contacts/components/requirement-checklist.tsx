@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Download, Eye, Plus, Trash2, Upload, X } from "lucide-react";
+import { Archive, Download, Eye, Plus, RotateCcw, Upload, X } from "lucide-react";
 import {
   addContactRequirement,
-  removeContactRequirement,
+  archiveContactRequirement,
+  restoreContactRequirement,
   seedContactRequirements,
   uploadRequirementDocument,
 } from "../actions/requirement.actions";
@@ -47,11 +48,13 @@ export function RequirementChecklist({
   contactId,
   requirements: tracked,
   canManage,
+  archived = [],
   lineRows = [],
 }: {
   contactId: string;
   requirements: RequirementRow[];
   canManage: boolean;
+  archived?: { id: string; label: string }[];
   /** Contracts to sell, one per bill line, each with its own upload; they replace the contact's one. */
   lineRows?: { id: string; label: string; documentId: string | null; action: ReactNode }[];
 }) {
@@ -64,7 +67,7 @@ export function RequirementChecklist({
   const [preview, setPreview] = useState<RequirementRow | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const run = (action: () => Promise<ActionResult<unknown>>) => {
+  const run = (action: () => Promise<ActionResult<unknown>>, done = "Document changes saved.") => {
     startTransition(async () => {
       const toastId = notifyLoading("Saving document changes…", `contact-documents-${contactId}`);
       try {
@@ -75,7 +78,7 @@ export function RequirementChecklist({
             description: result.error.message,
           });
         else {
-          notify("Document changes saved.", "success", toastId);
+          notify(done, "success", toastId);
           setShowAdd(false);
           router.refresh();
         }
@@ -211,11 +214,14 @@ export function RequirementChecklist({
                     variant="ghost"
                     size="icon"
                     disabled={pending}
-                    aria-label={`Remove ${requirement.label}`}
-                    onClick={() => run(() => removeContactRequirement({ id: requirement.id }))}
+                    aria-label={`Archive ${requirement.label}`}
+                    title="Archive"
+                    onClick={() =>
+                      run(() => archiveContactRequirement({ id: requirement.id }), "Archived.")
+                    }
                     className="size-auto rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-red-600"
                   >
-                    <Trash2 className="size-3.5" />
+                    <Archive className="size-3.5" />
                   </Button>
                 </>
               )}
@@ -233,6 +239,31 @@ export function RequirementChecklist({
             </li>
           ))}
         </ul>
+      )}
+
+      {canManage && archived.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs text-muted-foreground">
+            Archived {archived.length}
+          </summary>
+          <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
+            {archived.map((row) => (
+              <li key={row.id} className="flex items-center gap-3 p-3">
+                <p className="min-w-0 flex-1 truncate text-muted-foreground">{row.label}</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={pending}
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  onClick={() => run(() => restoreContactRequirement({ id: row.id }), "Restored.")}
+                >
+                  <RotateCcw aria-hidden="true" className="size-3.5" /> Restore
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <Dialog open={preview !== null} onOpenChange={(open) => !open && setPreview(null)}>

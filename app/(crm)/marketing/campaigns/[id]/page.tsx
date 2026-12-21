@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { EmptyCardState } from "@/features/contacts/components/empty-card-state";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
 import { CampaignHeaderActions } from "@/features/marketing/components/campaign-actions";
+import { MarketingArchiveButton } from "@/features/marketing/components/archive-buttons";
 import {
   CampaignStatusBadge,
   ChannelBadge,
@@ -57,15 +58,26 @@ export default async function CampaignPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <BackButton fallbackHref="/marketing/campaigns" label="Back to campaigns" />
-            <CampaignHeaderActions
-              id={campaign.id}
-              name={campaign.name}
-              status={campaign.status}
-              channel={campaign.channel}
-              canManage={context.permissions.has("marketing.manage")}
-              canSendMessages={context.permissions.has("marketing.send")}
-              canDeleteCampaign={context.permissions.has("marketing.delete")}
-            />
+            {campaign.archivedAt ? (
+              context.permissions.has("marketing.delete") ? (
+                <MarketingArchiveButton
+                  kind="campaign"
+                  id={campaign.id}
+                  name={campaign.name}
+                  archived
+                />
+              ) : null
+            ) : (
+              <CampaignHeaderActions
+                id={campaign.id}
+                name={campaign.name}
+                status={campaign.status}
+                channel={campaign.channel}
+                canManage={context.permissions.has("marketing.manage")}
+                canSendMessages={context.permissions.has("marketing.send")}
+                canDeleteCampaign={context.permissions.has("marketing.delete")}
+              />
+            )}
           </div>
         }
       />

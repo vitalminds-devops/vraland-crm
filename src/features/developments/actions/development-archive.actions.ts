@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -9,7 +9,6 @@ import { auditLogs, deals, developments, properties, units } from "@/db/schema";
 import { ActionErrorCode } from "@/lib/errors/action-error";
 import { logError } from "@/lib/logger";
 import { requirePermission } from "@/lib/permissions/authorization";
-import { getDocumentStorage } from "@/lib/storage/document-storage";
 import {
   type ActionResult,
   databaseFailure,
@@ -19,30 +18,33 @@ import {
   validationFailureFromZod,
 } from "@/lib/types/action-result";
 
+function refresh() {
+  revalidatePath("/developments");
+  revalidatePath("/developments/archive");
+}
+
 /**
- * Deletes a development only when nothing points at it. Properties (archived ones too), units
- * and opportunities block it, because their foreign keys would silently drop the link.
- * Contacts that merely prefer it are cleared by the database (ON DELETE SET NULL).
+ * Archives a development only when nothing points at it. Properties (archived ones too), units
+ * and opportunities block it, so nothing live ever shows an archived development.
  */
-export async function deleteDevelopment(developmentId: string): Promise<ActionResult> {
+export async function archiveDevelopment(developmentId: string): Promise<ActionResult> {
   const context = await requirePermission("developments.delete");
   const parsed = z.uuid().safeParse(developmentId);
   if (!parsed.success) return validationFailureFromZod(parsed.error, "Invalid development.");
   const id = parsed.data;
 
-  let result: ActionResult | { deleted: { name: string; code: string; cover: string | null } };
   try {
-    result = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       // Row lock: new properties, units or deals take a key-share lock on it, so they wait.
       const [development] = await tx
-        .select({
-          name: developments.name,
-          code: developments.code,
-          cover: developments.coverImageStorageKey,
-        })
+        .select({ name: developments.name, code: developments.code })
         .from(developments)
         .where(
-          and(eq(developments.id, id), eq(developments.organizationId, context.organizationId)),
+          and(
+            eq(developments.id, id),
+            eq(developments.organizationId, context.organizationId),
+            isNull(developments.archivedAt),
+          ),
         )
         .for("update");
       if (!development) return notFoundFailure("Development");
@@ -57,37 +59,95 @@ export async function deleteDevelopment(developmentId: string): Promise<ActionRe
         if (used) return failureFrom(ActionErrorCode.CONFLICT, message);
       }
 
-      await tx.delete(developments).where(eq(developments.id, id));
+      const now = new Date();
+      await tx
+        .update(developments)
+        .set({ archivedAt: now, updatedAt: now })
+        .where(eq(developments.id, id));
       await tx.insert(auditLogs).values({
         organizationId: context.organizationId,
         actorUserId: context.userId,
-        action: "delete",
+        action: "archive",
         entityType: "development",
         entityId: id,
         oldValues: { name: development.name, code: development.code },
+        newValues: { archivedAt: now.toISOString() },
       });
-      return { deleted: development };
+      return success();
     });
+    if (result.success) refresh();
+    return result;
   } catch (error) {
-    logError("Development delete failed", error, {
-      operation: "development_delete",
+    logError("Development archive failed", error, {
+      operation: "development_archive",
       developmentId: id,
     });
-    return databaseFailure("Couldn't delete the development. Try again.");
+    return databaseFailure("Couldn't archive the development. Try again.");
   }
-  if (!("deleted" in result)) return result;
+}
 
-  const cover = result.deleted.cover;
-  if (cover)
-    await getDocumentStorage()
-      .remove(cover)
-      .catch((error) =>
-        logError("Deleted development cover cleanup failed", error, {
-          operation: "development_cover_cleanup",
-          developmentId: id,
-        }),
-      );
+/** Brings an archived development back, unless a live one now uses its code. */
+export async function restoreDevelopment(developmentId: string): Promise<ActionResult> {
+  const context = await requirePermission("developments.delete");
+  const parsed = z.uuid().safeParse(developmentId);
+  if (!parsed.success) return validationFailureFromZod(parsed.error, "Invalid development.");
+  const id = parsed.data;
 
-  revalidatePath("/developments");
-  return success();
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [development] = await tx
+        .select({ name: developments.name, code: developments.code })
+        .from(developments)
+        .where(
+          and(
+            eq(developments.id, id),
+            eq(developments.organizationId, context.organizationId),
+            isNotNull(developments.archivedAt),
+          ),
+        )
+        .for("update");
+      if (!development) return notFoundFailure("Development");
+      const [taken] = await tx
+        .select({ id: developments.id })
+        .from(developments)
+        .where(
+          and(
+            eq(developments.organizationId, context.organizationId),
+            eq(developments.code, development.code),
+            isNull(developments.archivedAt),
+          ),
+        )
+        .limit(1);
+      if (taken)
+        return failureFrom(
+          ActionErrorCode.CONFLICT,
+          `Another development uses the code ${development.code}.`,
+        );
+      await tx
+        .update(developments)
+        .set({ archivedAt: null, updatedAt: new Date() })
+        .where(eq(developments.id, id));
+      await tx.insert(auditLogs).values({
+        organizationId: context.organizationId,
+        actorUserId: context.userId,
+        action: "restore",
+        entityType: "development",
+        entityId: id,
+        oldValues: { name: development.name, code: development.code },
+        newValues: { archivedAt: null },
+      });
+      return success();
+    });
+    if (result.success) {
+      refresh();
+      revalidatePath(`/developments/${id}`);
+    }
+    return result;
+  } catch (error) {
+    logError("Development restore failed", error, {
+      operation: "development_restore",
+      developmentId: id,
+    });
+    return databaseFailure("Couldn't restore the development. Try again.");
+  }
 }

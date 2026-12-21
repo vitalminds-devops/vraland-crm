@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { DotBadge } from "@/components/ui/dot-badge";
 import { formatDateTime } from "@/features/contacts/lib/helpers";
-import { DeleteTemplateButton } from "@/features/marketing/components/delete-buttons";
+import { MarketingArchiveButton } from "@/features/marketing/components/archive-buttons";
 import { MarketingNav } from "@/features/marketing/components/marketing-nav";
 import { SAMPLE_FIRST_NAME, render } from "@/features/marketing/lib/merge-fields";
 import { MarketingInfo, MarketingSection } from "@/features/marketing/components/marketing-section";
@@ -40,7 +40,12 @@ export default async function SmsTemplatePage({ params }: { params: Promise<{ id
               />
             ) : null}
             {canDelete ? (
-              <DeleteTemplateButton type="sms" id={template.id} name={template.name} />
+              <MarketingArchiveButton
+                kind="sms"
+                id={template.id}
+                name={template.name}
+                archived={Boolean(template.archivedAt)}
+              />
             ) : null}
           </div>
         }

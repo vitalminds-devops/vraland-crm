@@ -100,12 +100,12 @@ const {
   createCampaign,
   sendCampaign,
   pauseCampaign,
-  deleteCampaign,
-  deleteSequence,
-  deleteMessageTemplate,
   addAutomationStep,
   executeNextStep,
 } = await import("./marketing.actions");
+const { archiveMarketingRecord, restoreMarketingRecord } =
+  await import("./marketing-archive.actions");
+const campaignId = "00000000-0000-4000-8000-0000000000c1";
 const templateId = "00000000-0000-4000-8000-000000000001";
 const contactA = "00000000-0000-4000-8000-000000000002";
 const contactB = "00000000-0000-4000-8000-000000000003";
@@ -132,10 +132,10 @@ beforeEach(() => {
   fixture.delivery = { success: true, data: { status: "completed", processed: 2 } };
 });
 
-it("refuses to delete a campaign without Delete marketing, and reads nothing", async () => {
+it("refuses to archive a campaign without Archive marketing, and reads nothing", async () => {
   fixture.permissions.delete("marketing.delete");
   fixture.reads = [[{ id: "c", status: "draft" }]];
-  await expect(deleteCampaign("c")).rejects.toThrow("Forbidden");
+  await expect(archiveMarketingRecord("campaign", campaignId)).rejects.toThrow("Forbidden");
   expect(fixture.reads).toHaveLength(1);
   expect(fixture.writes).toEqual([]);
 });
@@ -242,35 +242,57 @@ it("pauses a running campaign and records the status it had", async () => {
   ]);
 });
 
-it.each(["running", "completed"])("refuses to delete a %s campaign", async (status) => {
-  fixture.reads = [[{ id: "c", name: "Launch", channel: "email", status }]];
-  expect(await deleteCampaign("c")).toMatchObject({
+it.each(["running", "completed"])("refuses to archive a %s campaign", async (status) => {
+  fixture.reads = [[{ name: "Launch" }], [{ status }]];
+  expect(await archiveMarketingRecord("campaign", campaignId)).toMatchObject({
     success: false,
-    error: { message: "Campaigns that started sending can't be deleted." },
+    error: { message: "Campaigns that started sending can't be archived." },
   });
   expect(fixture.writes).toEqual([]);
 });
 
-it("deletes a draft campaign and records how many recipients it had", async () => {
-  fixture.reads = [
-    [{ id: "c", name: "Launch", channel: "email", status: "draft" }],
-    [{ count: 7 }],
-  ];
-  expect(await deleteCampaign("c")).toEqual({ success: true, data: { id: "c" } });
-  expect(written(campaigns)).toEqual([expect.objectContaining({ kind: "delete" })]);
-  expect(audited()).toEqual([
+it("archives a draft campaign and logs it", async () => {
+  fixture.reads = [[{ name: "Launch" }], [{ status: "draft" }]];
+  expect(await archiveMarketingRecord("campaign", campaignId)).toEqual({
+    success: true,
+    data: { id: campaignId },
+  });
+  expect(written(campaigns)).toEqual([
     expect.objectContaining({
-      action: "delete",
-      newValues: { name: "Launch", channel: "email", status: "draft", recipientCount: 7 },
+      kind: "update",
+      values: expect.objectContaining({ archivedAt: expect.any(Date) }),
     }),
+  ]);
+  expect(audited()).toEqual([
+    expect.objectContaining({ action: "archive", entityType: "campaign", entityId: campaignId }),
   ]);
 });
 
-it("refuses to delete a follow-up that has people in it", async () => {
-  fixture.reads = [[{ id: sequenceId, name: "Nurture" }], [{ count: 1 }]];
-  expect(await deleteSequence(sequenceId)).toMatchObject({
+it("restores a campaign as a draft so a past schedule doesn't send it", async () => {
+  fixture.reads = [[{ name: "Launch" }]];
+  expect((await restoreMarketingRecord("campaign", campaignId)).success).toBe(true);
+  expect(written(campaigns)).toEqual([
+    expect.objectContaining({
+      values: expect.objectContaining({ archivedAt: null, status: "draft", scheduledAt: null }),
+    }),
+  ]);
+  expect(audited()).toEqual([expect.objectContaining({ action: "restore" })]);
+});
+
+it("refuses to restore a template while a live one has its name", async () => {
+  fixture.reads = [[{ name: "Welcome" }], [{ id: "other" }]];
+  expect(await restoreMarketingRecord("email", templateId)).toMatchObject({
     success: false,
-    error: { message: "A follow-up with people in it can't be deleted." },
+    error: { message: "Another template is named Welcome." },
+  });
+  expect(fixture.writes).toEqual([]);
+});
+
+it("refuses to archive a follow-up that has people in it", async () => {
+  fixture.reads = [[{ name: "Nurture" }], [{ count: 1 }]];
+  expect(await archiveMarketingRecord("sequence", sequenceId)).toMatchObject({
+    success: false,
+    error: { message: "A follow-up with people in it can't be archived." },
   });
   expect(fixture.writes).toEqual([]);
 });
@@ -282,9 +304,9 @@ it.each([
     [[{ count: 0 }], [{ count: 2 }]],
     "This template is used by a follow-up.",
   ],
-])("refuses to delete a template used by %s", async (_, counts, message) => {
-  fixture.reads = [[{ id: templateId, name: "Welcome" }], ...counts];
-  expect(await deleteMessageTemplate("email", templateId)).toMatchObject({
+])("refuses to archive a template used by %s", async (_, counts, message) => {
+  fixture.reads = [[{ name: "Welcome" }], ...counts];
+  expect(await archiveMarketingRecord("email", templateId)).toMatchObject({
     success: false,
     error: { message },
   });

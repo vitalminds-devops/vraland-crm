@@ -112,6 +112,7 @@ export async function createDealForContact(
           and(
             eq(developments.id, contact.preferredDevelopmentId),
             eq(developments.organizationId, context.organizationId),
+            isNull(developments.archivedAt),
           ),
         )
         .limit(1)
@@ -251,6 +252,7 @@ export async function saveDealForContact(
           and(
             eq(developments.id, contactRow.preferredDevelopmentId),
             eq(developments.organizationId, context.organizationId),
+            isNull(developments.archivedAt),
           ),
         )
         .limit(1)

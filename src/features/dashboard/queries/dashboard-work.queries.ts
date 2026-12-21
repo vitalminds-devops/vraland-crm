@@ -60,6 +60,7 @@ export async function workRows({
       .where(
         and(
           eq(calendarEvents.organizationId, context.organizationId),
+          isNull(calendarEvents.archivedAt),
           inArray(propertyViewings.status, ["scheduled", "confirmed"]),
           gte(calendarEvents.startAt, todayStart),
           lte(calendarEvents.startAt, priorityWindowEnd),

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { format } from "date-fns";
-import { CalendarClock, Link2, MapPin, Pencil, Tag, Trash2, User } from "lucide-react";
+import { Archive, CalendarClock, Link2, MapPin, Pencil, Tag, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusMark } from "./response-mark";
 import type { Invitee } from "../lib/event-access";
 import { notify } from "@/components/ui/toast";
-import { deleteCalendarEvent } from "../actions/calendar.actions";
+import { archiveCalendarEvent } from "../actions/calendar.actions";
 import { respondToCalendarEvent } from "../actions/event-response.actions";
 import { EVENT_COLORS, eventKind } from "../lib/event-colors";
 import { contactName, ownerName, type CalendarEvent } from "../lib/event-types";
@@ -62,9 +62,9 @@ export function EventPopover({
 
   const remove = () =>
     startDelete(async () => {
-      const result = await deleteCalendarEvent(event.id);
+      const result = await archiveCalendarEvent(event.id);
       if (result.success) {
-        notify(event.viewingId ? "Viewing deleted." : "Event deleted.", "success");
+        notify("Archived.", "success");
         onClose();
       } else notify(result.error.message, "error");
     });
@@ -248,7 +248,7 @@ export function EventPopover({
           {confirming ? (
             <>
               <span className="mr-auto text-[12px] text-muted-foreground">
-                Delete {event.viewingId ? "this viewing" : "this event"}?
+                Archive {event.viewingId ? "this viewing" : "this event"}?
               </span>
               <Button
                 type="button"
@@ -260,7 +260,7 @@ export function EventPopover({
                 Keep
               </Button>
               <Button type="button" variant="danger" size="sm" disabled={deleting} onClick={remove}>
-                {deleting ? "Deleting…" : "Delete"}
+                {deleting ? "Archiving…" : "Archive"}
               </Button>
             </>
           ) : (
@@ -276,8 +276,8 @@ export function EventPopover({
                   className="gap-1.5"
                   onClick={() => setConfirming(true)}
                 >
-                  <Trash2 className="size-3.5" aria-hidden />
-                  Delete
+                  <Archive className="size-3.5" aria-hidden />
+                  Archive
                 </Button>
               )}
               {event.canEdit === false ? null : (
