@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- A printed computation sheet shows its TOTAL once, after the last payment, not at the foot of every page.
 - Paperwork fills the page width like the other lists, without wide empty margins.
 
 ## [0.62.0] - 2026-12-21

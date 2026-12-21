@@ -251,6 +251,14 @@
   :global(.crm-shell):has(.sheet) > :global(.crm-shell-content) {
     padding: 0;
   }
+  /* The total prints once, after the last row: a footer group would repeat on every page.
+     The column headings still repeat, so a long schedule reads on its own on each page. */
+  .schedule tfoot {
+    display: table-row-group;
+  }
+  .schedule tr {
+    break-inside: avoid;
+  }
   /* The same 52rem sheet as on screen, scaled to A4's printable width (186mm ≈ 703px), so the
      paper wraps every line where the preview does. */
   .sheet {
