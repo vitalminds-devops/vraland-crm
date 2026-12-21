@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- Won no longer waits for a signed CTS on a bill line the CTS can't make (a unit of another development); the CTS page and the Won check follow one rule.
 - A parking CTS for a space set up as a unit on a Parking floor reads as Parking, without the unit type or its floor area.
 - The CTS page names parking lines as parking (Parking · Slot 106), including slots added as units on a Parking floor.
 

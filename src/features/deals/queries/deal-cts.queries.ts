@@ -25,6 +25,7 @@ import { manilaToday } from "@/lib/utils/manila-time";
 import { toAmount } from "@/lib/utils/money";
 import { lineTotals, shareAmount, shareSchedule } from "@/features/billing/lib/bill-lines";
 import { defaultSchedule, withUnitBalanceDate } from "@/features/billing/lib/payment-schedule";
+import { ctsSellsLine } from "@/features/billing/lib/signed-cts";
 import { isParkingFloor, isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
 import { forLine, latestBuyer, unitArea, type CtsInput } from "../lib/cts";
@@ -118,9 +119,7 @@ async function ctsLines(billId: string, developmentId: string | null) {
       monthlyAmortization: billItems.monthlyAmortization,
       unitId: billItems.unitId,
       houseImprovement: billItems.houseImprovement,
-      unitDevelopmentId: sql<
-        string | null
-      >`coalesce(${units.developmentId}, ${properties.developmentId})`,
+      choosable: ctsSellsLine(developmentId),
       slotCode: parkingSlots.identifier,
       slotFloor: slotFloors.label,
       // A unit on a floor named Parking is sold as parking.
@@ -134,10 +133,7 @@ async function ctsLines(billId: string, developmentId: string | null) {
     .leftJoin(slotFloors, eq(parkingSlots.floorId, slotFloors.id))
     .where(eq(billItems.billId, billId))
     .orderBy(asc(billItems.position));
-  return rows.map((row) => ({
-    ...row,
-    choosable: !row.unitId || row.unitDevelopmentId === developmentId,
-  }));
+  return rows;
 }
 
 /**
