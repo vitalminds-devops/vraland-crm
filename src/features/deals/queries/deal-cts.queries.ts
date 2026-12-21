@@ -25,7 +25,7 @@ import { manilaToday } from "@/lib/utils/manila-time";
 import { toAmount } from "@/lib/utils/money";
 import { lineTotals, shareAmount, shareSchedule } from "@/features/billing/lib/bill-lines";
 import { defaultSchedule, withUnitBalanceDate } from "@/features/billing/lib/payment-schedule";
-import { isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
+import { isParkingFloor, isParkingLine, splitLines } from "@/features/billing/lib/parking-lines";
 import type { FloorLayout, UnitDesign } from "@/features/properties/lib/floor-layout";
 import { forLine, latestBuyer, unitArea, type CtsInput } from "../lib/cts";
 
@@ -316,7 +316,13 @@ export async function getDealCts(id: string, lineId?: string | null) {
       spouse: buyer?.spouseName ?? "",
     },
     units: unitRows.length
-      ? await withAreas(unitRows)
+      ? (await withAreas(unitRows)).map((unit, index) =>
+          // A parking space added as a unit on a Parking floor is sold as parking: no unit
+          // type, and only an area of its own (never the unit type's).
+          isParkingFloor(unitRows[index].floor)
+            ? { ...unit, type: "Parking", area: unitRows[index].own ? unit.area : null }
+            : unit,
+        )
       : [
           {
             type: chosen.slotCode ? "Parking" : null,

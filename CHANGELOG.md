@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- A parking CTS for a space set up as a unit on a Parking floor reads as Parking, without the unit type or its floor area.
 - The CTS page names parking lines as parking (Parking · Slot 106), including slots added as units on a Parking floor.
 
 ## [0.61.1] - 2026-12-21
