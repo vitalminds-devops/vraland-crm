@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.61.1] - 2026-12-21
 
 ### Changed
+- The AR's payment schedule is tidier: wider money columns so big MCC amounts don't collide, one font, a shaded header with a rule under it, and a ruled total.
 - Transaction slips moved from each payment to the bill's Documents tab, listed with what each paid.
 
 ## [0.61.0] - 2026-12-21

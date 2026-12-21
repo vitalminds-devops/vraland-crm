@@ -5,21 +5,29 @@ type ScheduleRow = Record<string, string>;
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// Column widths in twips (about 6.5in in all): No., payment, due date, amount, MCC, total.
-const widths = [500, 3300, 1300, 1500, 900, 1600];
-const right = [false, false, true, true, true, true];
+// Column widths in twips (6.5in in all): No., payment, due date, amount, MCC, total. Money
+// columns fit "4,592,000.00" in bold without touching their neighbour.
+const widths = [480, 2780, 1200, 1700, 1500, 1700];
+// No. centred, payment left, the date and the money right.
+const align = ["center", "left", "right", "right", "right", "right"] as const;
 
-const cell = (text: string, index: number, bold = false, fill?: string) =>
+type RowStyle = { bold?: boolean; fill?: string; line?: "top" | "bottom" };
+
+const cell = (text: string, index: number, { bold, fill, line }: RowStyle) =>
   `<w:tc><w:tcPr><w:tcW w:w="${widths[index]}" w:type="dxa"/>${
-    fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""
-  }</w:tcPr><w:p><w:pPr><w:spacing w:before="20" w:after="20"/>${
-    right[index] ? '<w:jc w:val="right"/>' : ""
-  }</w:pPr><w:r><w:rPr>${bold ? "<w:b/>" : ""}<w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">${escape(
-    text,
-  )}</w:t></w:r></w:p></w:tc>`;
+    line
+      ? `<w:tcBorders><w:${line} w:val="single" w:sz="6" w:space="0" w:color="7F7F7F"/></w:tcBorders>`
+      : ""
+  }${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/><w:jc w:val="${
+    align[index]
+  }"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${
+    bold ? "<w:b/>" : ""
+  }<w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p></w:tc>`;
 
-const tableRow = (cells: readonly string[], bold = false, fill?: string) =>
-  `<w:tr>${cells.map((text, index) => cell(text, index, bold, fill)).join("")}</w:tr>`;
+const tableRow = (cells: readonly string[], style: RowStyle = {}, header = false) =>
+  `<w:tr><w:trPr><w:cantSplit/>${header ? "<w:tblHeader/>" : ""}</w:trPr>${cells
+    .map((text, index) => cell(text, index, style))
+    .join("")}</w:tr>`;
 
 /** A paragraph with no text in it: the template's blank lines. */
 const blankParagraph = /<w:p(?:\s[^>]*)?>(?:(?!<w:t[ >])(?!<\/w:p>)[\s\S])*<\/w:p>|<w:p\/>/y;
@@ -75,6 +83,8 @@ export function appendScheduleTable(
     .map((width) => `<w:gridCol w:w="${width}"/>`)
     .join("")}</w:tblGrid>${tableRow(
     ["", months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT", "DUE DATE", "AMOUNT", "MCC", "TOTAL"],
+    // Repeats on each page the table runs onto.
+    { bold: true, fill: "DBE8FB", line: "bottom" },
     true,
   )}${rows
     .map((row) => tableRow([row.no, row.label, row.due, row.amount, row.misc, row.total].map(text)))
@@ -87,8 +97,7 @@ export function appendScheduleTable(
       text(table.schedule_misc_total),
       text(table.schedule_grand_total),
     ],
-    true,
-    "F2F2F2",
+    { bold: true, fill: "F2F2F2", line: "top" },
   )}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="360"/></w:pPr></w:p>`;
   // Before the buyer's signature; without one, at the end before the page setup.
   const buyer = xml.search(/Buyer/i);
