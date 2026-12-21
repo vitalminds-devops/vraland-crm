@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- Payments list rows are one line of columns on wider screens, and each payment shows its own unit or parking instead of the whole bill.
 - The bill fills the page width like the other pages, without the wide empty margins.
 - The Schedule no longer repeats paid and next due: each line shows Paid, Balance and how many payments are paid. Bill payments keep AR and LOI side by side.
 - The bill's Schedule is shorter: each line shows paid, balance and next due, then only what is owed now, with the full schedule one click away.

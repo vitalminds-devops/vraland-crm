@@ -862,7 +862,8 @@ export async function listPayments(input: {
         referenceNo: payments.referenceNo,
         dealId: deals.id,
         dealCode: deals.dealCode,
-        unitLabel: bills.itemsLabel,
+        // The payment's own line; payments from before lines were billed apart show the bill's.
+        unitLabel: sql<string>`coalesce(${billItems.unitLabel}, ${bills.itemsLabel})`,
         firstName: contacts.firstName,
         lastName: contacts.lastName,
         brokerFirstName: brokerUser.firstName,
@@ -872,6 +873,7 @@ export async function listPayments(input: {
       .from(payments)
       .innerJoin(bills, eq(payments.billId, bills.id))
       .innerJoin(deals, eq(bills.dealId, deals.id))
+      .leftJoin(billItems, eq(billItems.id, payments.billItemId))
       .leftJoin(
         dealContacts,
         and(eq(dealContacts.dealId, deals.id), eq(dealContacts.isPrimary, true)),

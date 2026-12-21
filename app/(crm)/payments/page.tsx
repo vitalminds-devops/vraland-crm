@@ -161,48 +161,57 @@ export default async function PaymentsPage({
                     <Link
                       href={`/billing/${row.dealId}`}
                       aria-label={`Open the bill for ${name}`}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-[15px] font-semibold tabular-nums">
-                            {peso(row.amount)}
-                          </p>
-                          <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
-                            {calendarDate(row.paidOn)}
-                          </span>
-                        </div>
-                        <div className="flex min-w-0 items-center gap-2">
-                          <DotBadge
-                            tone={paymentTypeTone[row.classification] ?? "gray"}
-                            className="shrink-0 px-2 py-0.5 text-[11.5px]"
-                          >
-                            {paymentClassificationLabels[
-                              row.classification as keyof typeof paymentClassificationLabels
-                            ] ?? row.classification}
-                          </DotBadge>
-                          <p className="min-w-0 truncate text-[13px] font-medium">
-                            {name}
+                      {/* Wider screens: one line of columns; phones stack amount, who, then how. */}
+                      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 sm:grid-cols-[6rem_minmax(0,1.4fr)_minmax(0,1fr)_8rem] sm:items-center">
+                        <span className="order-2 text-right text-[12px] text-muted-foreground tabular-nums sm:order-none sm:text-left">
+                          {calendarDate(row.paidOn)}
+                        </span>
+                        <div className="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1">
+                          <p className="truncate text-[13px] font-medium">{name}</p>
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <DotBadge
+                              tone={paymentTypeTone[row.classification] ?? "gray"}
+                              className="shrink-0 px-1.5 py-0 text-[11px] leading-5"
+                            >
+                              {paymentClassificationLabels[
+                                row.classification as keyof typeof paymentClassificationLabels
+                              ] ?? row.classification}
+                            </DotBadge>
                             {firstUnit && (
-                              <span title={row.unitLabel}>
-                                {" · "}
+                              <span
+                                title={row.unitLabel}
+                                className="truncate text-[12px] text-muted-foreground"
+                              >
                                 {firstUnit}
                                 {moreUnits.length > 0 && ` +${moreUnits.length}`}
                               </span>
                             )}
+                          </div>
+                        </div>
+                        <div className="order-4 col-span-2 min-w-0 text-[12px] text-muted-foreground sm:order-none sm:col-span-1">
+                          <p className="truncate text-foreground">
+                            {[
+                              paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ??
+                                row.method,
+                              row.referenceNo && `Invoice no. ${row.referenceNo}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          <p className="truncate">
+                            {[
+                              row.dealCode,
+                              row.brokerFirstName &&
+                                `Team lead: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim(),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         </div>
-                        <p className="text-[12px] break-words text-muted-foreground">
-                          {[
-                            paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ??
-                              row.method,
-                            row.referenceNo && `Invoice no. ${row.referenceNo}`,
-                            row.dealCode,
-                            row.brokerFirstName &&
-                              `Team lead: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim(),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                        <p className="order-1 text-[14px] font-semibold tabular-nums sm:order-none sm:text-right">
+                          {peso(row.amount)}
                         </p>
                       </div>
                       <ChevronRight
