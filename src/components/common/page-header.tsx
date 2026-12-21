@@ -12,7 +12,7 @@ export function PageHeader({
 }: {
   title: string;
   description?: ReactNode;
-  /** A small link above the title on wider screens; phones keep the app-bar arrow. */
+  /** A small back link, on the left of the actions row. */
   back?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -21,7 +21,6 @@ export function PageHeader({
   const titleBlock = (
     <div className="flex min-w-0 items-center gap-3">
       <div className="min-w-0">
-        {back ? <div className="hidden text-[12px] leading-4 sm:block">{back}</div> : null}
         <h1 className="truncate text-lg sm:text-xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
           {title}
         </h1>
@@ -34,10 +33,11 @@ export function PageHeader({
     </div>
   );
 
-  const actionsRow = actions ? (
+  const actionsRow = actions || back ? (
     // Phones collapse the row when everything in it moved to the top bar or floats (data-phone-hidden).
     // Buttons have no use on paper.
     <div className="flex flex-wrap items-center justify-start gap-2 pb-6 sm:justify-end max-sm:[&:not(:has(>:not([data-phone-hidden])))]:pb-0 print:hidden">
+      {back ? <div className="mr-auto text-[13px]">{back}</div> : null}
       {actions}
     </div>
   ) : null;
@@ -47,6 +47,7 @@ export function PageHeader({
     return (
       <header className="flex flex-wrap items-center justify-between gap-4 pb-6">
         {titleBlock}
+        {back}
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </header>
     );
