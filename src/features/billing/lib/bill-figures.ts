@@ -140,9 +140,17 @@ export function payableSections(bill: DealBill, sections: BillFigures["sections"
   return sections.flatMap((section) => {
     const owed = Number(section.total) - Number(section.paid);
     if (owed <= 0) return [];
+    // House improvement sits in its unit's group; parking has its own.
+    const improvement = section.label.startsWith("House improvement · ");
+    const group = section.parking
+      ? "Parking"
+      : improvement
+        ? section.label.slice("House improvement · ".length)
+        : section.label;
     return [
       {
         id: section.id,
+        group,
         billId: bill.billId!,
         billItemId: section.id,
         label: `${section.label} · ${peso(owed)}`,

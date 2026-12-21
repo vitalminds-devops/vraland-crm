@@ -45,6 +45,8 @@ export function RecordPaymentButton({
     id: string;
     billId: string;
     billItemId?: string;
+    /** Options sharing a group are listed under it (a unit and its House improvement). */
+    group?: string;
     label: string;
     balance: string;
     suggested?: Partial<Record<string, string | null>>;
@@ -113,7 +115,7 @@ export function RecordPaymentButton({
         open={open}
         onOpenChange={setOpen}
         title="Record payment"
-        className="max-w-xl"
+        className="max-w-3xl"
         description={selectedBalance ? `Balance: ${peso(selectedBalance)}` : undefined}
       >
         <form
@@ -200,35 +202,51 @@ export function RecordPaymentButton({
                 <NativeSelectOption value="" disabled>
                   {bills.length ? `Select a ${pick.toLowerCase()}` : "Nothing has a balance"}
                 </NativeSelectOption>
-                {bills.map((bill) => (
-                  <NativeSelectOption key={bill.id} value={bill.id}>
-                    {bill.label}
-                  </NativeSelectOption>
-                ))}
+                {bills.some((bill) => bill.group)
+                  ? [...new Set(bills.map((bill) => bill.group ?? ""))].map((group) => (
+                      <optgroup key={group} label={group}>
+                        {bills
+                          .filter((bill) => (bill.group ?? "") === group)
+                          .map((bill) => (
+                            <NativeSelectOption key={bill.id} value={bill.id}>
+                              {bill.label}
+                            </NativeSelectOption>
+                          ))}
+                      </optgroup>
+                    ))
+                  : bills.map((bill) => (
+                      <NativeSelectOption key={bill.id} value={bill.id}>
+                        {bill.label}
+                      </NativeSelectOption>
+                    ))}
               </NativeSelect>
             </label>
           )}
-          <label className={field}>
-            <span className={fieldLabel}>Payment for</span>
-            <NativeSelect
-              name="classification"
-              required
-              value={kind}
-              onChange={(event) => {
-                setKind(event.target.value);
-                refill(event.target.value, selected);
-              }}
-            >
-              <NativeSelectOption value="" disabled>
-                Select what this pays
-              </NativeSelectOption>
+          <fieldset className={field}>
+            <legend className={fieldLabel}>Payment for</legend>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
               {paymentClassifications.map((value) => (
-                <NativeSelectOption key={value} value={value}>
+                <label
+                  key={value}
+                  className="flex h-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-card px-2 text-[13px] font-medium transition-colors hover:border-foreground/25 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/25"
+                >
+                  <input
+                    type="radio"
+                    name="classification"
+                    value={value}
+                    required
+                    checked={kind === value}
+                    onChange={() => {
+                      setKind(value);
+                      refill(value, selected);
+                    }}
+                    className="sr-only"
+                  />
                   {paymentClassificationLabels[value]}
-                </NativeSelectOption>
+                </label>
               ))}
-            </NativeSelect>
-          </label>
+            </div>
+          </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={field}>
               <span className={fieldLabel}>Amount (₱)</span>
