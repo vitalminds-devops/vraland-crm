@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The opportunity page matches the bill: the contact as the title, Overview, History and Tasks tabs, and one Details card for contacts, assigned to, team lead, offer type and probability.
+
 ## [0.61.3] - 2026-12-21
 
 ### Changed

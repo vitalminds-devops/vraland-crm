@@ -258,7 +258,7 @@ export default async function DealPage({
                           </p>
                         </div>
                         <p className="text-[13px] font-semibold tabular-nums">
-                          {money(v.amount, d.currency)}
+                          {formatAmount(v.amount, d.currency)}
                         </p>
                       </li>
                     ))}
@@ -293,4 +293,3 @@ function formatDateTime(value: Date | string): string {
 }
 
 /** An amount as the opportunity shows it, two decimals; null when none is set. */
-const money = (v: string | null, c: string) => (v ? formatAmount(v, c) : null);

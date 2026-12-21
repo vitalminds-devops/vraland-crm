@@ -5,8 +5,6 @@ import { unitStatusLabel, unitStatusToneFor } from "@/features/properties/lib/un
 import { formatAmount } from "@/lib/utils/money";
 import type { DealPageData } from "./deal-page-types";
 
-const money = (v: string | null, c: string) => (v ? formatAmount(v, c) : null);
-
 /** The units and parking the opportunity sells, named by what is sold. */
 export function DealUnitsPanel({
   data,
@@ -50,7 +48,7 @@ export function DealUnitsPanel({
                   </span>
                   {unit.price && (
                     <span className="text-[13px] font-semibold tabular-nums">
-                      {money(unit.price, d.currency)}
+                      {formatAmount(unit.price, d.currency)}
                     </span>
                   )}
                 </p>
@@ -68,7 +66,7 @@ export function DealUnitsPanel({
                   </span>
                   {slot.price && (
                     <span className="text-[13px] font-semibold tabular-nums">
-                      {money(slot.price, d.currency)}
+                      {formatAmount(slot.price, d.currency)}
                     </span>
                   )}
                 </p>
@@ -80,7 +78,7 @@ export function DealUnitsPanel({
             !data.parking.some((slot) => slot.price) &&
             d.parkingAmount && (
               <p className="text-[12px] text-muted-foreground tabular-nums">
-                Parking {money(d.parkingAmount, d.currency)}
+                Parking {formatAmount(d.parkingAmount, d.currency)}
               </p>
             )}
         </div>

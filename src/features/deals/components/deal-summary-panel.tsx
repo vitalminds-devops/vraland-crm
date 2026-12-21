@@ -2,8 +2,6 @@ import { Panel } from "@/components/ui/panel";
 import { formatAmount } from "@/lib/utils/money";
 import type { DealPageData } from "./deal-page-types";
 
-const money = (v: string | null, c: string) => (v ? formatAmount(v, c) : null);
-
 function date(value: string | null): string | null {
   return value
     ? new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" }).format(
@@ -62,15 +60,18 @@ export function DealSummaryPanel({ data }: { data: DealPageData }) {
       <dl className="grid divide-y divide-border/40 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
         <Figure
           label="Value"
-          value={money(d.amount, d.currency)}
+          value={formatAmount(d.amount, d.currency)}
           parts={
             data.valueSplit && [
-              ["Units", money(data.valueSplit.units, d.currency)],
-              ["Parking", money(data.valueSplit.parking, d.currency)],
+              ["Units", formatAmount(data.valueSplit.units, d.currency)],
+              ["Parking", formatAmount(data.valueSplit.parking, d.currency)],
             ]
           }
         />
-        <Figure label="Expected commission" value={money(d.expectedCommission, d.currency)} />
+        <Figure
+          label="Expected commission"
+          value={formatAmount(d.expectedCommission, d.currency)}
+        />
       </dl>
       {closes && (
         <dl className="grid gap-x-6 gap-y-4 border-t border-border/40 p-4 sm:grid-cols-3">
