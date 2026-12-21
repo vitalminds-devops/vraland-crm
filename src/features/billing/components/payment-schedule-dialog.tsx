@@ -44,6 +44,9 @@ const withBalance = (rows: readonly Row[]): Row[] =>
  * suggested one. Each row's amount is its price part; its MCC share is added on top, and the
  * total is what is saved.
  */
+/** How many months a new schedule starts with. */
+const DEFAULT_MONTHS = 30;
+
 export function EditScheduleButton({
   dealId,
   billItemId,
@@ -54,6 +57,7 @@ export function EditScheduleButton({
   monthlyAmortization,
   misc,
   miscOnBalance,
+  saved,
 }: {
   dealId: string;
   /** The bill line (unit or parking slot) it schedules. */
@@ -68,6 +72,8 @@ export function EditScheduleButton({
   misc: string;
   /** The MCC paid all with the Balance instead of the monthly payments. */
   miscOnBalance: boolean;
+  /** Whether a schedule was saved; a new one starts at the default months. */
+  saved: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -84,6 +90,41 @@ export function EditScheduleButton({
   // The saved rows split as they were saved.
   const prices = (from: readonly ScheduleRow[]) => withoutMisc(from, miscCents, miscOnBalance);
   const difference = (toCents(total) ?? 0) - rowTotals.reduce((sum, cents) => sum + cents, 0);
+  // Rebuilds the months as they are typed: a valid count and monthly payment, from the first due.
+  const makeMonths = (
+    count: string,
+    payment: string,
+    from: readonly Row[],
+    due: string,
+    balance: boolean,
+  ) => {
+    const months = Number(count);
+    if (!Number.isInteger(months) || months < 1 || months > MAX_SCHEDULE_ROWS - 2) {
+      setError(`Enter between 1 and ${MAX_SCHEDULE_ROWS - 2} months.`);
+      return;
+    }
+    if ((toCents(payment) ?? 0) <= 0 || !due) {
+      setError("Enter a monthly payment and a first due date.");
+      return;
+    }
+    const reservation = from.find((row) => row.label === "Reservation");
+    const made = keyed(
+      // Re-dated from the first due so a month-end day (Mar 31) never drifts to the 28th.
+      monthlyDates(
+        defaultSchedule({
+          // Months are price parts; MCC is added on top afterwards.
+          total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
+          reservationFee: reservation?.amount ?? null,
+          monthlyAmortization: payment,
+          startOn: due,
+          months,
+        }),
+        due,
+      ),
+    );
+    setRows(balance ? withBalance(made) : made);
+    setError(undefined);
+  };
   const update = (key: number, change: Partial<ScheduleRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
@@ -95,24 +136,32 @@ export function EditScheduleButton({
         size="sm"
         className="gap-1.5"
         onClick={() => {
-          setRows(keyed(prices(initial)));
-          setOnBalance(miscOnBalance);
-          setFirstDue(initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "");
-          setMonthCount(
-            String(
-              Math.max(
-                1,
-                initial.filter((row) => row.label !== "Reservation" && row.label !== "Balance")
-                  .length,
-              ),
-            ),
-          );
-          setMonthly(
+          const start = keyed(prices(initial));
+          const due = initial[0]?.dueOn ?? suggested[0]?.dueOn ?? "";
+          const payment =
             monthlyAmortization ??
-              prices(initial).find((row) => row.label !== "Reservation" && row.label !== "Balance")
-                ?.amount ??
-              "",
-          );
+            prices(initial).find((row) => row.label !== "Reservation" && row.label !== "Balance")
+              ?.amount ??
+            "";
+          setRows(start);
+          setOnBalance(miscOnBalance);
+          setFirstDue(due);
+          setMonthly(payment);
+          if (saved) {
+            setMonthCount(
+              String(
+                Math.max(
+                  1,
+                  initial.filter((row) => row.label !== "Reservation" && row.label !== "Balance")
+                    .length,
+                ),
+              ),
+            );
+          } else {
+            // A new schedule starts at 30 months.
+            setMonthCount(String(DEFAULT_MONTHS));
+            makeMonths(String(DEFAULT_MONTHS), payment, start, due, miscOnBalance);
+          }
           setError(undefined);
           setOpen(true);
         }}
@@ -174,7 +223,7 @@ export function EditScheduleButton({
               </Button>
             </div>
           )}
-          <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-end">
+          <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-end">
             <label className="grid gap-1.5 text-[12.5px] font-medium">
               Months
               <Input
@@ -183,49 +232,23 @@ export function EditScheduleButton({
                 max={MAX_SCHEDULE_ROWS - 2}
                 step={1}
                 value={monthCount}
-                onChange={(event) => setMonthCount(event.target.value)}
+                onChange={(event) => {
+                  setMonthCount(event.target.value);
+                  makeMonths(event.target.value, monthly, rows, firstDue, onBalance);
+                }}
               />
             </label>
             <label className="grid min-w-0 gap-1.5 text-[12.5px] font-medium">
               Monthly payment (₱)
-              <MoneyInput value={monthly} onValueChange={setMonthly} />
+              <MoneyInput
+                value={monthly}
+                onValueChange={(value) => {
+                  setMonthly(value);
+                  makeMonths(monthCount, value, rows, firstDue, onBalance);
+                }}
+              />
             </label>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => {
-                const months = Number(monthCount);
-                if (!Number.isInteger(months) || months < 1 || months > MAX_SCHEDULE_ROWS - 2) {
-                  setError(`Enter between 1 and ${MAX_SCHEDULE_ROWS - 2} months.`);
-                  return;
-                }
-                if ((toCents(monthly) ?? 0) <= 0 || !firstDue) {
-                  setError("Enter a monthly payment and a first due date.");
-                  return;
-                }
-                const reservation = rows.find((row) => row.label === "Reservation");
-                const made = keyed(
-                  // Re-dated from firstDue so a month-end day (Mar 31) never drifts to the 28th.
-                  monthlyDates(
-                    defaultSchedule({
-                      // Months are price parts; MCC is added on top afterwards.
-                      total: (((toCents(total) ?? 0) - miscCents) / 100).toFixed(2),
-                      reservationFee: reservation?.amount ?? null,
-                      monthlyAmortization: monthly,
-                      startOn: firstDue,
-                      months,
-                    }),
-                    firstDue,
-                  ),
-                );
-                setRows(onBalance ? withBalance(made) : made);
-                setError(undefined);
-              }}
-            >
-              Set months
-            </Button>
-            <p className="text-xs text-muted-foreground sm:col-span-3">
+            <p className="text-xs text-muted-foreground sm:col-span-2">
               Reservation stays separate. Any remaining amount becomes Balance after the last
               monthly payment.
             </p>

@@ -117,6 +117,7 @@ export function PaymentSchedulePanel({
             monthlyAmortization={section.monthlyAmortization}
             misc={section.misc}
             miscOnBalance={section.miscOnBalance}
+            saved={saved}
           />
         )
       }
