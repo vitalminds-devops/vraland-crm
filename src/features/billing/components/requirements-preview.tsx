@@ -111,7 +111,7 @@ export function RequirementsPreview({
           <span className="tabular-nums">{`${submitted} / ${items.length}`}</span>
           {contactId && (
             <Link
-              href={`/contacts/${contactId}/documents`}
+              href={`/contacts/${contactId}/documents?bill=${dealId}`}
               className="text-xs font-medium text-primary hover:underline"
             >
               Open

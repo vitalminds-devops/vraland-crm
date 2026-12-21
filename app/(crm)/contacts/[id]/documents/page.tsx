@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -15,10 +16,14 @@ import { canManageBilling } from "@/lib/permissions/policy";
 
 export default async function ContactDocumentsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ bill?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { bill }] = await Promise.all([params, searchParams]);
+  // Opened from a bill: Back returns to that bill.
+  const billId = bill && z.uuid().safeParse(bill).success ? bill : null;
   const context = await requirePagePermission("requirements.view");
   const data = await getContact(id);
   if (!data) notFound();
@@ -33,7 +38,13 @@ export default async function ContactDocumentsPage({
       <PageHeader
         title="Documents"
         description={formatContactName(data.record)}
-        actions={<BackButton fallbackHref={`/contacts/${id}`} label="Back to contact" />}
+        actions={
+          billId ? (
+            <BackButton fallbackHref={`/billing/${billId}`} label="Back to bill" />
+          ) : (
+            <BackButton fallbackHref={`/contacts/${id}`} label="Back to contact" />
+          )
+        }
       />
       <section className={`mt-6 ${cardClass}`}>
         <RequirementChecklist

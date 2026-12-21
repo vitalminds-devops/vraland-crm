@@ -46,6 +46,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Transaction slips and signed CTS files are stored by one shared step.
 
 ### Fixed
+- A contact's Documents page opened from a bill has Back to bill, not Back to contact.
 - A payment's AR and LOI show that payment's own amount, not other lines paid the same day.
 
 ## [0.60.6] - 2026-12-17
