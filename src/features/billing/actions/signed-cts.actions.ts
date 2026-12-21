@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, deals, documents, pipelineStages } from "@/db/schema";
+import { auditLogs, billItems, bills, deals, documents, pipelineStages } from "@/db/schema";
 import { applyStageChange } from "@/features/deals/lib/apply-stage-change";
 import { permissionDenied } from "@/lib/errors";
 import { logError } from "@/lib/logger";
@@ -21,21 +21,24 @@ import {
   validationFailure,
   type ActionResult,
 } from "@/lib/types/action-result";
-import { signedCtsType } from "../lib/signed-cts";
+import { allCtsSigned, signedCtsType } from "../lib/signed-cts";
 
 /**
- * Files the signed CTS on the opportunity, then moves it from Reservation to Won: the signed copy
- * is what Won waits for (see the stage guard).
+ * Files the signed CTS of one bill line (a unit, a House improvement, a parking slot). Once every
+ * line has its own, moves the opportunity from Reservation to Won (see the stage guard).
  */
 export async function uploadSignedCts(
   dealIdInput: unknown,
+  billItemIdInput: unknown,
   file: unknown,
 ): Promise<ActionResult<{ id: string; message: string }>> {
   const context = await requirePermission("billing.manage");
   if (!canManageBilling(context))
     return failure(permissionDenied("You don't have permission to manage billing."));
   const dealId = z.string().uuid().safeParse(dealIdInput);
+  const billItemId = z.string().uuid().safeParse(billItemIdInput);
   if (!dealId.success) return notFoundFailure("Opportunity");
+  if (!billItemId.success) return notFoundFailure("Bill line");
   if (!(file instanceof File)) return validationFailure("Choose the signed CTS file.");
   const fileError = await documentFileError(file, requirementFileTypes);
   if (fileError) return validationFailure(fileError);
@@ -55,11 +58,26 @@ export async function uploadSignedCts(
         .where(and(eq(deals.id, dealId.data), eq(deals.organizationId, context.organizationId)))
         .limit(1);
       if (!deal) return null;
+      // The line must be on this opportunity's own bill.
+      const [line] = await tx
+        .select({ id: billItems.id })
+        .from(billItems)
+        .innerJoin(bills, eq(bills.id, billItems.billId))
+        .where(
+          and(
+            eq(billItems.id, billItemId.data),
+            eq(bills.dealId, dealId.data),
+            eq(bills.organizationId, context.organizationId),
+          ),
+        )
+        .limit(1);
+      if (!line) return null;
       await getDocumentStorage().put(key, body);
       await tx.insert(documents).values({
         id,
         organizationId: context.organizationId,
         dealId: dealId.data,
+        billItemId: billItemId.data,
         name: file.name.slice(0, 220),
         documentType: signedCtsType,
         category: "contract",
@@ -78,7 +96,11 @@ export async function uploadSignedCts(
         action: "create",
         entityType: "document",
         entityId: id,
-        newValues: { documentType: signedCtsType, dealId: dealId.data },
+        newValues: {
+          documentType: signedCtsType,
+          dealId: dealId.data,
+          billItemId: billItemId.data,
+        },
       });
       return deal.slug;
     });
@@ -89,7 +111,11 @@ export async function uploadSignedCts(
 
     // After the upload commits, so a refused move or one awaiting approval never loses the file.
     let moved = "";
-    if (stageSlug === "reservation" && context.permissions.has("deals.change_stage")) {
+    if (
+      stageSlug === "reservation" &&
+      context.permissions.has("deals.change_stage") &&
+      (await allCtsSigned(db, context.organizationId, dealId.data))
+    ) {
       const [won] = await db
         .select({ id: pipelineStages.id, name: pipelineStages.name })
         .from(pipelineStages)

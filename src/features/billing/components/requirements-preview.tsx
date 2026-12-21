@@ -2,32 +2,63 @@ import { Check, Circle } from "lucide-react";
 import Link from "next/link";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
+import { SignedCtsUpload } from "./signed-cts-upload";
 
-/** The contact's required documents on the bill: a check for each one with a file attached. */
+/**
+ * The contact's required documents on the bill, a check for each one with a file attached. The
+ * contract to sell is one per bill line (a unit, a House improvement, a parking slot), uploaded here.
+ */
 export function RequirementsPreview({
   contactId,
+  dealId,
   requirements,
+  ctsLines,
+  canUpload,
+  canView,
 }: {
-  contactId: string;
-  requirements: readonly { id: string; label: string; documentId: string | null }[];
+  contactId: string | null;
+  dealId: string;
+  requirements: readonly {
+    id: string;
+    documentType: string;
+    label: string;
+    documentId: string | null;
+  }[];
+  ctsLines: readonly { id: string; label: string; documentId: string | null }[];
+  canUpload: boolean;
+  /** Whether the viewer can open documents. */
+  canView: boolean;
 }) {
-  const submitted = requirements.filter((item) => item.documentId).length;
+  const items = [
+    ...requirements
+      .filter((item) => item.documentType !== "contract_to_sell")
+      .map((item) => ({ ...item, line: false })),
+    ...ctsLines.map((line) => ({
+      id: line.id,
+      label: `Contract to sell · ${line.label}`,
+      documentId: line.documentId,
+      line: true,
+    })),
+  ];
+  const submitted = items.filter((item) => item.documentId).length;
   return (
     <Panel
       title="Documents"
-      meta={`${submitted} of ${requirements.length} submitted`}
+      meta={`${submitted} of ${items.length} submitted`}
       actions={
-        <Link
-          href={`/contacts/${contactId}/documents`}
-          className="text-xs font-medium text-primary hover:underline"
-        >
-          Open
-        </Link>
+        contactId && (
+          <Link
+            href={`/contacts/${contactId}/documents`}
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            Open
+          </Link>
+        )
       }
       flush
     >
       <ul className="divide-y divide-border/40 text-[13px]">
-        {requirements.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="flex items-center gap-2.5 px-4 py-2.5">
             {item.documentId ? (
               <Check aria-hidden="true" className="size-4 shrink-0 text-emerald-600" />
@@ -40,6 +71,14 @@ export function RequirementsPreview({
               {item.label}
             </span>
             <span className="sr-only">{item.documentId ? "Submitted" : "Not submitted"}</span>
+            {item.line && (
+              <SignedCtsUpload
+                dealId={dealId}
+                billItemId={item.id}
+                documentId={canView ? item.documentId : null}
+                canUpload={canUpload}
+              />
+            )}
           </li>
         ))}
       </ul>

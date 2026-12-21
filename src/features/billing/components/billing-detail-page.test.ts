@@ -23,15 +23,16 @@ vi.mock("@/lib/permissions/policy", () => ({
 }));
 vi.mock("@/features/contacts/queries/requirement.queries", () => ({
   listContactRequirements: async () => [
-    { id: "r1", label: "Valid government-issued ID", documentId: "doc" },
-    { id: "r2", label: "Proof of billing", documentId: null },
+    { id: "r1", documentType: "valid_id", label: "Valid government-issued ID", documentId: "doc" },
+    { id: "r2", documentType: "proof_of_billing", label: "Proof of billing", documentId: null },
+    { id: "r3", documentType: "contract_to_sell", label: "Contract to sell", documentId: null },
   ],
 }));
 vi.mock("@/features/billing/queries/signed-cts.queries", () => ({
-  getSignedCtsDocumentId: async () => null,
+  getSignedCtsLines: async () => [{ id: "line-2A", label: "2BR – 2A", documentId: null }],
 }));
 vi.mock("@/features/billing/components/signed-cts-upload", () => ({
-  SignedCtsUpload: () => createElement("button", null, "Upload signed CTS"),
+  SignedCtsUpload: () => createElement("button", null, "Upload"),
 }));
 vi.mock("@/features/deals/queries/deal-cts.queries", () => ({
   getDealCtsHeader: async () =>
@@ -280,7 +281,9 @@ it("adds a unit through the opportunity's unit picker, never as a blank line", a
 it("lists the contact's required documents, checked once a file is attached", async () => {
   fixture.saved = true;
   const html = await render();
-  expect(html).toContain("1 of 2 submitted");
+  // The contact's one Contract to sell becomes one per bill line.
+  expect(html).toContain("1 of 3 submitted");
+  expect(html).toContain("Contract to sell · 2BR – 2A");
   expect(html).toContain("Valid government-issued ID");
   expect(html).toContain("Proof of billing");
 });

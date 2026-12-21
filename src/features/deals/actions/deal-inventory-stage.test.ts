@@ -131,7 +131,7 @@ vi.mock("@/lib/permissions/authorization", () => ({
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 vi.mock("@/features/marketing/lib/auto-enroll", () => ({ enrollByTrigger: vi.fn(async () => {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/billing/lib/signed-cts", () => ({ latestSignedCts: async () => "signed-cts" }));
+vi.mock("@/features/billing/lib/signed-cts", () => ({ allCtsSigned: async () => true }));
 vi.mock("../lib/opportunity-requirements", () => ({
   missingOpportunityDetails: vi.fn(async () => null),
 }));

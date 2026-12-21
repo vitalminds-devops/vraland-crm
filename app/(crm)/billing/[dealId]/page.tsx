@@ -49,8 +49,7 @@ import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units
 import { getDealCtsHeader } from "@/features/deals/queries/deal-cts.queries";
 import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
-import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
-import { getSignedCtsDocumentId } from "@/features/billing/queries/signed-cts.queries";
+import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
 import styles from "./print.module.css";
 import { lineTotals, miscRates } from "@/features/billing/lib/bill-lines";
 import { monthlyDue } from "@/features/billing/lib/computation-sheet";
@@ -119,9 +118,9 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
   const { dealId } = await params;
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
-  const [cts, signedCtsId, requirements] = await Promise.all([
+  const [cts, ctsLines, requirements] = await Promise.all([
     bill.payments.length && hasPermission(context, "deals.view") ? getDealCtsHeader(dealId) : null,
-    getSignedCtsDocumentId(dealId),
+    getSignedCtsLines(dealId),
     bill.contactId && hasPermission(context, "requirements.view")
       ? listContactRequirements(bill.contactId)
       : [],
@@ -773,15 +772,6 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
             <Panel
               title="Payments"
               meta={bill.payments.length ? String(bill.payments.length) : undefined}
-              actions={
-                (bill.payments.length > 0 || signedCtsId) && (
-                  <SignedCtsUpload
-                    dealId={bill.dealId}
-                    documentId={hasPermission(context, "documents.view") ? signedCtsId : null}
-                    canUpload={bill.canManage && bill.payments.length > 0}
-                  />
-                )
-              }
               flush
             >
               {bill.payments.length ? (
@@ -923,8 +913,15 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
               </Panel>
             )}
 
-            {bill.contactId && requirements.length > 0 && (
-              <RequirementsPreview contactId={bill.contactId} requirements={requirements} />
+            {(requirements.length > 0 || ctsLines.length > 0) && (
+              <RequirementsPreview
+                contactId={bill.contactId}
+                dealId={bill.dealId}
+                requirements={requirements}
+                ctsLines={ctsLines}
+                canUpload={bill.canManage && bill.payments.length > 0}
+                canView={hasPermission(context, "documents.view")}
+              />
             )}
 
             <Panel title="Details" flush>

@@ -10,6 +10,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+import { billItems } from "./billing";
 import { contacts } from "./contacts";
 import { deals } from "./deals";
 import { organizations, users } from "./organization";
@@ -30,6 +31,8 @@ export const documents = pgTable(
       onDelete: "set null",
     }),
     dealId: uuid("deal_id").references(() => deals.id, { onDelete: "set null" }),
+    /** The bill line a signed CTS is for. */
+    billItemId: uuid("bill_item_id").references(() => billItems.id, { onDelete: "set null" }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     documentType: varchar("document_type", { length: 50 }).default("general").notNull(),
     validFrom: date("valid_from"),
@@ -55,5 +58,6 @@ export const documents = pgTable(
     index("documents_org_created_idx").on(t.organizationId, t.createdAt),
     index("documents_contact_id_idx").on(t.contactId),
     index("documents_deal_id_idx").on(t.dealId),
+    index("documents_bill_item_id_idx").on(t.billItemId),
   ],
 );

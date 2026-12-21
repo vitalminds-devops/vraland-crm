@@ -76,7 +76,10 @@ export function quotedTerms(input: {
   };
   const parts: QuotedRow[] = [
     // Parking or House improvement alone is a sale too: no Units row of blanks then.
-    ...(units.price || units.reservationFee || units.monthlyAmortization || !(hasParking || hasImprovement)
+    ...(units.price ||
+    units.reservationFee ||
+    units.monthlyAmortization ||
+    !(hasParking || hasImprovement)
       ? [units]
       : []),
     ...(hasParking

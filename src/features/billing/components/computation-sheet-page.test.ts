@@ -98,7 +98,7 @@ it("leaves out unit details and the unit price on a parking-only sheet", async (
   expect(html).toContain("<dt>Parking No.:</dt><dd>P12</dd>");
   for (const label of ["Unit No.:", "Unit type:", "Floor Area:", "UNIT PRICE"])
     expect(html).not.toContain(label);
-  expect(html).toContain("<td colSpan=\"2\">PARKING</td>");
+  expect(html).toContain('<td colSpan="2">PARKING</td>');
 });
 
 it("leaves out Less and the net price when there is no discount", async () => {

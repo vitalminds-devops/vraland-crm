@@ -7,12 +7,12 @@ import {
   requireAuthorizationContext,
 } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
-import { latestSignedCts } from "../lib/signed-cts";
+import { signedCtsLines } from "../lib/signed-cts";
 
-/** The opportunity's latest signed CTS, or null. */
-export async function getSignedCtsDocumentId(dealId: string): Promise<string | null> {
+/** Each bill line with its signed CTS, for the bill's Documents panel. */
+export async function getSignedCtsLines(dealId: string) {
   const context = await requireAuthorizationContext();
   if (!canViewBilling(context)) throw new AuthorizationError();
-  if (!(await canAccessResource(context, { type: "deal", id: dealId }))) return null;
-  return latestSignedCts(db, context.organizationId, dealId);
+  if (!(await canAccessResource(context, { type: "deal", id: dealId }))) return [];
+  return signedCtsLines(db, context.organizationId, dealId);
 }

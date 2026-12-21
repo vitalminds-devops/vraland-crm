@@ -12,7 +12,7 @@ vi.mock("./deal-inventory", () => ({
   heldElsewhereMessage: () => "",
 }));
 vi.mock("@/features/billing/lib/signed-cts", () => ({
-  latestSignedCts: async () => fixture.signedCts,
+  allCtsSigned: async () => Boolean(fixture.signedCts),
 }));
 vi.mock("./opportunity-requirements", () => ({ missingOpportunityDetails: async () => null }));
 
@@ -58,7 +58,9 @@ it("lets an opportunity with no money held go back or close", async () => {
 
 it("needs the signed CTS before Won", async () => {
   const won = stage("closed-won", { isWonStage: true });
-  expect(await refusal(stage("reservation"), won)).toBe("Upload the signed CTS in Billing first.");
+  expect(await refusal(stage("reservation"), won)).toBe(
+    "Upload the signed CTS of every bill line in Billing first.",
+  );
   fixture.signedCts = "doc";
   expect(await refusal(stage("reservation"), won)).toBeNull();
   fixture.signedCts = null;

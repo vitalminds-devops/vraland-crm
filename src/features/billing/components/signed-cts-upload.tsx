@@ -8,13 +8,15 @@ import { notify, notifyLoading } from "@/components/ui/toast";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
 import { uploadSignedCts } from "../actions/signed-cts.actions";
 
-/** The signed CTS on the bill: view it, and upload it (which moves Reservation to Won). */
+/** A bill line's signed CTS: view it, and upload it (the last one moves Reservation to Won). */
 export function SignedCtsUpload({
   dealId,
+  billItemId,
   documentId,
   canUpload,
 }: {
   dealId: string;
+  billItemId: string;
   documentId: string | null;
   canUpload: boolean;
 }) {
@@ -32,7 +34,7 @@ export function SignedCtsUpload({
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           <FileSignature aria-hidden="true" className="size-3.5" />
-          Signed CTS
+          View
         </a>
       )}
       {canUpload && (
@@ -58,7 +60,7 @@ export function SignedCtsUpload({
                   return;
                 }
                 try {
-                  const result = await uploadSignedCts(dealId, file);
+                  const result = await uploadSignedCts(dealId, billItemId, file);
                   if (!result.success) {
                     notify("Signed CTS not uploaded", "error", {
                       id: toastId,
@@ -84,7 +86,7 @@ export function SignedCtsUpload({
             onClick={() => input.current?.click()}
           >
             <Upload aria-hidden="true" className="size-3.5" />
-            {documentId ? "Replace signed CTS" : "Upload signed CTS"}
+            {documentId ? "Replace" : "Upload"}
           </Button>
         </>
       )}
