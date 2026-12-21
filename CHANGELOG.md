@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- Quoted terms sit under Details on the bill's Bill tab.
 - "← Billing" sits on the same row as Record payment on the bill.
 
 - A new contact starts with no required documents. Add them with Add standard checklist or Add document.

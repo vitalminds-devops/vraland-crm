@@ -183,10 +183,7 @@ export default async function DealBillingPage({
                 <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
               ))}
             {tab === "bill" && (
-              <>
-                <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
-                {quoted && <QuotedTermsPanel quoted={quoted} />}
-              </>
+              <BillItemsPanel bill={bill} figures={figures} addUnit={addUnit} />
             )}
             {tab === "schedule" &&
               (sections.length ? (
@@ -237,7 +234,10 @@ export default async function DealBillingPage({
                 </Panel>
               ))}
           </div>
-          <BillDetailsCard figures={figures} />
+          <div className="min-w-0 space-y-3">
+            <BillDetailsCard figures={figures} />
+            {tab === "bill" && quoted && <QuotedTermsPanel quoted={quoted} />}
+          </div>
         </div>
       </div>
     </PageContainer>
