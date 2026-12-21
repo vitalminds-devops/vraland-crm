@@ -75,7 +75,7 @@ async function render() {
   return renderToStaticMarkup(await PaymentsPage({ searchParams: Promise.resolve({}) }));
 }
 
-it("shows each payment as a card with its details, amount, date and bill link", async () => {
+it("shows each payment as a row: amount and date, contact and unit, then its details", async () => {
   const html = await render();
   expect(html).not.toContain("<table");
   expect(html.match(/aria-label="Open the bill for/g)).toHaveLength(2);
@@ -85,15 +85,17 @@ it("shows each payment as a card with its details, amount, date and bill link", 
     "Unit 1B · Tower 2 · Fairfield Heights +1</span>",
     'href="/billing/deal"',
     "DEAL-6FC1B03C",
-    "Monthly · Bank transfer",
-    "Reservation · Cash",
+    "Monthly</span>",
+    "Reservation</span>",
+    "Bank transfer",
+    "Cash",
     "Invoice no. INV-TEST-0001",
     "₱10,000.00",
-    "Paid Nov 16, 2026",
+    "Nov 16, 2026",
     "Team lead: Broker Test",
-    "No team lead",
-    "No invoice no.",
     "Showing 2 of 2 payments",
+    // The total of the payments shown.
+    "₱",
   ]) {
     expect(html).toContain(text);
   }

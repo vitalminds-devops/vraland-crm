@@ -1,22 +1,21 @@
 import {
-  BadgeCheck,
   CalendarCheck,
   CalendarClock,
   ChevronRight,
   CircleDollarSign,
   Download,
   Ticket,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { ListToolbar } from "@/components/common/list-toolbar";
-import { ListCard, type ListCardTone } from "@/components/common/list-card";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
+import { DotBadge } from "@/components/ui/dot-badge";
 import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { RecordPaymentButton } from "@/features/billing/components/payment-dialogs";
 import { calendarDate, peso } from "@/features/billing/lib/format";
+import { paymentTypeTone } from "@/features/billing/lib/payment-tone";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { listOpenBills, listPayments } from "@/features/billing/queries/billing.queries";
 import {
@@ -26,16 +25,9 @@ import {
 import { formatContactName } from "@/features/contacts/lib/helpers";
 import { requirePagePermission } from "@/lib/permissions/authorization";
 import { canManageBilling } from "@/lib/permissions/policy";
+import { toCents } from "@/lib/utils/money";
 
 const PAGE_SIZE = 25;
-
-/** Each kind of payment's tile, in the brand colours. */
-const classificationTile: Record<string, { icon: LucideIcon; tone: ListCardTone }> = {
-  reservation: { icon: Ticket, tone: "purple" },
-  monthly: { icon: CalendarClock, tone: "blue" },
-  full_payment: { icon: BadgeCheck, tone: "navy" },
-};
-const otherTile = { icon: CircleDollarSign, tone: "gray" as const };
 
 const lead = (row: { firstName: string | null; lastName: string | null }) =>
   row.firstName
@@ -159,68 +151,76 @@ export default async function PaymentsPage({
 
         {data.rows.length ? (
           <>
-            <ul className="space-y-3">
+            <ul className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/60 bg-card">
               {data.rows.map((row) => {
                 const name = lead(row);
-                const tile = classificationTile[row.classification] ?? otherTile;
                 // Several units are saved as "A + B"; show the first and a count, full text on hover.
                 const [firstUnit, ...moreUnits] = row.unitLabel.split(" + ");
                 return (
-                  <ListCard
-                    key={row.id}
-                    href={`/billing/${row.dealId}`}
-                    label={`Open the bill for ${name}`}
-                    icon={tile.icon}
-                    tone={tile.tone}
-                    title={name}
-                    meta={[
-                      `${
-                        paymentClassificationLabels[
-                          row.classification as keyof typeof paymentClassificationLabels
-                        ] ?? row.classification
-                      } · ${
-                        paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ??
-                        row.method
-                      }`,
-                      row.dealCode,
-                      firstUnit && (
-                        <span key="units" title={row.unitLabel}>
-                          {firstUnit}
-                          {moreUnits.length > 0 && ` +${moreUnits.length}`}
-                        </span>
-                      ),
-                      row.brokerFirstName
-                        ? `Team lead: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim()
-                        : "No team lead",
-                      row.referenceNo ? `Invoice no. ${row.referenceNo}` : "No invoice no.",
-                    ]}
-                    figure={{
-                      value: (
-                        <span className="text-[15px] font-semibold text-foreground">
-                          {peso(row.amount)}
-                        </span>
-                      ),
-                      note: `Paid ${calendarDate(row.paidOn)}`,
-                    }}
-                    actions={
-                      <ButtonLink
-                        href={`/billing/${row.dealId}`}
-                        variant="secondary"
-                        size="sm"
-                        className="gap-1 bg-primary/10 text-primary hover:bg-primary/15"
-                      >
-                        Open bill
-                        <ChevronRight aria-hidden="true" className="size-3.5" />
-                      </ButtonLink>
-                    }
-                  />
+                  <li key={row.id}>
+                    <Link
+                      href={`/billing/${row.dealId}`}
+                      aria-label={`Open the bill for ${name}`}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-[15px] font-semibold tabular-nums">
+                            {peso(row.amount)}
+                          </p>
+                          <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+                            {calendarDate(row.paidOn)}
+                          </span>
+                        </div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <DotBadge
+                            tone={paymentTypeTone[row.classification] ?? "gray"}
+                            className="shrink-0 px-2 py-0.5 text-[11.5px]"
+                          >
+                            {paymentClassificationLabels[
+                              row.classification as keyof typeof paymentClassificationLabels
+                            ] ?? row.classification}
+                          </DotBadge>
+                          <p className="min-w-0 truncate text-[13px] font-medium">
+                            {name}
+                            {firstUnit && (
+                              <span title={row.unitLabel}>
+                                {" · "}
+                                {firstUnit}
+                                {moreUnits.length > 0 && ` +${moreUnits.length}`}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <p className="text-[12px] break-words text-muted-foreground">
+                          {[
+                            paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ??
+                              row.method,
+                            row.referenceNo && `Invoice no. ${row.referenceNo}`,
+                            row.dealCode,
+                            row.brokerFirstName &&
+                              `Team lead: ${row.brokerFirstName} ${row.brokerLastName ?? ""}`.trim(),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                    </Link>
+                  </li>
                 );
               })}
             </ul>
             <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
               <span className="text-muted-foreground">
                 Showing {data.rows.length} of {data.total.toLocaleString()}{" "}
-                {data.total === 1 ? "payment" : "payments"}
+                {data.total === 1 ? "payment" : "payments"} ·{" "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {peso(data.rows.reduce((sum, row) => sum + toCents(row.amount), 0) / 100)}
+                </span>
               </span>
               <div className="flex gap-2">
                 {page > 1 && (

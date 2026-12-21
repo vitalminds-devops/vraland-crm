@@ -21,6 +21,7 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
 import { DotBadge } from "@/components/ui/dot-badge";
+import { paymentTypeTone } from "@/features/billing/lib/payment-tone";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils/cn";
 import { BillForm, EditBillButton } from "@/features/billing/components/bill-form";
@@ -775,34 +776,40 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                     const ctsLine = cts?.lines.find((line) => line.id === payment.billItemId);
                     const label = payment.billItemId && sectionLabel.get(payment.billItemId);
                     return (
-                      <li key={payment.id} className="space-y-1 px-4 py-3.5">
+                      <li key={payment.id} className="space-y-1 px-4 py-3">
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="text-[18px] font-semibold tabular-nums">
+                          <p className="text-[15px] font-semibold tabular-nums">
                             {peso(payment.amount)}
                           </p>
                           <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
                             {calendarDate(payment.paidOn)}
                           </span>
                         </div>
-                        {label ? (
-                          <p className="text-[13px] font-medium">{label}</p>
-                        ) : (
-                          sections.length > 0 && (
-                            <>
-                              <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400">
-                                Not assigned
-                              </p>
-                              {bill.canManage && (
-                                <AssignPaymentSelect paymentId={payment.id} lines={sections} />
-                              )}
-                            </>
-                          )
-                        )}
-                        <p className="text-[12.5px] break-words text-muted-foreground">
-                          {[
-                            paymentClassificationLabels[
+                        <div className="flex min-w-0 items-center gap-2">
+                          <DotBadge
+                            tone={paymentTypeTone[payment.classification] ?? "gray"}
+                            className="shrink-0 px-2 py-0.5 text-[11.5px]"
+                          >
+                            {paymentClassificationLabels[
                               payment.classification as keyof typeof paymentClassificationLabels
-                            ] ?? payment.classification,
+                            ] ?? payment.classification}
+                          </DotBadge>
+                          {label && <p className="truncate text-[13px] font-medium">{label}</p>}
+                        </div>
+                        {label
+                          ? null
+                          : sections.length > 0 && (
+                              <>
+                                <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400">
+                                  Not assigned
+                                </p>
+                                {bill.canManage && (
+                                  <AssignPaymentSelect paymentId={payment.id} lines={sections} />
+                                )}
+                              </>
+                            )}
+                        <p className="text-[12px] break-words text-muted-foreground">
+                          {[
                             paymentMethodLabels[
                               payment.method as keyof typeof paymentMethodLabels
                             ] ?? payment.method,
@@ -815,7 +822,7 @@ export default async function DealBillingPage({ params }: { params: Promise<{ de
                           <p className="text-[12px] text-muted-foreground">{payment.notes}</p>
                         )}
                         {/* Every payment has its AR, filled from it; a reservation also its LOI. */}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1.5">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
                           <Link
                             href={mergedReceiptHref(payment, bill.payments)}
                             className={docLink}
