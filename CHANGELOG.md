@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upload the signed CTS of each bill line (unit, House improvement, parking) in the bill's Documents. The last one moves a Reservation to CTS Signed - Won.
 
 ### Changed
+- The AR's computation table numbers, names and dates its rows as the computation sheet does (0 Reservation Deposit, 1 Monthly Downpayment + MCC, 09-Jan-27), and adds the month count.
 - Record payment is wider, picks Reservation, Monthly or Full payment with buttons, and lists each unit with its House improvement, parking apart.
 - Payments list rows are one line of columns on wider screens, and each payment shows its own unit or parking instead of the whole bill.
 - The bill fills the page width like the other pages, without the wide empty margins.

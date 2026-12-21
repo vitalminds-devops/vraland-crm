@@ -188,11 +188,11 @@ describe("receiptSchedule", () => {
   it("splits each payment into price and miscellaneous parts, as the computation sheet does", () => {
     const table = receiptSchedule({ rows, misc: "1000.00", miscOnBalance: false });
     expect(table.schedule.map((row) => [row.amount, row.misc, row.total])).toEqual([
-      ["20,000.00", "", "20,000.00"],
+      ["20,000.00", "-", "20,000.00"],
       ["9,500.00", "500.00", "10,000.00"],
       ["9,500.00", "500.00", "10,000.00"],
     ]);
-    expect(table.schedule[1].due).toBe("January 1, 2027");
+    expect(table.schedule[1].due).toBe("01-Jan-27");
     expect([table.schedule_total, table.schedule_misc_total, table.schedule_grand_total]).toEqual([
       "39,000.00",
       "1,000.00",
@@ -200,9 +200,20 @@ describe("receiptSchedule", () => {
     ]);
   });
 
+  it("numbers and names rows as the computation sheet does", () => {
+    const table = receiptSchedule({ rows, misc: "1000.00", miscOnBalance: false });
+    expect(table.schedule.map((row) => [row.no, row.label, row.due])).toEqual([
+      ["0", "Reservation Deposit", "01-Dec-26"],
+      ["1", "Monthly Downpayment + MCC", "01-Jan-27"],
+      ["2", "Monthly Downpayment + MCC", "01-Feb-27"],
+    ]);
+    expect(table.schedule_months).toBe("2");
+  });
+
   it("is empty without a saved schedule", () => {
     expect(receiptSchedule({ rows: [], misc: "0", miscOnBalance: false })).toEqual({
       schedule: [],
+      schedule_months: "",
       schedule_total: "",
       schedule_misc_total: "",
       schedule_grand_total: "",

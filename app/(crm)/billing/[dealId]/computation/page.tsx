@@ -9,6 +9,8 @@ import {
   computationSheet,
   FINANCING_ESTIMATES,
   monthlyAmortization,
+  sheetDue,
+  sheetRowNames,
 } from "@/features/billing/lib/computation-sheet";
 import { mergeSchedules } from "@/features/billing/lib/payment-schedule";
 import { sheetSelection } from "@/features/billing/lib/sheet-selection";
@@ -23,14 +25,6 @@ import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import styles from "./sheet.module.css";
 
-const monthYear = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "2-digit",
-  timeZone: "UTC",
-});
-/** "05-Nov-26", as the sales team writes due dates. */
-const due = (on: string) =>
-  `${on.slice(8, 10)}-${monthYear.format(new Date(`${on}T00:00:00Z`)).replace(" ", "-")}`;
 const peso = (cents: number) => amount(cents / 100);
 const unique = (values: (string | null)[]) =>
   [...new Set(values.filter((value): value is string => Boolean(value)))].join(", ");
@@ -110,11 +104,6 @@ export default async function ComputationSheetPage({
   const months = sheet.rows.filter(
     (row) => row.label !== "Reservation" && row.label !== "Balance",
   ).length;
-  // The reservation is payment 0; the months count from 1.
-  let counted = 0;
-  const numbers = sheet.rows.map((row) =>
-    row.label === "Reservation" ? 0 : row.label === "Balance" ? "" : ++counted,
-  );
   // The downpayment (reservation and months) and the balance, each as a percent of the net price.
   const balance = sheet.rows
     .filter((row) => row.label === "Balance")
@@ -123,6 +112,7 @@ export default async function ComputationSheetPage({
   // Of the VAT-inclusive price, as the sales team's sheet splits it (15% / 85%).
   const percentOf = (cents: number) =>
     sheet.netWithVat ? Number(((cents / sheet.netWithVat) * 100).toFixed(2)) : 0;
+  const names = sheetRowNames(sheet.rows, (price) => `${percentOf(price)} % Balance`);
   const totals = sheet.rows.reduce(
     (sum, row) => ({
       price: sum.price + row.price,
@@ -265,17 +255,9 @@ export default async function ComputationSheetPage({
           <tbody>
             {sheet.rows.map((row, index) => (
               <tr key={index}>
-                <td>{numbers[index]}</td>
-                <td>
-                  {row.label === "Reservation"
-                    ? "Reservation Deposit"
-                    : row.label === "Balance"
-                      ? `${percentOf(row.price)} % Balance`
-                      : row.misc
-                        ? "Monthly Downpayment + MCC"
-                        : "Monthly Downpayment"}
-                </td>
-                <td>{due(row.dueOn)}</td>
+                <td>{names[index].no}</td>
+                <td>{names[index].name}</td>
+                <td>{sheetDue(row.dueOn)}</td>
                 <td>{peso(row.price)}</td>
                 <td>{row.misc ? peso(row.misc) : "-"}</td>
                 <td>{peso(row.total)}</td>

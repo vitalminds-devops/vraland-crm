@@ -1,5 +1,9 @@
 import { amount } from "@/features/billing/lib/format";
-import { computationSheet } from "@/features/billing/lib/computation-sheet";
+import {
+  computationSheet,
+  sheetDue,
+  sheetRowNames,
+} from "@/features/billing/lib/computation-sheet";
 import { unitsWithType } from "@/features/properties/lib/unit-codes";
 import type { paymentMethods } from "@/features/billing/schemas/billing.schema";
 import { toAmount, toCents } from "@/lib/utils/money";
@@ -44,7 +48,11 @@ export const RECEIPT_FIELDS = [
 
 /** The computation table an AR template can add: the paid line's schedule, as on the sheet. */
 export const RECEIPT_TABLE_FIELDS = [
-  ["schedule", "Computation rows: {#schedule}{label} {due} {amount} {misc} {total}{/schedule}"],
+  [
+    "schedule",
+    "Computation rows: {#schedule}{no} {label} {due} {amount} {misc} {total}{/schedule}",
+  ],
+  ["schedule_months", "How many monthly payments, as in 145 MONTHS DOWNPAYMENT"],
   ["schedule_total", "Computation total before miscellaneous charges"],
   ["schedule_misc_total", "Miscellaneous charges in the computation"],
   ["schedule_grand_total", "Everything the computation pays"],
@@ -140,17 +148,23 @@ export function receiptSchedule(input: {
     reservationDiscount: null,
     schedule: input.rows,
     miscOnBalance: input.miscOnBalance,
-  }).rows.map((row) => ({ ...row, due: longDate(row.dueOn) }));
+  }).rows;
+  const names = sheetRowNames(parts);
   const sum = (key: "price" | "misc" | "total") =>
     parts.length ? amount(parts.reduce((all, part) => all + part[key], 0) / 100) : "";
   return {
-    schedule: parts.map((part) => ({
-      label: part.label,
-      due: part.due,
+    // Numbered, named and dated as the computation sheet writes them.
+    schedule: parts.map((part, index) => ({
+      no: String(names[index].no),
+      label: names[index].name,
+      due: sheetDue(part.dueOn),
       amount: amount(part.price / 100),
-      misc: part.misc ? amount(part.misc / 100) : "",
+      misc: part.misc ? amount(part.misc / 100) : "-",
       total: amount(part.total / 100),
     })),
+    schedule_months: parts.length
+      ? String(names.filter((name) => typeof name.no === "number" && name.no > 0).length)
+      : "",
     schedule_total: sum("price"),
     schedule_misc_total: sum("misc"),
     schedule_grand_total: sum("total"),

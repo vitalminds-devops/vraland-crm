@@ -135,3 +135,30 @@ export function monthlyDue(section: {
     amount + spreadMisc(section.schedule, toCents(section.misc) ?? 0, section.miscOnBalance)[month]
   );
 }
+
+const monthYear = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "2-digit",
+  timeZone: "UTC",
+});
+/** "05-Nov-26", as the sales team writes due dates. */
+export const sheetDue = (on: string) =>
+  `${on.slice(8, 10)}-${monthYear.format(new Date(`${on}T00:00:00Z`)).replace(" ", "-")}`;
+
+/**
+ * Each sheet row's number and name as the sales team writes them: the reservation is payment 0,
+ * the months count from 1, the balance has no number. `balanceName` names the balance row.
+ */
+export function sheetRowNames(
+  rows: readonly { label: string; misc: number; price: number }[],
+  balanceName: (price: number) => string = () => "Balance",
+) {
+  let counted = 0;
+  return rows.map((row) =>
+    row.label === "Reservation"
+      ? { no: 0, name: "Reservation Deposit" }
+      : row.label === "Balance"
+        ? { no: "" as const, name: balanceName(row.price) }
+        : { no: ++counted, name: row.misc ? "Monthly Downpayment + MCC" : "Monthly Downpayment" },
+  );
+}
