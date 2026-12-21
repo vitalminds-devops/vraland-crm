@@ -25,10 +25,14 @@ const table = {
   schedule_grand_total: "1.00",
 };
 
-it("adds the payment schedule before the page setup when the template has none", () => {
-  const filled = docx("<w:p/>");
+it("adds the payment schedule before the buyer's signature when the template has none", () => {
+  const filled = docx(
+    "<w:p><w:r><w:t>Paid</w:t></w:r></w:p><w:p><w:r><w:t>Buyer's signature</w:t></w:r></w:p>",
+  );
   const xml = xmlOf(appendScheduleTable(filled, filled, table));
-  expect(xml).toContain("PAYMENT SCHEDULE");
+  expect(xml).not.toContain("PAYMENT SCHEDULE");
+  expect(xml.indexOf("<w:tbl>")).toBeGreaterThan(xml.indexOf("Paid"));
+  expect(xml.indexOf("<w:tbl>")).toBeLessThan(xml.indexOf("Buyer"));
   expect(xml).toContain("Reservation Deposit");
   expect(xml.indexOf("<w:tbl>")).toBeLessThan(xml.indexOf("<w:sectPr"));
 });

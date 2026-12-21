@@ -28,7 +28,7 @@ const hasOwnTable = (template: Uint8Array) =>
     .includes("{#schedule}");
 
 /**
- * Adds the computation table at the end of a filled AR whose template has no `{#schedule}` loop
+ * Adds the computation table before the buyer's signature on a filled AR whose template has no `{#schedule}` loop
  * of its own, so every AR shows the payment schedule as the computation sheet lays it out.
  */
 export function appendScheduleTable(
@@ -49,7 +49,6 @@ export function appendScheduleTable(
   if (!xml) return docx;
   const months = typeof table.schedule_months === "string" ? table.schedule_months : "";
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const heading = `<w:p><w:pPr><w:spacing w:before="240" w:after="80"/><w:jc w:val="center"/><w:shd w:val="clear" w:color="auto" w:fill="DBE8FB"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t>PAYMENT SCHEDULE</w:t></w:r></w:p>`;
   const body = `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths
     .map((width) => `<w:gridCol w:w="${width}"/>`)
     .join("")}</w:tblGrid>${tableRow(
@@ -69,9 +68,12 @@ export function appendScheduleTable(
     true,
     "F2F2F2",
   )}</w:tbl><w:p/>`;
-  // Before the final section properties, so the page setup stays last.
-  const at = xml.lastIndexOf("<w:sectPr");
-  const end = at === -1 ? xml.lastIndexOf("</w:body>") : at;
-  zip.file("word/document.xml", xml.slice(0, end) + heading + body + xml.slice(end));
+  // Before the buyer's signature; without one, at the end before the page setup.
+  const buyer = xml.search(/Buyer/i);
+  const paragraph =
+    buyer === -1 ? -1 : Math.max(xml.lastIndexOf("<w:p>", buyer), xml.lastIndexOf("<w:p ", buyer));
+  const sectPr = xml.lastIndexOf("<w:sectPr");
+  const at = paragraph !== -1 ? paragraph : sectPr !== -1 ? sectPr : xml.lastIndexOf("</w:body>");
+  zip.file("word/document.xml", xml.slice(0, at) + body + xml.slice(at));
   return zip.generate({ type: "uint8array" });
 }
