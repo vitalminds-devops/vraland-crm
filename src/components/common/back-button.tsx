@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { HeaderSlotContext } from "./header-slot";
+import { BackSlotContext, HeaderSlotContext } from "./header-slot";
 import { backFollowsHistory } from "./route-trail";
 
 /**
@@ -24,23 +24,29 @@ export function BackButton({
   const router = useRouter();
   const pathname = usePathname();
   const slot = useContext(HeaderSlotContext);
+  const backSlot = useContext(BackSlotContext);
   const goBack = () => {
     if (backFollowsHistory(pathname, fallbackHref, label)) router.back();
     else router.push(fallbackHref);
   };
 
+  const button = (
+    <Button
+      type="button"
+      variant="secondary"
+      className={slot ? "gap-2 max-sm:hidden" : "gap-2"}
+      data-phone-hidden={slot ? "" : undefined}
+      onClick={goBack}
+    >
+      <ArrowLeft aria-hidden="true" className="size-4" />
+      {label}
+    </Button>
+  );
+
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        className={slot ? "gap-2 max-sm:hidden" : "gap-2"}
-        data-phone-hidden={slot ? "" : undefined}
-        onClick={goBack}
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {label}
-      </Button>
+      {/* Inside a page header it moves to the row's left end, away from the actions. */}
+      {backSlot ? createPortal(button, backSlot) : button}
       {slot &&
         createPortal(
           <button

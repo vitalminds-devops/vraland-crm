@@ -167,7 +167,8 @@ export function DealActions({
       {(reassign || canDelete) && (
         <RowActionsMenu
           ariaLabel="More actions"
-          className="h-9 w-9"
+          // The same bordered square as the bill's ⋯.
+          className="size-10 border border-input bg-card text-foreground"
           sections={[
             {
               label: "",

@@ -1,8 +1,8 @@
 "use client";
 
-import { useContext, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { HeaderSlotContext } from "./header-slot";
+import { BackSlotContext, HeaderSlotContext } from "./header-slot";
 
 export function PageHeader({
   title,
@@ -14,6 +14,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   const slot = useContext(HeaderSlotContext);
+  const [backSlot, setBackSlot] = useState<HTMLDivElement | null>(null);
 
   const titleBlock = (
     <div className="flex min-w-0 items-center gap-3">
@@ -31,11 +32,21 @@ export function PageHeader({
   );
 
   const actionsRow = actions ? (
-    // Phones collapse the row when everything in it moved to the top bar or floats (data-phone-hidden).
-    // Buttons have no use on paper.
-    <div className="flex flex-wrap items-center justify-start gap-2 pb-6 sm:justify-end max-sm:[&:not(:has(>:not([data-phone-hidden])))]:pb-0 print:hidden">
-      {actions}
-    </div>
+    // Back sits at the left end, apart from the actions on the right: going somewhere is not
+    // doing something. Phones collapse the row when everything in it moved to the top bar or
+    // floats (data-phone-hidden). Buttons have no use on paper.
+    <BackSlotContext.Provider value={backSlot}>
+      <div className="flex flex-wrap items-center gap-2 pb-6 max-sm:[&:not(:has(>div>:not([data-phone-hidden])))]:pb-0 print:hidden">
+        <div
+          ref={setBackSlot}
+          data-phone-hidden=""
+          className="mr-auto flex empty:hidden max-sm:hidden"
+        />
+        <div className="flex flex-wrap items-center justify-start gap-2 sm:ml-auto sm:justify-end">
+          {actions}
+        </div>
+      </div>
+    </BackSlotContext.Provider>
   ) : null;
 
   // Used outside the shell: render inline
