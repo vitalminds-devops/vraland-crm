@@ -9,6 +9,7 @@ import {
   withUnitBalanceDate,
   rowPaidBy,
   scheduleStatuses,
+  scheduleBalances,
 } from "./payment-schedule";
 
 describe("addMonths", () => {
@@ -238,4 +239,27 @@ it("lets a line with no months pay its Balance with its unit's Balance", () => {
     { label: "Balance", dueOn: "2027-01-05", amount: "1000.00" },
   ];
   expect(withUnitBalanceDate(monthly, unit)).toEqual(monthly);
+});
+
+describe("scheduleBalances", () => {
+  const rows = [
+    { label: "Reservation", amount: "15000.00" },
+    { label: "Month 1", amount: "10000.00" },
+    { label: "Month 2", amount: "10000.00" },
+    { label: "Balance", amount: "100000.00" },
+  ];
+
+  it("splits what is owed into reservation, downpayment and Balance, earliest paid first", () => {
+    expect(scheduleBalances(rows, 0)).toEqual({
+      reservation: 15000,
+      downpayment: 20000,
+      balance: 100000,
+    });
+    expect(scheduleBalances(rows, 20000)).toEqual({
+      reservation: 0,
+      downpayment: 15000,
+      balance: 100000,
+    });
+    expect(scheduleBalances(rows, 135000)).toEqual({ reservation: 0, downpayment: 0, balance: 0 });
+  });
 });

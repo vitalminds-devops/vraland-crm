@@ -173,3 +173,32 @@ export function withUnitBalanceDate(
     row.label === "Balance" && last.dueOn > row.dueOn ? { ...row, dueOn: last.dueOn } : row,
   );
 }
+
+/**
+ * What is still owed on each part of a schedule, in pesos: the reservation, the monthly
+ * downpayment and the final Balance. Payments fill the earliest rows first, as the schedule shows.
+ */
+export function scheduleBalances(
+  rows: readonly Pick<ScheduleRow, "label" | "amount">[],
+  paid: string | number,
+): { reservation: number; downpayment: number; balance: number } {
+  let left = toCents(paid) ?? 0;
+  const owed = { reservation: 0, downpayment: 0, balance: 0 };
+  for (const row of rows) {
+    const due = toCents(row.amount) ?? 0;
+    const covered = Math.min(left, due);
+    left -= covered;
+    const part =
+      row.label === "Reservation"
+        ? "reservation"
+        : row.label === "Balance"
+          ? "balance"
+          : "downpayment";
+    owed[part] += due - covered;
+  }
+  return {
+    reservation: owed.reservation / 100,
+    downpayment: owed.downpayment / 100,
+    balance: owed.balance / 100,
+  };
+}
