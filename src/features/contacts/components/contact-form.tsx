@@ -604,7 +604,12 @@ export function ContactForm({
               </FormRow>
             </>
           )}
-          <div className="space-y-2">
+          {/* The "+ Contact channels" chip lands here: the ticks have no single input to focus. */}
+          <div
+            id="preferredContactMethods"
+            tabIndex={-1}
+            className="scroll-mt-24 space-y-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
+          >
             <label className="text-[14px] font-medium text-[var(--text)]">Contact channels</label>
             <p className="text-[12px] text-[var(--text-muted)]">Tick how to reach this contact.</p>
             <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-7 sm:gap-1.5">
