@@ -2,6 +2,7 @@ import { Edit3 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { LinkTabs } from "@/components/common/link-tabs";
+import { Panel } from "@/components/ui/panel";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
@@ -95,21 +96,34 @@ export default async function ContactDetailPage({
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0 space-y-3">
             {tab === "details" && (
-              <>
-                <InfoCard
-                  title="Contact details"
-                  groups={buildContactDetailGroups(c)}
-                  editHref={editHref}
-                  emptyMessage="No details yet."
-                />
-                <InfoCard
-                  title="Property interest"
-                  groups={[...buildPurchasePreferenceGroups(c), ...buildEmploymentGroups(c)]}
-                  editHref={editHref}
-                  emptyMessage="No preferences yet."
-                />
-              </>
+              <InfoCard
+                title="Contact details"
+                groups={buildContactDetailGroups(c)}
+                editHref={editHref}
+                emptyMessage="No details yet."
+              />
             )}
+            {tab === "interest" && (
+              <InfoCard
+                title="Property interest"
+                groups={[...buildPurchasePreferenceGroups(c), ...buildEmploymentGroups(c)]}
+                editHref={editHref}
+                emptyMessage="No preferences yet."
+              />
+            )}
+            {tab === "documents" &&
+              (canViewRequirements || receipts.length > 0 ? (
+                <ContactDocumentsCard
+                  contactId={id}
+                  requirements={requirements}
+                  receipts={receipts}
+                  canViewRequirements={canViewRequirements}
+                />
+              ) : (
+                <Panel title="Documents">
+                  <p className="text-center text-[13px] text-muted-foreground">No documents.</p>
+                </Panel>
+              ))}
             {tab === "notes" && (
               <ContactNotesPanel
                 contactId={id}
@@ -128,14 +142,6 @@ export default async function ContactDetailPage({
               offerType={data.deal ? label(data.deal.dealType) : "No opportunity"}
               marketingConsent={c.marketingConsent}
             />
-            {(canViewRequirements || receipts.length > 0) && (
-              <ContactDocumentsCard
-                contactId={id}
-                requirements={requirements}
-                receipts={receipts}
-                canViewRequirements={canViewRequirements}
-              />
-            )}
           </div>
         </div>
       </div>

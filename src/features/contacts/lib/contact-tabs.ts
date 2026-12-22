@@ -1,5 +1,7 @@
 export const contactTabs = [
   { id: "details", label: "Details" },
+  { id: "interest", label: "Property interest" },
+  { id: "documents", label: "Documents" },
   { id: "notes", label: "Notes" },
 ] as const;
 export type ContactTab = (typeof contactTabs)[number]["id"];

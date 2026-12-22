@@ -1,8 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { EmptyCardState } from "./empty-card-state";
 import { InfoField, type InfoFieldSpec } from "./info-field";
@@ -41,7 +39,8 @@ export function InfoCard({
   children,
   className,
 }: InfoCardProps) {
-  const [showEmpty, setShowEmpty] = useState(false);
+  // Every field shows, empty ones with Add, so what is missing is always in view.
+  const showEmpty = true;
   const headingId = useId();
 
   const resolvedGroups: InfoFieldGroup[] = groups ?? [{ fields: fields ?? [] }];
@@ -60,22 +59,6 @@ export function InfoCard({
         <h2 id={headingId} className="text-[16px] font-semibold leading-none">
           {title}
         </h2>
-        {!cardIsEmpty && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setShowEmpty((prev) => !prev)}
-            aria-pressed={showEmpty}
-            className="h-7 gap-1.5 px-2 text-[12px] font-medium text-muted-foreground hover:text-foreground"
-          >
-            {showEmpty ? (
-              <EyeOff aria-hidden="true" className="size-3.5" />
-            ) : (
-              <Eye aria-hidden="true" className="size-3.5" />
-            )}
-            {showEmpty ? "Hide empty fields" : "Show empty fields"}
-          </Button>
-        )}
       </div>
 
       {cardIsEmpty ? (
