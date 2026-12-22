@@ -118,7 +118,7 @@ export async function GET(request: Request) {
           billLineKindLabels[kind],
           "Stage",
           "Status",
-          "Team lead",
+          "Assigned to",
           ...moneyHeadings,
         ],
         ...byContact(bills.map((bill) => ({ ...rowOf.get(bill.dealId)!, bill }))).flatMap(
@@ -167,7 +167,7 @@ export async function GET(request: Request) {
         "Units & parking",
         "Stage",
         "Status",
-        "Team lead",
+        "Assigned to",
         ...moneyHeadings,
       ],
       ...byContact(data.rows).map((row): CsvCell[] => {

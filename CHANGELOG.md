@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Billing's Export can download every bill, or only units, House improvement or parking, one row per line with its total, paid and balance.
 
 ### Changed
+- Billing and payments exports head the agent column Assigned to, as the Billing list does.
 - Billing exports read left to right: opportunity, contact, units, stage, status, team lead, then Total, Paid, Paid (%), Total balance and its parts. Rows are sorted by contact, and each line in a units, House improvement or parking export shows its own status.
 - Exports (billing, payments, commissions and reports) write amounts with thousands commas (2,877,500.00) and drop (PHP) from the headings.
 - Sign out and the light/dark switch moved from the top bar into the profile menu at the bottom of the sidebar, with Account settings.
