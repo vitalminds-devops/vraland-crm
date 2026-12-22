@@ -73,7 +73,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
-function FieldValue({ field }: { field: InfoFieldSpec }) {
+export function FieldValue({ field }: { field: InfoFieldSpec }) {
   const { variant = "text", value, href, items, initials } = field;
 
   if (variant === "chips") {

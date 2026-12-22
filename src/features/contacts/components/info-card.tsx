@@ -2,10 +2,11 @@
 
 import { useId, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { EmptyCardState } from "./empty-card-state";
-import { InfoField, type InfoFieldSpec } from "./info-field";
+import { FieldValue, type InfoFieldSpec } from "./info-field";
 
 /** A named group of fields rendered under a small subheading. */
 export type InfoFieldGroup = {
@@ -41,8 +42,6 @@ export function InfoCard({
   children,
   className,
 }: InfoCardProps) {
-  // Every field shows, empty ones as "—", so what is missing is always in view.
-  const showEmpty = true;
   const headingId = useId();
 
   const resolvedGroups: InfoFieldGroup[] = groups ?? [{ fields: fields ?? [] }];
@@ -62,7 +61,7 @@ export function InfoCard({
         <h2 id={headingId} className="text-[14px] font-semibold leading-none">
           {title}
         </h2>
-        {/* One Edit for the whole card; empty fields read "—" instead of an Add each. */}
+        {/* One Edit for the whole card; what is missing is listed as chips. */}
         {editHref && (
           <ButtonLink href={editHref} variant="secondary" size="sm" className="gap-1.5">
             <Pencil aria-hidden="true" className="size-3.5" />
@@ -78,32 +77,63 @@ export function InfoCard({
       ) : (
         <div className="divide-y divide-border/40">
           {resolvedGroups.map((group, index) => {
-            const visible = group.fields.some((field) => hasValue(field.value) || showEmpty);
-            if (!visible) return null;
-            const stats = group.fields.filter((field) => field.variant === "stat");
-            const details = group.fields.filter((field) => field.variant !== "stat");
-            const field = (spec: InfoFieldSpec) => (
-              <InfoField key={spec.label} field={spec} showEmpty={showEmpty} />
-            );
+            const filled = group.fields.filter((spec) => hasValue(spec.value));
+            const missing = group.fields.filter((spec) => !hasValue(spec.value));
             return (
-              <div key={group.heading ?? index} className="space-y-3 p-4">
+              <div key={group.heading ?? index} className="space-y-2 p-4">
                 {group.heading && (
-                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                    {group.heading}
-                  </h3>
+                  <h3 className="text-[12px] text-muted-foreground">{group.heading}</h3>
                 )}
-                {stats.length > 0 && (
-                  <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{stats.map(field)}</dl>
-                )}
-                {details.length > 0 && (
-                  <dl
-                    className={cn(
-                      "grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3",
-                      stats.length > 0 && "border-t border-border/60 pt-5",
-                    )}
-                  >
-                    {details.map(field)}
+                {/* What is known: a fixed label column, two to a row on wide screens. */}
+                {filled.length > 0 && (
+                  <dl className="grid gap-x-8 text-[13px] md:grid-cols-2">
+                    {filled.map((spec) => (
+                      <div
+                        key={spec.label}
+                        className={cn(
+                          "grid grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-3 border-b border-border/40 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)]",
+                          spec.wide && "md:col-span-2",
+                        )}
+                      >
+                        <dt className="text-muted-foreground">{spec.label}</dt>
+                        <dd className="min-w-0">
+                          <FieldValue field={spec} />
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
+                )}
+                {/* What is missing: one chip each, opening the form. */}
+                {missing.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[13px]">
+                    <span
+                      className={
+                        filled.length
+                          ? "text-muted-foreground"
+                          : "text-amber-700 dark:text-amber-400"
+                      }
+                    >
+                      {filled.length ? "Missing:" : "None yet"}
+                    </span>
+                    {missing.map((spec) =>
+                      editHref ? (
+                        <Link
+                          key={spec.label}
+                          href={editHref}
+                          className="inline-flex h-7 items-center rounded-full border border-border px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          + {spec.label}
+                        </Link>
+                      ) : (
+                        <span
+                          key={spec.label}
+                          className="inline-flex h-7 items-center rounded-full border border-dashed border-border px-3 text-[12.5px] text-muted-foreground"
+                        >
+                          {spec.label}
+                        </span>
+                      ),
+                    )}
+                  </div>
                 )}
               </div>
             );
