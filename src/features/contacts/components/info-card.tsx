@@ -51,22 +51,23 @@ export function InfoCard({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "rounded-xl border border-border bg-card p-5 shadow-xs dark:shadow-none",
+        // The shared panel look: slim header, 16px body, no shadow.
+        "rounded-xl border border-border/60 bg-card",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
-        <h2 id={headingId} className="text-[16px] font-semibold leading-none">
+      <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
+        <h2 id={headingId} className="text-[14px] font-semibold leading-none">
           {title}
         </h2>
       </div>
 
       {cardIsEmpty ? (
-        <div className="pt-4">
+        <div className="p-4">
           <EmptyCardState message={emptyMessage} actionHref={editHref} />
         </div>
       ) : (
-        <div className="space-y-5 pt-4">
+        <div className="divide-y divide-border/40">
           {resolvedGroups.map((group, index) => {
             const visible = group.fields.some((field) => hasValue(field.value) || showEmpty);
             if (!visible) return null;
@@ -76,7 +77,7 @@ export function InfoCard({
               <InfoField key={spec.label} field={spec} showEmpty={showEmpty} addHref={editHref} />
             );
             return (
-              <div key={group.heading ?? index} className="space-y-3">
+              <div key={group.heading ?? index} className="space-y-3 p-4">
                 {group.heading && (
                   <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                     {group.heading}
@@ -88,7 +89,7 @@ export function InfoCard({
                 {details.length > 0 && (
                   <dl
                     className={cn(
-                      "grid gap-x-6 gap-y-5 sm:grid-cols-2",
+                      "grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3",
                       stats.length > 0 && "border-t border-border/60 pt-5",
                     )}
                   >

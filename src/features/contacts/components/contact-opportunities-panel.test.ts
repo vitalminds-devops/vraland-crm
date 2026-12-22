@@ -31,7 +31,8 @@ it("lists each opportunity with its place, units and stage, lost ones by outcome
     }),
   ).replace(/<[^>]+>/g, " ");
   expect(html).toContain("OPP-1  · Fairfield Heights, Tower2");
-  expect(html).toContain("Unit 5C · Tower2 + Slot 106");
+  // The place is on the line above, so the units drop it.
+  expect(html).toContain("Unit 5C + Slot 106");
   expect(html).toContain("Reservation");
   expect(html).toContain("No units yet");
   expect(html).toContain("Lost");

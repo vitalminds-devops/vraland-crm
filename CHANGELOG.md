@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- A contact's Overview reads like the bill: opportunities and details on the left, the Overview facts in a slim right column; the details panel matches the other panels, and units no longer repeat the development.
 - A contact's Overview tab now holds their details too; the separate Details tab is gone.
 
 ## [0.62.4] - 2026-12-22

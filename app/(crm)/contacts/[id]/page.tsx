@@ -98,8 +98,18 @@ export default async function ContactDetailPage({
           }))}
         />
         <div className="min-w-0 space-y-3">
+          {/* Like the bill: the record on the left, its facts in a slim column on the right. */}
           {tab === "overview" && (
-            <div className="grid items-start gap-3 lg:grid-cols-[22rem_minmax(0,1fr)]">
+            <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="min-w-0 space-y-3">
+                <ContactOpportunitiesPanel opportunities={opportunities} />
+                <InfoCard
+                  title="Contact details"
+                  groups={buildContactDetailGroups(c)}
+                  editHref={editHref}
+                  emptyMessage="No details yet."
+                />
+              </div>
               <ContactOverviewCard
                 assignedTo={
                   [c.assignedFirstName, c.assignedLastName].filter(Boolean).join(" ") || null
@@ -108,17 +118,7 @@ export default async function ContactDetailPage({
                 offerType={data.deal ? label(data.deal.dealType) : "No opportunity"}
                 marketingConsent={c.marketingConsent}
               />
-              <ContactOpportunitiesPanel opportunities={opportunities} />
             </div>
-          )}
-          {/* Overview also holds the contact's details: one place for who they are. */}
-          {tab === "overview" && (
-            <InfoCard
-              title="Contact details"
-              groups={buildContactDetailGroups(c)}
-              editHref={editHref}
-              emptyMessage="No details yet."
-            />
           )}
           {tab === "interest" && (
             <InfoCard

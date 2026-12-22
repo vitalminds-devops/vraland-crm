@@ -34,6 +34,21 @@ export function ContactOpportunitiesPanel({ opportunities }: { opportunities: Op
             const place = [opportunity.development, opportunity.property]
               .filter((part, index, all) => part && all.indexOf(part) === index)
               .join(", ");
+            // "Unit 1A · Tower 1 · Fairfield Heights + Unit 1B · …" → "Unit 1A + Unit 1B": the
+            // place is already on the line above.
+            const units = opportunity.units
+              ?.split(" + ")
+              .map((unit) =>
+                unit
+                  .split(" · ")
+                  .filter(
+                    (part, index) =>
+                      index === 0 ||
+                      (part !== opportunity.development && part !== opportunity.property),
+                  )
+                  .join(" · "),
+              )
+              .join(" + ");
             return (
               <li key={opportunity.id}>
                 <Link
@@ -51,7 +66,7 @@ export function ContactOpportunitiesPanel({ opportunities }: { opportunities: Op
                       className="mt-0.5 truncate text-muted-foreground"
                       title={opportunity.units ?? undefined}
                     >
-                      {opportunity.units || "No units yet"}
+                      {units || "No units yet"}
                     </p>
                   </div>
                   <DotBadge tone={tone[progress.tone]} className="shrink-0">
