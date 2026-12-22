@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- A contact's page has Details and Notes tabs, with the name, code and stage in the header and Overview and Documents on the right.
 - A contact at the Opportunity stage shows a dark blue stage bar.
 - The Contacts stage column is calmer: a lost deal shows in grey as "Lost at reservation", several lost deals fold into "Lost · 2 deals", and a live deal notes the lost ones ("Reservation · +1 lost") with its development underneath.
 - Contacts' Archived, Import CSV and Export moved into a ⋯ menu beside Add contact. The Team leads view drops its title and sort row.
