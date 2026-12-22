@@ -104,7 +104,7 @@ it("shows the stage as a bar with its outcome, and marks a new contact", () => {
   expect(won).not.toContain("before:bg-brand-4");
 });
 
-it("shows every opportunity of a contact, each named by its development", () => {
+it("shows the live opportunity with its development, noting the lost one", () => {
   const html = renderToStaticMarkup(
     createElement(ContactRow, {
       contact: {
@@ -132,11 +132,11 @@ it("shows every opportunity of a contact, each named by its development", () => 
       },
     }),
   );
-  expect(html.match(/role="progressbar"/g)).toHaveLength(2);
+  expect(html.match(/role="progressbar"/g)).toHaveLength(1);
   expect(html).toContain('aria-valuenow="1"');
-  expect(html).toContain('aria-valuenow="2"');
-  expect(text(html)).toContain("Leads · Fairfield");
-  expect(text(html)).toContain("Lost · Sotera");
+  expect(text(html)).toContain("Leads · +1 lost");
+  expect(text(html)).toContain("Fairfield");
+  expect(text(html)).not.toContain("Sotera");
   expect(html).not.toContain(">New<");
 });
 

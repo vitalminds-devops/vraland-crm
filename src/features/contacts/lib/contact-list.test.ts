@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { shortDate, stageProgress } from "./contact-list";
+import { describe, expect, it } from "vitest";
+import { segmentName, shortDate, stageProgress, stageRows } from "./contact-list";
 
 const open = (stage: string, position: number) => ({ stage, kind: "open", position });
 
@@ -37,4 +37,25 @@ it("lights a lost or cancelled opportunity as far as it got, and names the outco
 it("writes the added date short, in Manila time", () => {
   expect(shortDate("2026-11-24T18:00:00Z")).toBe("25 Nov 26");
   expect(shortDate("not a date")).toBe("");
+});
+
+describe("stageRows", () => {
+  const lost = (position: number, reached: number) => ({ kind: "lost", position, reached });
+  const open = { kind: "open", position: 3, reached: 3 };
+
+  it("keeps one closed deal on its own, and folds several into the furthest", () => {
+    expect(stageRows([lost(9, 2)])).toEqual([{ opportunity: lost(9, 2), note: null }]);
+    expect(stageRows([lost(9, 2), lost(9, 3)])).toEqual([
+      { opportunity: lost(9, 3), note: "2 deals" },
+    ]);
+  });
+
+  it("shows the live deal, noting the lost ones", () => {
+    expect(stageRows([lost(9, 2), open])).toEqual([{ opportunity: open, note: "+1 lost" }]);
+  });
+
+  it("names where a deal stopped", () => {
+    expect(segmentName(2)).toBe("opportunity");
+    expect(segmentName(3)).toBe("reservation");
+  });
 });

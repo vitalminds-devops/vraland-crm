@@ -26,7 +26,14 @@ import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
-import { CONTACT_LIST_GRID, STAGE_SEGMENTS, shortDate, stageProgress } from "../lib/contact-list";
+import {
+  CONTACT_LIST_GRID,
+  STAGE_SEGMENTS,
+  segmentName,
+  shortDate,
+  stageProgress,
+  stageRows,
+} from "../lib/contact-list";
 import type { ContactOpportunity } from "../lib/contact-stage-sql";
 import { formatDate, getRelativeTime, formatContactName } from "../lib/helpers";
 import { getUserFacingMessage } from "@/lib/error-handler";
@@ -64,18 +71,25 @@ const segmentTone = {
   lead: "bg-brand-4",
   open: "bg-amber-500",
   won: "bg-emerald-500",
-  closed: "bg-red-500/60",
+  // Lost and cancelled read as finished, not as an alarm.
+  closed: "bg-muted-foreground/50",
 } as const;
 
-/** One opportunity's stage: a four-part bar and its name, with its outcome in colour. */
+/**
+ * One opportunity's stage: a four-part bar, its name ("Reservation · +1 lost", or "Lost at
+ * opportunity") and, when the contact has several, its development underneath.
+ */
 function StageBar({
   opportunity,
-  labelled,
+  note,
+  place,
 }: {
   opportunity: ContactOpportunity;
-  labelled: boolean;
+  note: string | null;
+  place: string | null;
 }) {
   const progress = stageProgress(opportunity);
+  const closed = progress.tone === "closed";
   return (
     <div className="min-w-0">
       <div
@@ -97,36 +111,40 @@ function StageBar({
         ))}
       </div>
       <p className="mt-1 truncate text-[13px] text-muted-foreground">
-        {/* A lost or cancelled stage's name ("Closed") says nothing its outcome doesn't. */}
-        {progress.tone !== "closed" && (
-          <span className="font-medium text-foreground">{progress.name}</span>
-        )}
-        {progress.outcome && (
-          <span
-            className={cn(
-              "font-medium",
-              progress.outcome === "Won"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-red-600 dark:text-red-400",
-            )}
-          >
-            {progress.tone === "won" && " · "}
+        {closed ? (
+          <>
             {progress.outcome}
-          </span>
+            {/* One closed deal says where it stopped; several say how many. */}
+            {note ? ` · ${note}` : ` at ${segmentName(progress.filled)}`}
+          </>
+        ) : (
+          <>
+            <span className="font-medium text-foreground">{progress.name}</span>
+            {progress.outcome === "Won" && (
+              <span className="font-medium text-emerald-600 dark:text-emerald-400"> · Won</span>
+            )}
+            {note && ` · ${note}`}
+          </>
         )}
-        {labelled && opportunity.place && ` · ${opportunity.place}`}
       </p>
+      {place && <p className="truncate text-[13px] text-muted-foreground">{place}</p>}
     </div>
   );
 }
 
-/** Every opportunity the contact has, one bar each; named by development when there are several. */
+/** The contact's opportunities, summarised so lost ones don't crowd out the live ones. */
 function StageCell({ opportunities }: { opportunities: readonly ContactOpportunity[] }) {
+  const rows = stageRows(opportunities);
   return (
     <div className="flex min-w-0 basis-full flex-col gap-2 lg:basis-auto">
-      {opportunities.length ? (
-        opportunities.map((opportunity, index) => (
-          <StageBar key={index} opportunity={opportunity} labelled={opportunities.length > 1} />
+      {rows.length ? (
+        rows.map(({ opportunity, note }, index) => (
+          <StageBar
+            key={index}
+            opportunity={opportunity}
+            note={note}
+            place={opportunities.length > 1 ? opportunity.place : null}
+          />
         ))
       ) : (
         <p className="text-sm text-muted-foreground">No opportunity</p>

@@ -51,6 +51,40 @@ export function stageProgress(opportunity: {
   };
 }
 
+/** Where each lit segment count leaves an opportunity: "Lost at reservation". */
+const SEGMENT_NAMES = ["leads", "opportunity", "reservation", "won"] as const;
+export const segmentName = (filled: number) =>
+  SEGMENT_NAMES[Math.max(0, Math.min(SEGMENT_NAMES.length, filled) - 1)];
+
+type Summarised = { kind: string; position: number; reached?: number | null };
+
+/**
+ * A contact's opportunities as the stage column shows them. Live ones each get a bar, the first
+ * noting the closed ones ("+1 lost"); with none live, one closed bar stands for them all ("2
+ * deals"), the one that got furthest.
+ */
+export function stageRows<T extends Summarised>(
+  opportunities: readonly T[],
+): { opportunity: T; note: string | null }[] {
+  const closed = opportunities.filter((o) => o.kind === "lost" || o.kind === "cancelled");
+  const live = opportunities.filter((o) => !closed.includes(o));
+  const outcome = closed.every((o) => o.kind === "lost")
+    ? "lost"
+    : closed.every((o) => o.kind === "cancelled")
+      ? "cancelled"
+      : "closed";
+  if (live.length)
+    return live.map((opportunity, index) => ({
+      opportunity,
+      note: index === 0 && closed.length ? `+${closed.length} ${outcome}` : null,
+    }));
+  if (!closed.length) return [];
+  const furthest = [...closed].sort(
+    (a, b) => Number(b.reached ?? b.position) - Number(a.reached ?? a.position),
+  )[0];
+  return [{ opportunity: furthest, note: closed.length > 1 ? `${closed.length} deals` : null }];
+}
+
 /** "25 Nov 26": short enough for the Added column. */
 export function shortDate(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;
