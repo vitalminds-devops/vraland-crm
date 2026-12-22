@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { InfoCard, formatContactName } from "@/features/contacts";
 import { ContactDocumentsCard } from "@/features/contacts/components/contact-documents-card";
 import { ContactNotesPanel } from "@/features/contacts/components/contact-notes-panel";
+import { ContactOpportunitiesPanel } from "@/features/contacts/components/contact-opportunities-panel";
 import { ContactOverviewCard } from "@/features/contacts/components/contact-overview-card";
 import {
   buildContactDetailGroups,
@@ -18,6 +19,7 @@ import {
 import { contactTabHref, contactTabs, parseContactTab } from "@/features/contacts/lib/contact-tabs";
 import { label } from "@/features/properties/lib/helpers";
 import { getContact } from "@/features/contacts/queries/contact.queries";
+import { listContactOpportunities } from "@/features/contacts/queries/contact-opportunities.queries";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { listReceipts } from "@/features/receipts/queries/receipt.queries";
 import { listPaymentReceipts } from "@/features/receipts/queries/payment-receipt.queries";
@@ -40,10 +42,12 @@ export default async function ContactDetailPage({
   if (!data) notFound();
   const canViewRequirements = context.permissions.has("requirements.view");
   const canViewReceipts = context.permissions.has("billing.view");
-  const [requirements, waitingReceipts, paymentReceipts] = await Promise.all([
+  const [requirements, waitingReceipts, paymentReceipts, opportunities] = await Promise.all([
     canViewRequirements ? listContactRequirements(id) : [],
     canViewReceipts ? listReceipts({ contactId: id }) : [],
     canViewReceipts ? listPaymentReceipts({ contactId: id }) : [],
+    // Only the Overview tab lists them.
+    tab === "overview" ? listContactOpportunities(id) : [],
   ]);
   // Each payment's AR, then any AR typed in before that still waits (voided from its page).
   const receipts = [
@@ -93,56 +97,57 @@ export default async function ContactDetailPage({
             count: item.id === "notes" ? data.notes.length : undefined,
           }))}
         />
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="min-w-0 space-y-3">
-            {tab === "details" && (
-              <InfoCard
-                title="Contact details"
-                groups={buildContactDetailGroups(c)}
-                editHref={editHref}
-                emptyMessage="No details yet."
+        <div className="min-w-0 space-y-3">
+          {tab === "overview" && (
+            <div className="grid items-start gap-3 lg:grid-cols-[22rem_minmax(0,1fr)]">
+              <ContactOverviewCard
+                assignedTo={
+                  [c.assignedFirstName, c.assignedLastName].filter(Boolean).join(" ") || null
+                }
+                stage={stage}
+                offerType={data.deal ? label(data.deal.dealType) : "No opportunity"}
+                marketingConsent={c.marketingConsent}
               />
-            )}
-            {tab === "interest" && (
-              <InfoCard
-                title="Property interest"
-                groups={[...buildPurchasePreferenceGroups(c), ...buildEmploymentGroups(c)]}
-                editHref={editHref}
-                emptyMessage="No preferences yet."
-              />
-            )}
-            {tab === "documents" &&
-              (canViewRequirements || receipts.length > 0 ? (
-                <ContactDocumentsCard
-                  contactId={id}
-                  requirements={requirements}
-                  receipts={receipts}
-                  canViewRequirements={canViewRequirements}
-                />
-              ) : (
-                <Panel title="Documents">
-                  <p className="text-center text-[13px] text-muted-foreground">No documents.</p>
-                </Panel>
-              ))}
-            {tab === "notes" && (
-              <ContactNotesPanel
-                contactId={id}
-                canUpdate={canUpdate}
-                intro={c.notes}
-                notes={data.notes}
-              />
-            )}
-          </div>
-          <div className="min-w-0 space-y-3">
-            <ContactOverviewCard
-              assignedTo={
-                [c.assignedFirstName, c.assignedLastName].filter(Boolean).join(" ") || null
-              }
-              stage={stage}
-              offerType={data.deal ? label(data.deal.dealType) : "No opportunity"}
-              marketingConsent={c.marketingConsent}
+              <ContactOpportunitiesPanel opportunities={opportunities} />
+            </div>
+          )}
+          {tab === "details" && (
+            <InfoCard
+              title="Contact details"
+              groups={buildContactDetailGroups(c)}
+              editHref={editHref}
+              emptyMessage="No details yet."
             />
-          </div>
+          )}
+          {tab === "interest" && (
+            <InfoCard
+              title="Property interest"
+              groups={[...buildPurchasePreferenceGroups(c), ...buildEmploymentGroups(c)]}
+              editHref={editHref}
+              emptyMessage="No preferences yet."
+            />
+          )}
+          {tab === "documents" &&
+            (canViewRequirements || receipts.length > 0 ? (
+              <ContactDocumentsCard
+                contactId={id}
+                requirements={requirements}
+                receipts={receipts}
+                canViewRequirements={canViewRequirements}
+              />
+            ) : (
+              <Panel title="Documents">
+                <p className="text-center text-[13px] text-muted-foreground">No documents.</p>
+              </Panel>
+            ))}
+          {tab === "notes" && (
+            <ContactNotesPanel
+              contactId={id}
+              canUpdate={canUpdate}
+              intro={c.notes}
+              notes={data.notes}
+            />
+          )}
         </div>
       </div>
     </PageContainer>
