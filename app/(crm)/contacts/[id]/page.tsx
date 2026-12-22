@@ -1,4 +1,4 @@
-import { Edit3 } from "lucide-react";
+import { Edit3, FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { LinkTabs } from "@/components/common/link-tabs";
@@ -7,7 +7,9 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { InfoCard, formatContactName } from "@/features/contacts";
-import { ContactDocumentsCard } from "@/features/contacts/components/contact-documents-card";
+import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
+import { getContactCtsLines } from "@/features/billing/queries/signed-cts.queries";
+import { canManageBilling } from "@/lib/permissions/policy";
 import { ContactNotesPanel } from "@/features/contacts/components/contact-notes-panel";
 import { ContactOpportunitiesPanel } from "@/features/contacts/components/contact-opportunities-panel";
 import { ContactOverviewCard } from "@/features/contacts/components/contact-overview-card";
@@ -42,13 +44,16 @@ export default async function ContactDetailPage({
   if (!data) notFound();
   const canViewRequirements = context.permissions.has("requirements.view");
   const canViewReceipts = context.permissions.has("billing.view");
-  const [requirements, waitingReceipts, paymentReceipts, opportunities] = await Promise.all([
-    canViewRequirements ? listContactRequirements(id) : [],
-    canViewReceipts ? listReceipts({ contactId: id }) : [],
-    canViewReceipts ? listPaymentReceipts({ contactId: id }) : [],
-    // Only the Overview tab lists them.
-    tab === "overview" ? listContactOpportunities(id) : [],
-  ]);
+  const [requirements, waitingReceipts, paymentReceipts, opportunities, ctsLines] =
+    await Promise.all([
+      canViewRequirements ? listContactRequirements(id) : [],
+      canViewReceipts ? listReceipts({ contactId: id }) : [],
+      canViewReceipts ? listPaymentReceipts({ contactId: id }) : [],
+      // Only the Overview tab lists them.
+      tab === "overview" ? listContactOpportunities(id) : [],
+      // Contracts to sell per bill line, only where the Documents tab shows them.
+      tab === "documents" ? getContactCtsLines(id) : [],
+    ]);
   // Each payment's AR, then any AR typed in before that still waits (voided from its page).
   const receipts = [
     ...paymentReceipts.map((payment) => ({
@@ -130,13 +135,28 @@ export default async function ContactDetailPage({
           )}
           {tab === "documents" &&
             (canViewRequirements || receipts.length > 0 ? (
-              <ContactDocumentsCard
-                contactId={id}
-                requirements={requirements}
+              // The bill's own Documents panel: one design for both pages.
+              <RequirementsPreview
+                dealId=""
+                requirements={canViewRequirements ? requirements : []}
+                ctsLines={ctsLines}
                 receipts={receipts}
-                canViewRequirements={canViewRequirements}
-                canUpload={context.permissions.has("requirements.manage")}
+                canUpload={canManageBilling(context)}
+                canUploadDocuments={context.permissions.has("requirements.manage")}
                 canView={context.permissions.has("documents.view")}
+                actions={
+                  canViewRequirements && (
+                    <ButtonLink
+                      href={`/contacts/${id}/documents`}
+                      variant="secondary"
+                      size="sm"
+                      className="gap-1.5"
+                    >
+                      <FileText aria-hidden="true" className="size-4" />
+                      Manage documents
+                    </ButtonLink>
+                  )
+                }
               />
             ) : (
               <Panel title="Documents">

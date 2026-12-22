@@ -1,4 +1,6 @@
-import { Paperclip } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { FileCheck2, Paperclip } from "lucide-react";
 import {
   ChecklistProgress,
   ChecklistRow,
@@ -14,8 +16,9 @@ const improvementPrefix = "House improvement · ";
 const shownGroups = 2;
 
 /**
- * The contact's required documents on the bill, with a progress bar: the buyer's requirements
- * (missing first), then a contract to sell per bill line, grouped under its unit.
+ * The contact's required documents, with a progress bar: the buyer's requirements (missing
+ * first), then a contract to sell per bill line, grouped under its unit. The bill and the
+ * contact's Documents tab both show it; a contact's lines may span several opportunities.
  */
 export function RequirementsPreview({
   dealId,
@@ -25,6 +28,8 @@ export function RequirementsPreview({
   canUploadDocuments,
   canView,
   slips = [],
+  receipts = [],
+  actions,
 }: {
   dealId: string;
   requirements: readonly {
@@ -33,7 +38,8 @@ export function RequirementsPreview({
     label: string;
     documentId: string | null;
   }[];
-  ctsLines: readonly { id: string; label: string; documentId: string | null }[];
+  /** Each line's opportunity, when they span several (a contact's); else `dealId`. */
+  ctsLines: readonly { id: string; label: string; documentId: string | null; dealId?: string }[];
   canUpload: boolean;
   /** Whether the viewer can upload the contact's other required documents. */
   canUploadDocuments: boolean;
@@ -41,6 +47,10 @@ export function RequirementsPreview({
   canView: boolean;
   /** The transaction slips attached to payments, each with what it paid. */
   slips?: readonly { paymentId: string; label: string }[];
+  /** The contact's ARs, each opened to preview, download or (while waiting) void it. */
+  receipts?: readonly { id: string; href: string; label: string }[];
+  /** Header actions, such as Manage documents. */
+  actions?: ReactNode;
 }) {
   const items = requirementItems(requirements, ctsLines);
   const buyer = items.filter((item) => !item.line);
@@ -73,7 +83,7 @@ export function RequirementsPreview({
             done={Boolean(line.documentId)}
             action={
               <SignedCtsUpload
-                dealId={dealId}
+                dealId={line.dealId ?? dealId}
                 billItemId={line.id}
                 documentId={canView ? line.documentId : null}
                 canUpload={canUpload}
@@ -89,6 +99,7 @@ export function RequirementsPreview({
     <Panel
       title="Documents"
       meta={<span className="tabular-nums">{`${submitted} / ${items.length}`}</span>}
+      actions={actions}
       flush
     >
       <ChecklistProgress done={submitted} total={items.length} label="Documents submitted" />
@@ -139,6 +150,33 @@ export function RequirementsPreview({
               {groupList.slice(shownGroups).map(ctsGroup)}
             </details>
           )}
+        </ChecklistSection>
+      )}
+      {receipts.length > 0 && (
+        <ChecklistSection title="Acknowledgement receipts">
+          <ul>
+            {receipts.map((receipt) => (
+              <ChecklistRow
+                key={receipt.id}
+                label={receipt.label}
+                done
+                icon={
+                  <FileCheck2
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                }
+                action={
+                  <Link
+                    href={receipt.href}
+                    className="text-[12.5px] font-medium text-primary hover:underline"
+                  >
+                    View
+                  </Link>
+                }
+              />
+            ))}
+          </ul>
         </ChecklistSection>
       )}
       {slips.length > 0 && (
