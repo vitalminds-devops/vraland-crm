@@ -91,7 +91,6 @@ export function CalendarWorkspace({
 
   const actions = (
     <div className="flex flex-wrap items-center gap-2">
-      {backHref ? <BackButton fallbackHref={backHref} label="Back to calendar" /> : null}
       {canCreate ? (
         <>
           <EventForm
@@ -132,7 +131,14 @@ export function CalendarWorkspace({
 
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
-      <PageHeader title={title} description={description} />
+      {/* Back in the header, at the left of its row like every page, not among the calendar's tools. */}
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          backHref ? <BackButton fallbackHref={backHref} label="Back to calendar" /> : undefined
+        }
+      />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
         <CalendarToolbar
