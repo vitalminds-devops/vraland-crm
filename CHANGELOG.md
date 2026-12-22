@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-22
+
 ### Added
 - Billing exports split the balance into Reservation balance, Downpayment balance, Balance due and Total balance, from each line's schedule.
 - Billing's Export can download every bill, or only units, House improvement or parking, one row per line with its total, paid and balance.
