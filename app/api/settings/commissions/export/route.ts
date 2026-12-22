@@ -1,5 +1,5 @@
 import { listEarnedCommissions } from "@/features/settings/queries/commission-export.queries";
-import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvPercent, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -16,16 +16,22 @@ export async function GET() {
   }
 
   const rows = await listEarnedCommissions(EXPORT_LIMIT);
+  // Newest win first, then by opportunity, so one sale's commissions sit together.
+  const sorted = [...rows].sort(
+    (a, b) =>
+      String(b.wonOn ?? "").localeCompare(String(a.wonOn ?? "")) ||
+      a.dealCode.localeCompare(b.dealCode),
+  );
   return csvResponse(
     [
-      ["Won on", "Opportunity", "Title", "Name", "Role", "Rate (%)", "Base", "Commission"],
-      ...rows.map((row) => [
-        row.wonOn,
+      ["Opportunity", "Title", "Assigned to", "Role", "Won", "Rate (%)", "Base", "Commission"],
+      ...sorted.map((row) => [
         row.dealCode,
         row.dealTitle,
-        `${row.firstName} ${row.lastName}`,
+        [row.firstName, row.lastName].filter(Boolean).join(" "),
         row.roleName,
-        row.rate,
+        csvDate(row.wonOn),
+        csvPercent(row.rate),
         csvMoney(row.baseAmount),
         csvMoney(row.amount),
       ]),

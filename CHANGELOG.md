@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Payment, opportunity, task, property, commission and report exports read like the billing export: clearer column order, readable dates, labels instead of codes, comma amounts and % signs.
+
 ## [0.63.0] - 2026-12-22
 
 ### Added

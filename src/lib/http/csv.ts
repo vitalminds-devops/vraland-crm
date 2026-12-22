@@ -44,3 +44,21 @@ export function limitNote(count: number, limit: number): CsvCell[][] {
     ],
   ];
 }
+
+const readableDate = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
+
+/** "Dec 22, 2026": a date column (`yyyy-MM-dd`) as written, or an instant's Manila calendar day. */
+export function csvDate(value: string | Date | null | undefined): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return readableDate("Asia/Manila").format(value);
+  const day = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(day.getTime()) ? value : readableDate("UTC").format(day);
+}
+
+/** "45%" (or "3.5%"): a percentage stored as a number of percent. */
+export function csvPercent(value: string | number | null | undefined): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const percent = Number(value);
+  return Number.isFinite(percent) ? `${percent}%` : null;
+}

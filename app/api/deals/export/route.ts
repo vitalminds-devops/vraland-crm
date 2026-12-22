@@ -1,6 +1,6 @@
 import { dealLabel, dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
 import { listDeals } from "@/features/deals/queries/deal.queries";
-import { csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvPercent, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -24,31 +24,36 @@ export async function GET(request: Request) {
     status: params.get("status") || undefined,
   });
 
+  // A to Z by opportunity, then code, so one is easy to find in the sheet.
+  const rows = data.rows
+    .map((deal) => ({ deal, name: dealLabel(deal) }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.deal.code.localeCompare(b.deal.code));
+
   return csvResponse(
     [
       [
         "Code",
         "Opportunity",
+        "Offer type",
         "Stage",
         "Status",
-        "Offer type",
-        "Value",
-        "Currency",
-        "Probability %",
         "Assigned to",
         "Expected close",
+        "Probability (%)",
+        "Value",
+        "Currency",
       ],
-      ...data.rows.map((deal) => [
+      ...rows.map(({ deal, name }) => [
         deal.code,
-        dealLabel(deal),
+        name,
+        dealTypeLabel(deal.dealType),
         deal.stageName,
         dealStatusLabel(deal.status),
-        dealTypeLabel(deal.dealType),
-        deal.amount,
-        deal.currency,
-        deal.probability,
         [deal.agentFirstName, deal.agentLastName].filter(Boolean).join(" "),
-        deal.expectedCloseDate,
+        csvDate(deal.expectedCloseDate),
+        csvPercent(deal.probability),
+        csvMoney(deal.amount),
+        deal.currency,
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],

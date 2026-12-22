@@ -8,7 +8,15 @@ import {
   type ReportFilters,
 } from "@/features/reports/schemas/report-filter.schema";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
-import { csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
+import { reportMonth } from "@/features/reports/lib/report-metrics";
+import {
+  csvDate,
+  csvMoney,
+  csvPercent,
+  csvResponse,
+  limitNote,
+  type CsvCell,
+} from "@/lib/http/csv";
 import { hasPermission } from "@/lib/permissions/policy";
 
 // shortcut: the sales export stops at 10,000 closed deals; page through it if a period ever holds more.
@@ -19,12 +27,13 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
   async sales(filters) {
     const data = await getSalesReport(filters, EXPORT_LIMIT);
     return [
-      ["Opportunity", "Assigned to", "Property", "Close date", `Amount`],
+      // Newest win first (the query's order), as on the report.
+      ["Opportunity", "Property", "Assigned to", "Won", "Amount"],
       ...data.closedDeals.map((deal) => [
         deal.title,
-        deal.agentName,
         deal.propertyTitle,
-        deal.actualCloseDate,
+        deal.agentName,
+        csvDate(deal.actualCloseDate),
         csvMoney(deal.amount),
       ]),
       ...limitNote(data.closedDeals.length, EXPORT_LIMIT),
@@ -33,15 +42,15 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
   async forecast(filters) {
     const data = await getForecastReport(filters);
     return [
-      ["Month", "Opportunities", `Total pipeline value`, `Weighted sales forecast`],
+      ["Month", "Opportunities", "Total pipeline value", "Weighted sales forecast"],
       ...data.monthly.map((row) => [
-        row.month,
+        reportMonth(row.month),
         row.deals,
         csvMoney(row.gross),
         csvMoney(row.weighted),
       ]),
       [],
-      ["Stage", "Opportunities", `Total pipeline value`, `Weighted sales forecast`],
+      ["Stage", "Opportunities", "Total pipeline value", "Weighted sales forecast"],
       ...data.stages.map((row) => [
         row.stage,
         row.deals,
@@ -54,16 +63,17 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
     const data = await getAgentReport(filters);
     return [
       [
-        "Name",
+        // Ranked as on the report: by sales, then collected.
+        "Assigned to",
         "Active leads",
         "Opportunities created",
         "Won",
         "Units sold",
         "Units sold by type",
-        `Sales value`,
-        `Commission`,
+        "Sales value",
+        "Commission",
         // Billing figures, for those who can see billing.
-        ...(data.canSeeBilling ? ["Sales", `Collected`] : []),
+        ...(data.canSeeBilling ? ["Sales", "Collected"] : []),
         "Won / leads (%)",
         "Activities",
       ],
@@ -77,7 +87,7 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
         csvMoney(agent.salesValue),
         csvMoney(agent.commission),
         ...(data.canSeeBilling ? [agent.sales ?? 0, csvMoney(agent.collected ?? 0)] : []),
-        agent.conversionRate,
+        csvPercent(agent.conversionRate),
         agent.activities,
       ]),
     ];

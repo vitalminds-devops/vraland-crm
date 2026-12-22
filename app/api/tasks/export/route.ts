@@ -1,10 +1,14 @@
 import { formatContactName } from "@/features/contacts/lib/helpers";
 import { isTaskSortKey, listTasks } from "@/features/tasks/queries/task.queries";
-import { taskTypeLabel } from "@/features/tasks/lib/task-options";
+import {
+  TASK_STATUS_TONES,
+  taskPriorityLabel,
+  taskTypeLabel,
+} from "@/features/tasks/lib/task-options";
 import { csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
-import { manilaDate, manilaDateTimeLocal } from "@/lib/utils/manila-time";
+import { manilaDate, manilaDateTime } from "@/lib/utils/manila-time";
 
 // shortcut: one page of 10,000 tasks; the file ends with a note when cut off.
 const EXPORT_LIMIT = 10_000;
@@ -29,30 +33,24 @@ export async function GET(request: Request) {
     dir: dir === "asc" || dir === "desc" ? dir : undefined,
     mine: params.get("mine") === "1",
   });
-  // Manila wall-clock time, readable in a spreadsheet.
-  const when = (date: Date | null) => (date ? manilaDateTimeLocal(date).replace("T", " ") : null);
 
+  // Rows keep the page's own sort, so the file reads like the list it came from.
   return csvResponse(
     [
       [
         "Task",
-        "Type",
-        "Priority",
-        "Status",
-        "Due",
-        "Assignee",
         "Contact",
         "Opportunity",
         "Property",
+        "Type",
+        "Status",
+        "Priority",
+        "Assigned to",
+        "Due",
         "Description",
       ],
       ...data.rows.map((task) => [
         task.title,
-        taskTypeLabel(task.taskType),
-        task.priority,
-        task.status,
-        when(task.dueAt),
-        [task.assignedFirstName, task.assignedLastName].filter(Boolean).join(" "),
         task.contactId
           ? formatContactName({
               firstName: task.contactFirstName ?? "",
@@ -62,6 +60,12 @@ export async function GET(request: Request) {
           : null,
         task.dealTitle,
         task.propertyTitle,
+        taskTypeLabel(task.taskType),
+        TASK_STATUS_TONES[task.status]?.label ?? task.status,
+        taskPriorityLabel(task.priority),
+        [task.assignedFirstName, task.assignedLastName].filter(Boolean).join(" "),
+        // Manila time, as people read it.
+        task.dueAt ? manilaDateTime(task.dueAt) : null,
         task.description,
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),

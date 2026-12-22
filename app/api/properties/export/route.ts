@@ -4,7 +4,7 @@ import {
   PROPERTY_EXPORT_LIMIT,
   exportPropertyUnits,
 } from "@/features/properties/queries/property.queries";
-import { csvResponse, limitNote } from "@/lib/http/csv";
+import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -22,37 +22,38 @@ export async function GET(request: Request) {
     type: params.get("type") || undefined,
   });
 
+  // A to Z by property, then floor and unit (the query's order).
   return csvResponse(
     [
       [
         "Property code",
         "Property",
         "Development",
+        "Floor",
+        "Unit identifier",
         "Type",
         "Offer type",
         "Property status",
+        "Unit status",
         "City",
         "Province",
         "Unit price",
         "Currency",
-        "Floor",
-        "Unit",
-        "Unit status",
       ],
       ...rows.map((row) => [
         row.code,
         row.title,
         row.developmentName,
+        row.floorLabel,
+        row.unitCode,
         label(row.type),
         row.listingType && label(row.listingType),
         label(row.status),
+        row.unitStatus && unitStatusLabel(row.unitStatus),
         row.city,
         row.province,
-        row.unitPrice,
+        csvMoney(row.unitPrice),
         row.currency,
-        row.floorLabel,
-        row.unitCode,
-        row.unitStatus && unitStatusLabel(row.unitStatus),
       ]),
       ...limitNote(rows.length, PROPERTY_EXPORT_LIMIT),
     ],

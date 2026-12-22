@@ -4,7 +4,7 @@ import {
   paymentMethodLabels,
 } from "@/features/billing/schemas/billing.schema";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -29,31 +29,32 @@ export async function GET(request: Request) {
     type: params.get("type") || undefined,
   });
 
+  // Newest payment first, as the payments page lists them.
   return csvResponse(
     [
       [
-        "Date paid",
-        "Opportunity",
         "Contact",
-        "Assigned to",
+        "Opportunity",
         "Unit or parking",
         "Type",
         "Method",
+        "Assigned to",
+        "Date paid",
         "Invoice no.",
         "Amount",
       ],
       ...data.rows.map((row) => [
-        row.paidOn,
-        row.dealCode,
         row.firstName
           ? formatContactName({ firstName: row.firstName, lastName: row.lastName ?? "" })
           : null,
-        [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" "),
+        row.dealCode,
         row.unitLabel,
         paymentClassificationLabels[
           row.classification as keyof typeof paymentClassificationLabels
         ] ?? row.classification,
         paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ?? row.method,
+        [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" "),
+        csvDate(row.paidOn),
         row.referenceNo,
         csvMoney(row.amount),
       ]),
