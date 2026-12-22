@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The billing export's monthly downpayment columns are headed DP 1, DP 2, DP 3 …
+
 ## [0.64.0] - 2026-12-22
 
 ### Added
