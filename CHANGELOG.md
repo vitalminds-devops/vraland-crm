@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A contact's Overview reads like the bill: opportunities and details on the left, the Overview facts in a slim right column; the details panel matches the other panels, and units no longer repeat the development.
 - A contact's Overview tab now holds their details too; the separate Details tab is gone.
 
+### Fixed
+- Record payment fills Monthly with the line's monthly payment from its schedule (MCC included), not only the quoted amount.
+- The CTS picker no longer writes "Parking · Parking …" for a line already named Parking.
+
 ## [0.62.4] - 2026-12-22
 
 ### Changed

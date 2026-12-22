@@ -386,7 +386,7 @@ export async function getDealCtsHeader(id: string) {
         ? line.unitLabel
         : line.slotCode
           ? `Parking · Slot ${line.slotCode}`
-          : /^Parking/.test(line.unitLabel)
+          : /^Parking\b/.test(line.unitLabel)
             ? line.unitLabel
             : `Parking · ${line.unitLabel}`;
       return { id: line.id, label, parking };

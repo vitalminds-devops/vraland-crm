@@ -157,7 +157,11 @@ export function payableSections(bill: DealBill, sections: BillFigures["sections"
         balance: String(owed),
         suggested: paymentSuggestions({
           reservationFee: section.reservationFee,
-          monthlyAmortization: section.monthlyAmortization,
+          // The line's own schedule decides a month's payment (MCC included); the quote is a
+          // fallback for a line with no monthly rows yet.
+          monthlyAmortization:
+            section.schedule.find((row) => /^Month /.test(row.label))?.amount ??
+            section.monthlyAmortization,
           balance: owed,
           payments: bill.payments.filter((payment) => payment.billItemId === section.id),
         }),
