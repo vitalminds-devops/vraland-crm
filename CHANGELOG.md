@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - When a form can't be saved, it scrolls to the first field to fix, outlines each one in red with its message, and says how many to check.
 - Errors the server finds on contacts, properties, developments, marketing, tasks and account forms show on their fields, and the form moves to the first one.
 
+### Fixed
+- Exports open cleanly in Excel: "·", "–" and "₱" no longer show as "Â·" and similar symbols.
+
 ## [0.62.5] - 2026-12-22
 
 ### Changed

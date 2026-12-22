@@ -4,8 +4,18 @@ export type CsvCell = string | number | null | undefined;
 
 /** A CSV download; cells are formula-guarded so a spreadsheet never runs them. */
 export function csvResponse(rows: CsvCell[][], filename: string) {
-  const body = rows.map((row) => row.map((cell) => csvCell(cell ?? "")).join(",")).join("\n");
-  return new Response(body, {
+  return csvTextResponse(
+    rows.map((row) => row.map((cell) => csvCell(cell ?? "")).join(",")).join("\n"),
+    filename,
+  );
+}
+
+/**
+ * A CSV file already written out. It starts with a byte-order mark so Excel reads it as UTF-8:
+ * without one, "·", "–" and "₱" open as "Â·", "â€“" and "â‚±".
+ */
+export function csvTextResponse(body: string, filename: string) {
+  return new Response(`﻿${body}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,

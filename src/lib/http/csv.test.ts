@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { csvMoney, limitNote } from "./csv";
+import { csvMoney, csvTextResponse, limitNote } from "./csv";
 import { csvCell } from "@/features/contacts/lib/contact-csv";
 
 it("adds a note only when the export reached its cap", () => {
@@ -14,4 +14,9 @@ it("writes money with thousands commas and two decimals, negatives left as numbe
   expect(csvMoney(403166.666)).toBe("403,166.67");
   expect(csvMoney(null)).toBeNull();
   expect(csvCell(csvMoney(-1234.5)!)).toBe('"-1,234.50"');
+});
+
+it("starts every export with a byte-order mark, so Excel reads · and ₱ correctly", async () => {
+  const text = await csvTextResponse("Unit 1A · Tower 1", "x.csv").arrayBuffer();
+  expect([...new Uint8Array(text).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
 });
