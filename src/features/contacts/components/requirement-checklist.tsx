@@ -53,6 +53,7 @@ export function RequirementChecklist({
   canManage,
   archived = [],
   lineRows = [],
+  children,
 }: {
   contactId: string;
   requirements: RequirementRow[];
@@ -60,6 +61,8 @@ export function RequirementChecklist({
   archived?: { id: string; label: string }[];
   /** Contracts to sell, one per bill line, each with its own upload; they replace the contact's one. */
   lineRows?: { id: string; label: string; documentId: string | null; action: ReactNode }[];
+  /** More sections after the contracts to sell, such as the contact's ARs. */
+  children?: ReactNode;
 }) {
   const requirements = lineRows.length
     ? tracked.filter((requirement) => requirement.documentType !== signedCtsType)
@@ -165,23 +168,26 @@ export function RequirementChecklist({
                   </>
                 }
                 action={
-                  <span className="flex shrink-0 items-center gap-1">
+                  // Fixed slots, as the bill's rows: View and Upload/Replace line up down the list.
+                  <span className="flex shrink-0 items-center gap-2">
                     {requirement.documentId &&
-                      previewableTypes.has(requirement.documentMimeType ?? "") && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1.5 px-2.5 text-xs"
-                          onClick={() => setPreview(requirement)}
-                        >
-                          <Eye aria-hidden="true" className="size-3.5" /> Preview
-                        </Button>
-                      )}
+                    previewableTypes.has(requirement.documentMimeType ?? "") ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        className="h-8 w-20 gap-1.5 px-2.5 text-[12.5px]"
+                        onClick={() => setPreview(requirement)}
+                      >
+                        <Eye aria-hidden="true" className="size-3.5" /> View
+                      </Button>
+                    ) : (
+                      <span aria-hidden="true" className="w-20" />
+                    )}
                     {canManage && (
                       <>
                         <label
-                          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted ${pending ? "pointer-events-none opacity-60" : ""}`}
+                          className={`inline-flex h-8 w-24 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[12.5px] font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted ${pending ? "pointer-events-none opacity-60" : ""}`}
                         >
                           <Upload aria-hidden="true" className="size-3.5" />
                           {requirement.documentId ? "Replace" : "Upload"}
@@ -257,6 +263,7 @@ export function RequirementChecklist({
         </ChecklistSection>
       )}
 
+      {children}
       {canManage && archived.length > 0 && (
         <details className="border-t border-border/40 px-4 py-3 text-[13px]">
           <summary className="cursor-pointer text-[12px] text-muted-foreground">

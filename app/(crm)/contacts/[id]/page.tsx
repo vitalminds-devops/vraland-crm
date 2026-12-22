@@ -1,4 +1,6 @@
-import { Edit3, FileText } from "lucide-react";
+import { Edit3, FileCheck2 } from "lucide-react";
+import Link from "next/link";
+import { ChecklistRow, ChecklistSection } from "@/components/common/checklist";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
 import { LinkTabs } from "@/components/common/link-tabs";
@@ -6,8 +8,8 @@ import { Panel } from "@/components/ui/panel";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
-import { InfoCard, formatContactName } from "@/features/contacts";
-import { RequirementsPreview } from "@/features/billing/components/requirements-preview";
+import { InfoCard, RequirementChecklist, formatContactName } from "@/features/contacts";
+import { SignedCtsUpload } from "@/features/billing/components/signed-cts-upload";
 import { getContactCtsLines } from "@/features/billing/queries/signed-cts.queries";
 import { canManageBilling } from "@/lib/permissions/policy";
 import { ContactNotesPanel } from "@/features/contacts/components/contact-notes-panel";
@@ -22,7 +24,10 @@ import { contactTabHref, contactTabs, parseContactTab } from "@/features/contact
 import { label } from "@/features/properties/lib/helpers";
 import { getContact } from "@/features/contacts/queries/contact.queries";
 import { listContactOpportunities } from "@/features/contacts/queries/contact-opportunities.queries";
-import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
+import {
+  listArchivedContactRequirements,
+  listContactRequirements,
+} from "@/features/contacts/queries/requirement.queries";
 import { listReceipts } from "@/features/receipts/queries/receipt.queries";
 import { listPaymentReceipts } from "@/features/receipts/queries/payment-receipt.queries";
 import { receiptNumber } from "@/features/receipts/lib/receipt";
@@ -44,7 +49,9 @@ export default async function ContactDetailPage({
   if (!data) notFound();
   const canViewRequirements = context.permissions.has("requirements.view");
   const canViewReceipts = context.permissions.has("billing.view");
-  const [requirements, waitingReceipts, paymentReceipts, opportunities, ctsLines] =
+  const canViewDocuments = context.permissions.has("documents.view");
+  const documentsTab = tab === "documents";
+  const [requirements, waitingReceipts, paymentReceipts, opportunities, ctsLines, archived] =
     await Promise.all([
       canViewRequirements ? listContactRequirements(id) : [],
       canViewReceipts ? listReceipts({ contactId: id }) : [],
@@ -52,7 +59,8 @@ export default async function ContactDetailPage({
       // Only the Overview tab lists them.
       tab === "overview" ? listContactOpportunities(id) : [],
       // Contracts to sell per bill line, only where the Documents tab shows them.
-      tab === "documents" ? getContactCtsLines(id) : [],
+      documentsTab ? getContactCtsLines(id) : [],
+      documentsTab && canViewRequirements ? listArchivedContactRequirements(id) : [],
     ]);
   // Each payment's AR, then any AR typed in before that still waits (voided from its page).
   const receipts = [
@@ -133,31 +141,56 @@ export default async function ContactDetailPage({
               emptyMessage="No preferences yet."
             />
           )}
-          {tab === "documents" &&
+          {/* Documents are managed right here: upload, preview, add, archive and restore. */}
+          {documentsTab &&
             (canViewRequirements || receipts.length > 0 ? (
-              // The bill's own Documents panel: one design for both pages.
-              <RequirementsPreview
-                dealId=""
+              <RequirementChecklist
+                contactId={id}
                 requirements={canViewRequirements ? requirements : []}
-                ctsLines={ctsLines}
-                receipts={receipts}
-                canUpload={canManageBilling(context)}
-                canUploadDocuments={context.permissions.has("requirements.manage")}
-                canView={context.permissions.has("documents.view")}
-                actions={
-                  canViewRequirements && (
-                    <ButtonLink
-                      href={`/contacts/${id}/documents`}
-                      variant="secondary"
-                      size="sm"
-                      className="gap-1.5"
-                    >
-                      <FileText aria-hidden="true" className="size-4" />
-                      Manage documents
-                    </ButtonLink>
-                  )
-                }
-              />
+                archived={archived}
+                canManage={context.permissions.has("requirements.manage")}
+                lineRows={ctsLines.map((line) => ({
+                  id: line.id,
+                  label: `Contract to sell · ${line.label}`,
+                  documentId: line.documentId,
+                  action: (
+                    <SignedCtsUpload
+                      dealId={line.dealId}
+                      billItemId={line.id}
+                      documentId={canViewDocuments ? line.documentId : null}
+                      canUpload={canManageBilling(context)}
+                    />
+                  ),
+                }))}
+              >
+                {receipts.length > 0 && (
+                  <ChecklistSection title="Acknowledgement receipts">
+                    <ul>
+                      {receipts.map((receipt) => (
+                        <ChecklistRow
+                          key={receipt.id}
+                          label={receipt.label}
+                          done
+                          icon={
+                            <FileCheck2
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-muted-foreground"
+                            />
+                          }
+                          action={
+                            <Link
+                              href={receipt.href}
+                              className="text-[12.5px] font-medium text-primary hover:underline"
+                            >
+                              View
+                            </Link>
+                          }
+                        />
+                      ))}
+                    </ul>
+                  </ChecklistSection>
+                )}
+              </RequirementChecklist>
             ) : (
               <Panel title="Documents">
                 <p className="text-center text-[13px] text-muted-foreground">No documents.</p>

@@ -44,7 +44,7 @@ it.each([true, false])(
     const html = renderToStaticMarkup(
       createElement(ContactRow, { contact, canViewDocuments, canEdit: true }),
     );
-    expect(html.includes('href="/contacts/client/documents"')).toBe(canViewDocuments);
+    expect(html.includes('href="/contacts/client?tab=documents"')).toBe(canViewDocuments);
     expect(html).toContain("View contact");
     expect(html).toContain("Edit contact");
     expect(html).not.toContain("Email contact");
@@ -186,8 +186,8 @@ it.each([true, false])(
       }),
     );
     expect(html.includes('href="/deals/deal-1?opportunityDraft=deal-1"')).toBe(allowed);
-  // It takes Open's place, so a lead row still has one action.
-  expect(html.includes(">Open<")).toBe(!allowed);
+    // It takes Open's place, so a lead row still has one action.
+    expect(html.includes(">Open<")).toBe(!allowed);
     const opportunity = renderToStaticMarkup(
       createElement(ContactRow, {
         contact: {

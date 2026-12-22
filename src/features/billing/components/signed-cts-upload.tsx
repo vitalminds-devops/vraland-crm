@@ -3,7 +3,7 @@
 import { FileSignature, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { notify, notifyLoading } from "@/components/ui/toast";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
 import { uploadRequirementDocument } from "@/features/contacts/actions/requirement.actions";
@@ -47,13 +47,17 @@ export function SignedCtsUpload({
           href={`/api/documents/${documentId}/download?inline=1`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex w-12 items-center gap-1 text-xs font-medium text-primary hover:underline"
+          className={buttonVariants({
+            variant: "secondary",
+            size: "sm",
+            className: "h-8 w-20 gap-1.5 px-2.5 text-[12.5px]",
+          })}
         >
           <FileSignature aria-hidden="true" className="size-3.5" />
           View
         </a>
       ) : (
-        <span aria-hidden="true" className="w-12" />
+        <span aria-hidden="true" className="w-20" />
       )}
       {canUpload && (
         <>

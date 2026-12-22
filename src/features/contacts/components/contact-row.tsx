@@ -241,7 +241,7 @@ export function ContactRow({
                 {
                   label: "Documents",
                   icon: <FileText />,
-                  href: `/contacts/${contact.id}/documents`,
+                  href: `/contacts/${contact.id}?tab=documents`,
                   asChild: true,
                 },
               ]
