@@ -92,7 +92,7 @@ export function FormField({
   children: ReactNode;
 }) {
   return (
-    <label className="block">
+    <label className="block" data-invalid={error ? "" : undefined}>
       <div className="mb-1.5 flex flex-wrap items-baseline gap-x-1 text-[14px]">
         <span className="shrink-0 font-medium text-[var(--text)]">{label}</span>
         {required && <span className="text-[var(--danger)]">*</span>}
@@ -101,7 +101,11 @@ export function FormField({
       {children}
       {/* Desktop keeps room for an error so the layout doesn't jump; phones save the space. */}
       <div className="sm:min-h-[16px]">
-        {error && <span className="mt-1 block text-[12px] text-[var(--danger)]">{error}</span>}
+        {error && (
+          <span role="alert" className="mt-1 block text-[13px] text-red-600 dark:text-red-400">
+            {error}
+          </span>
+        )}
       </div>
     </label>
   );

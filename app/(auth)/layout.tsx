@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import Image from "next/image";
 
+import { FormErrorGuide } from "@/components/common/form-error-guide";
 import { ToastProvider } from "@/components/ui/toast";
 
 /** Our developments, shown in turn on the sign-in page (fade timing lives in globals.css). */
@@ -107,6 +108,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </main>
       {/* Outside the grid: Sonner renders a <section> that would become a third grid cell. The CRM shell mounts its own. */}
       <ToastProvider />
+      <FormErrorGuide />
     </>
   );
 }

@@ -312,3 +312,17 @@ textarea {
     opacity: 1;
   }
 }
+
+/* "Show me what's wrong": every invalid field gets the same red edge (see form-error-guide). */
+:is(input, select, textarea, button)[aria-invalid="true"],
+[data-invalid]
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  border-color: var(--color-red-600);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-red-500) 30%, transparent);
+}
+.dark :is(input, select, textarea, button)[aria-invalid="true"],
+.dark
+  [data-invalid]
+  :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  border-color: var(--color-red-400);
+}

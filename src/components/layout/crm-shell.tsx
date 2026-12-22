@@ -34,6 +34,7 @@ import {
 } from "react";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Button } from "@/components/ui/button";
+import { FormErrorGuide } from "@/components/common/form-error-guide";
 import { ToastProvider } from "@/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils/cn";
@@ -518,6 +519,7 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
         </nav>
       </div>
       <ToastProvider theme={dark ? "dark" : "light"} />
+      <FormErrorGuide />
     </div>
   );
 }
