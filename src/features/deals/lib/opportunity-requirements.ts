@@ -54,6 +54,8 @@ export async function missingOpportunityDetails(
       currentProvince: contacts.currentProvince,
       currentCity: contacts.currentCity,
       currentBarangay: contacts.currentBarangay,
+      // Abroad there is no barangay; without the country every address reads as Philippine.
+      currentCountry: contacts.currentCountry,
       budgetMin: contacts.budgetMin,
       budgetMax: contacts.budgetMax,
     })

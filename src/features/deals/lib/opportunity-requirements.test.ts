@@ -55,6 +55,16 @@ it("rejects a direct stage change that bypasses the Address step", async () => {
     await missingOpportunityDetails(transaction("123-456-789", { currentCity: null }), "deal"),
   ).toBe("Add the address first.");
 });
+it("accepts an address abroad without a barangay, and still asks a Philippine one for it", async () => {
+  const abroad = { currentCountry: "Australia", currentBarangay: null };
+  expect(await missingOpportunityDetails(transaction("123-456-789", abroad), "deal")).toBeNull();
+  expect(
+    await missingOpportunityDetails(
+      transaction("123-456-789", { currentCountry: "Philippines", currentBarangay: null }),
+      "deal",
+    ),
+  ).toBe("Add the address first.");
+});
 it("rejects a direct stage change that bypasses property interest", async () => {
   expect(
     await missingOpportunityDetails(transaction("123-456-789", { budgetMax: null }), "deal"),
