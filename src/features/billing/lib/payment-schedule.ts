@@ -181,9 +181,11 @@ export function withUnitBalanceDate(
 export function scheduleBalances(
   rows: readonly Pick<ScheduleRow, "label" | "amount">[],
   paid: string | number,
-): { reservation: number; downpayment: number; balance: number } {
+): { reservation: number; downpayment: number; balance: number; months: number[] } {
   let left = toCents(paid) ?? 0;
   const owed = { reservation: 0, downpayment: 0, balance: 0 };
+  // What is left on each monthly payment, in schedule order (Month 1 first).
+  const months: number[] = [];
   for (const row of rows) {
     const due = toCents(row.amount) ?? 0;
     const covered = Math.min(left, due);
@@ -195,10 +197,12 @@ export function scheduleBalances(
           ? "balance"
           : "downpayment";
     owed[part] += due - covered;
+    if (part === "downpayment") months.push((due - covered) / 100);
   }
   return {
     reservation: owed.reservation / 100,
     downpayment: owed.downpayment / 100,
     balance: owed.balance / 100,
+    months,
   };
 }

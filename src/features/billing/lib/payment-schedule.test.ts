@@ -254,12 +254,20 @@ describe("scheduleBalances", () => {
       reservation: 15000,
       downpayment: 20000,
       balance: 100000,
+      months: [10000, 10000],
     });
     expect(scheduleBalances(rows, 20000)).toEqual({
       reservation: 0,
       downpayment: 15000,
       balance: 100000,
+      // 20,000 pays the 15,000 reservation, then 5,000 of Month 1.
+      months: [5000, 10000],
     });
-    expect(scheduleBalances(rows, 135000)).toEqual({ reservation: 0, downpayment: 0, balance: 0 });
+    expect(scheduleBalances(rows, 135000)).toEqual({
+      reservation: 0,
+      downpayment: 0,
+      balance: 0,
+      months: [0, 0],
+    });
   });
 });

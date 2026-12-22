@@ -23,20 +23,22 @@ const EXPORT_LIMIT = 10_000;
 // query would be faster if exports ever reach thousands of bills.
 const AT_ONCE = 8;
 
-type Owed = { reservation: number; downpayment: number; balance: number };
+type Owed = { reservation: number; downpayment: number; balance: number; months: number[] };
 const money = (value: number) => csvMoney(value);
 // Columns read left to right: who and what, where it stands, the money, then what is owed and
-// what it is for. Total balance leads the owed columns; its three parts follow it.
-const moneyHeadings = [
+// what it is for. Total balance leads the owed columns; its parts follow, the downpayment spread
+// over one column per month, as many as the longest schedule in the file.
+const moneyHeadings = (months: number) => [
   "Total",
   "Paid",
   "Paid (%)",
   "Total balance",
   "Reservation balance",
   "Downpayment balance",
+  ...Array.from({ length: months }, (_, index) => `Month ${index + 1}`),
   "Balance due",
 ];
-const moneyCells = (total: number, paid: number, owed: Owed | null) => [
+const moneyCells = (total: number, paid: number, owed: Owed | null, months: number) => [
   money(total),
   money(paid),
   total > 0 ? `${Math.round((paid / total) * 100)}%` : null,
@@ -44,6 +46,10 @@ const moneyCells = (total: number, paid: number, owed: Owed | null) => [
   money(owed ? owed.reservation + owed.downpayment + owed.balance : Math.max(0, total - paid)),
   owed ? money(owed.reservation) : null,
   owed ? money(owed.downpayment) : null,
+  // Each month still owed; blank past the end of a shorter schedule.
+  ...Array.from({ length: months }, (_, index) =>
+    owed && index < owed.months.length ? money(owed.months[index]) : null,
+  ),
   owed ? money(owed.balance) : null,
 ];
 
@@ -110,6 +116,14 @@ export async function GET(request: Request) {
     paid <= 0 ? "Billed · unpaid" : paid >= total ? "Fully paid" : "Partially paid";
 
   if (kind) {
+    const lines = byContact(bills.map((bill) => ({ ...rowOf.get(bill.dealId)!, bill }))).flatMap(
+      ({ bill, ...row }) =>
+        linesOf(bill)
+          .filter((line) => line.kind === kind)
+          .map((line) => ({ row, line })),
+    );
+    // As many month columns as the longest schedule here.
+    const months = Math.max(0, ...lines.map(({ line }) => line.owed.months.length));
     return csvResponse(
       [
         [
@@ -119,27 +133,21 @@ export async function GET(request: Request) {
           "Stage",
           "Status",
           "Assigned to",
-          ...moneyHeadings,
+          ...moneyHeadings(months),
         ],
-        ...byContact(bills.map((bill) => ({ ...rowOf.get(bill.dealId)!, bill }))).flatMap(
-          ({ bill, ...row }) => {
-            return linesOf(bill)
-              .filter((line) => line.kind === kind)
-              .map((line): CsvCell[] => {
-                const total = Number(line.section.total);
-                const paid = Number(line.section.paid);
-                return [
-                  row.dealCode,
-                  contactOf(row),
-                  line.section.label,
-                  row.stageName,
-                  lineStatus(total, paid),
-                  teamLeadOf(row),
-                  ...moneyCells(total, paid, line.owed),
-                ];
-              });
-          },
-        ),
+        ...lines.map(({ row, line }): CsvCell[] => {
+          const total = Number(line.section.total);
+          const paid = Number(line.section.paid);
+          return [
+            row.dealCode,
+            contactOf(row),
+            line.section.label,
+            row.stageName,
+            lineStatus(total, paid),
+            teamLeadOf(row),
+            ...moneyCells(total, paid, line.owed, months),
+          ];
+        }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
       `vra-billing-${kind.replace("_", "-")}-${manilaDate()}.csv`,
@@ -154,11 +162,17 @@ export async function GET(request: Request) {
           reservation: sum.reservation + line.owed.reservation,
           downpayment: sum.downpayment + line.owed.downpayment,
           balance: sum.balance + line.owed.balance,
+          // Month 1 of every line together, then Month 2, and so on.
+          months: Array.from(
+            { length: Math.max(sum.months.length, line.owed.months.length) },
+            (_, index) => (sum.months[index] ?? 0) + (line.owed.months[index] ?? 0),
+          ),
         }),
-        { reservation: 0, downpayment: 0, balance: 0 },
+        { reservation: 0, downpayment: 0, balance: 0, months: [] },
       ),
     ]),
   );
+  const months = Math.max(0, ...[...owedOf.values()].map((owed) => owed.months.length));
   return csvResponse(
     [
       [
@@ -168,7 +182,7 @@ export async function GET(request: Request) {
         "Stage",
         "Status",
         "Assigned to",
-        ...moneyHeadings,
+        ...moneyHeadings(months),
       ],
       ...byContact(data.rows).map((row): CsvCell[] => {
         const owed = owedOf.get(row.dealId);
@@ -182,8 +196,13 @@ export async function GET(request: Request) {
           teamLeadOf(row),
           // Not billed yet: no money to show.
           ...(row.total === null
-            ? moneyHeadings.map(() => null)
-            : moneyCells(Number(row.total), Number(row.paid), sectioned && owed ? owed : null)),
+            ? moneyHeadings(months).map(() => null)
+            : moneyCells(
+                Number(row.total),
+                Number(row.paid),
+                sectioned && owed ? owed : null,
+                months,
+              )),
         ];
       }),
       ...limitNote(data.rows.length, EXPORT_LIMIT),

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Billing exports spread the downpayment over Month 1, Month 2, … columns (as many as the longest schedule), each showing what is still owed that month; shorter schedules leave the extra months blank.
 - Property interest reads in two parts: Looking for (property type, budget) and Buying capacity (employment, annual income, financing), with missing ones as + chips.
 - View on ARs and transaction slips is a button like the documents' View.
 - A contact's Notes are a board of coloured sticky notes, each with who wrote it and when; pinned notes show a pin, and the Notes tab counts the note added with the contact.
