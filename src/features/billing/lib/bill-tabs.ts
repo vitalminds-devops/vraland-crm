@@ -7,6 +7,7 @@ export const billTabs = [
   { id: "schedule", label: "Schedule" },
   { id: "payments", label: "Payments" },
   { id: "documents", label: "Documents" },
+  { id: "history", label: "History" },
 ] as const;
 export type BillTab = (typeof billTabs)[number]["id"];
 

@@ -28,6 +28,19 @@ vi.mock("@/features/contacts/queries/requirement.queries", () => ({
     { id: "r3", documentType: "contract_to_sell", label: "Contract to sell", documentId: null },
   ],
 }));
+vi.mock("@/features/billing/queries/bill-history.queries", () => ({
+  listBillHistory: async () => [
+    {
+      id: 1,
+      action: "update",
+      what: "Bill",
+      name: null,
+      changed: ["Reservation discount"],
+      at: new Date("2026-12-20T02:00:00Z"),
+      by: "Ana Santos",
+    },
+  ],
+}));
 vi.mock("@/features/billing/queries/signed-cts.queries", () => ({
   getSignedCtsLines: async () => [{ id: "line-2A", label: "2BR – 2A", documentId: null }],
 }));
@@ -362,4 +375,12 @@ it("counts the bill's units and parking in Details, with the address on two line
   expect(html).toContain("Liboron</span>");
   expect(html).toContain(">Slot P30 · Tower 1<");
   expect(html).toContain("Catigbian, Bohol, 6343</span>");
+});
+
+it("shows the History tab: what changed and who did it", async () => {
+  fixture.saved = true;
+  const html = (await render("history")).replace(/<[^>]+>/g, " ");
+  expect(html).toContain("History");
+  expect(html).toContain("Ana Santos");
+  expect(html).toContain("Reservation discount");
 });

@@ -7,6 +7,7 @@ import { Panel } from "@/components/ui/panel";
 import { BillDetailsCard } from "@/features/billing/components/bill-details-card";
 import { BillDocumentsMenu } from "@/features/billing/components/bill-documents-menu";
 import { BillOverview } from "@/features/billing/components/bill-overview";
+import { BillHistoryPanel } from "@/features/billing/components/bill-history-panel";
 import { BillItemsPanel, QuotedTermsPanel } from "@/features/billing/components/bill-items-panel";
 import { BillPaymentsPanel } from "@/features/billing/components/bill-payments-panel";
 import { BillStatement } from "@/features/billing/components/bill-statement";
@@ -21,6 +22,7 @@ import { billStatusBadge, billStatusText, calendarDate } from "@/features/billin
 import { paymentClassificationLabels } from "@/features/billing/schemas/billing.schema";
 import { paymentSuggestions } from "@/features/billing/lib/payment-suggestions";
 import { getDealBilling } from "@/features/billing/queries/billing.queries";
+import { listBillHistory } from "@/features/billing/queries/bill-history.queries";
 import { getSignedCtsLines } from "@/features/billing/queries/signed-cts.queries";
 import { listContactRequirements } from "@/features/contacts/queries/requirement.queries";
 import { ChangeUnitsButton } from "@/features/deals/components/opportunity-units";
@@ -45,12 +47,14 @@ export default async function DealBillingPage({
   const showsDocuments = tab === "documents";
   const bill = await getDealBilling(dealId);
   if (!bill) notFound();
-  const [cts, ctsLines, requirements] = await Promise.all([
+  const [cts, ctsLines, requirements, history] = await Promise.all([
     bill.payments.length && hasPermission(context, "deals.view") ? getDealCtsHeader(dealId) : null,
     showsDocuments ? getSignedCtsLines(dealId) : [],
     showsDocuments && bill.contactId && hasPermission(context, "requirements.view")
       ? listContactRequirements(bill.contactId)
       : [],
+    // Only the History tab reads the audit trail.
+    tab === "history" ? listBillHistory({ dealId, billId: bill.billId }) : [],
   ]);
 
   const figures = billFigures(bill);
@@ -253,6 +257,7 @@ export default async function DealBillingPage({
                   </p>
                 </Panel>
               ))}
+            {tab === "history" && <BillHistoryPanel entries={history} />}
           </div>
           <div className="min-w-0 space-y-3">
             <BillDetailsCard figures={figures} />
