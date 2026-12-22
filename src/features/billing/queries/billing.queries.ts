@@ -483,6 +483,10 @@ export async function listBilling(input: {
       .select({
         unbilled: sql<number>`count(*) filter (where ${bills.id} is null)::int`,
         billed: sql<number>`count(${bills.id})::int`,
+        // Billed opportunities no longer selling (lost or cancelled), shown apart.
+        billedInactive: sql<number>`(count(${bills.id}) filter (where ${deals.status} in ('lost', 'cancelled')))::int`,
+        // The units, House improvements and parking slots on those bills.
+        billedLines: sql<number>`coalesce(sum((select count(*) from "bill_items" where "bill_items"."bill_id" = ${bills.id})), 0)::int`,
         billedAmount: sql<string>`coalesce(sum(${total}), 0)`,
         collected: sql<string>`coalesce(sum(${paid}) filter (where ${bills.id} is not null), 0)`,
       })
@@ -507,6 +511,8 @@ export async function listBilling(input: {
     summary: summary ?? {
       unbilled: 0,
       billed: 0,
+      billedInactive: 0,
+      billedLines: 0,
       billedAmount: "0",
       collected: "0",
     },

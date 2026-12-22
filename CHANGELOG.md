@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Billing's Billed card says what it covers: active opportunities, their units and parking, and lost or cancelled ones apart, so it matches the pipeline.
+
 ## [0.62.2] - 2026-12-21
 
 ### Changed

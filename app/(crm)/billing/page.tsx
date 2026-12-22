@@ -16,6 +16,18 @@ import { requirePagePermission } from "@/lib/permissions/authorization";
 
 const PAGE_SIZE = 25;
 
+/** "45 opportunities · 98 units & parking · 1 cancelled": what the Billed amount covers. */
+function billedDetail(summary: { billed: number; billedInactive: number; billedLines: number }) {
+  const active = summary.billed - summary.billedInactive;
+  return [
+    `${active.toLocaleString()} ${active === 1 ? "opportunity" : "opportunities"}`,
+    `${summary.billedLines.toLocaleString()} units & parking`,
+    summary.billedInactive > 0 && `${summary.billedInactive.toLocaleString()} lost or cancelled`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export default async function BillingPage({
   searchParams,
 }: {
@@ -78,7 +90,7 @@ export default async function BillingPage({
           <StatCard
             label="Billed"
             value={peso(data.summary.billedAmount)}
-            detail={`${data.summary.billed.toLocaleString()} ${data.summary.billed === 1 ? "bill" : "bills"} issued.`}
+            detail={billedDetail(data.summary)}
             icon={ReceiptText}
           />
           <StatCard

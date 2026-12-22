@@ -29,7 +29,14 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
     total: 4,
     counts: { all: 10, unbilled: 1, unpaid: 2, partial: 3, paid: 4 },
     canManage: fixture.canManage,
-    summary: { unbilled: 1, billed: 3, billedAmount: "3000", collected: "1400" },
+    summary: {
+      unbilled: 1,
+      billed: 3,
+      billedInactive: 1,
+      billedLines: 5,
+      billedAmount: "3000",
+      collected: "1400",
+    },
   }),
 }));
 vi.mock("@/components/common/page-header", () => ({ PageHeader: () => null }));
@@ -97,4 +104,8 @@ it("shows status counts without the redundant card header", async () => {
   }
   expect(html).not.toContain("Clients &amp; bills");
   expect(html).not.toContain("Unbilled and unpaid opportunities appear first.");
+});
+
+it("says what Billed covers: active opportunities, their lines, and lost or cancelled apart", async () => {
+  expect(await render()).toContain("2 opportunities · 5 units &amp; parking · 1 lost or cancelled");
 });
