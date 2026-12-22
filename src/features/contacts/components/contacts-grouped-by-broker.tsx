@@ -4,7 +4,6 @@ import { PipelineStageBadge } from "./pipeline-stage-badge";
 import { ChevronRight, Eye } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { getInitials, formatContactName } from "../lib/helpers";
 
 type Contact = {
@@ -67,10 +66,9 @@ export function ContactsGroupedByBroker({ contacts }: ContactsGroupedByBrokerPro
     {} as Record<string, BrokerGroup>,
   );
 
-  const [sort, setSort] = useState<"count" | "name">("count");
+  // Most contacts first, then by name.
   const groups = Object.values(grouped).sort(
-    (a, b) =>
-      (sort === "count" ? b.count - a.count : 0) || a.brokerName.localeCompare(b.brokerName),
+    (a, b) => b.count - a.count || a.brokerName.localeCompare(b.brokerName),
   );
   // Bars are measured against the busiest team lead.
   const most = Math.max(1, ...groups.map((group) => group.count));
@@ -87,26 +85,9 @@ export function ContactsGroupedByBroker({ contacts }: ContactsGroupedByBrokerPro
 
   return (
     <section className="overflow-hidden rounded-xl border border-border/60 bg-card">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <h2 className="text-[14px] font-semibold">
-          Team leads{" "}
-          <span className="ml-1 font-normal text-muted-foreground tabular-nums">
-            {groups.length}
-          </span>
-        </h2>
-        <NativeSelect
-          aria-label="Sort team leads"
-          value={sort}
-          onChange={(event) => setSort(event.target.value as "count" | "name")}
-          className="h-9 w-auto text-[13px]"
-        >
-          <NativeSelectOption value="count">Most contacts</NativeSelectOption>
-          <NativeSelectOption value="name">Name</NativeSelectOption>
-        </NativeSelect>
-      </header>
       <div
         aria-hidden="true"
-        className="flex justify-between border-y border-border/60 px-4 py-2 text-[12.5px] text-muted-foreground"
+        className="flex justify-between border-b border-border/60 px-4 py-2 text-[12.5px] text-muted-foreground"
       >
         <span>Team lead</span>
         <span className="pr-8">Contacts</span>
