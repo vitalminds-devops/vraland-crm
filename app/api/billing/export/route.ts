@@ -25,8 +25,12 @@ const AT_ONCE = 8;
 
 type Owed = { reservation: number; downpayment: number; balance: number };
 const money = (value: number) => value.toFixed(2);
-// Short headings: every amount here is what is still owed, in pesos.
-const owedHeadings = ["Reservation", "Downpayment", "Balance due", "Total due"];
+const owedHeadings = [
+  "Reservation balance (PHP)",
+  "Downpayment balance (PHP)",
+  "Balance due (PHP)",
+  "Total balance (PHP)",
+];
 const owedCells = (owed: Owed) => [
   money(owed.reservation),
   money(owed.downpayment),
