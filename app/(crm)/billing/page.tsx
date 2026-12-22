@@ -1,10 +1,11 @@
-import { CircleDollarSign, Download, FileClock, ReceiptText, Wallet } from "lucide-react";
+import { CircleDollarSign, FileClock, ReceiptText, Wallet } from "lucide-react";
 import { FilterChips } from "@/components/common/filter-chips";
 import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
+import { BillingExportMenu } from "@/features/billing/components/billing-export-menu";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard, StatStrip } from "@/components/common/stat-card";
-import { ButtonLink, buttonVariants } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { billStatusBadge, peso } from "@/features/billing/lib/format";
 import {
   billStatuses,
@@ -66,13 +67,9 @@ export default async function BillingPage({
             : "Bills for your leads"
         }
         actions={
-          <a
-            href={`/api/billing/export?${new URLSearchParams({ ...(q.search ? { search: q.search } : {}), ...(status ? { status } : {}) }).toString()}`}
-            className={buttonVariants({ variant: "secondary" })}
-          >
-            <Download aria-hidden="true" className="mr-2 h-4 w-4" />
-            Export
-          </a>
+          <BillingExportMenu
+            query={{ ...(q.search ? { search: q.search } : {}), ...(status ? { status } : {}) }}
+          />
         }
       />
 

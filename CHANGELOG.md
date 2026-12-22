@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Billing's Export can download every bill, or only units, House improvement or parking, one row per line with its total, paid and balance.
+
 ### Changed
 - Sign out and the light/dark switch moved from the top bar into the profile menu at the bottom of the sidebar, with Account settings.
 - On every detail page Back sits at the left, apart from the actions on the right, and the opportunity's ⋯ is the same bordered button as the bill's.
