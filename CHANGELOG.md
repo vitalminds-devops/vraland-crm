@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-22
+
 ### Added
 - The bill has a History tab: every change to the bill, its schedule, payments, files and units, newest first, with who made it and what it touched.
 
