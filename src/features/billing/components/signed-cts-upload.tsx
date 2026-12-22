@@ -40,17 +40,20 @@ export function SignedCtsUpload({
   };
 
   return (
-    <div className="flex items-center gap-2">
-      {documentId && (
+    // Fixed slots, so View and Upload/Replace line up down a list whether a file is there or not.
+    <div className="flex shrink-0 items-center justify-end gap-2">
+      {documentId ? (
         <a
           href={`/api/documents/${documentId}/download?inline=1`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          className="inline-flex w-12 items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           <FileSignature aria-hidden="true" className="size-3.5" />
           View
         </a>
+      ) : (
+        <span aria-hidden="true" className="w-12" />
       )}
       {canUpload && (
         <>
@@ -99,6 +102,7 @@ export function SignedCtsUpload({
             size="sm"
             disabled={pending}
             onClick={() => input.current?.click()}
+            className="h-8 w-24 gap-1.5 px-2.5 text-[12.5px]"
           >
             <Upload aria-hidden="true" className="size-3.5" />
             {documentId ? "Replace" : "Upload"}
