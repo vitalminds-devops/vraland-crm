@@ -23,6 +23,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Panel } from "@/components/ui/panel";
+import {
+  ChecklistProgress,
+  ChecklistRow,
+  ChecklistSection,
+  missingFirst,
+} from "@/components/common/checklist";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { notify, notifyLoading } from "@/components/ui/toast";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
@@ -40,9 +47,6 @@ type RequirementRow = {
 };
 
 const previewableTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
-
-const submittedStyle = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
-const missingStyle = "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300";
 
 export function RequirementChecklist({
   contactId,
@@ -98,157 +102,181 @@ export function RequirementChecklist({
   // A requirement counts as submitted only when a file is attached.
   const submitted = [...requirements, ...lineRows].filter((r) => r.documentId).length;
   const total = requirements.length + lineRows.length;
-  const notSubmitted = total - submitted;
 
   return (
-    <div className="mt-4 space-y-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-muted-foreground">
-          {total === 0 ? "No documents tracked yet." : `${submitted} of ${total} submitted`}
-        </span>
-        {notSubmitted > 0 && (
-          <span className={`rounded px-2 py-0.5 text-xs ${missingStyle}`}>
-            {notSubmitted} not submitted
-          </span>
-        )}
-        {canManage && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            {requirements.length === 0 ? (
+    <Panel
+      title="Documents"
+      meta={total > 0 && <span className="tabular-nums">{`${submitted} / ${total}`}</span>}
+      actions={
+        canManage && (
+          <div className="flex flex-wrap gap-2">
+            {requirements.length === 0 && (
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 disabled={pending}
                 onClick={() => run(() => seedContactRequirements({ contactId }))}
-                className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-60"
               >
                 Add standard checklist
               </Button>
-            ) : null}
+            )}
             <Button
               type="button"
               variant="secondary"
               size="sm"
+              className="gap-1.5"
               onClick={() => setShowAdd((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
             >
-              <Plus className="size-3.5" />
+              <Plus aria-hidden="true" className="size-3.5" />
               Add document
             </Button>
           </div>
-        )}
-      </div>
-
-      {showAdd && canManage && <AddRequirementForm contactId={contactId} run={run} />}
+        )
+      }
+      flush
+    >
+      {total > 0 && (
+        <ChecklistProgress done={submitted} total={total} label="Documents submitted" />
+      )}
+      {total === 0 && (
+        <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">
+          No documents tracked yet.
+        </p>
+      )}
+      {showAdd && canManage && (
+        <div className="px-4 pb-3">
+          <AddRequirementForm contactId={contactId} run={run} />
+        </div>
+      )}
       {uploadError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="px-4 pb-2 text-[13px] text-destructive">
           {uploadError}
         </p>
       )}
 
-      {total > 0 && (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {requirements.map((requirement) => (
-            <li key={requirement.id} className="flex flex-wrap items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{requirement.label}</p>
-                {requirement.documentName && (
-                  <p className="truncate text-xs text-muted-foreground">
-                    {requirement.documentName}
-                  </p>
-                )}
-              </div>
-              {requirement.documentId ? (
-                <span className={`rounded px-2 py-0.5 text-xs ${submittedStyle}`}>Submitted</span>
-              ) : (
-                <span className={`rounded px-2 py-0.5 text-xs ${missingStyle}`}>Not submitted</span>
-              )}
-              {requirement.documentId &&
-                previewableTypes.has(requirement.documentMimeType ?? "") && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 gap-1.5 px-2.5 text-xs"
-                    onClick={() => setPreview(requirement)}
-                  >
-                    <Eye aria-hidden="true" className="size-3.5" /> Preview
-                  </Button>
-                )}
-              {canManage && (
-                <>
-                  <label
-                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted ${pending ? "pointer-events-none opacity-60" : ""}`}
-                  >
-                    <Upload aria-hidden="true" className="size-3.5" />
-                    {requirement.documentId ? "Replace" : "Upload"}
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      aria-label={`Upload ${requirement.label}`}
-                      disabled={pending}
-                      className="sr-only"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = "";
-                        if (!file) return;
-                        const form = new FormData();
-                        form.set("id", requirement.id);
-                        form.set("file", file);
-                        setUploadError(null);
-                        run(async () => {
-                          const error = await documentFileError(file, requirementFileTypes);
-                          if (error) {
-                            setUploadError(error);
-                            return validationFailure(error);
+      {requirements.length > 0 && (
+        <ChecklistSection
+          title="Required documents"
+          done={requirements.filter((r) => r.documentId).length}
+          total={requirements.length}
+        >
+          <ul>
+            {missingFirst(requirements).map((requirement) => (
+              <ChecklistRow
+                key={requirement.id}
+                done={Boolean(requirement.documentId)}
+                label={
+                  <>
+                    {requirement.label}
+                    {requirement.documentName && (
+                      <span className="ml-2 text-[12px] text-muted-foreground">
+                        {requirement.documentName}
+                      </span>
+                    )}
+                  </>
+                }
+                action={
+                  <span className="flex shrink-0 items-center gap-1">
+                    {requirement.documentId &&
+                      previewableTypes.has(requirement.documentMimeType ?? "") && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1.5 px-2.5 text-xs"
+                          onClick={() => setPreview(requirement)}
+                        >
+                          <Eye aria-hidden="true" className="size-3.5" /> Preview
+                        </Button>
+                      )}
+                    {canManage && (
+                      <>
+                        <label
+                          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium focus-within:ring-2 focus-within:ring-primary/25 hover:bg-muted ${pending ? "pointer-events-none opacity-60" : ""}`}
+                        >
+                          <Upload aria-hidden="true" className="size-3.5" />
+                          {requirement.documentId ? "Replace" : "Upload"}
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            aria-label={`Upload ${requirement.label}`}
+                            disabled={pending}
+                            className="sr-only"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              event.target.value = "";
+                              if (!file) return;
+                              const form = new FormData();
+                              form.set("id", requirement.id);
+                              form.set("file", file);
+                              setUploadError(null);
+                              run(async () => {
+                                const error = await documentFileError(file, requirementFileTypes);
+                                if (error) {
+                                  setUploadError(error);
+                                  return validationFailure(error);
+                                }
+                                const result = await uploadRequirementDocument(form);
+                                if (!result.success) setUploadError(result.error.message);
+                                return result;
+                              });
+                            }}
+                          />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={pending}
+                          aria-label={`Archive ${requirement.label}`}
+                          title="Archive"
+                          onClick={() =>
+                            run(
+                              () => archiveContactRequirement({ id: requirement.id }),
+                              "Archived.",
+                            )
                           }
-                          const result = await uploadRequirementDocument(form);
-                          if (!result.success) setUploadError(result.error.message);
-                          return result;
-                        });
-                      }}
-                    />
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={pending}
-                    aria-label={`Archive ${requirement.label}`}
-                    title="Archive"
-                    onClick={() =>
-                      run(() => archiveContactRequirement({ id: requirement.id }), "Archived.")
-                    }
-                    className="size-auto rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-red-600"
-                  >
-                    <Archive className="size-3.5" />
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
-          {lineRows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-3 p-3">
-              <p className="min-w-0 flex-1 truncate text-sm font-medium">{row.label}</p>
-              <span
-                className={`rounded px-2 py-0.5 text-xs ${row.documentId ? submittedStyle : missingStyle}`}
-              >
-                {row.documentId ? "Submitted" : "Not submitted"}
-              </span>
-              {row.action}
-            </li>
-          ))}
-        </ul>
+                          className="size-auto rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-red-600"
+                        >
+                          <Archive className="size-3.5" />
+                        </Button>
+                      </>
+                    )}
+                  </span>
+                }
+              />
+            ))}
+          </ul>
+        </ChecklistSection>
+      )}
+      {lineRows.length > 0 && (
+        <ChecklistSection
+          title="Contracts to sell"
+          done={lineRows.filter((r) => r.documentId).length}
+          total={lineRows.length}
+        >
+          <ul>
+            {missingFirst(lineRows).map((row) => (
+              <ChecklistRow
+                key={row.id}
+                label={row.label.replace(/^Contract to sell · /, "")}
+                done={Boolean(row.documentId)}
+                action={row.action}
+              />
+            ))}
+          </ul>
+        </ChecklistSection>
       )}
 
       {canManage && archived.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-xs text-muted-foreground">
+        <details className="border-t border-border/40 px-4 py-3 text-[13px]">
+          <summary className="cursor-pointer text-[12px] text-muted-foreground">
             Archived {archived.length}
           </summary>
-          <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
+          <ul className="mt-2 divide-y divide-border/40">
             {archived.map((row) => (
-              <li key={row.id} className="flex items-center gap-3 p-3">
+              <li key={row.id} className="flex min-h-11 items-center gap-3 py-1.5">
                 <p className="min-w-0 flex-1 truncate text-muted-foreground">{row.label}</p>
                 <Button
                   type="button"
@@ -321,7 +349,7 @@ export function RequirementChecklist({
           </DialogOverlay>
         </DialogPortal>
       </Dialog>
-    </div>
+    </Panel>
   );
 }
 

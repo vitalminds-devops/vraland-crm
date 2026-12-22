@@ -3,7 +3,7 @@ import { z } from "zod";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { RequirementChecklist, cardClass, formatContactName } from "@/features/contacts";
+import { RequirementChecklist, formatContactName } from "@/features/contacts";
 import { getContact } from "@/features/contacts/queries/contact.queries";
 import {
   listArchivedContactRequirements,
@@ -46,7 +46,7 @@ export default async function ContactDocumentsPage({
           )
         }
       />
-      <section className={`mt-6 ${cardClass}`}>
+      <div className="mt-6">
         <RequirementChecklist
           contactId={id}
           requirements={requirements}
@@ -66,7 +66,7 @@ export default async function ContactDocumentsPage({
             ),
           }))}
         />
-      </section>
+      </div>
     </PageContainer>
   );
 }
