@@ -107,7 +107,7 @@ export default async function ContactDetailPage({
             href: contactTabHref(id, item.id),
             label: item.label,
             active: item.id === tab,
-            count: item.id === "notes" ? data.notes.length : undefined,
+            count: item.id === "notes" ? data.notes.length + (c.notes ? 1 : 0) : undefined,
           }))}
         />
         <div className="min-w-0 space-y-3">
