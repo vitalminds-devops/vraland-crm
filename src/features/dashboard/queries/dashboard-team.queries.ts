@@ -1,10 +1,9 @@
 import "server-only";
 
-import { and, count, eq, gte, inArray, isNull, lt, sum } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, lt, sql, sum } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bills, deals, payments, users } from "@/db/schema";
-import { userRoleNames } from "@/features/contacts/lib/assignment";
 import { manilaDate } from "@/lib/utils/manila-time";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
@@ -62,7 +61,15 @@ export async function teamRows({
     ? await db
         .select({
           id: users.id,
-          roles: userRoleNames(users.id),
+          // One role per person, so each lead counts in one row: the role paid the most
+          // commission (their selling role), else the first by name. Written out in full, as a
+          // query on users alone would leave "id" bare inside the subquery.
+          role: sql<string | null>`(select "roles"."name" from "user_roles"
+            inner join "roles" on "roles"."id" = "user_roles"."role_id"
+            where "user_roles"."user_id" = "users"."id"
+              and "roles"."organization_id" = ${context.organizationId}
+            order by coalesce("roles"."commission_rate", 0) desc, "roles"."name"
+            limit 1)`,
         })
         .from(users)
         .where(and(inArray(users.id, ids), eq(users.organizationId, context.organizationId)))

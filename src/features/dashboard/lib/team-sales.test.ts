@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 import { roleSales } from "./team-sales";
 
 const people = [
-  { id: "b1", roles: "Broker" },
-  { id: "b2", roles: "Broker" },
-  { id: "n1", roles: "Network Partner IH" },
+  { id: "b1", role: "Broker" },
+  { id: "b2", role: "Broker" },
+  { id: "n1", role: "Network Partner IH" },
 ];
 
 it("adds up sales and amount collected by role, most collected first", () => {

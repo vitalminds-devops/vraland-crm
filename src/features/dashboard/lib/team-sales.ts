@@ -13,12 +13,13 @@ export type RoleSalesRow = {
 export function roleSales(
   won: readonly { userId: string | null; sales: number }[],
   collected: readonly { userId: string | null; collected: string | null }[],
-  people: readonly { id: string; roles: string | null }[],
+  /** Each lead with the one role they count under (their selling role). */
+  people: readonly { id: string; role: string | null }[],
 ): RoleSalesRow[] {
   const rows = new Map<string, RoleSalesRow & { ids: Set<string> }>();
   const row = (userId: string | null) => {
     const role = userId
-      ? (people.find((each) => each.id === userId)?.roles ?? "No role")
+      ? (people.find((each) => each.id === userId)?.role ?? "No role")
       : "No team lead";
     let found = rows.get(role);
     if (!found) {
