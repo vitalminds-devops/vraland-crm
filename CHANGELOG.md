@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.62.5] - 2026-12-22
+
 ### Changed
 - Manage documents uses the bill's checklist: one panel with a progress bar, required documents missing first with Preview, Upload and Archive on each, and contracts to sell in their own section.
 - A contact's Documents match the bill's: a progress bar, required documents missing first with View and Upload on each, and ARs in their own section. The bill and the contact share one checklist design.
