@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Sign out and the light/dark switch moved from the top bar into the profile menu at the bottom of the sidebar, with Account settings.
 - On every detail page Back sits at the left, apart from the actions on the right, and the opportunity's ⋯ is the same bordered button as the bill's.
 - A "+ Field" chip on a contact opens the edit form right at that field, with the cursor in it; + Contact channels lands on the channel ticks.
 - When a form can't be saved, it scrolls to the first field to fix, outlines each one in red with its message, and says how many to check.

@@ -16,9 +16,11 @@ import {
   KanbanSquare,
   Layers,
   Menu,
+  LogOut,
   Moon,
   Settings,
   Sun,
+  UserRound,
   Users,
   UsersRound,
   X,
@@ -32,7 +34,14 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { SignOutButton, useSignOut } from "@/features/auth/components/sign-out-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { FormErrorGuide } from "@/components/common/form-error-guide";
 import { ToastProvider } from "@/components/ui/toast";
@@ -99,6 +108,7 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
   );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const { pending: signingOut, signOut } = useSignOut();
   const [scrolled, setScrolled] = useState(false);
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
 
@@ -243,34 +253,65 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
           });
         })()}
       </nav>
+      {/* The profile opens a menu: Account, the theme and Sign out live here, not in the top bar. */}
       <div className="shrink-0 border-t border-sidebar-border p-3">
-        <Link
-          href="/account"
-          onClick={() => setMobileOpen(false)}
-          title={`Account settings · ${user.name}`}
-          aria-label={`Account settings for ${user.name}`}
-          className={cn(
-            "group flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-sidebar-hover focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:outline-none",
-            collapsed && !mobileOpen
-              ? "mx-auto size-10 justify-center bg-transparent p-1"
-              : "bg-sidebar-hover/60",
-          )}
-        >
-          <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-            {user.avatar ? (
-              // eslint-disable-next-line @next/next/no-img-element -- served from our own authenticated route
-              <img src={user.avatar} alt="" className="size-full object-cover" />
-            ) : (
-              user.initials
-            )}
-          </span>
-          {(!collapsed || mobileOpen) && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-sidebar-foreground">{user.name}</p>
-              <p className="mt-0.5 truncate text-[11px] text-sidebar-muted">{user.role}</p>
-            </div>
-          )}
-        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              title={user.name}
+              aria-label={`Account menu for ${user.name}`}
+              className={cn(
+                "group flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-sidebar-hover focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:outline-none",
+                collapsed && !mobileOpen
+                  ? "mx-auto size-10 justify-center bg-transparent p-1"
+                  : "bg-sidebar-hover/60",
+              )}
+            >
+              <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                {user.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- served from our own authenticated route
+                  <img src={user.avatar} alt="" className="size-full object-cover" />
+                ) : (
+                  user.initials
+                )}
+              </span>
+              {(!collapsed || mobileOpen) && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                    {user.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-sidebar-muted">{user.role}</p>
+                </div>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-56">
+            <DropdownMenuItem asChild>
+              <Link href="/account" onClick={() => setMobileOpen(false)} className="gap-2">
+                <UserRound aria-hidden="true" className="size-4" />
+                Account settings
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={toggleTheme} className="gap-2">
+              {dark ? (
+                <Sun aria-hidden="true" className="size-4" />
+              ) : (
+                <Moon aria-hidden="true" className="size-4" />
+              )}
+              {dark ? "Light mode" : "Dark mode"}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={signOut}
+              disabled={signingOut}
+              className="gap-2 text-destructive focus:text-destructive"
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              {signingOut ? "Signing out…" : "Sign out"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </TooltipProvider>
   );
@@ -456,23 +497,6 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
           <div ref={setHeaderSlot} className="flex min-w-0 flex-1 items-center" />
 
           {notifications && <div className="-mr-2 shrink-0 sm:mr-0">{notifications}</div>}
-
-          <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              className="grid size-9 place-items-center rounded-md text-muted-foreground hover:text-foreground"
-              aria-label="Toggle color theme"
-            >
-              {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </Button>
-
-            <span aria-hidden className="mx-1 hidden h-6 w-px bg-border/70 sm:block" />
-
-            <SignOutButton />
-          </div>
         </header>
 
         <HeaderSlotContext.Provider value={headerSlot}>
