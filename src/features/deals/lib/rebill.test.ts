@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { rebuildBill, selectionChanged } from "./rebill";
+import { billMissesPick, rebuildBill, selectionChanged } from "./rebill";
 
 const base = {
   units: [
@@ -222,5 +222,21 @@ it("tells the parking and House improvement parts of what is billed", () => {
     itemsTotal: "3300000.00",
     parkingTotal: "500000.00",
     houseImprovementTotal: "300000.00",
+  });
+});
+
+describe("billMissesPick", () => {
+  const lines = [{ unitId: "u1" }, { parkingSlotId: "p1" }];
+  it("is false when every pick has a line", () => {
+    expect(billMissesPick(lines, { unitIds: ["u1"], parkingSlotIds: ["p1"] })).toBe(false);
+  });
+  it("is true for a picked slot with no line", () => {
+    expect(billMissesPick(lines, { unitIds: ["u1"], parkingSlotIds: ["p1", "p2"] })).toBe(true);
+  });
+  it("is true for a picked unit with no line", () => {
+    expect(billMissesPick(lines, { unitIds: ["u2"], parkingSlotIds: [] })).toBe(true);
+  });
+  it("leaves units to label matching on legacy lines", () => {
+    expect(billMissesPick([{ unitId: null }], { unitIds: ["u1"], parkingSlotIds: [] })).toBe(false);
   });
 });

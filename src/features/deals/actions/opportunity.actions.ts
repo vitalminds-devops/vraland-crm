@@ -43,7 +43,7 @@ import { InactiveAssigneeError } from "@/lib/permissions/active-assignees";
 import { hasPermission } from "@/lib/permissions/policy";
 import { opportunitySelectionSchema } from "../lib/opportunity-pricing";
 import { dealTitleFor } from "../lib/deal-label";
-import { rebuildBill, selectionChanged } from "../lib/rebill";
+import { billMissesPick, rebuildBill, selectionChanged } from "../lib/rebill";
 import { openDealForApprovedContact } from "../lib/open-deal";
 import { InventoryUnavailable } from "../lib/deal-inventory";
 import {
@@ -108,7 +108,7 @@ async function rebillForSelection(
     .from(bills)
     .where(eq(bills.dealId, input.dealId))
     .for("update");
-  if (!bill || !selectionChanged(input.before, input.after)) return null;
+  if (!bill) return null;
   const keep = await tx
     .select({
       id: billItems.id,
@@ -122,6 +122,9 @@ async function rebillForSelection(
     })
     .from(billItems)
     .where(eq(billItems.billId, bill.id));
+  // The bill, not just the opportunity, must match the pick: a line removed by Edit bill comes back.
+  if (!selectionChanged(input.before, input.after) && !billMissesPick(keep, input.after))
+    return null;
   const { paid } = await readDealPayments(tx, input.dealId);
   const { estimate } = input;
   const rebuilt = rebuildBill({
@@ -595,8 +598,6 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
         return { kind: "closed" as const };
       // Moved back to Leads since the window opened: a lead holds no units.
       if (deal.slug === "leads") return { kind: "lead" as const };
-      if (!selectionChanged(deal, v)) return { kind: "unchanged" as const };
-
       const rebilled = await rebillForSelection(tx, {
         dealId: v.dealId,
         userId: context.userId,
@@ -607,6 +608,7 @@ export async function changeOpportunityUnits(input: unknown): Promise<DealAction
       });
       if (rebilled && "error" in rebilled)
         return { kind: rebilled.error, paid: rebilled.paid, label: rebilled.label };
+      if (!rebilled && !selectionChanged(deal, v)) return { kind: "unchanged" as const };
       // With a bill, the opportunity is worth what the bill says, not today's price list.
       const billed = rebilled?.billed;
 

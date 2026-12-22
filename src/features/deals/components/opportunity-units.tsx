@@ -249,6 +249,11 @@ function ChangeUnitsDialog({
                           : "Select a unit or parking"}
                     </p>
                   )}
+                  {parking.ids.length > 0 && parking.propertyId !== propertyId && (
+                    <p role="alert" className="mt-2 text-sm text-destructive">
+                      Parking cleared: it belongs to another property.
+                    </p>
+                  )}
                   <p className="mt-3 text-xs text-muted-foreground">
                     Old units go back to Available. Payments stay on the bill.
                   </p>

@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Manage documents drops the Add standard checklist button; documents are added one at a time with Add document.
 - The bill's Documents tab drops its Open link; everything is uploaded and viewed right there.
 
+### Fixed
+- Parking picked in Add or change unit is added to the bill, even when the opportunity already held it.
+
 ## [0.63.1] - 2026-12-22
 
 ### Changed

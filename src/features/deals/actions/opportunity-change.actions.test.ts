@@ -32,6 +32,7 @@ const mock = vi.hoisted(() => ({
     unitPrice: string;
     miscellaneousFee: string;
     unitId?: string;
+    parkingSlotId?: string;
   }[],
   /** A removed line that still has payments, when a test sets one. */
   paidLine: null as { label: string } | null,
@@ -237,6 +238,11 @@ it("keeps hand-set bill prices when the same selection is saved again", async ()
     parkingSlotIds: [heldSlot],
   };
   mock.bill = { id: "bill", itemsTotal: "1", miscellaneousFee: "0", reservationDiscount: "0" };
+  mock.billLines = [
+    { id: "a", unitLabel: "A", unitPrice: "1", miscellaneousFee: "0", unitId: unitA },
+    { id: "b", unitLabel: "B", unitPrice: "1", miscellaneousFee: "0", unitId: unitB },
+    { id: "p", unitLabel: "P", unitPrice: "1", miscellaneousFee: "0", parkingSlotId: heldSlot },
+  ];
   queueChange();
   expect((await changeOpportunityUnits(selection)).success).toBe(true);
   expect(written("update", bills)).toEqual([]);
@@ -459,4 +465,29 @@ it("refuses to change units on an opportunity moved back to Leads meanwhile", as
     "This is a lead now. Pick its units with Move to Opportunity.",
   );
   expect(mock.writes).toEqual([]);
+});
+
+it("bills a picked slot the opportunity holds but its bill lost", async () => {
+  mock.deal = {
+    ...mock.deal,
+    propertyId: propertyId,
+    unitIds: [unitB, unitA],
+    parkingSlotIds: [heldSlot],
+  };
+  mock.bill = {
+    id: "bill",
+    itemsTotal: "5000000",
+    miscellaneousFee: "0",
+    reservationDiscount: "0",
+  };
+  // The parking line was removed by Edit bill; the opportunity still holds the slot.
+  mock.billLines = [
+    { id: "a", unitLabel: "A", unitPrice: "2500000", miscellaneousFee: "0", unitId: unitA },
+    { id: "b", unitLabel: "B", unitPrice: "2500000", miscellaneousFee: "0", unitId: unitB },
+  ];
+  queueChange();
+  expect((await changeOpportunityUnits(selection)).success).toBe(true);
+  const inserted = written("insert", billItems)[0].values as { parkingSlotId: string }[];
+  expect(inserted).toEqual([expect.objectContaining({ parkingSlotId: heldSlot })]);
+  expect(written("update", bills)[0].values).toMatchObject({ itemsTotal: "5500000.00" });
 });

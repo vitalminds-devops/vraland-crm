@@ -52,6 +52,19 @@ export function selectionChanged(
   );
 }
 
+/** Whether the bill lacks a picked unit or slot, as when its line was removed by Edit bill. */
+export function billMissesPick(
+  lines: readonly { unitId?: string | null; parkingSlotId?: string | null }[],
+  after: { unitIds: readonly string[]; parkingSlotIds: readonly string[] },
+): boolean {
+  // Lines saved before lines knew their unit carry no unitId; those match by label in rebuildBill.
+  const legacy = lines.some((line) => !line.unitId && !line.parkingSlotId);
+  return (
+    after.parkingSlotIds.some((id) => !lines.some((line) => line.parkingSlotId === id)) ||
+    (!legacy && after.unitIds.some((id) => !lines.some((line) => line.unitId === id)))
+  );
+}
+
 /**
  * The bill lines for an opportunity's new units and parking, one line each. Units and slots
  * already on the bill keep the price and fee they were billed at (found by the unit or slot, or by
