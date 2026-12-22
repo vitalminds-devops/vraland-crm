@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Manage documents drops the Add standard checklist button; documents are added one at a time with Add document.
 - The bill's Documents tab drops its Open link; everything is uploaded and viewed right there.
 
 ## [0.63.1] - 2026-12-22

@@ -13,5 +13,3 @@ export const requirementCreateSchema = z.object({
 });
 
 export const requirementDeleteSchema = z.object({ id: z.uuid() });
-
-export const requirementSeedSchema = z.object({ contactId: z.uuid() });

@@ -9,7 +9,6 @@ import {
   addContactRequirement,
   archiveContactRequirement,
   restoreContactRequirement,
-  seedContactRequirements,
   uploadRequirementDocument,
 } from "../actions/requirement.actions";
 import { validationFailure, type ActionResult } from "@/lib/types/action-result";
@@ -110,17 +109,6 @@ export function RequirementChecklist({
       actions={
         canManage && (
           <div className="flex flex-wrap gap-2">
-            {requirements.length === 0 && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={pending}
-                onClick={() => run(() => seedContactRequirements({ contactId }))}
-              >
-                Add standard checklist
-              </Button>
-            )}
             <Button
               type="button"
               variant="secondary"

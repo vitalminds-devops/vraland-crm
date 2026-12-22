@@ -6,13 +6,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { activities, auditLogs, contactDocumentRequirements, documents } from "@/db/schema";
 import { canAccessResource, requirePermission } from "@/lib/permissions/authorization";
-import { defaultRequirementStatus, requiredDocumentTypes } from "../lib/contact-options";
 import { isSensitiveDocument } from "@/features/documents/lib/document-sensitivity";
-import {
-  requirementCreateSchema,
-  requirementDeleteSchema,
-  requirementSeedSchema,
-} from "../schemas/requirement.schema";
+import { requirementCreateSchema, requirementDeleteSchema } from "../schemas/requirement.schema";
 import { logError } from "@/lib/logger";
 import { getDocumentStorage } from "@/lib/storage/document-storage";
 import { documentFileError, requirementFileTypes } from "@/lib/storage/document-validation";
@@ -27,58 +22,6 @@ import {
 import { conflict } from "@/lib/errors";
 
 export type RequirementActionResult = ActionResult<{ id: string }>;
-
-export async function seedContactRequirements(input: {
-  contactId: string;
-}): Promise<ActionResult<{ id: string; created?: number }>> {
-  const context = await requirePermission("requirements.manage");
-  const parsed = requirementSeedSchema.safeParse(input);
-  if (!parsed.success) return validationFailure("Choose a valid contact.");
-  if (
-    !(await canAccessResource(context, {
-      type: "contact",
-      id: parsed.data.contactId,
-    }))
-  )
-    return notFoundFailure("Contact");
-  const existing = await db
-    .select({ documentType: contactDocumentRequirements.documentType })
-    .from(contactDocumentRequirements)
-    .where(
-      and(
-        eq(contactDocumentRequirements.contactId, parsed.data.contactId),
-        isNull(contactDocumentRequirements.archivedAt),
-      ),
-    );
-  const known = new Set(existing.map((row) => row.documentType));
-  const missing = requiredDocumentTypes.filter((item) => !known.has(item.documentType));
-  if (!missing.length) return failure(conflict("Every standard document is already listed."));
-  await db.transaction(async (tx) => {
-    await tx.insert(contactDocumentRequirements).values(
-      missing.map((item) => ({
-        organizationId: context.organizationId,
-        contactId: parsed.data.contactId,
-        documentType: item.documentType,
-        label: item.label,
-        status: defaultRequirementStatus,
-      })),
-    );
-    await tx.insert(auditLogs).values({
-      organizationId: context.organizationId,
-      actorUserId: context.userId,
-      action: "create",
-      entityType: "contact_document_requirement",
-      entityId: parsed.data.contactId,
-      newValues: {
-        contactId: parsed.data.contactId,
-        seeded: missing.length,
-        documentTypes: missing.map((item) => item.documentType),
-      },
-    });
-  });
-  revalidatePath(`/contacts/${parsed.data.contactId}`);
-  return success({ id: parsed.data.contactId, created: missing.length });
-}
 
 export async function addContactRequirement(input: {
   contactId: string;
