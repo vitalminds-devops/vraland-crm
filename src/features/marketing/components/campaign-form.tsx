@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -20,7 +20,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { notify } from "@/components/ui/toast";
 import { ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { getUserFacingMessage } from "@/lib/error-handler";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import { createCampaign } from "../actions/marketing.actions";
 import { campaignSchema, type CampaignInput } from "../lib/marketing-schemas";
 import { MessagePreview, NoTemplateYet } from "./message-helpers";
@@ -100,12 +100,7 @@ export function CampaignForm({ options }: { options: CampaignFormOptions }) {
           contactIds: values.contactIds,
         });
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result)))
-            if (messages[0])
-              setError(field as FieldPath<CampaignInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          applyFieldErrors(result, setError);
           notify(result.error.message, "error");
           return;
         }

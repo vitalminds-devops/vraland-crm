@@ -286,13 +286,13 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("min-w-0", className)} data-invalid={error ? "" : undefined}>
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-foreground">{caption}</span>
         {children}
       </label>
       {error && (
-        <span role="alert" className="mt-1 block text-xs text-destructive">
+        <span role="alert" className="mt-1 block text-[13px] text-red-600 dark:text-red-400">
           {error}
         </span>
       )}

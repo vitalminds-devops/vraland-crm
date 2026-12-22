@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   FormField,
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { notify } from "@/components/ui/toast";
 import { getUserFacingMessage } from "@/lib/error-handler";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import { saveSmsTemplate } from "../actions/marketing.actions";
 import { smsTemplateSchema, type SmsTemplateInput } from "../lib/marketing-schemas";
 import { InsertFirstName, MessagePreview } from "./message-helpers";
@@ -51,12 +51,7 @@ export function SmsTemplateForm({ categories }: { categories: string[] }) {
           category: values.category || undefined,
         });
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result)))
-            if (messages[0])
-              setError(field as FieldPath<SmsTemplateInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          applyFieldErrors(result, setError);
           notify(result.error.message, "error");
           return;
         }

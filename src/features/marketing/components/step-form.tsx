@@ -3,13 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormField, FormSelect, FormStyle, formInputClass } from "@/components/ui/form-kit";
 import { Input } from "@/components/ui/input";
 import { notify } from "@/components/ui/toast";
 import { getUserFacingMessage } from "@/lib/error-handler";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import { addAutomationStep } from "../actions/marketing.actions";
 import { stepActionLabel } from "../lib/marketing-meta";
 import { stepSchema, type StepInput } from "../lib/marketing-schemas";
@@ -82,12 +82,7 @@ export function StepForm({
           configuration: values.configuration,
         });
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result)))
-            if (messages[0])
-              setError(field as FieldPath<StepInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          applyFieldErrors(result, setError);
           notify(result.error.message, "error");
           return;
         }

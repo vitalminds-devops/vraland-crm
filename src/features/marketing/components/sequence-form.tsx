@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
   FormField,
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { notify } from "@/components/ui/toast";
 import { getUserFacingMessage } from "@/lib/error-handler";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import { createSequence } from "../actions/marketing.actions";
 import { sequenceTriggers, triggerLabel } from "../lib/marketing-meta";
 import { sequenceSchema, type SequenceInput } from "../lib/marketing-schemas";
@@ -48,12 +48,7 @@ export function SequenceForm() {
       try {
         const result = await createSequence(values);
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result)))
-            if (messages[0])
-              setError(field as FieldPath<SequenceInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          applyFieldErrors(result, setError);
           notify(result.error.message, "error");
           return;
         }

@@ -4,7 +4,8 @@ import { Layers } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useTransition } from "react";
-import { type FieldPath, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { markFieldErrors } from "@/lib/types/action-result.client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -143,12 +144,7 @@ export function PropertyForm({ propertyId, initial, options }: Props) {
           ? await updateProperty(propertyId, values)
           : await createProperty(values);
         if (!result.success) {
-          for (const [field, messages] of Object.entries(result.errors ?? {}))
-            if (messages[0])
-              setError(field as FieldPath<PropertyInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          markFieldErrors(result.errors ?? {}, setError);
           notify(result.message, "error");
           return;
         }

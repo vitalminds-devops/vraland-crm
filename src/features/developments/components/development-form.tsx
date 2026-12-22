@@ -2,7 +2,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { type FieldPath, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/form-kit";
 import { CoverImageField } from "@/components/ui/cover-image-field";
 import { notify, notifyLoading } from "@/components/ui/toast";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import {
   type Barangay,
   allProvinces,
@@ -111,12 +111,7 @@ export function DevelopmentForm({ developmentId, initial, coverImageUrl = null }
           ? await updateDevelopment(developmentId, values)
           : await createDevelopment(values);
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result)))
-            if (messages[0])
-              setError(field as FieldPath<DevelopmentInput>, {
-                type: "server",
-                message: messages[0],
-              });
+          applyFieldErrors(result, setError);
           notify(result.error.message, "error", toastId);
           return;
         }

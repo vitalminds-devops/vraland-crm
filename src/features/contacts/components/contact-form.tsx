@@ -5,7 +5,7 @@ import { AlertTriangle, Check, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
-import { Controller, type FieldPath, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -37,7 +37,7 @@ import {
   type ContactErrorDetails,
   type VisibleDuplicateMatch,
 } from "../actions/contact.actions";
-import { detailsOf, fieldErrorsOf } from "@/lib/types/action-result.client";
+import { detailsOf, applyFieldErrors } from "@/lib/types/action-result.client";
 import { formatContactName } from "../lib/helpers";
 import { contactSchema, contactCreateSchema, type ContactInput } from "../schemas/contact.schema";
 import { getUserFacingMessage } from "@/lib/error-handler";
@@ -380,13 +380,7 @@ export function ContactForm({
           ? await updateContact(contactId, values)
           : await createContact(values, creationId.current!);
         if (!result.success) {
-          for (const [field, messages] of Object.entries(fieldErrorsOf(result))) {
-            if (messages[0])
-              setError(field as FieldPath<ContactInput>, {
-                type: "server",
-                message: messages[0],
-              });
-          }
+          applyFieldErrors(result, setError);
           const duplicateMatch = detailsOf<ContactErrorDetails>(result)?.duplicate;
           if (duplicateMatch) setDuplicate(duplicateMatch);
           notify(result.error.message, "error");

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { notify } from "@/components/ui/toast";
 import { updateOwnProfile } from "../actions/account.actions";
 import { getUserFacingMessage } from "@/lib/error-handler";
-import { fieldErrorsOf } from "@/lib/types/action-result.client";
+import { applyFieldErrors } from "@/lib/types/action-result.client";
 import {
   accountProfileSchema,
   changePasswordSchema,
@@ -39,11 +39,7 @@ export function ProfileForm({ profile }: { profile: AccountProfileInput }) {
     startTransition(async () => {
       const result = await updateOwnProfile(value);
       if (!result.success) {
-        Object.entries(fieldErrorsOf(result)).forEach(([field, messages]) =>
-          setError(field as keyof AccountProfileInput, {
-            message: messages[0],
-          }),
-        );
+        applyFieldErrors(result, setError);
         notify(result.error.message, "error");
         return;
       }
@@ -225,11 +221,11 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className={`text-sm font-medium ${className}`}>
+    <label className={`text-sm font-medium ${className}`} data-invalid={error ? "" : undefined}>
       {label}
       {children}
       {error && (
-        <span role="alert" className="mt-1 block text-xs text-red-600">
+        <span role="alert" className="mt-1 block text-[13px] text-red-600 dark:text-red-400">
           {error}
         </span>
       )}
