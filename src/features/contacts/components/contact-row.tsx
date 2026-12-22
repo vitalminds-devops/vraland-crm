@@ -69,6 +69,7 @@ export type Contact = {
 
 const segmentTone = {
   lead: "bg-brand-4",
+  opportunity: "bg-blue-900 dark:bg-blue-500",
   open: "bg-amber-500",
   won: "bg-emerald-500",
   // Lost and cancelled read as finished, not as an alarm.

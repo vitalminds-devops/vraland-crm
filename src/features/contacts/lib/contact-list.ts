@@ -11,8 +11,8 @@ export const STAGE_SEGMENTS = 4;
 export type StageProgress = {
   /** How many segments are lit. */
   filled: number;
-  /** Leads is the logo's blue; later open stages amber. */
-  tone: "lead" | "open" | "won" | "closed";
+  /** Leads is the logo's blue, Opportunity dark blue, later open stages amber. */
+  tone: "lead" | "opportunity" | "open" | "won" | "closed";
   /** The stage's name without its outcome ("CTS Signed - Won" → "CTS Signed"). */
   name: string;
   outcome: "Won" | "Lost" | "Cancelled" | null;
@@ -45,7 +45,7 @@ export function stageProgress(opportunity: {
   const filled = clamp(Number(opportunity.position), STAGE_SEGMENTS - 1);
   return {
     filled,
-    tone: filled === 1 ? "lead" : "open",
+    tone: filled === 1 ? "lead" : filled === 2 ? "opportunity" : "open",
     name,
     outcome: null,
   };
