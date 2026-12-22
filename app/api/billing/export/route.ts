@@ -35,7 +35,7 @@ const moneyHeadings = (months: number) => [
   "Total balance",
   "Reservation balance",
   "Downpayment balance",
-  ...Array.from({ length: months }, (_, index) => `DP ${index + 1}`),
+  ...Array.from({ length: months }, (_, index) => `Month ${index + 1}`),
   "Balance due",
 ];
 const moneyCells = (total: number, paid: number, owed: Owed | null, months: number) => [
@@ -162,7 +162,7 @@ export async function GET(request: Request) {
           reservation: sum.reservation + line.owed.reservation,
           downpayment: sum.downpayment + line.owed.downpayment,
           balance: sum.balance + line.owed.balance,
-          // DP 1 of every line together, then DP 2, and so on.
+          // Month 1 of every line together, then Month 2, and so on.
           months: Array.from(
             { length: Math.max(sum.months.length, line.owed.months.length) },
             (_, index) => (sum.months[index] ?? 0) + (line.owed.months[index] ?? 0),
