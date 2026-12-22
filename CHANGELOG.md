@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Billing's Billed card says what it covers: active opportunities, their units and parking, and lost or cancelled ones apart, so it matches the pipeline.
 
 ### Fixed
+- Someone holding two team lead roles (Broker and Master broker) is listed once in the Team lead picker.
 - A seller holding two paying roles earns the higher rate every time, and when several commission splits match, the one paying the seller most applies.
 
 ## [0.62.2] - 2026-12-21

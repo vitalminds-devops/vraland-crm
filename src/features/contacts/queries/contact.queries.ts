@@ -323,8 +323,9 @@ export async function getContactOptions() {
 
 export async function getBrokers() {
   const context = await requirePermission("contacts.view");
+  // Distinct: someone holding two team lead roles (Broker and Master broker) is listed once.
   const brokers = await db
-    .select({
+    .selectDistinct({
       id: users.id,
       firstName: users.firstName,
       lastName: users.lastName,
