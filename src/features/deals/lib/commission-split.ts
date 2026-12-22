@@ -31,10 +31,21 @@ export function commissionSplit(input: {
     rate,
     amount: Math.round(input.base * rate) / 100,
   });
-  // shortcut: a seller or broker holding several linked roles takes the first matching link; add a priority if that ever matters.
-  const link = input.links.find(
-    (l) => input.sellerRoleIds.includes(l.roleId) && input.brokerRoleIds.includes(l.parentRoleId),
-  );
+  // Someone holding several roles is paid by the best one, the same every time: the link paying
+  // the seller most (then the broker most), else the seller's highest own rate. Ties go to the
+  // role id, so the database's row order never decides.
+  const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const [link] = input.links
+    .filter(
+      (l) => input.sellerRoleIds.includes(l.roleId) && input.brokerRoleIds.includes(l.parentRoleId),
+    )
+    .sort(
+      (a, b) =>
+        b.sellerRate - a.sellerRate ||
+        b.parentRate - a.parentRate ||
+        byId(a.roleId, b.roleId) ||
+        byId(a.parentRoleId, b.parentRoleId),
+    );
   const shares = link
     ? [
         share("seller", link.roleId, link.sellerRate),
@@ -46,6 +57,7 @@ export function commissionSplit(input: {
           // A role without a rate, or at 0%, must not hide another role the seller holds that pays.
           return rate == null || rate <= 0 ? [] : [share("seller", roleId, rate)];
         })
+        .sort((a, b) => b.rate - a.rate || byId(a.roleId, b.roleId))
         .slice(0, 1);
   return shares.filter((s) => s.rate > 0);
 }

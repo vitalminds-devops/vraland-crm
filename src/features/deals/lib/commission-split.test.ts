@@ -86,7 +86,7 @@ describe("commissionSplit", () => {
     ).toBe(30.86);
   });
 
-  it("pays a seller with no broker their first role that has a rate above 0%", () => {
+  it("pays a seller with no broker a role that has a rate above 0%", () => {
     const rates = new Map<string, number | null>([
       ["viewer", 0],
       ["unset", null],
@@ -101,5 +101,45 @@ describe("commissionSplit", () => {
         links,
       }),
     ).toEqual([{ recipient: "seller", roleId: "agent", rate: 3, amount: 30_000 }]);
+  });
+
+  it("pays a seller with two paying roles their highest rate, whatever order the roles come in", () => {
+    const rates = new Map<string, number | null>([
+      ["agent", 3],
+      ["broker", 5],
+    ]);
+    for (const sellerRoleIds of [
+      ["agent", "broker"],
+      ["broker", "agent"],
+    ])
+      expect(
+        commissionSplit({
+          base: 100_000,
+          sellerRoleIds,
+          brokerRoleIds: [],
+          roleRates: rates,
+          links: [],
+        }),
+      ).toEqual([{ recipient: "seller", roleId: "broker", rate: 5, amount: 5_000 }]);
+  });
+
+  it("takes the link paying the seller most when several match, whatever their order", () => {
+    const two = [
+      { roleId: "agent", parentRoleId: "broker", sellerRate: 2, parentRate: 1 },
+      { roleId: "senior", parentRoleId: "broker", sellerRate: 3, parentRate: 1 },
+    ];
+    for (const options of [two, [...two].reverse()])
+      expect(
+        commissionSplit({
+          base: 100_000,
+          sellerRoleIds: ["agent", "senior"],
+          brokerRoleIds: ["broker"],
+          roleRates: new Map(),
+          links: options,
+        }).map((share) => [share.roleId, share.rate]),
+      ).toEqual([
+        ["senior", 3],
+        ["broker", 1],
+      ]);
   });
 });
