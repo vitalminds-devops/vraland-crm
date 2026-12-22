@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.62.4] - 2026-12-22
+
 ### Changed
 - A contact's page opens on an Overview tab: assigned to, stage, offer type and consent, beside every opportunity with its place, units and parking, and stage.
 - A contact's page has Details, Property interest, Documents and Notes tabs, and always shows empty fields with Add (no Show empty fields switch).
