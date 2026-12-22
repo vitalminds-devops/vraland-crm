@@ -25,12 +25,26 @@ const AT_ONCE = 8;
 
 type Owed = { reservation: number; downpayment: number; balance: number };
 const money = (value: number) => csvMoney(value);
-const owedHeadings = ["Reservation balance", "Downpayment balance", "Balance due", "Total balance"];
-const owedCells = (owed: Owed) => [
-  money(owed.reservation),
-  money(owed.downpayment),
-  money(owed.balance),
-  money(owed.reservation + owed.downpayment + owed.balance),
+// Columns read left to right: who and what, where it stands, the money, then what is owed and
+// what it is for. Total balance leads the owed columns; its three parts follow it.
+const moneyHeadings = [
+  "Total",
+  "Paid",
+  "Paid (%)",
+  "Total balance",
+  "Reservation balance",
+  "Downpayment balance",
+  "Balance due",
+];
+const moneyCells = (total: number, paid: number, owed: Owed | null) => [
+  money(total),
+  money(paid),
+  total > 0 ? `${Math.round((paid / total) * 100)}%` : null,
+  // A bill from before lines has no schedule per line: only its whole balance is known.
+  money(owed ? owed.reservation + owed.downpayment + owed.balance : Math.max(0, total - paid)),
+  owed ? money(owed.reservation) : null,
+  owed ? money(owed.downpayment) : null,
+  owed ? money(owed.balance) : null,
 ];
 
 /**
@@ -78,14 +92,22 @@ export async function GET(request: Request) {
     }));
   };
   const rowOf = new Map(data.rows.map((row) => [row.dealId, row]));
-  const who = (row: (typeof data.rows)[number]): CsvCell[] => [
-    row.dealCode,
+  const contactOf = (row: (typeof data.rows)[number]) =>
     row.contactId
       ? formatContactName({ firstName: row.firstName ?? "", lastName: row.lastName ?? "" })
-      : row.title,
-    row.stageName,
-    [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" "),
-  ];
+      : row.title;
+  const teamLeadOf = (row: (typeof data.rows)[number]) =>
+    [row.brokerFirstName, row.brokerLastName].filter(Boolean).join(" ");
+  // A to Z by contact, then opportunity, so a person is easy to find in the sheet.
+  const byContact = <T extends (typeof data.rows)[number]>(rows: readonly T[]) =>
+    [...rows].sort(
+      (a, b) =>
+        String(contactOf(a)).localeCompare(String(contactOf(b))) ||
+        a.dealCode.localeCompare(b.dealCode),
+    );
+  // A line's own payment status, worded as the bill's.
+  const lineStatus = (total: number, paid: number) =>
+    paid <= 0 ? "Billed · unpaid" : paid >= total ? "Fully paid" : "Partially paid";
 
   if (kind) {
     return csvResponse(
@@ -93,23 +115,30 @@ export async function GET(request: Request) {
         [
           "Opportunity",
           "Contact",
-          "Stage",
-          "Team lead",
           billLineKindLabels[kind],
-          "Total",
-          "Paid",
-          ...owedHeadings,
+          "Stage",
+          "Status",
+          "Team lead",
+          ...moneyHeadings,
         ],
-        ...bills.flatMap((bill) =>
-          linesOf(bill)
-            .filter((line) => line.kind === kind)
-            .map((line) => [
-              ...who(rowOf.get(bill.dealId)!),
-              line.section.label,
-              csvMoney(line.section.total),
-              csvMoney(line.section.paid),
-              ...owedCells(line.owed),
-            ]),
+        ...byContact(bills.map((bill) => ({ ...rowOf.get(bill.dealId)!, bill }))).flatMap(
+          ({ bill, ...row }) => {
+            return linesOf(bill)
+              .filter((line) => line.kind === kind)
+              .map((line): CsvCell[] => {
+                const total = Number(line.section.total);
+                const paid = Number(line.section.paid);
+                return [
+                  row.dealCode,
+                  contactOf(row),
+                  line.section.label,
+                  row.stageName,
+                  lineStatus(total, paid),
+                  teamLeadOf(row),
+                  ...moneyCells(total, paid, line.owed),
+                ];
+              });
+          },
         ),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
@@ -135,29 +164,26 @@ export async function GET(request: Request) {
       [
         "Opportunity",
         "Contact",
+        "Units & parking",
         "Stage",
-        "Team lead",
-        "Property / unit or parking",
-        "Bill total",
-        "Paid",
-        ...owedHeadings,
         "Status",
+        "Team lead",
+        ...moneyHeadings,
       ],
-      ...data.rows.map((row) => {
+      ...byContact(data.rows).map((row): CsvCell[] => {
         const owed = owedOf.get(row.dealId);
-        const sectioned = owed && bills.find((bill) => bill.dealId === row.dealId)?.sections.length;
+        const sectioned = bills.find((bill) => bill.dealId === row.dealId)?.sections.length;
         return [
-          ...who(row),
+          row.dealCode,
+          contactOf(row),
           row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
-          csvMoney(row.total),
-          row.total === null ? null : csvMoney(row.paid),
-          // A bill from before lines has no schedule per line: only its whole balance is known.
-          ...(sectioned
-            ? owedCells(owed)
-            : row.total === null
-              ? [null, null, null, null]
-              : [null, null, null, money(Math.max(0, Number(row.total) - Number(row.paid)))]),
+          row.stageName,
           billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+          teamLeadOf(row),
+          // Not billed yet: no money to show.
+          ...(row.total === null
+            ? moneyHeadings.map(() => null)
+            : moneyCells(Number(row.total), Number(row.paid), sectioned && owed ? owed : null)),
         ];
       }),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
