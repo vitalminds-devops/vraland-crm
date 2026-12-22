@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Billing's Export has Downpayments: every bill with monthly downpayments, its downpayment, paid and balance, then DP 1, DP 2 … with what is still owed each month.
+
 ## [0.64.0] - 2026-12-22
 
 ### Added

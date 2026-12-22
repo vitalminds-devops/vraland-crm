@@ -95,6 +95,10 @@ export async function GET(request: Request) {
         parking: section.parking,
       }),
       owed: scheduleBalances(section.schedule, section.paid),
+      // The monthly downpayment as scheduled: every row but the reservation and the Balance.
+      downpayment: section.schedule
+        .filter((row) => row.label !== "Reservation" && row.label !== "Balance")
+        .reduce((sum, row) => sum + Number(row.amount), 0),
     }));
   };
   const rowOf = new Map(data.rows.map((row) => [row.dealId, row]));
@@ -173,6 +177,57 @@ export async function GET(request: Request) {
     ]),
   );
   const months = Math.max(0, ...[...owedOf.values()].map((owed) => owed.months.length));
+
+  // Downpayments: every bill with monthly downpayments, each month what is still owed, DP 1 on.
+  if (params.get("view") === "downpayment") {
+    const dpOf = new Map(
+      bills.map((bill) => [
+        bill.dealId,
+        linesOf(bill).reduce((sum, line) => sum + line.downpayment, 0),
+      ]),
+    );
+    const withDp = byContact(data.rows).filter(
+      (row) => (owedOf.get(row.dealId)?.months.length ?? 0) > 0,
+    );
+    const dpMonths = Math.max(0, ...withDp.map((row) => owedOf.get(row.dealId)!.months.length));
+    return csvResponse(
+      [
+        [
+          "Opportunity",
+          "Contact",
+          "Units & parking",
+          "Stage",
+          "Status",
+          "Assigned to",
+          "Downpayment",
+          "Downpayment paid",
+          "Downpayment balance",
+          ...Array.from({ length: dpMonths }, (_, index) => `DP ${index + 1}`),
+        ],
+        ...withDp.map((row): CsvCell[] => {
+          const owed = owedOf.get(row.dealId)!;
+          const scheduled = dpOf.get(row.dealId) ?? 0;
+          return [
+            row.dealCode,
+            contactOf(row),
+            row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
+            row.stageName,
+            billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+            teamLeadOf(row),
+            money(scheduled),
+            money(Math.max(0, scheduled - owed.downpayment)),
+            money(owed.downpayment),
+            // Blank past the end of a shorter schedule.
+            ...Array.from({ length: dpMonths }, (_, index) =>
+              index < owed.months.length ? money(owed.months[index]) : null,
+            ),
+          ];
+        }),
+        ...limitNote(data.rows.length, EXPORT_LIMIT),
+      ],
+      `vra-billing-downpayments-${manilaDate()}.csv`,
+    );
+  }
   return csvResponse(
     [
       [

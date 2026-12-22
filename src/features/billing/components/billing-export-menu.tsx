@@ -13,8 +13,8 @@ import { billLineKindLabels, billLineKinds } from "../lib/bill-line-kinds";
 
 /** Export: every bill, or only units, House improvement or parking, one row per line. */
 export function BillingExportMenu({ query }: { query: Record<string, string> }) {
-  const href = (kind?: string) =>
-    `/api/billing/export?${new URLSearchParams({ ...query, ...(kind ? { kind } : {}) })}`;
+  const href = (extra: Record<string, string> = {}) =>
+    `/api/billing/export?${new URLSearchParams({ ...query, ...extra })}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -28,10 +28,13 @@ export function BillingExportMenu({ query }: { query: Record<string, string> }) 
         <DropdownMenuItem asChild>
           <a href={href()}>All bills</a>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={href({ view: "downpayment" })}>Downpayments (DP 1, DP 2 …)</a>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         {billLineKinds.map((kind) => (
           <DropdownMenuItem key={kind} asChild>
-            <a href={href(kind)}>{billLineKindLabels[kind]} only</a>
+            <a href={href({ kind })}>{billLineKindLabels[kind]} only</a>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
