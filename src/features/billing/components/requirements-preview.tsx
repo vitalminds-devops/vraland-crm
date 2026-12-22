@@ -1,5 +1,4 @@
 import { Paperclip } from "lucide-react";
-import Link from "next/link";
 import {
   ChecklistProgress,
   ChecklistRow,
@@ -19,7 +18,6 @@ const shownGroups = 2;
  * (missing first), then a contract to sell per bill line, grouped under its unit.
  */
 export function RequirementsPreview({
-  contactId,
   dealId,
   requirements,
   ctsLines,
@@ -28,7 +26,6 @@ export function RequirementsPreview({
   canView,
   slips = [],
 }: {
-  contactId: string | null;
   dealId: string;
   requirements: readonly {
     id: string;
@@ -91,19 +88,7 @@ export function RequirementsPreview({
   return (
     <Panel
       title="Documents"
-      meta={
-        <span className="flex items-center gap-3">
-          <span className="tabular-nums">{`${submitted} / ${items.length}`}</span>
-          {contactId && (
-            <Link
-              href={`/contacts/${contactId}/documents?bill=${dealId}`}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Open
-            </Link>
-          )}
-        </span>
-      }
+      meta={<span className="tabular-nums">{`${submitted} / ${items.length}`}</span>}
       flush
     >
       <ChecklistProgress done={submitted} total={items.length} label="Documents submitted" />

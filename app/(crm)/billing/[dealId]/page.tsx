@@ -219,7 +219,6 @@ export default async function DealBillingPage({
               ctsLines.length > 0 ||
               bill.payments.some((payment) => payment.transactionSlipDocumentId) ? (
                 <RequirementsPreview
-                  contactId={bill.contactId}
                   dealId={bill.dealId}
                   requirements={requirements}
                   ctsLines={ctsLines}
