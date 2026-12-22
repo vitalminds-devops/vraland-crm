@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Property interest reads in two parts: Looking for (property type, budget) and Buying capacity (employment, annual income, financing), with missing ones as + chips.
+- View on ARs and transaction slips is a button like the documents' View.
 - A contact's Notes are a board of coloured sticky notes, each with who wrote it and when; pinned notes show a pin, and the Notes tab counts the note added with the contact.
 - A contact's documents are managed right on their Documents tab: upload, view, add, archive and restore, with contracts to sell and ARs. The separate Manage documents page now opens that tab.
 - View on a document is a button the same size as Upload, in its own column.

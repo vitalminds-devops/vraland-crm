@@ -8,6 +8,7 @@ import {
 
 const contact: ContactDetailView = {
   email: null,
+  financingPreference: null,
   mobilePhone1: null,
   mobilePhone2: null,
   mobilePhone3: null,
@@ -64,11 +65,11 @@ it("shows selected channels and retains saved numbers from other channels", () =
   expect(fields.find((field) => field.label === "Mobile phone 3")!.value).toBe("+63 917 123 4567");
 });
 
-it("shows budget and purchase type", () => {
+it("shows what they look for: property type, then budget", () => {
   const fields = buildPurchasePreferenceGroups(contact).flatMap((group) => group.fields);
-  expect(fields.map((field) => field.label)).toEqual(["Budget range", "Property type"]);
-  expect(fields[0].value).toBeTruthy();
-  expect(fields[1].value).toBe("Residential");
+  expect(fields.map((field) => field.label)).toEqual(["Property type", "Budget"]);
+  expect(fields[0].value).toBe("Residential");
+  expect(fields[1].value).toBeTruthy();
 });
 
 it("keeps employment and zero income visible using the current form labels", () => {

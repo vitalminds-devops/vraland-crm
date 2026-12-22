@@ -1,6 +1,12 @@
 import { formatMoney } from "@/lib/utils/money";
 import { manilaToday } from "@/lib/utils/manila-time";
-import { ageOn, budgetRangeLabelFor, channelLabel, purchaseTypeLabels } from "./contact-options";
+import {
+  ageOn,
+  budgetRangeLabelFor,
+  channelLabel,
+  financingPreferenceLabels,
+  purchaseTypeLabels,
+} from "./contact-options";
 import {
   facebookHref,
   formatPesoRange,
@@ -42,6 +48,7 @@ export type ContactDetailView = {
   budgetMin: string | null;
   budgetMax: string | null;
   employmentType: string | null;
+  financingPreference: string | null;
   annualIncome: string | null;
 };
 
@@ -199,19 +206,12 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
   ];
 }
 
-/** Property interest, with business fields only for the selected commercial role. */
+/** What the contact is looking for: the property type, then the budget. */
 export function buildPurchasePreferenceGroups(c: ContactDetailView): InfoFieldGroup[] {
   return [
     {
-      heading: "Property interest",
+      heading: "Looking for",
       fields: [
-        {
-          label: "Budget range",
-          name: "budgetMax",
-          value:
-            budgetRangeLabelFor(c.budgetMin, c.budgetMax) ??
-            formatPesoRange(c.budgetMin, c.budgetMax),
-        },
         {
           label: "Property type",
           name: "purchaseType",
@@ -220,22 +220,34 @@ export function buildPurchasePreferenceGroups(c: ContactDetailView): InfoFieldGr
               titleize(c.purchaseType))
             : null,
         },
+        {
+          label: "Budget",
+          name: "budgetMax",
+          value:
+            budgetRangeLabelFor(c.budgetMin, c.budgetMax) ??
+            formatPesoRange(c.budgetMin, c.budgetMax),
+        },
       ],
     },
   ];
 }
 
-/** Employment & financial information card. */
+/** Whether they can buy: their employment, income and how they will pay. */
 export function buildEmploymentGroups(c: ContactDetailView): InfoFieldGroup[] {
   return [
     {
+      heading: "Buying capacity",
       fields: [
         { label: "Employment", name: "employmentType", value: c.employmentType },
+        { label: "Annual income", name: "annualIncome", value: formatMoney(c.annualIncome) },
         {
-          label: "Annual income",
-          name: "annualIncome",
-          value: formatMoney(c.annualIncome),
-          variant: "stat" as const,
+          label: "Financing",
+          name: "financingPreference",
+          value: c.financingPreference
+            ? (financingPreferenceLabels[
+                c.financingPreference as keyof typeof financingPreferenceLabels
+              ] ?? titleize(c.financingPreference))
+            : null,
         },
       ],
     },

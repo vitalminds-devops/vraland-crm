@@ -1,4 +1,5 @@
-import { Paperclip } from "lucide-react";
+import { Eye, Paperclip } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import {
   ChecklistProgress,
   ChecklistRow,
@@ -155,8 +156,13 @@ export function RequirementsPreview({
                 action={
                   <a
                     href={`/api/payments/${slip.paymentId}/slip`}
-                    className="text-[12.5px] font-medium text-primary hover:underline"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                      className: "h-8 w-20 gap-1.5 px-2.5 text-[12.5px]",
+                    })}
                   >
+                    <Eye aria-hidden="true" className="size-3.5" />
                     View
                   </a>
                 }

@@ -1,5 +1,4 @@
-import { Edit3, FileCheck2 } from "lucide-react";
-import Link from "next/link";
+import { Edit3, Eye, FileCheck2 } from "lucide-react";
 import { ChecklistRow, ChecklistSection } from "@/components/common/checklist";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/common/back-button";
@@ -178,12 +177,16 @@ export default async function ContactDetailPage({
                             />
                           }
                           action={
-                            <Link
+                            // The same View button as the documents above it.
+                            <ButtonLink
                               href={receipt.href}
-                              className="text-[12.5px] font-medium text-primary hover:underline"
+                              variant="secondary"
+                              size="sm"
+                              className="h-8 w-20 gap-1.5 px-2.5 text-[12.5px]"
                             >
+                              <Eye aria-hidden="true" className="size-3.5" />
                               View
-                            </Link>
+                            </ButtonLink>
                           }
                         />
                       ))}
