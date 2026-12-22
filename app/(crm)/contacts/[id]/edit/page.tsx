@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { FocusField } from "@/features/contacts/components/focus-field";
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
@@ -77,6 +79,9 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
         description="Update this contact."
         actions={<BackButton fallbackHref={`/contacts/${id}`} label="Back to contact" />}
       />
+      <Suspense>
+        <FocusField />
+      </Suspense>
       <div className="mt-6 flex gap-8">
         <FormNavigation sections={contactFormSections} />
         <div className={formCardClass}>

@@ -119,7 +119,7 @@ export function InfoCard({
                       editHref ? (
                         <Link
                           key={spec.label}
-                          href={editHref}
+                          href={spec.name ? `${editHref}?focus=${spec.name}` : editHref}
                           className="inline-flex h-7 items-center rounded-full border border-border px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-muted"
                         >
                           + {spec.label}

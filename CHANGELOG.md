@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- A "+ Field" chip on a contact opens the edit form right at that field, with the cursor in it.
+
 ## [0.62.5] - 2026-12-22
 
 ### Changed

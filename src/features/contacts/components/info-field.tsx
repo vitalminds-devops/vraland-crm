@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils/cn";
 /** Serializable field descriptor so the server page can pass data (not JSX). */
 export type InfoFieldSpec = {
   label: string;
+  /** The edit form's field, so "+ Label" opens the form right at it. */
+  name?: string;
   /** Raw value; empty string / null / undefined counts as "empty". */
   value?: string | number | null;
   /** Which renderer to use for a non-empty value. */

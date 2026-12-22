@@ -41,6 +41,7 @@ it("does not offer empty email and phone slots for unselected channels", () => {
   expect(fields.map((field) => field.label)).toEqual(["Contact channels"]);
   expect(groups.find((group) => group.heading === "Personal")!.fields).toContainEqual({
     label: "Business name",
+    name: "companyName",
     value: "COMPANY",
   });
 });
@@ -72,6 +73,10 @@ it("shows budget and purchase type", () => {
 
 it("keeps employment and zero income visible using the current form labels", () => {
   const fields = buildEmploymentGroups(contact).flatMap((group) => group.fields);
-  expect(fields[0]).toEqual({ label: "Employment", value: "Private Company Employee" });
+  expect(fields[0]).toEqual({
+    label: "Employment",
+    name: "employmentType",
+    value: "Private Company Employee",
+  });
   expect(fields[1].value).toBe("₱0");
 });

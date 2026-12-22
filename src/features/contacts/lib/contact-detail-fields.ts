@@ -68,9 +68,24 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
   const methods = c.preferredContactMethods.map(channelLabel);
 
   const phoneFields = [
-    { label: "Mobile phone 1", value: c.mobilePhone1, variant: "phone" as const },
-    { label: "Mobile phone 2", value: c.mobilePhone2, variant: "phone" as const },
-    { label: "Mobile phone 3", value: c.mobilePhone3, variant: "phone" as const },
+    {
+      label: "Mobile phone 1",
+      name: "mobilePhone1",
+      value: c.mobilePhone1,
+      variant: "phone" as const,
+    },
+    {
+      label: "Mobile phone 2",
+      name: "mobilePhone2",
+      value: c.mobilePhone2,
+      variant: "phone" as const,
+    },
+    {
+      label: "Mobile phone 3",
+      name: "mobilePhone3",
+      value: c.mobilePhone3,
+      variant: "phone" as const,
+    },
   ]
     .filter(
       (field, index) =>
@@ -87,6 +102,7 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
   if (hasValue(c.landline) || c.preferredContactMethods.includes("landline")) {
     channelFields.push({
       label: "Landline",
+      name: "landline",
       value: c.landline,
       variant: "phone",
       href: phoneHref(c.landline) ?? undefined,
@@ -132,14 +148,15 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
       fields: [
         {
           label: "Date of birth",
+          name: "birthDate",
           value: c.birthDate ? (age === null ? c.birthDate : `${c.birthDate} (age ${age})`) : null,
         },
-        { label: "Gender", value: c.gender },
-        { label: "Civil status", value: c.civilStatus },
-        { label: "Spouse", value: c.spouseName ?? null },
-        { label: "Citizenship", value: c.citizenship },
-        { label: "PRC license", value: c.prcLicenseNumber ?? null },
-        { label: "Business name", value: c.companyName },
+        { label: "Gender", name: "gender", value: c.gender },
+        { label: "Civil status", name: "civilStatus", value: c.civilStatus },
+        { label: "Spouse", name: "spouseFirstName", value: c.spouseName ?? null },
+        { label: "Citizenship", name: "citizenship", value: c.citizenship },
+        { label: "PRC license", name: "prcLicenseNumber", value: c.prcLicenseNumber ?? null },
+        { label: "Business name", name: "companyName", value: c.companyName },
       ],
     },
     {
@@ -149,6 +166,7 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
           ? [
               {
                 label: "Email",
+                name: "email",
                 value: c.email,
                 variant: "email" as const,
                 href: c.email ? `mailto:${c.email}` : undefined,
@@ -159,6 +177,7 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
         ...channelFields,
         {
           label: "Contact channels",
+          name: "preferredContactMethods",
           value: methods.length ? methods.join(", ") : null,
           variant: "chips",
           items: methods,
@@ -167,7 +186,15 @@ export function buildContactDetailGroups(c: ContactDetailView): InfoFieldGroup[]
     },
     {
       heading: "Address",
-      fields: [{ label: "Current address", value: formatAddress(c), variant: "long", wide: true }],
+      fields: [
+        {
+          label: "Current address",
+          name: "currentAddressLine1",
+          value: formatAddress(c),
+          variant: "long",
+          wide: true,
+        },
+      ],
     },
   ];
 }
@@ -180,12 +207,14 @@ export function buildPurchasePreferenceGroups(c: ContactDetailView): InfoFieldGr
       fields: [
         {
           label: "Budget range",
+          name: "budgetMax",
           value:
             budgetRangeLabelFor(c.budgetMin, c.budgetMax) ??
             formatPesoRange(c.budgetMin, c.budgetMax),
         },
         {
           label: "Property type",
+          name: "purchaseType",
           value: c.purchaseType
             ? (purchaseTypeLabels[c.purchaseType as keyof typeof purchaseTypeLabels] ??
               titleize(c.purchaseType))
@@ -201,8 +230,13 @@ export function buildEmploymentGroups(c: ContactDetailView): InfoFieldGroup[] {
   return [
     {
       fields: [
-        { label: "Employment", value: c.employmentType },
-        { label: "Annual income", value: formatMoney(c.annualIncome), variant: "stat" as const },
+        { label: "Employment", name: "employmentType", value: c.employmentType },
+        {
+          label: "Annual income",
+          name: "annualIncome",
+          value: formatMoney(c.annualIncome),
+          variant: "stat" as const,
+        },
       ],
     },
   ];
