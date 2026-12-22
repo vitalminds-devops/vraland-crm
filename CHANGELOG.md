@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A contact's Overview tab now holds their details too; the separate Details tab is gone.
 
 ### Fixed
+- A bill, unit or parking line with no reservation fee (0) takes monthly payments without a reservation first.
 - Record payment fills Monthly with the line's monthly payment from its schedule (MCC included), not only the quoted amount.
 - The CTS picker no longer writes "Parking · Parking …" for a line already named Parking.
 

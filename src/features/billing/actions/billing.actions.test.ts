@@ -463,13 +463,9 @@ it.each([
 });
 
 it.each([
-  [
-    "no reservation yet",
-    null,
-    "0",
-    300,
-    "Pay the reservation fee before recording a monthly payment.",
-  ],
+  // A bill with no reservation fee takes monthly payments straight away.
+  ["no fee set and no reservation yet", null, "0", 300, null],
+  ["a fee of 0 and no reservation yet", "0", "0", 300, null],
   [
     "part of the fee",
     "500",

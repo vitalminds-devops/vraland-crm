@@ -652,8 +652,9 @@ async function recordPaymentAs(
           message: `A reservation must be at least the ${formatAmount(reservationDue)} reservation fee.`,
         };
       if (value.classification === "monthly") {
-        // Monthly payments start only after the reservation fee (or any reservation, if none is set) is paid.
-        if (toCents(reservationDue) > 0 || !(feePaid > 0))
+        // Monthly payments start once the reservation fee is paid. A bill or line set to no
+        // reservation fee (0) needs no reservation first.
+        if (toCents(reservationDue) > 0)
           return {
             kind: "refused" as const,
             message: "Pay the reservation fee before recording a monthly payment.",
