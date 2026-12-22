@@ -175,11 +175,11 @@ export function ContactFilters({
           onClick={() => onViewModeChange(mode)}
           className={`h-[34px] flex-1 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors ${
             viewMode === mode
-              ? "bg-card text-foreground shadow-xs"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          {mode === "table" ? "Table" : "By team lead"}
+          {mode === "table" ? "All contacts" : "Team leads"}
         </button>
       ))}
     </div>
