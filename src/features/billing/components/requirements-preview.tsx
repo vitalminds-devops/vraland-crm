@@ -1,8 +1,12 @@
-import { Check, Circle, Paperclip } from "lucide-react";
+import { Paperclip } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import {
+  ChecklistProgress,
+  ChecklistRow,
+  ChecklistSection,
+  missingFirst,
+} from "@/components/common/checklist";
 import { Panel } from "@/components/ui/panel";
-import { cn } from "@/lib/utils/cn";
 import { requirementItems } from "../lib/bill-tabs";
 import { SignedCtsUpload } from "./signed-cts-upload";
 
@@ -55,53 +59,31 @@ export function RequirementsPreview({
   }
   const groupList = [...groups];
 
-  const row = (key: string, label: string, documentId: string | null, action: ReactNode) => (
-    <li key={key} className="flex min-h-11 items-center gap-2.5 px-4 py-1.5">
-      {documentId ? (
-        <Check
-          aria-hidden="true"
-          className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-        />
-      ) : (
-        <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/50" />
-      )}
-      <span
-        title={label}
-        className={cn("min-w-0 flex-1 truncate", documentId && "text-muted-foreground")}
-      >
-        {label}
-      </span>
-      <span className="sr-only">{documentId ? "Submitted" : "Not submitted"}</span>
-      {action}
-    </li>
-  );
-  const heading = (title: string, done: number, of: number) => (
-    <p className="flex justify-between px-4 pt-3 pb-1 text-[12px] text-muted-foreground">
-      <span>{title}</span>
-      <span className="tabular-nums">{`${done} of ${of}`}</span>
-    </p>
-  );
   const ctsGroup = ([unit, lines]: (typeof groupList)[number]) => (
     <div key={unit}>
       <p className="px-4 pt-2 text-[13px] font-semibold">{unit}</p>
-      <ul className="text-[13px]">
-        {lines.map((line) =>
-          row(
-            line.id,
-            line.label.startsWith(improvementPrefix)
-              ? "House improvement"
-              : /^(Parking|Slot)\b/.test(line.label)
-                ? "Parking"
-                : "Unit",
-            line.documentId,
-            <SignedCtsUpload
-              dealId={dealId}
-              billItemId={line.id}
-              documentId={canView ? line.documentId : null}
-              canUpload={canUpload}
-            />,
-          ),
-        )}
+      <ul>
+        {lines.map((line) => (
+          <ChecklistRow
+            key={line.id}
+            label={
+              line.label.startsWith(improvementPrefix)
+                ? "House improvement"
+                : /^(Parking|Slot)\b/.test(line.label)
+                  ? "Parking"
+                  : "Unit"
+            }
+            done={Boolean(line.documentId)}
+            action={
+              <SignedCtsUpload
+                dealId={dealId}
+                billItemId={line.id}
+                documentId={canView ? line.documentId : null}
+                canUpload={canUpload}
+              />
+            }
+          />
+        ))}
       </ul>
     </div>
   );
@@ -124,54 +106,39 @@ export function RequirementsPreview({
       }
       flush
     >
-      <div
-        role="progressbar"
-        aria-label="Documents submitted"
-        aria-valuemin={0}
-        aria-valuemax={items.length}
-        aria-valuenow={submitted}
-        className="mx-4 mb-1 h-1.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className="h-full rounded-full bg-emerald-500"
-          style={{ width: `${items.length ? (submitted / items.length) * 100 : 0}%` }}
-        />
-      </div>
+      <ChecklistProgress done={submitted} total={items.length} label="Documents submitted" />
       {buyer.length > 0 && (
-        <section className="border-t border-border/40 pb-2">
-          {heading(
-            "Buyer requirements",
-            buyer.filter((item) => item.documentId).length,
-            buyer.length,
-          )}
-          {/* Missing first: what still needs uploading. */}
-          <ul className="text-[13px]">
-            {[...buyer]
-              .sort((a, b) => Number(Boolean(a.documentId)) - Number(Boolean(b.documentId)))
-              .map((item) =>
-                row(
-                  item.id,
-                  item.label,
-                  item.documentId,
+        <ChecklistSection
+          title="Buyer requirements"
+          done={buyer.filter((item) => item.documentId).length}
+          total={buyer.length}
+        >
+          <ul>
+            {missingFirst(buyer).map((item) => (
+              <ChecklistRow
+                key={item.id}
+                label={item.label}
+                done={Boolean(item.documentId)}
+                action={
                   <SignedCtsUpload
                     dealId={dealId}
                     billItemId={item.id}
                     requirementId={item.id}
                     documentId={canView ? item.documentId : null}
                     canUpload={canUploadDocuments}
-                  />,
-                ),
-              )}
+                  />
+                }
+              />
+            ))}
           </ul>
-        </section>
+        </ChecklistSection>
       )}
       {ctsLines.length > 0 && (
-        <section className="border-t border-border/40 pb-2">
-          {heading(
-            "Contracts to sell",
-            ctsLines.filter((line) => line.documentId).length,
-            ctsLines.length,
-          )}
+        <ChecklistSection
+          title="Contracts to sell"
+          done={ctsLines.filter((line) => line.documentId).length}
+          total={ctsLines.length}
+        >
           {groupList.slice(0, shownGroups).map(ctsGroup)}
           {groupList.length > shownGroups && (
             <details className="group">
@@ -187,28 +154,31 @@ export function RequirementsPreview({
               {groupList.slice(shownGroups).map(ctsGroup)}
             </details>
           )}
-        </section>
+        </ChecklistSection>
       )}
       {slips.length > 0 && (
-        <section className="border-t border-border/40 pb-2">
-          {heading("Transaction slips", slips.length, slips.length)}
-          <ul className="text-[13px]">
+        <ChecklistSection title="Transaction slips">
+          <ul>
             {slips.map((slip) => (
-              <li key={slip.paymentId} className="flex min-h-11 items-center gap-2.5 px-4 py-1.5">
-                <Paperclip aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                <span title={slip.label} className="min-w-0 flex-1 truncate">
-                  {slip.label}
-                </span>
-                <a
-                  href={`/api/payments/${slip.paymentId}/slip`}
-                  className="text-[12.5px] font-medium text-primary hover:underline"
-                >
-                  View
-                </a>
-              </li>
+              <ChecklistRow
+                key={slip.paymentId}
+                label={slip.label}
+                done
+                icon={
+                  <Paperclip aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                }
+                action={
+                  <a
+                    href={`/api/payments/${slip.paymentId}/slip`}
+                    className="text-[12.5px] font-medium text-primary hover:underline"
+                  >
+                    View
+                  </a>
+                }
+              />
             ))}
           </ul>
-        </section>
+        </ChecklistSection>
       )}
     </Panel>
   );

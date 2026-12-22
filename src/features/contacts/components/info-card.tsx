@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { Pencil } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { EmptyCardState } from "./empty-card-state";
 import { InfoField, type InfoFieldSpec } from "./info-field";
@@ -39,7 +41,7 @@ export function InfoCard({
   children,
   className,
 }: InfoCardProps) {
-  // Every field shows, empty ones with Add, so what is missing is always in view.
+  // Every field shows, empty ones as "—", so what is missing is always in view.
   const showEmpty = true;
   const headingId = useId();
 
@@ -60,6 +62,13 @@ export function InfoCard({
         <h2 id={headingId} className="text-[14px] font-semibold leading-none">
           {title}
         </h2>
+        {/* One Edit for the whole card; empty fields read "—" instead of an Add each. */}
+        {editHref && (
+          <ButtonLink href={editHref} variant="secondary" size="sm" className="gap-1.5">
+            <Pencil aria-hidden="true" className="size-3.5" />
+            Edit
+          </ButtonLink>
+        )}
       </div>
 
       {cardIsEmpty ? (
@@ -74,7 +83,7 @@ export function InfoCard({
             const stats = group.fields.filter((field) => field.variant === "stat");
             const details = group.fields.filter((field) => field.variant !== "stat");
             const field = (spec: InfoFieldSpec) => (
-              <InfoField key={spec.label} field={spec} showEmpty={showEmpty} addHref={editHref} />
+              <InfoField key={spec.label} field={spec} showEmpty={showEmpty} />
             );
             return (
               <div key={group.heading ?? index} className="space-y-3 p-4">

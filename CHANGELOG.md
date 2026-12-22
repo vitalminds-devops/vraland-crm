@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- A contact's Documents match the bill's: a progress bar, required documents missing first with View and Upload on each, and ARs in their own section. The bill and the contact share one checklist design.
+- Contact details show "—" for empty fields with one Edit button in the panel header, instead of an Add on every field.
 - A contact's Overview reads like the bill: opportunities and details on the left, the Overview facts in a slim right column; the details panel matches the other panels, and units no longer repeat the development.
 - A contact's Overview tab now holds their details too; the separate Details tab is gone.
 

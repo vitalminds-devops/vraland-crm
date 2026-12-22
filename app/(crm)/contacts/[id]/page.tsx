@@ -135,6 +135,8 @@ export default async function ContactDetailPage({
                 requirements={requirements}
                 receipts={receipts}
                 canViewRequirements={canViewRequirements}
+                canUpload={context.permissions.has("requirements.manage")}
+                canView={context.permissions.has("documents.view")}
               />
             ) : (
               <Panel title="Documents">
