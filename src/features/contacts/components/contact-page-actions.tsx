@@ -3,14 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Archive, Download, Plus, Upload } from "lucide-react";
-import { ButtonLink, buttonVariants } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { RowActionsMenu } from "@/components/ui/row-actions-menu";
 import { cn } from "@/lib/utils/cn";
 import { ImportForm } from "./import-form";
 
 /**
- * Desktop shows every action as a button. Phones follow the usual app layout: a round Add
- * button in the corner, with a smaller round More button (Archived, Import, Export) above it.
+ * Add contact is the one button; Archived, Import and Export sit in a ⋯ menu beside it. Phones
+ * follow the usual app layout: a round Add button in the corner, with a smaller round ⋯ above it.
  */
 export function ContactPageActions({
   canArchive,
@@ -42,26 +42,9 @@ export function ContactPageActions({
       data-phone-hidden=""
       className="flex flex-wrap items-center justify-end gap-2 max-sm:contents"
     >
-      {canArchive && (
-        <ButtonLink href="/contacts/archive" variant="secondary" className="max-sm:hidden">
-          Archived
-        </ButtonLink>
-      )}
+      {/* The dialog opens from the ⋯ menu; its own button stays hidden. */}
       {canImport && (
-        <ImportForm
-          open={importOpen}
-          onOpenChange={setImportOpen}
-          triggerClassName="max-sm:hidden"
-        />
-      )}
-      {canExport && (
-        <a
-          href="/api/contacts/export"
-          className={buttonVariants({ variant: "secondary", className: "max-sm:hidden" })}
-        >
-          <Download className="mr-2 h-4 w-4" />
-          Export
-        </a>
+        <ImportForm open={importOpen} onOpenChange={setImportOpen} triggerClassName="hidden" />
       )}
       {canCreate && (
         <>
@@ -77,6 +60,13 @@ export function ContactPageActions({
             <Plus aria-hidden="true" className="size-6" />
           </Link>
         </>
+      )}
+      {more.length > 0 && (
+        <RowActionsMenu
+          ariaLabel="More actions"
+          sections={[{ label: "", items: more }]}
+          className="size-10 border border-input bg-card text-foreground max-sm:hidden"
+        />
       )}
       {more.length > 0 && (
         // A smaller round button stacked above Add, centred on it.

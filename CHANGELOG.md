@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Contacts' Archived, Import CSV and Export moved into a ⋯ menu beside Add contact. The Team leads view drops its title and sort row.
 - Contacts' Team leads view is one table: each team lead with a bar and their contact count, most contacts first, a Total, and their contacts opening underneath.
 - Contacts' view switch reads All contacts and Team leads, with the chosen one highlighted.
 
