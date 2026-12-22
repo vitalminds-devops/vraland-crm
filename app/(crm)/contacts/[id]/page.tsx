@@ -111,7 +111,8 @@ export default async function ContactDetailPage({
               <ContactOpportunitiesPanel opportunities={opportunities} />
             </div>
           )}
-          {tab === "details" && (
+          {/* Overview also holds the contact's details: one place for who they are. */}
+          {tab === "overview" && (
             <InfoCard
               title="Contact details"
               groups={buildContactDetailGroups(c)}

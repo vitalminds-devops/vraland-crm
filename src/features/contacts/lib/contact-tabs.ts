@@ -1,6 +1,5 @@
 export const contactTabs = [
   { id: "overview", label: "Overview" },
-  { id: "details", label: "Details" },
   { id: "interest", label: "Property interest" },
   { id: "documents", label: "Documents" },
   { id: "notes", label: "Notes" },
