@@ -4,7 +4,7 @@ import {
   paymentMethodLabels,
 } from "@/features/billing/schemas/billing.schema";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvResponse, limitNote } from "@/lib/http/csv";
+import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         "Type",
         "Method",
         "Invoice no.",
-        "Amount (PHP)",
+        "Amount",
       ],
       ...data.rows.map((row) => [
         row.paidOn,
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
         ] ?? row.classification,
         paymentMethodLabels[row.method as keyof typeof paymentMethodLabels] ?? row.method,
         row.referenceNo,
-        row.amount,
+        csvMoney(row.amount),
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],

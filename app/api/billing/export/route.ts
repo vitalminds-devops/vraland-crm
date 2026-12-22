@@ -12,7 +12,7 @@ import {
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
+import { csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -24,13 +24,8 @@ const EXPORT_LIMIT = 10_000;
 const AT_ONCE = 8;
 
 type Owed = { reservation: number; downpayment: number; balance: number };
-const money = (value: number) => value.toFixed(2);
-const owedHeadings = [
-  "Reservation balance (PHP)",
-  "Downpayment balance (PHP)",
-  "Balance due (PHP)",
-  "Total balance (PHP)",
-];
+const money = (value: number) => csvMoney(value);
+const owedHeadings = ["Reservation balance", "Downpayment balance", "Balance due", "Total balance"];
 const owedCells = (owed: Owed) => [
   money(owed.reservation),
   money(owed.downpayment),
@@ -101,8 +96,8 @@ export async function GET(request: Request) {
           "Stage",
           "Team lead",
           billLineKindLabels[kind],
-          "Total (PHP)",
-          "Paid (PHP)",
+          "Total",
+          "Paid",
           ...owedHeadings,
         ],
         ...bills.flatMap((bill) =>
@@ -111,8 +106,8 @@ export async function GET(request: Request) {
             .map((line) => [
               ...who(rowOf.get(bill.dealId)!),
               line.section.label,
-              line.section.total,
-              line.section.paid,
+              csvMoney(line.section.total),
+              csvMoney(line.section.paid),
               ...owedCells(line.owed),
             ]),
         ),
@@ -143,8 +138,8 @@ export async function GET(request: Request) {
         "Stage",
         "Team lead",
         "Property / unit or parking",
-        "Bill total (PHP)",
-        "Paid (PHP)",
+        "Bill total",
+        "Paid",
         ...owedHeadings,
         "Status",
       ],
@@ -154,8 +149,8 @@ export async function GET(request: Request) {
         return [
           ...who(row),
           row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
-          row.total,
-          row.total === null ? null : row.paid,
+          csvMoney(row.total),
+          row.total === null ? null : csvMoney(row.paid),
           // A bill from before lines has no schedule per line: only its whole balance is known.
           ...(sectioned
             ? owedCells(owed)

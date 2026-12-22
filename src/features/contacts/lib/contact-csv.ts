@@ -332,7 +332,7 @@ export function unguardCell(value: string) {
 
 export function csvCell(value: string | number) {
   let cell = String(value);
-  if (/^[=@\t\r]/.test(cell) || (/^[+-]/.test(cell) && !/^[+-][\d\s().-]*$/.test(cell)))
+  if (/^[=@\t\r]/.test(cell) || (/^[+-]/.test(cell) && !/^[+-][\d\s(),.-]*$/.test(cell)))
     cell = `'${cell}`;
   return `"${cell.replace(/"/g, '""')}"`;
 }

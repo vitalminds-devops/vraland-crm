@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Billing's Export can download every bill, or only units, House improvement or parking, one row per line with its total, paid and balance.
 
 ### Changed
+- Exports (billing, payments, commissions and reports) write amounts with thousands commas (2,877,500.00) and drop (PHP) from the headings.
 - Sign out and the light/dark switch moved from the top bar into the profile menu at the bottom of the sidebar, with Account settings.
 - On every detail page Back sits at the left, apart from the actions on the right, and the opportunity's ⋯ is the same bordered button as the bill's.
 - A "+ Field" chip on a contact opens the edit form right at that field, with the cursor in it; + Contact channels lands on the channel ticks.

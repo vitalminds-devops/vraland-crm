@@ -1,5 +1,5 @@
 import { listEarnedCommissions } from "@/features/settings/queries/commission-export.queries";
-import { csvResponse, limitNote } from "@/lib/http/csv";
+import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -18,16 +18,7 @@ export async function GET() {
   const rows = await listEarnedCommissions(EXPORT_LIMIT);
   return csvResponse(
     [
-      [
-        "Won on",
-        "Opportunity",
-        "Title",
-        "Name",
-        "Role",
-        "Rate (%)",
-        "Base (PHP)",
-        "Commission (PHP)",
-      ],
+      ["Won on", "Opportunity", "Title", "Name", "Role", "Rate (%)", "Base", "Commission"],
       ...rows.map((row) => [
         row.wonOn,
         row.dealCode,
@@ -35,8 +26,8 @@ export async function GET() {
         `${row.firstName} ${row.lastName}`,
         row.roleName,
         row.rate,
-        row.baseAmount,
-        row.amount,
+        csvMoney(row.baseAmount),
+        csvMoney(row.amount),
       ]),
       ...limitNote(rows.length, EXPORT_LIMIT),
     ],

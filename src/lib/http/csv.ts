@@ -15,6 +15,15 @@ export function csvResponse(rows: CsvCell[][], filename: string) {
   });
 }
 
+/** "2,877,500.00": an amount with thousands commas and two decimals, as people read money. */
+export function csvMoney(value: string | number | null | undefined): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : null;
+}
+
 /** A closing note when an export hit its row cap, so a cut-off file never passes as complete. */
 export function limitNote(count: number, limit: number): CsvCell[][] {
   if (count < limit) return [];
