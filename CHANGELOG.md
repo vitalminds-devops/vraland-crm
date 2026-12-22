@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Changed
+- Contacts' Team leads view is one table: each team lead with a bar and their contact count, sorted by most contacts or name, a Total, and their contacts opening underneath.
 - Contacts' view switch reads All contacts and Team leads, with the chosen one highlighted.
 
 ## [0.62.3] - 2026-12-22
