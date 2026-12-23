@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Bill history shows what each change was, such as "Unit price 2,000 → 30,000", one per line.
+- The payment schedule's Save button and total stay in view while scrolling, and months, monthly payment and first due date sit together.
+
 ## [0.65.0] - 2026-12-22
 
 ### Added

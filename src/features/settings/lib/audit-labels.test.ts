@@ -7,6 +7,7 @@ import {
   auditRecordName,
   changedAuditFields,
   formatAuditValue,
+  auditChangeLines,
 } from "./audit-labels";
 
 describe("auditFieldLabel", () => {
@@ -73,4 +74,42 @@ it("falls back to title case for unknown actions and record types", () => {
   expect(auditActionCopy("bulk_import")).toEqual({ label: "Bulk Import", tone: "gray" });
   expect(auditEntityLabel("deal")).toBe("Opportunity");
   expect(auditEntityLabel("parking_slot")).toBe("Parking Slot");
+});
+
+describe("auditChangeLines", () => {
+  const date = (iso: string) => `date:${iso}`;
+
+  it("shows old and new values for changed fields only", () => {
+    expect(
+      auditChangeLines(
+        {
+          id: "x",
+          unitPrice: "2000.00",
+          total: 5,
+          status: "draft",
+          dealId: "f15a950b-1111-2222-3333-444455556666",
+        },
+        {
+          id: "x",
+          unitPrice: "30000.00",
+          total: 5,
+          status: "for_sale",
+          dealId: "a15a950b-1111-2222-3333-444455556666",
+          items: [1],
+          schedulesRemade: true,
+        },
+        date,
+      ),
+    ).toEqual([
+      "Unit price 2,000 → 30,000",
+      "Status draft → for sale",
+      "Deal",
+      "Items",
+      "Schedules remade",
+    ]);
+  });
+
+  it("shows a lone side without an arrow", () => {
+    expect(auditChangeLines(null, { amount: 1500 }, date)).toEqual(["Amount 1,500"]);
+  });
 });

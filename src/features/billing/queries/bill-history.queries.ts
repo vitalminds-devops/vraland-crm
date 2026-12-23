@@ -5,11 +5,11 @@ import { db } from "@/db";
 import { auditLogs, documents, payments, users } from "@/db/schema";
 import { AuthorizationError, requireAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
+import { manilaDateTime } from "@/lib/utils/manila-time";
 import {
   auditEntityLabel,
   auditRecordName,
-  changedAuditFields,
-  auditFieldLabel,
+  auditChangeLines,
 } from "@/features/settings/lib/audit-labels";
 
 // shortcut: the latest 200 changes; page through them if a bill ever has more.
@@ -75,7 +75,7 @@ export async function listBillHistory(input: { dealId: string; billId: string | 
     action: row.action,
     what: auditEntityLabel(row.entityType),
     name: auditRecordName(row.oldValues, row.newValues),
-    changed: changedAuditFields(row.oldValues, row.newValues).map(auditFieldLabel),
+    changed: auditChangeLines(row.oldValues, row.newValues, (iso) => manilaDateTime(new Date(iso))),
     at: row.occurredAt,
     by: row.actorName ?? "System",
   }));

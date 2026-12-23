@@ -42,7 +42,13 @@ export function BillHistoryPanel({
               meta: (
                 <>
                   by <span className="font-medium text-foreground">{entry.by}</span>
-                  {entry.changed.length > 0 && ` · ${entry.changed.join(", ")}`}
+                  {entry.changed.length > 0 && (
+                    <ul className="mt-0.5 space-y-0.5">
+                      {entry.changed.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
                 </>
               ),
             };

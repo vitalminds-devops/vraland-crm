@@ -120,3 +120,41 @@ export function auditRecordName(oldValues: unknown, newValues: unknown): string 
   }
   return null;
 }
+
+const numericPattern = /^-?\d+(\.\d+)?$/;
+
+function changeValue(value: unknown, formatDate: (iso: string) => string): string {
+  if (typeof value === "number" || (typeof value === "string" && numericPattern.test(value))) {
+    return Number(value).toLocaleString("en-PH", { maximumFractionDigits: 2 });
+  }
+  return formatAuditValue(value, formatDate);
+}
+
+/**
+ * One readable line per changed field: "Unit price 2,000 → 30,000". Ids, lists and flags show
+ * the field name alone, since their raw values mean nothing to a reader. Unchanged fields are left out.
+ */
+export function auditChangeLines(
+  oldValues: unknown,
+  newValues: unknown,
+  formatDate: (iso: string) => string,
+): string[] {
+  const before = isRecord(oldValues) ? oldValues : {};
+  const after = isRecord(newValues) ? newValues : {};
+  return changedAuditFields(before, after).flatMap((field) => {
+    if (field === "id") return [];
+    const from = before[field];
+    const to = after[field];
+    if (JSON.stringify(from) === JSON.stringify(to)) return [];
+    const label = auditFieldLabel(field);
+    const opaque = (value: unknown) =>
+      (typeof value === "object" && value !== null) ||
+      (typeof value === "string" && uuidPattern.test(value));
+    if (opaque(from) || opaque(to) || (!(field in before) && typeof to === "boolean")) {
+      return [label];
+    }
+    if (!(field in before)) return [`${label} ${changeValue(to, formatDate)}`];
+    if (!(field in after)) return [`${label} ${changeValue(from, formatDate)}`];
+    return [`${label} ${changeValue(from, formatDate)} → ${changeValue(to, formatDate)}`];
+  });
+}

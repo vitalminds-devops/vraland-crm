@@ -202,28 +202,8 @@ export function EditScheduleButton({
             });
           }}
         >
-          {rows.length > 1 && (
-            // Bulk dates: every payment one month after the one before it.
-            <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-3">
-              <label className="grid min-w-0 flex-1 gap-1.5 text-[12.5px] font-medium">
-                First due date
-                <DatePicker
-                  value={firstDue}
-                  onChange={(event) => setFirstDue(event.target.value)}
-                />
-              </label>
-              <Button
-                type="button"
-                variant="secondary"
-                className="gap-1.5"
-                disabled={!firstDue}
-                onClick={() => setRows((current) => monthlyDates(current, firstDue))}
-              >
-                <CalendarRange aria-hidden="true" className="size-4" /> Set all dates
-              </Button>
-            </div>
-          )}
-          <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-end">
+          {/* Set up the months first, then fine-tune the rows below. */}
+          <div className="grid gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <label className="grid gap-1.5 text-[12.5px] font-medium">
               Months
               <Input
@@ -248,9 +228,21 @@ export function EditScheduleButton({
                 }}
               />
             </label>
-            <p className="text-xs text-muted-foreground sm:col-span-2">
-              Reservation stays separate. Any remaining amount becomes Balance after the last
-              monthly payment.
+            <label className="grid min-w-0 gap-1.5 text-[12.5px] font-medium">
+              First due date
+              <DatePicker value={firstDue} onChange={(event) => setFirstDue(event.target.value)} />
+            </label>
+            <Button
+              type="button"
+              variant="secondary"
+              className="gap-1.5"
+              disabled={!firstDue || rows.length < 2}
+              onClick={() => setRows((current) => monthlyDates(current, firstDue))}
+            >
+              <CalendarRange aria-hidden="true" className="size-4" /> Set all dates
+            </Button>
+            <p className="text-xs text-muted-foreground sm:col-span-4">
+              Remaining amount goes to Balance.
             </p>
           </div>
           {/* Where the MCC is paid: over the monthly payments, or all with the Balance. */}
@@ -378,24 +370,25 @@ export function EditScheduleButton({
               <RotateCcw aria-hidden="true" className="size-3.5" /> Reset
             </Button>
           </div>
-          <p
-            className={cn(
-              "text-[12.5px] tabular-nums",
-              difference ? "text-red-700 dark:text-red-400" : "text-muted-foreground",
-            )}
-          >
-            {difference === 0
-              ? `Adds up to ${peso(total)}.`
-              : difference > 0
-                ? `${peso(difference / 100)} left to schedule.`
-                : `${peso(-difference / 100)} over the total.`}
-          </p>
           {error && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
               {error}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          {/* Stays in view so Save is always one tap away on a long schedule. */}
+          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 bg-card/95 px-5 py-3 backdrop-blur">
+            <p
+              className={cn(
+                "mr-auto text-[12.5px] tabular-nums",
+                difference ? "text-red-700 dark:text-red-400" : "text-muted-foreground",
+              )}
+            >
+              {difference === 0
+                ? `Adds up to ${peso(total)}.`
+                : difference > 0
+                  ? `${peso(difference / 100)} left to schedule.`
+                  : `${peso(-difference / 100)} over the total.`}
+            </p>
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
