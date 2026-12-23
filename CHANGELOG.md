@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-23
+
 ### Added
 
 - Reports → Commissions has Recalculate all: redo every sale won between two dates with today's commission rules. A history shows who ran it, when and for which dates.
