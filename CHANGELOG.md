@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.68.1] - 2026-12-23
+
 ### Changed
 
 - The Leaderboard no longer has an Activities column; activities show in each person's breakdown.
