@@ -40,8 +40,8 @@ export function LeaderboardTable({
 }) {
   const ranks = leaderboardRanks.filter((item) => canSeeBilling || item !== "collected");
   const columns = canSeeBilling
-    ? "lg:grid-cols-[2rem_minmax(0,1fr)_4rem_8.5rem_8.5rem_5.5rem_5.5rem_1rem]"
-    : "lg:grid-cols-[2rem_minmax(0,1fr)_4rem_8.5rem_5.5rem_1rem]";
+    ? "lg:grid-cols-[2rem_minmax(0,1fr)_4rem_8.5rem_8.5rem_5.5rem_1rem]"
+    : "lg:grid-cols-[2rem_minmax(0,1fr)_4rem_8.5rem_1rem]";
 
   return (
     <section
@@ -97,7 +97,6 @@ export function LeaderboardTable({
                 <span>Payments</span>
               </>
             )}
-            <span>Activities</span>
             <span />
           </div>
           <ol className="divide-y divide-border/40">
@@ -131,7 +130,6 @@ export function LeaderboardTable({
                           <Figure label="Payments" value={person.payments ?? 0} />
                         </>
                       )}
-                      <Figure label="Activities" value={person.activities} />
                     </dl>
                     <ChevronRight
                       aria-hidden="true"
@@ -139,10 +137,11 @@ export function LeaderboardTable({
                     />
                   </summary>
                   <div className="space-y-3 border-t border-border/40 bg-muted/20 px-4 py-3 sm:px-5 lg:pl-[4.25rem]">
-                    <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-5">
+                    <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-6">
                       <Detail label="Active leads" value={person.activeLeads.toLocaleString()} />
                       <Detail label="Opportunities created" value={person.deals.toLocaleString()} />
                       <Detail label="Won" value={person.closedDeals.toLocaleString()} />
+                      <Detail label="Activities" value={person.activities.toLocaleString()} />
                       <Detail label="Won / leads" value={`${person.conversionRate}%`} />
                       <Detail label="Commission ₱" value={whole(person.commission)} />
                     </dl>
