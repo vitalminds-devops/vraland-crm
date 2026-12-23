@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.69.2] - 2026-12-23
+
 ### Changed
 
 - Recalculating commissions is its own page: pick the win dates (and optionally a person or development), preview each sale's commission now and after, tick the ones to redo, and give a reason. The history shows the reason and each sale's before and after. Sales with commission already released are marked.
