@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- An AR's payment schedule has a Status column: PAID rows are lined through, the rest say UNPAID.
+
+### Changed
+
+- An AR says the month it was paid in, as RESERVATION FEE – JANUARY 2027.
+- An AR's payment schedule prints at 11 pt instead of 8.5 pt.
+
+### Fixed
+
+- On an AR with a long payment schedule, the Received by block stays together on one page instead of leaving Date Received alone on the next, and the schedule table is a little tighter.
+
 ## [0.72.0] - 2026-12-23
 
 ### Added

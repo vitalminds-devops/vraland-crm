@@ -5,24 +5,25 @@ type ScheduleRow = Record<string, string>;
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// Column widths in twips (6.5in in all): No., payment, due date, amount, MCC, total. Money
-// columns fit "4,592,000.00" in bold without touching their neighbour.
-const widths = [480, 2780, 1200, 1700, 1500, 1700];
-// No. centred, payment left, the date and the money right.
-const align = ["center", "left", "right", "right", "right", "right"] as const;
+// Column widths in twips (6.5in in all): No., payment, due date, amount, MCC, total, status.
+// 11 pt text; money columns fit "1,530,000.00" in bold without touching their neighbour.
+const widths = [400, 2560, 1100, 1500, 1100, 1500, 1200];
+// No. centred, payment left, the date and the money right, the status centred.
+const align = ["center", "left", "right", "right", "right", "right", "center"] as const;
 
-type RowStyle = { bold?: boolean; fill?: string; line?: "top" | "bottom" };
+/** `strike` lines through a paid payment. */
+type RowStyle = { bold?: boolean; fill?: string; line?: "top" | "bottom"; strike?: boolean };
 
-const cell = (text: string, index: number, { bold, fill, line }: RowStyle) =>
+const cell = (text: string, index: number, { bold, fill, line, strike }: RowStyle) =>
   `<w:tc><w:tcPr><w:tcW w:w="${widths[index]}" w:type="dxa"/>${
     line
       ? `<w:tcBorders><w:${line} w:val="single" w:sz="6" w:space="0" w:color="7F7F7F"/></w:tcBorders>`
       : ""
-  }${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/><w:jc w:val="${
+  }${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="10" w:after="10" w:line="228" w:lineRule="auto"/><w:jc w:val="${
     align[index]
   }"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${
     bold ? "<w:b/>" : ""
-  }<w:sz w:val="17"/></w:rPr><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p></w:tc>`;
+  }${strike ? "<w:strike/>" : ""}<w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p></w:tc>`;
 
 const tableRow = (cells: readonly string[], style: RowStyle = {}) =>
   `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells
@@ -49,6 +50,23 @@ function tightenSignature(xml: string) {
     at = blankParagraph.lastIndex;
   }
   return xml.slice(0, end + "</w:p>".length) + blanks.slice(0, 2).join("") + xml.slice(at);
+}
+
+/**
+ * The signature block kept on one page: every paragraph keeps with the next and doesn't split, so
+ * a long schedule moves the whole block over instead of leaving "Date Received" alone on page 2.
+ * Stops at the page setup.
+ */
+export function keepTogether(xml: string) {
+  const end = xml.lastIndexOf("<w:sectPr");
+  const block = end === -1 ? xml : xml.slice(0, end);
+  const kept = block
+    .replace(/<w:keep(?:Next|Lines)(?:\s[^>]*)?\/>/g, "")
+    // Word wants them right after the paragraph style, when there is one.
+    .replace(/<w:pPr>(<w:pStyle[^>]*\/>)?/g, "<w:pPr>$1<w:keepNext/><w:keepLines/>")
+    .replace(/<w:pPr\/>/g, "<w:pPr><w:keepNext/><w:keepLines/></w:pPr>")
+    .replace(/<w:p(\s[^>]*)?>(?!<w:pPr)/g, "<w:p$1><w:pPr><w:keepNext/><w:keepLines/></w:pPr>");
+  return end === -1 ? kept : kept + xml.slice(end);
 }
 
 /** Whether the template lays out the computation itself: a `{#schedule}` loop, tags removed. */
@@ -82,10 +100,23 @@ export function appendScheduleTable(
   const body = `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths
     .map((width) => `<w:gridCol w:w="${width}"/>`)
     .join("")}</w:tblGrid>${tableRow(
-    ["", months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT", "DUE DATE", "AMOUNT", "MCC", "TOTAL"],
+    [
+      "",
+      months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT",
+      "DUE DATE",
+      "AMOUNT",
+      "MCC",
+      "TOTAL",
+      "STATUS",
+    ],
     { bold: true, fill: "DBE8FB", line: "bottom" },
   )}${rows
-    .map((row) => tableRow([row.no, row.label, row.due, row.amount, row.misc, row.total].map(text)))
+    .map((row) =>
+      tableRow(
+        [row.no, row.label, row.due, row.amount, row.misc, row.total, row.status].map(text),
+        { strike: row.status === "PAID" },
+      ),
+    )
     .join("")}${tableRow(
     [
       "",
@@ -94,6 +125,7 @@ export function appendScheduleTable(
       text(table.schedule_total),
       text(table.schedule_misc_total),
       text(table.schedule_grand_total),
+      "",
     ],
     { bold: true, fill: "F2F2F2", line: "top" },
   )}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="360"/></w:pPr></w:p>`;
@@ -106,7 +138,7 @@ export function appendScheduleTable(
   const rest = xml.slice(at);
   zip.file(
     "word/document.xml",
-    xml.slice(0, at) + body + (paragraph !== -1 ? tightenSignature(rest) : rest),
+    xml.slice(0, at) + body + (paragraph !== -1 ? keepTogether(tightenSignature(rest)) : rest),
   );
   return zip.generate({ type: "uint8array" });
 }

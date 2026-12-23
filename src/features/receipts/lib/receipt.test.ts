@@ -36,7 +36,7 @@ it("fills the AR the way the sample reads", () => {
     cash_mark: "",
     check_mark: "",
     bank_details: "yes",
-    payment_for: "RESERVATION FEE",
+    payment_for: "RESERVATION FEE – DECEMBER 2026",
     location: "Calapan City, Oriental Mindoro",
     units: "2BR – 412",
     floor: "4th",
@@ -84,7 +84,7 @@ it("numbers an AR as AR-0024", () => {
   expect(receiptNumber(12345)).toBe("AR-12345");
 });
 
-it("says what any payment is for, and a House improvement line's", () => {
+it("says what any payment is for and the month paid, and a House improvement line's", () => {
   const base = {
     today: "2026-12-10",
     buyerName: "Santos, Maria",
@@ -102,11 +102,14 @@ it("says what any payment is for, and a House improvement line's", () => {
     receivedDesignation: "Billing",
   };
   expect(receiptFields({ ...base, classification: "monthly" }).payment_for).toBe(
-    "MONTHLY AMORTIZATION",
+    "MONTHLY AMORTIZATION – DECEMBER 2026",
   );
   expect(
+    receiptFields({ ...base, classification: "reservation", paidOn: "2027-01-31" }).payment_for,
+  ).toBe("RESERVATION FEE – JANUARY 2027");
+  expect(
     receiptFields({ ...base, classification: "reservation", houseImprovement: true }).payment_for,
-  ).toBe("RESERVATION FEE – HOUSE IMPROVEMENT");
+  ).toBe("RESERVATION FEE – HOUSE IMPROVEMENT – DECEMBER 2026");
 });
 
 it("redates an AR's and LOI's dates, leaving an empty one empty", () => {
@@ -208,6 +211,18 @@ describe("receiptSchedule", () => {
       ["2", "Monthly Downpayment + MCC", "01-Feb-27"],
     ]);
     expect(table.schedule_months).toBe("2");
+  });
+
+  it("marks the rows paid through this payment, the earliest first", () => {
+    const paid = (amount: string) =>
+      receiptSchedule({ rows, misc: "1000.00", miscOnBalance: false, paid: amount }).schedule.map(
+        (row) => row.status,
+      );
+    expect(paid("0")).toEqual(["UNPAID", "UNPAID", "UNPAID"]);
+    expect(paid("20000.00")).toEqual(["PAID", "UNPAID", "UNPAID"]);
+    // Part of a payment isn't paid yet.
+    expect(paid("25000.00")).toEqual(["PAID", "UNPAID", "UNPAID"]);
+    expect(paid("40000.00")).toEqual(["PAID", "PAID", "PAID"]);
   });
 
   it("is empty without a saved schedule", () => {

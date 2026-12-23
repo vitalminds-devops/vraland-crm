@@ -204,6 +204,8 @@ async function paymentReceipt(paymentId: string) {
     rows: schedule,
     misc: row.lineMisc ?? "0",
     miscOnBalance: row.lineMiscOnBalance ?? false,
+    // Paid through this payment, so the AR shows the row it pays as PAID.
+    paid: ((toCents(before?.paid ?? "0") ?? 0) / 100 + Number(row.amount)).toFixed(2),
   });
   return { row, input, buyerName, table };
 }

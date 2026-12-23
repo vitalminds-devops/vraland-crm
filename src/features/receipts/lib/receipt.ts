@@ -34,7 +34,7 @@ export const RECEIPT_FIELDS = [
   ["branch", "Branch"],
   ["reference_no", "Invoice no."],
   ["payment_date", "Date paid"],
-  ["payment_for", "What it pays for, as RESERVATION FEE or MONTHLY AMORTIZATION"],
+  ["payment_for", "What it pays for and the month paid, as RESERVATION FEE – JANUARY 2027"],
   ["development", "Development"],
   ["location", "Development's city and province"],
   ["tower", "Tower"],
@@ -50,7 +50,7 @@ export const RECEIPT_FIELDS = [
 export const RECEIPT_TABLE_FIELDS = [
   [
     "schedule",
-    "Computation rows: {#schedule}{no} {label} {due} {amount} {misc} {total}{/schedule}",
+    "Computation rows: {#schedule}{no} {label} {due} {amount} {misc} {total} {status}{/schedule}",
   ],
   ["schedule_months", "How many monthly payments, as in 145 MONTHS DOWNPAYMENT"],
   ["schedule_total", "Computation total before miscellaneous charges"],
@@ -63,6 +63,14 @@ export const longDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** "2027-01-14" → "January 2027". */
+const monthYear = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
@@ -107,9 +115,11 @@ export function receiptFields(input: {
     branch: input.branch,
     reference_no: input.referenceNo,
     payment_date: longDate(input.paidOn),
+    // The month it was paid in, as RESERVATION FEE – JANUARY 2027.
     payment_for: [
       receiptPurpose[input.classification] ?? input.classification,
       input.houseImprovement ? "House improvement" : "",
+      monthYear(input.paidOn),
     ]
       .filter(Boolean)
       .join(" – ")
@@ -141,6 +151,8 @@ export function receiptSchedule(input: {
   /** The line's miscellaneous fee. */
   misc: string;
   miscOnBalance: boolean;
+  /** Paid on the line up to and including this AR's payment; covers the earliest rows first. */
+  paid?: string;
 }) {
   // The sheet's own split, so the AR and the computation sheet never disagree.
   const parts = computationSheet({
@@ -150,6 +162,12 @@ export function receiptSchedule(input: {
     miscOnBalance: input.miscOnBalance,
   }).rows;
   const names = sheetRowNames(parts);
+  let left = Math.round(Number(input.paid ?? 0) * 100);
+  const paidRow = parts.map((part) => {
+    const covered = Math.min(left, part.total);
+    left -= covered;
+    return part.total > 0 && covered >= part.total;
+  });
   const sum = (key: "price" | "misc" | "total") =>
     parts.length ? amount(parts.reduce((all, part) => all + part[key], 0) / 100) : "";
   return {
@@ -161,6 +179,7 @@ export function receiptSchedule(input: {
       amount: amount(part.price / 100),
       misc: part.misc ? amount(part.misc / 100) : "-",
       total: amount(part.total / 100),
+      status: paidRow[index] ? "PAID" : "UNPAID",
     })),
     schedule_months: parts.length
       ? String(names.filter((name) => typeof name.no === "number" && name.no > 0).length)
