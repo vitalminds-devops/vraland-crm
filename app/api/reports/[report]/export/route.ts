@@ -7,6 +7,11 @@ import {
   parseReportFilters,
   type ReportFilters,
 } from "@/features/reports/schemas/report-filter.schema";
+import {
+  COMMISSION_REPORT_LIMIT,
+  getCommissionReport,
+} from "@/features/reports/queries/commission-report.queries";
+import { COMMISSION_INSTALLMENTS } from "@/features/reports/lib/commission-release";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { reportMonth } from "@/features/reports/lib/report-metrics";
 import {
@@ -90,6 +95,53 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
         csvPercent(agent.conversionRate),
         agent.activities,
       ]),
+    ];
+  },
+  async commissions(filters) {
+    const data = await getCommissionReport(filters);
+    return [
+      // One row per person per sale, grouped by person as on the report.
+      [
+        "Person",
+        "Role",
+        "Opportunity",
+        "Title",
+        "Won",
+        "Price",
+        "Rate (%)",
+        "Commission",
+        "Per installment",
+        `Installments released (of ${COMMISSION_INSTALLMENTS})`,
+        "Turnover",
+        "Turnover released",
+        "Incentive",
+        "Released",
+        "Tax 10%",
+        "Net released",
+        "Pending",
+      ],
+      ...data.people.flatMap((person) =>
+        person.records.map((record) => [
+          person.name,
+          record.roleName,
+          record.dealCode,
+          record.title,
+          csvDate(record.wonOn),
+          csvMoney(record.base),
+          record.rate,
+          csvMoney(record.commission),
+          csvMoney(record.perInstallment),
+          record.installmentsReleased,
+          csvMoney(record.turnover),
+          record.turnoverReleased ? "Yes" : "No",
+          csvMoney(record.incentive),
+          csvMoney(record.released),
+          csvMoney(record.tax),
+          csvMoney(record.net),
+          csvMoney(record.pending),
+        ]),
+      ),
+      ...limitNote(data.total, COMMISSION_REPORT_LIMIT),
     ];
   },
 };

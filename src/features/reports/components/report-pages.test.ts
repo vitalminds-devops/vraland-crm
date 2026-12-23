@@ -27,6 +27,10 @@ vi.mock("@/features/reports/components/report-charts", () => {
     ArimaForecastChart: chart("arima"),
   };
 });
+vi.mock("@/features/reports/queries/commission-report.queries", () => ({
+  COMMISSION_REPORT_LIMIT: 10_000,
+  getCommissionReport: async () => ({ people: [], total: 0 }),
+}));
 vi.mock("@/features/reports/queries/report.queries", () => ({
   getReportOptions: async () => ({
     agents: [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", name: "Ana Santos" }],

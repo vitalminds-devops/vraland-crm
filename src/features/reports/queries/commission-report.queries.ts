@@ -1,0 +1,134 @@
+import "server-only";
+
+import { addDays, format, parseISO } from "date-fns";
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { billScheduleRows, bills, dealCommissions, deals, payments, users } from "@/db/schema";
+import { scheduleStatuses } from "@/features/billing/lib/payment-schedule";
+import { dealScopeCondition } from "@/lib/permissions/scope";
+import { manilaDate } from "@/lib/utils/manila-time";
+import { commissionRelease } from "../lib/commission-release";
+import type { ReportFilters } from "../schemas/report-filter.schema";
+import { reportContext } from "./report.queries";
+
+// shortcut: 10,000 commission rows per period; page through them if a period ever holds more.
+export const COMMISSION_REPORT_LIMIT = 10_000;
+
+/**
+ * Each person's commission on the sales won in the period, one record per sale, with what has been
+ * released so far as the buyer pays. Someone without organization-wide access sees their own scope.
+ */
+export async function getCommissionReport(filters: ReportFilters) {
+  const { context, organizationWide } = await reportContext();
+  const rows = await db
+    .select({
+      userId: dealCommissions.userId,
+      name: sql<string>`concat_ws(' ', ${users.firstName}, ${users.lastName})`,
+      roleName: dealCommissions.roleName,
+      rate: dealCommissions.rate,
+      base: dealCommissions.baseAmount,
+      amount: dealCommissions.amount,
+      incentive: dealCommissions.incentive,
+      dealId: deals.id,
+      dealCode: deals.dealCode,
+      title: deals.title,
+      wonOn: deals.actualCloseDate,
+    })
+    .from(dealCommissions)
+    .innerJoin(deals, eq(deals.id, dealCommissions.dealId))
+    .innerJoin(users, eq(users.id, dealCommissions.userId))
+    .where(
+      and(
+        eq(dealCommissions.organizationId, context.organizationId),
+        eq(deals.status, "won"),
+        isNull(deals.deletedAt),
+        gte(deals.actualCloseDate, filters.from),
+        lt(deals.actualCloseDate, format(addDays(parseISO(filters.to), 1), "yyyy-MM-dd")),
+        organizationWide ? undefined : dealScopeCondition(context),
+        filters.agent ? eq(dealCommissions.userId, filters.agent) : undefined,
+      ),
+    )
+    .orderBy(asc(users.firstName), asc(users.lastName), asc(deals.actualCloseDate))
+    .limit(COMMISSION_REPORT_LIMIT);
+
+  // How far each buyer has paid: their bill's schedule against what was paid on it.
+  const dealIds = [...new Set(rows.map((row) => row.dealId))];
+  const billRows = dealIds.length
+    ? await db
+        .select({ id: bills.id, dealId: bills.dealId })
+        .from(bills)
+        .where(
+          and(eq(bills.organizationId, context.organizationId), inArray(bills.dealId, dealIds)),
+        )
+    : [];
+  const billIds = billRows.map((bill) => bill.id);
+  const [scheduleRows, paidRows] = billIds.length
+    ? await Promise.all([
+        db
+          .select({
+            billId: billScheduleRows.billId,
+            label: billScheduleRows.label,
+            dueOn: billScheduleRows.dueOn,
+            amount: billScheduleRows.amount,
+          })
+          .from(billScheduleRows)
+          .where(inArray(billScheduleRows.billId, billIds))
+          .orderBy(asc(billScheduleRows.billId), asc(billScheduleRows.position)),
+        db
+          .select({
+            billId: payments.billId,
+            paid: sql<string>`coalesce(sum(${payments.amount}), 0)`,
+          })
+          .from(payments)
+          .where(and(inArray(payments.billId, billIds), isNull(payments.deletedAt)))
+          .groupBy(payments.billId),
+      ])
+    : [[], []];
+  const today = manilaDate();
+  const progressOf = new Map(
+    billRows.map((bill) => {
+      // shortcut: a bill with several units is read as one schedule in position order; split it
+      // per unit if their payments ever need tracking apart.
+      const schedule = scheduleRows.filter((row) => row.billId === bill.id);
+      const paid = paidRows.find((row) => row.billId === bill.id)?.paid ?? "0";
+      const statuses = scheduleStatuses(schedule, paid, today);
+      return [
+        bill.dealId,
+        {
+          monthsPaid: schedule.filter(
+            (row, index) =>
+              row.label !== "Reservation" && row.label !== "Balance" && statuses[index] === "paid",
+          ).length,
+          fullyPaid: schedule.length > 0 && statuses.every((status) => status === "paid"),
+        },
+      ];
+    }),
+  );
+
+  const records = rows.map((row) => {
+    const incentive = Number(row.incentive);
+    const commission = Number(row.amount) - incentive;
+    const progress = progressOf.get(row.dealId) ?? { monthsPaid: 0, fullyPaid: false };
+    return {
+      ...row,
+      rate: Number(row.rate),
+      base: Number(row.base),
+      commission,
+      incentive,
+      ...commissionRelease({ commission, incentive, ...progress }),
+    };
+  });
+  const people = new Map<string, { userId: string; name: string; records: typeof records }>();
+  for (const record of records) {
+    const person = people.get(record.userId) ?? {
+      userId: record.userId,
+      name: record.name,
+      records: [],
+    };
+    person.records.push(record);
+    people.set(record.userId, person);
+  }
+  return { people: [...people.values()], total: rows.length };
+}
+
+export type CommissionReport = Awaited<ReturnType<typeof getCommissionReport>>;

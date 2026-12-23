@@ -16,6 +16,7 @@ const tabs = [
   { href: "/reports/sales", label: "Sales performance" },
   { href: "/reports/forecast", label: "Forecasting" },
   { href: "/reports/agents", label: "Leaderboard" },
+  { href: "/reports/commissions", label: "Commissions" },
 ];
 
 /** The filters every report understands, in a stable order. */

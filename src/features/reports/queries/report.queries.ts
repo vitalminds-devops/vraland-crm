@@ -59,7 +59,7 @@ import type { ReportFilters } from "../schemas/report-filter.schema";
 const number = (value: string | number | null | undefined) => Number(value ?? 0);
 const endExclusive = (date: string) => format(addDays(parseISO(date), 1), "yyyy-MM-dd");
 
-async function reportContext() {
+export async function reportContext() {
   const context = await requirePermission("reports.view");
   const [organization] = await db
     .select({ currency: organizations.currency })
