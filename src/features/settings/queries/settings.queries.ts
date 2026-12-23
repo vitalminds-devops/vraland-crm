@@ -461,6 +461,9 @@ export async function listRoleCommissions() {
         name: roles.name,
         description: roles.description,
         commissionRate: roles.commissionRate,
+        incentiveType: roles.incentiveType,
+        incentiveAmount: roles.incentiveAmount,
+        incentiveTarget: roles.incentiveTarget,
         members: roleMemberCount,
       })
       .from(roles)

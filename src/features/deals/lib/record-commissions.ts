@@ -1,14 +1,16 @@
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bills, commissionLinks, dealCommissions, deals, roles, userRoles } from "@/db/schema";
+import { startOfManilaMonth } from "@/lib/utils/manila-time";
 import { commissionSplit } from "./commission-split";
+import { incentiveFor } from "./incentive";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Saves who earns what on a just-won opportunity, at today's Settings → Commissions rates, and sets
- * the expected commission to their total. The base is the billed net selling price, else the deal value.
+ * the expected commission to their total. Each share adds its role's incentive. The base is the billed net selling price, else the deal value.
  */
 export async function recordDealCommissions(
   tx: DbTransaction,
@@ -38,7 +40,14 @@ export async function recordDealCommissions(
       .from(userRoles)
       .where(inArray(userRoles.userId, userIds)),
     tx
-      .select({ id: roles.id, name: roles.name, rate: roles.commissionRate })
+      .select({
+        id: roles.id,
+        name: roles.name,
+        rate: roles.commissionRate,
+        incentiveType: roles.incentiveType,
+        incentiveAmount: roles.incentiveAmount,
+        incentiveTarget: roles.incentiveTarget,
+      })
       .from(roles)
       .where(eq(roles.organizationId, deal.organizationId)),
     tx
@@ -68,20 +77,53 @@ export async function recordDealCommissions(
   });
   if (!shares.length) return;
 
-  const nameOf = new Map(roleRows.map((role) => [role.id, role.name]));
-  await tx.insert(dealCommissions).values(
-    shares.map((share) => ({
+  const roleOf = new Map(roleRows.map((role) => [role.id, role]));
+  const userOf = (share: (typeof shares)[number]) =>
+    share.recipient === "seller" ? deal.sellerUserId! : brokerUserId!;
+  // A target bonus counts the user's earlier wins this Manila month; only read when one is set.
+  const priorWins = new Map<string, number>();
+  if (shares.some((share) => roleOf.get(share.roleId)?.incentiveType === "target")) {
+    const counts = await tx
+      .select({ userId: dealCommissions.userId, wins: sql<number>`count(*)::int` })
+      .from(dealCommissions)
+      .where(
+        and(
+          eq(dealCommissions.organizationId, deal.organizationId),
+          inArray(dealCommissions.userId, userIds),
+          gte(dealCommissions.createdAt, startOfManilaMonth()),
+        ),
+      )
+      .groupBy(dealCommissions.userId);
+    for (const row of counts) priorWins.set(row.userId, Number(row.wins));
+  }
+  const rows = shares.map((share) => {
+    const role = roleOf.get(share.roleId);
+    const userId = userOf(share);
+    const incentive = incentiveFor(
+      {
+        type: role?.incentiveType ?? null,
+        amount: role?.incentiveAmount == null ? null : Number(role.incentiveAmount),
+        target: role?.incentiveTarget ?? null,
+      },
+      base,
+      (priorWins.get(userId) ?? 0) + 1,
+    );
+    return {
       organizationId: deal.organizationId,
       dealId: deal.dealId,
-      userId: share.recipient === "seller" ? deal.sellerUserId! : brokerUserId!,
-      roleName: nameOf.get(share.roleId) ?? "",
+      userId,
+      roleName: role?.name ?? "",
       rate: share.rate.toFixed(2),
       baseAmount: base.toFixed(2),
-      amount: share.amount.toFixed(2),
-    })),
-  );
+      amount: (share.amount + incentive).toFixed(2),
+      incentive: incentive.toFixed(2),
+    };
+  });
+  await tx.insert(dealCommissions).values(rows);
   await tx
     .update(deals)
-    .set({ expectedCommission: shares.reduce((sum, s) => sum + s.amount, 0).toFixed(2) })
+    .set({
+      expectedCommission: rows.reduce((sum, row) => sum + Number(row.amount), 0).toFixed(2),
+    })
     .where(and(eq(deals.id, deal.dealId), eq(deals.organizationId, deal.organizationId)));
 }

@@ -84,6 +84,12 @@ export const roles = pgTable(
     dataScope: varchar("data_scope", { length: 30 }).default("own").notNull(),
     /** Percentage paid to holders of this role, set in Settings → Commissions. */
     commissionRate: numeric("commission_rate", { precision: 5, scale: 2 }),
+    /** Paid on top of the commission: "fixed" ₱ per sale, "percent" of the sale, or a "target" ₱ bonus. */
+    incentiveType: varchar("incentive_type", { length: 20 }),
+    /** ₱ for "fixed" and "target", % for "percent". */
+    incentiveAmount: numeric("incentive_amount", { precision: 18, scale: 2 }),
+    /** For "target": the win in a Manila month that earns the bonus. */
+    incentiveTarget: integer("incentive_target"),
     createdAt,
     updatedAt,
   },

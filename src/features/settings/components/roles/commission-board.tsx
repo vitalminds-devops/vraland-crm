@@ -34,12 +34,16 @@ import {
   saveCommissionLink,
   setRoleCommissionRate,
 } from "../../actions/settings.actions";
+import { IncentiveButton } from "./incentive-dialog";
 
 type Role = {
   id: string;
   name: string;
   description: string | null;
   commissionRate: string | null;
+  incentiveType: string | null;
+  incentiveAmount: string | null;
+  incentiveTarget: number | null;
   members: number;
 };
 
@@ -137,9 +141,10 @@ export function CommissionBoard({ roles, links }: { roles: Role[]; links: Link[]
       onDragCancel={() => setDragging(null)}
     >
       <section className="mt-6 overflow-hidden rounded-xl border bg-card">
-        <div className="hidden grid-cols-[minmax(0,1fr)_9rem_minmax(0,1.4fr)] gap-4 border-b bg-muted/40 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid">
+        <div className="hidden grid-cols-[minmax(0,1fr)_9rem_11rem_minmax(0,1.4fr)] gap-4 border-b bg-muted/40 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid">
           <span>Role</span>
           <span>Selling alone</span>
+          <span>Incentive</span>
           <span>Roles under it · their split</span>
         </div>
         <ul className="divide-y">
@@ -338,7 +343,7 @@ function RoleRow({
     <li
       ref={dropRef}
       className={cn(
-        "grid gap-3 px-4 py-3 transition-colors md:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1.4fr)] md:items-center md:gap-4",
+        "grid gap-3 px-4 py-3 transition-colors md:grid-cols-[minmax(0,1fr)_9rem_11rem_minmax(0,1.4fr)] md:items-center md:gap-4",
         isDragging && "opacity-40",
         target && isOver && "bg-primary/5 ring-2 ring-inset ring-primary/40",
       )}
@@ -378,6 +383,10 @@ function RoleRow({
             %
           </span>
         </span>
+      </div>
+
+      <div className="min-w-0">
+        <IncentiveButton role={role} />
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">

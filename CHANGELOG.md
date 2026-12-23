@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Roles can have an incentive on Settings → Commissions: a fixed ₱ per sale, an extra % per sale, or a ₱ bonus at a monthly sales target. It is added to the commission when a sale is won.
+
 ## [0.65.3] - 2026-12-23
 
 ### Changed

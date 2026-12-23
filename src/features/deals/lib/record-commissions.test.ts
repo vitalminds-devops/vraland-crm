@@ -3,8 +3,16 @@ import { recordDealCommissions } from "./record-commissions";
 
 type Tx = Parameters<typeof recordDealCommissions>[0];
 
-// Selects in call order: the bill, then (together) role holders, roles and commission links.
-function fakeTx(billNet: string | null) {
+// Selects in call order: the bill, then (together) role holders, roles and commission links, then
+// (only with a target incentive) each user's earlier wins this month.
+function fakeTx(
+  billNet: string | null,
+  roleRows: Record<string, unknown>[] = [
+    { id: "agent", name: "Agent", rate: "3" },
+    { id: "broker", name: "Broker", rate: "5" },
+  ],
+  wins: { userId: string; wins: number }[] = [],
+) {
   const inserted: Record<string, unknown>[] = [];
   const updates: Record<string, unknown>[] = [];
   const results = [
@@ -13,11 +21,9 @@ function fakeTx(billNet: string | null) {
       { userId: "seller", roleId: "agent" },
       { userId: "broker", roleId: "broker" },
     ],
-    [
-      { id: "agent", name: "Agent", rate: "3" },
-      { id: "broker", name: "Broker", rate: "5" },
-    ],
+    roleRows,
     [{ roleId: "agent", parentRoleId: "broker", sellerRate: "2", parentRate: "1" }],
+    wins,
   ];
   let index = 0;
   const tx = {
@@ -27,6 +33,7 @@ function fakeTx(billNet: string | null) {
       const query = {
         from: () => query,
         where: () => query,
+        groupBy: () => query,
         then: (resolve: (rows: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
       };
       return query;
@@ -93,4 +100,38 @@ it("records nothing without a seller or a positive base", async () => {
   await recordDealCommissions(fake.tx, { ...deal, amount: null });
   expect(fake.inserted).toEqual([]);
   expect(fake.updates).toEqual([]);
+});
+
+it("adds each role's incentive to its share and to the expected commission", async () => {
+  fake = fakeTx("2300000", [
+    { id: "agent", name: "Agent", rate: "3", incentiveType: "fixed", incentiveAmount: "5000" },
+    { id: "broker", name: "Broker", rate: "5", incentiveType: "percent", incentiveAmount: "0.5" },
+  ]);
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.inserted).toEqual([
+    expect.objectContaining({ userId: "seller", amount: "51000.00", incentive: "5000.00" }),
+    expect.objectContaining({ userId: "broker", amount: "34500.00", incentive: "11500.00" }),
+  ]);
+  expect(fake.updates).toEqual([{ expectedCommission: "85500.00" }]);
+});
+
+it("pays a target bonus on the win that reaches it this month", async () => {
+  const roles = [
+    {
+      id: "agent",
+      name: "Agent",
+      rate: "3",
+      incentiveType: "target",
+      incentiveAmount: "10000",
+      incentiveTarget: 3,
+    },
+    { id: "broker", name: "Broker", rate: "5" },
+  ];
+  fake = fakeTx("2300000", roles, [{ userId: "seller", wins: 2 }]);
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.inserted[0]).toMatchObject({ amount: "56000.00", incentive: "10000.00" });
+
+  fake = fakeTx("2300000", roles, [{ userId: "seller", wins: 3 }]);
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.inserted[0]).toMatchObject({ amount: "46000.00", incentive: "0.00" });
 });

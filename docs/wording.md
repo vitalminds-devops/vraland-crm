@@ -14,6 +14,7 @@ When a word isn't here, copy what the nearest existing page says, then add it he
 |---|---|---|
 | Payments collected · all time | Total collected, Won sales value | Every live payment, all time; show how many underneath. |
 | Payments collected · Dec | Payments received this month, Collected this month | Payments of every type received this month (the month's short name); show how many underneath. |
+| Incentive | Bonus, reward (as the setting) | A role's extra pay on top of its commission, set on Settings → Commissions. |
 | Expected · all time | Billed, total receivable, expected collected | What every bill on open and won opportunities adds up to; show "₱… left to collect" underneath. |
 | Active contacts | Active leads | Contacts not yet converted. |
 | New contacts · Dec | New leads | Contacts created this month. |

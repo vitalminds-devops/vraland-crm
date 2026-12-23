@@ -254,7 +254,10 @@ export const dealCommissions = pgTable(
     roleName: varchar("role_name", { length: 100 }).notNull(),
     rate: numeric({ precision: 5, scale: 2 }).notNull(),
     baseAmount: numeric("base_amount", { precision: 18, scale: 2 }).notNull(),
+    /** Everything earned: the commission plus `incentive`. */
     amount: numeric({ precision: 18, scale: 2 }).notNull(),
+    /** The role's incentive earned on this sale, included in `amount`. */
+    incentive: numeric({ precision: 18, scale: 2 }).default("0").notNull(),
     createdAt,
   },
   (t) => [
