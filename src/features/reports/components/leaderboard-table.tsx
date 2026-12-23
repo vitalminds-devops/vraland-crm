@@ -136,31 +136,22 @@ export function LeaderboardTable({
                       className="col-start-3 row-span-2 row-start-1 size-4 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none lg:col-start-auto lg:row-span-1"
                     />
                   </summary>
-                  <div className="space-y-3 border-t border-border/40 bg-muted/20 px-4 py-3 sm:px-5 lg:pl-[4.25rem]">
-                    <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-6">
-                      <Detail label="Active leads" value={person.activeLeads.toLocaleString()} />
-                      <Detail label="Opportunities created" value={person.deals.toLocaleString()} />
-                      <Detail label="Won" value={person.closedDeals.toLocaleString()} />
-                      <Detail label="Activities" value={person.activities.toLocaleString()} />
-                      <Detail label="Won / leads" value={`${person.conversionRate}%`} />
-                      <Detail label="Commission ₱" value={whole(person.commission)} />
-                    </dl>
+                  <dl className="flex flex-wrap gap-y-3 border-t border-border/40 bg-muted/20 px-4 py-3 sm:px-5 lg:pl-[4.25rem] [&>div]:pr-6 [&>div+div]:border-l [&>div+div]:border-border/50 [&>div+div]:pl-6 max-sm:[&>div]:w-1/2 max-sm:[&>div]:border-l-0 max-sm:[&>div]:pl-0">
+                    <Detail label="Active leads" value={person.activeLeads.toLocaleString()} />
+                    <Detail label="Opportunities" value={person.deals.toLocaleString()} />
+                    <Detail label="Won" value={person.closedDeals.toLocaleString()} />
+                    <Detail label="Won / leads" value={`${person.conversionRate}%`} />
+                    <Detail label="Activities" value={person.activities.toLocaleString()} />
+                    <Detail label="Commission ₱" value={whole(person.commission)} />
                     {person.soldUnitsByType.length > 0 && (
-                      <dl
-                        aria-label="Units sold by type"
-                        className="flex flex-wrap gap-x-5 gap-y-1 text-xs"
-                      >
-                        {person.soldUnitsByType.map((item) => (
-                          <div key={item.type} className="flex items-baseline gap-1.5">
-                            <dt className="text-muted-foreground">{item.type}</dt>
-                            <dd className="font-medium tabular-nums">
-                              {item.count.toLocaleString()}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <Detail
+                        label="Units by type"
+                        value={person.soldUnitsByType
+                          .map((item) => `${item.type} ${item.count.toLocaleString()}`)
+                          .join(" · ")}
+                      />
                     )}
-                  </div>
+                  </dl>
                 </details>
               </li>
             ))}
@@ -191,9 +182,9 @@ function Figure({ label, value }: { label: string; value: number }) {
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-medium tabular-nums">{value}</dd>
+    <div className="min-w-0">
+      <dt className="text-[12px] text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-[14px] font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

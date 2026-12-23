@@ -39,3 +39,12 @@ export const dealDeleteSchema = z.object({ dealId: z.uuid() });
 
 /** Recalculating a won opportunity's commission by today's rules. */
 export const commissionRecalculationSchema = z.object({ dealId: z.uuid() });
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
+/** Every won opportunity whose win date falls in the range, both ends included. */
+export const commissionBulkRecalculationSchema = z
+  .object({ from: isoDate, to: isoDate })
+  .refine((range) => range.from <= range.to, {
+    message: "The start date must be on or before the end date.",
+    path: ["to"],
+  });

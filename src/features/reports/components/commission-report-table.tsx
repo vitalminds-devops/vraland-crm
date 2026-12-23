@@ -1,4 +1,5 @@
 import { ChevronRight, Percent } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils/cn";
@@ -15,19 +16,29 @@ const total = (records: readonly Record[], pick: (record: Record) => number) =>
 const personColumns = "sm:grid-cols-[minmax(0,1fr)_repeat(4,7.5rem)_1rem]";
 
 /** One row per person, opened with › for their own record of each sale and its release. */
-export function CommissionReportTable({ people }: { people: readonly Person[] }) {
+export function CommissionReportTable({
+  people,
+  action,
+}: {
+  people: readonly Person[];
+  /** Shown at the right of the header, such as Recalculate all. */
+  action?: ReactNode;
+}) {
   return (
     <section
       aria-labelledby="commission-results"
       className="overflow-hidden rounded-xl border border-border/60 bg-card"
     >
-      <div className="flex items-baseline gap-2 border-b border-border/60 px-4 py-3 sm:px-5">
-        <h2 id="commission-results" className="text-[14px] font-semibold">
-          Results
-        </h2>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {people.length.toLocaleString()} {people.length === 1 ? "person" : "people"}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3 sm:px-5">
+        <div className="flex items-baseline gap-2">
+          <h2 id="commission-results" className="text-[14px] font-semibold">
+            Results
+          </h2>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {people.length.toLocaleString()} {people.length === 1 ? "person" : "people"}
+          </span>
+        </div>
+        {action}
       </div>
       {people.length ? (
         <>

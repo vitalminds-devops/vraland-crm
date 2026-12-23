@@ -183,7 +183,7 @@ it("avoids hidden property filters on the agent report and shows its results", a
     'href="/reports/agents?from=2026-01-01&amp;to=2026-11-30&amp;agent=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&amp;rank=units"',
   );
   expect(html).toContain("People included");
-  expect(html).toContain('aria-label="Units sold by type"');
+  expect(html).toContain("Units by type");
   expect(html).toContain("Studio");
   expect(html).toContain("2BR");
 });

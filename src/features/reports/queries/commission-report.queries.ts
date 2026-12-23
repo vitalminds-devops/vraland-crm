@@ -1,9 +1,18 @@
 import "server-only";
 
 import { addDays, format, parseISO } from "date-fns";
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { billScheduleRows, bills, dealCommissions, deals, payments, users } from "@/db/schema";
+import {
+  auditLogs,
+  billScheduleRows,
+  bills,
+  dealCommissions,
+  deals,
+  payments,
+  users,
+} from "@/db/schema";
+import { requirePermission } from "@/lib/permissions/authorization";
 import { scheduleStatuses } from "@/features/billing/lib/payment-schedule";
 import { dealScopeCondition } from "@/lib/permissions/scope";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -132,3 +141,38 @@ export async function getCommissionReport(filters: ReportFilters) {
 }
 
 export type CommissionReport = Awaited<ReturnType<typeof getCommissionReport>>;
+
+/** The latest Recalculate all runs: who, when, which win dates and how many sales. */
+export async function listCommissionRecalculations() {
+  const context = await requirePermission("settings.commissions");
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      at: auditLogs.occurredAt,
+      values: auditLogs.newValues,
+      by: sql<
+        string | null
+      >`nullif(trim(concat_ws(' ', ${users.firstName}, ${users.lastName})), '')`,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(
+      and(
+        eq(auditLogs.organizationId, context.organizationId),
+        eq(auditLogs.entityType, "commission_recalculation"),
+      ),
+    )
+    .orderBy(desc(auditLogs.occurredAt))
+    .limit(20);
+  return rows.map((row) => {
+    const values = (row.values ?? {}) as { from?: string; to?: string; sales?: number };
+    return {
+      id: row.id,
+      at: row.at,
+      by: row.by ?? "System",
+      from: values.from ?? "",
+      to: values.to ?? "",
+      sales: Number(values.sales ?? 0),
+    };
+  });
+}

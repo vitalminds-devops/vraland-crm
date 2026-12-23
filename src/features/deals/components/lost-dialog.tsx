@@ -104,11 +104,7 @@ export function LostDialog({
                     Cancel
                   </Button>
                 </DialogClose>
-                <Button
-                  type="submit"
-                  variant="danger"
-                  disabled={pending || !reasonId}
-                >
+                <Button type="submit" variant="danger" disabled={pending || !reasonId}>
                   {pending ? "Saving…" : "Mark lost"}
                 </Button>
               </div>

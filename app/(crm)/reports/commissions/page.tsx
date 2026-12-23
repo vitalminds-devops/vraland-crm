@@ -1,18 +1,30 @@
 import { CommissionReportTable } from "@/features/reports/components/commission-report-table";
 import { ReportShell } from "@/features/reports/components/report-shell";
-import { getCommissionReport } from "@/features/reports/queries/commission-report.queries";
+import { RecalculateCommissionsButton } from "@/features/deals/components/recalculate-commissions-button";
+import { CommissionRecalculationHistory } from "@/features/reports/components/commission-recalculation-history";
+import {
+  getCommissionReport,
+  listCommissionRecalculations,
+} from "@/features/reports/queries/commission-report.queries";
 import { getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
 import { requirePagePermission } from "@/lib/permissions/authorization";
+import { hasPermission } from "@/lib/permissions/policy";
 
 export default async function CommissionReportPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requirePagePermission("reports.view");
+  const context = await requirePagePermission("reports.view");
   const filters = parseReportFilters(await searchParams);
-  const [data, options] = await Promise.all([getCommissionReport(filters), getReportOptions()]);
+  // Recalculating, and its history, is for those who manage Settings → Commissions.
+  const canRecalculate = hasPermission(context, "settings.commissions");
+  const [data, options, recalculations] = await Promise.all([
+    getCommissionReport(filters),
+    getReportOptions(),
+    canRecalculate ? listCommissionRecalculations() : [],
+  ]);
 
   return (
     <ReportShell
@@ -22,7 +34,13 @@ export default async function CommissionReportPage({
       filters={filters}
       options={options}
     >
-      <CommissionReportTable people={data.people} />
+      <CommissionReportTable
+        people={data.people}
+        action={
+          canRecalculate && <RecalculateCommissionsButton from={filters.from} to={filters.to} />
+        }
+      />
+      {canRecalculate && <CommissionRecalculationHistory entries={recalculations} />}
     </ReportShell>
   );
 }
