@@ -245,7 +245,7 @@ it("shows report lists as rows, ranked by the chosen figure", async () => {
   const agents = await render("agents");
   // Ranked by sales value by default: Ana's ₱8,000,000 leads Leo's ₱4,000,000.
   expect(agents.indexOf("Ana Santos")).toBeLessThan(agents.indexOf("Leo Reyes"));
-  expect(agents).toContain(">Won / leads</dt>");
+  expect(agents).toContain(">Won / leads (period)</dt>");
   expect(agents).toContain("20%");
   const forecast = await render("forecast");
   expect(forecast).toContain("8 opportunities");

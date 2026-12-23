@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { auditLogs, roles } from "@/db/schema";
+import { auditLogs, commissionLinks, roles } from "@/db/schema";
 import { logError } from "@/lib/logger";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { ActionErrorCode } from "@/lib/errors";
@@ -11,6 +11,7 @@ import {
   databaseFailure,
   failureFrom,
   success,
+  validationFailure,
   validationFailureFromZod,
   type ActionResult,
 } from "@/lib/types/action-result";
@@ -32,6 +33,7 @@ export async function setRoleIncentive(input: unknown): Promise<ActionResult<{ i
         };
   const [target] = await db
     .select({
+      commissionRate: roles.commissionRate,
       incentiveType: roles.incentiveType,
       incentiveAmount: roles.incentiveAmount,
       incentiveTarget: roles.incentiveTarget,
@@ -40,10 +42,32 @@ export async function setRoleIncentive(input: unknown): Promise<ActionResult<{ i
     .where(and(eq(roles.id, id), eq(roles.organizationId, context.organizationId)))
     .limit(1);
   if (!target) return failureFrom(ActionErrorCode.NOT_FOUND, "Role not found.");
+  // An incentive rides on a commission share; a role that earns none would never be paid it.
+  if (next.incentiveType && !(Number(target.commissionRate ?? 0) > 0)) {
+    const [link] = await db
+      .select({ id: commissionLinks.id })
+      .from(commissionLinks)
+      .where(
+        and(
+          eq(commissionLinks.organizationId, context.organizationId),
+          or(
+            and(eq(commissionLinks.roleId, id), gt(commissionLinks.sellerRate, "0")),
+            and(eq(commissionLinks.parentRoleId, id), gt(commissionLinks.parentRate, "0")),
+          ),
+        ),
+      )
+      .limit(1);
+    if (!link) return validationFailure("Set a commission rate for this role first.");
+  }
+  const saved = {
+    incentiveType: target.incentiveType,
+    incentiveAmount: target.incentiveAmount,
+    incentiveTarget: target.incentiveTarget,
+  };
   if (
-    target.incentiveType === next.incentiveType &&
-    target.incentiveAmount === next.incentiveAmount &&
-    target.incentiveTarget === next.incentiveTarget
+    saved.incentiveType === next.incentiveType &&
+    saved.incentiveAmount === next.incentiveAmount &&
+    saved.incentiveTarget === next.incentiveTarget
   )
     return success({ id });
   try {
@@ -58,7 +82,7 @@ export async function setRoleIncentive(input: unknown): Promise<ActionResult<{ i
         action: "update",
         entityType: "role",
         entityId: id,
-        oldValues: target,
+        oldValues: saved,
         newValues: next,
       });
     });

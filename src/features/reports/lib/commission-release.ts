@@ -53,3 +53,34 @@ export function sharesChanged(
       .join("|");
   return key(now) !== key(next);
 }
+
+type ProgressRow = { label: string; amount: string };
+type Progress = { monthsPaid: number; fullyPaid: boolean };
+
+/**
+ * How far a buyer has paid one schedule: the monthly payments fully covered (the reservation and
+ * the Balance don't count) and whether all of it is paid. Paid amounts cover the earliest first.
+ */
+export function scheduleProgress(rows: readonly ProgressRow[], paid: number): Progress {
+  let left = Math.round(paid * 100);
+  let monthsPaid = 0;
+  let fullyPaid = rows.length > 0;
+  for (const row of rows) {
+    const due = Math.round(Number(row.amount) * 100);
+    const covered = Math.min(left, due);
+    left -= covered;
+    const done = covered >= due;
+    if (!done) fullyPaid = false;
+    if (done && row.label !== "Reservation" && row.label !== "Balance") monthsPaid += 1;
+  }
+  return { monthsPaid, fullyPaid };
+}
+
+/** A sale with several units releases a month once every unit has paid it, and turnover once all are paid. */
+export function combinedProgress(lines: readonly Progress[]): Progress {
+  if (!lines.length) return { monthsPaid: 0, fullyPaid: false };
+  return {
+    monthsPaid: Math.min(...lines.map((line) => line.monthsPaid)),
+    fullyPaid: lines.every((line) => line.fullyPaid),
+  };
+}

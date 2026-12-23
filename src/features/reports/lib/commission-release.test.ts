@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { commissionRelease, sharesChanged } from "./commission-release";
+import {
+  combinedProgress,
+  commissionRelease,
+  scheduleProgress,
+  sharesChanged,
+} from "./commission-release";
 
 describe("commissionRelease", () => {
   // The sample sheet: ₱2,300,000 at 3% is ₱69,000; 30 × ₱345, then ₱58,650 at turnover.
@@ -61,5 +66,40 @@ describe("sharesChanged", () => {
     expect(sharesChanged([a], [{ userId: "a", amount: 90 }])).toBe(true);
     expect(sharesChanged([a], [a, b])).toBe(true);
     expect(sharesChanged([a, b], [a])).toBe(true);
+  });
+});
+
+describe("scheduleProgress", () => {
+  const rows = [
+    { label: "Reservation", amount: "5000.00" },
+    { label: "Month 1", amount: "1000.00" },
+    { label: "Month 2", amount: "1000.00" },
+    { label: "Balance", amount: "50000.00" },
+  ];
+  it("counts monthly payments fully covered, the earliest first", () => {
+    expect(scheduleProgress(rows, 0)).toEqual({ monthsPaid: 0, fullyPaid: false });
+    expect(scheduleProgress(rows, 6500)).toEqual({ monthsPaid: 1, fullyPaid: false });
+    expect(scheduleProgress(rows, 57000)).toEqual({ monthsPaid: 2, fullyPaid: true });
+  });
+  it("is never fully paid without a schedule", () => {
+    expect(scheduleProgress([], 1000)).toEqual({ monthsPaid: 0, fullyPaid: false });
+  });
+});
+
+describe("combinedProgress", () => {
+  // A unit 15 months in and a second unit 12 months in: 12 are released, not 27.
+  it("follows the unit that is furthest behind", () => {
+    expect(
+      combinedProgress([
+        { monthsPaid: 15, fullyPaid: false },
+        { monthsPaid: 12, fullyPaid: false },
+      ]),
+    ).toEqual({ monthsPaid: 12, fullyPaid: false });
+    expect(
+      combinedProgress([
+        { monthsPaid: 30, fullyPaid: true },
+        { monthsPaid: 30, fullyPaid: true },
+      ]).fullyPaid,
+    ).toBe(true);
   });
 });

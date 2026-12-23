@@ -145,6 +145,11 @@ export async function GET(request: Request) {
   // A line's own payment status, worded as the bill's.
   const lineStatus = (total: number, paid: number) =>
     paid <= 0 ? "Billed · unpaid" : paid >= total ? "Fully paid" : "Partially paid";
+  // A billed row's status as of the date, from what was paid by then; unbilled rows keep theirs.
+  const statusOf = (row: (typeof data.rows)[number]) =>
+    row.total !== null && paidOf.has(row.dealId)
+      ? lineStatus(Number(row.total), paidOf.get(row.dealId)!)
+      : (billStatusBadge[row.status as BillStatus]?.label ?? row.status);
 
   if (kind) {
     const lines = byContact(bills.map((bill) => ({ ...rowOf.get(bill.dealId)!, bill }))).flatMap(
@@ -275,7 +280,7 @@ export async function GET(request: Request) {
           contactOf(row),
           row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
           row.stageName,
-          billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+          statusOf(row),
           teamLeadOf(row),
           money(total),
           money(paid),
@@ -342,7 +347,7 @@ export async function GET(request: Request) {
             contactOf(row),
             row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
             row.stageName,
-            billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+            statusOf(row),
             teamLeadOf(row),
             money(scheduled),
             money(Math.max(0, scheduled - owed.downpayment)),
@@ -389,7 +394,7 @@ export async function GET(request: Request) {
           contactOf(row),
           row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
           row.stageName,
-          billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+          statusOf(row),
           teamLeadOf(row),
           csvDate(nextDueOf.get(row.dealId)?.dueOn),
           nextDueOf.get(row.dealId) ? money(nextDueOf.get(row.dealId)!.amount) : null,

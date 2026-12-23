@@ -15,6 +15,16 @@ const align = ["center", "left", "right", "right", "right", "right", "center"] a
 /** `strike` lines through a paid payment. */
 type RowStyle = { bold?: boolean; fill?: string; line?: "top" | "bottom"; strike?: boolean };
 
+/**
+ * A cell's text that can't wrap even where Word's no-wrap is ignored: spaces become non-breaking
+ * and each hyphen a non-breaking one, so "23-Dec-26" and "Monthly Downpayment" stay on one line.
+ */
+export const unbroken = (text: string) =>
+  // A lone "-" (no MCC) has nothing to hold together.
+  (text === "-" ? [text] : text.replace(/ /g, "\u00a0").split("-"))
+    .map((part) => `<w:t xml:space="preserve">${escape(part)}</w:t>`)
+    .join("<w:noBreakHyphen/>");
+
 const cell = (text: string, index: number, { bold, fill, line, strike }: RowStyle) =>
   `<w:tc><w:tcPr><w:tcW w:w="${widths[index]}" w:type="dxa"/>${
     line
@@ -24,7 +34,7 @@ const cell = (text: string, index: number, { bold, fill, line, strike }: RowStyl
     align[index]
   }"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${
     bold ? "<w:b/>" : ""
-  }${strike ? "<w:strike/>" : ""}<w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p></w:tc>`;
+  }${strike ? "<w:strike/>" : ""}<w:sz w:val="22"/></w:rPr>${unbroken(text)}</w:r></w:p></w:tc>`;
 
 const tableRow = (cells: readonly string[], style: RowStyle = {}) =>
   `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells

@@ -145,7 +145,7 @@ export function LeaderboardTable({
                       value={person.board.opportunities.toLocaleString()}
                     />
                     <Detail label="Won" value={person.board.won.toLocaleString()} />
-                    <Detail label="Won / leads" value={`${person.conversionRate}%`} />
+                    <Detail label="Won / leads (period)" value={`${person.conversionRate}%`} />
                     <Detail label="Commission ₱" value={whole(person.commission)} />
                     {person.soldUnitsByType.length > 0 && (
                       <Detail

@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Leaderboard: Won / leads is labelled "(period)", so it isn't read against the pipeline counts beside it.
+
+### Fixed
+
+- Commission is released per unit line by that line's own payments; parking and House improvement no longer speed it up, and a sale with two units follows the one behind.
+- A sale where any unit has no listed price takes its commission from the bill instead of leaving that unit out.
+- An incentive can't be set on a role that earns no commission, where it would never be paid.
+- Two sales won at the same moment can no longer both earn, or both miss, a sales-target bonus.
+- Recalculate saves in win-date order, and says how many sales it skipped instead of showing an error when the rest were saved.
+- The Commissions report applies a development filter when one is given.
+- Billing exports show each bill's status as of the chosen date.
+- Exports cut very long text to Excel's cell limit and drop characters Excel refuses, so files open without repair.
+- On an AR, payment names and due dates never break across lines, in any viewer.
+
 ## [0.74.0] - 2026-12-23
 
 ### Added

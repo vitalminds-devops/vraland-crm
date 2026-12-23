@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { auditLogs, deals } from "@/db/schema";
@@ -82,14 +82,18 @@ export async function recalculateCommissions(
         lte(deals.actualCloseDate, to),
         hasOrganizationWideAccess(context) ? undefined : dealScopeCondition(context),
       ),
-    );
+    )
+    // Win date order, the order target bonuses are counted in, so the run gives one answer.
+    .orderBy(asc(deals.actualCloseDate), asc(deals.id));
   const changes: { dealId: string; dealCode: string; before: number; after: number }[] = [];
+  let failed = 0;
   for (const { id, dealCode } of allowed) {
     try {
       const outcome = await db.transaction((tx) => recalculateDealCommission(tx, context, id));
       if (outcome.kind === "done")
         changes.push({ dealId: id, dealCode, before: outcome.before, after: outcome.after });
     } catch (error) {
+      failed += 1;
       logError("Commission recalculation failed", error, {
         operation: "deal_commission_recalculate_bulk",
         dealId: id,
@@ -122,9 +126,15 @@ export async function recalculateCommissions(
   revalidatePath("/reports/commissions");
   revalidatePath("/dashboard");
   const count = (n: number) => `${n} ${n === 1 ? "sale" : "sales"}`;
-  if (changes.length < dealIds.length)
+  // A real failure is an error; sales no longer in the dates or not won are only skipped, and
+  // what was saved stays saved, so the message says so rather than asking for a rerun.
+  if (failed)
     return databaseFailure(
-      `Recalculated ${count(changes.length)} of ${dealIds.length}. The rest were skipped or failed.`,
+      `Recalculated ${count(changes.length)}; ${count(failed)} failed. Try those again.`,
     );
-  return success({ id: `${from}..${to}`, message: `Recalculated ${count(changes.length)}.` });
+  const skipped = dealIds.length - changes.length;
+  return success({
+    id: `${from}..${to}`,
+    message: `Recalculated ${count(changes.length)}.${skipped ? ` Skipped ${skipped} no longer won in these dates.` : ""}`,
+  });
 }

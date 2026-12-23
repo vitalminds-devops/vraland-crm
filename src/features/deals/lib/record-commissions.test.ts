@@ -10,6 +10,7 @@ type Tx = Parameters<typeof recordDealCommissions>[0];
 function fakeTx(
   billNet: string | null,
   listedPrice: string | null = null,
+  listedUnpriced = 0,
   roleRows: Record<string, unknown>[] = [
     { id: "agent", name: "Agent", rate: "3" },
     { id: "broker", name: "Broker", rate: "5" },
@@ -18,9 +19,10 @@ function fakeTx(
 ) {
   const inserted: Record<string, unknown>[] = [];
   const conditions: SQL[] = [];
+  const locks: unknown[] = [];
   const updates: Record<string, unknown>[] = [];
   const results = [
-    [{ price: listedPrice }],
+    [{ price: listedPrice, unpriced: listedUnpriced }],
     billNet === null ? [] : [{ net: billNet }],
     [
       { userId: "seller", roleId: "agent" },
@@ -34,6 +36,7 @@ function fakeTx(
   let index = 0;
   const tx = {
     delete: () => ({ where: async () => {} }),
+    execute: async (query: SQL) => void locks.push(new PgDialect().sqlToQuery(query).params[0]),
     select: () => {
       const rows = results[index++];
       const query = {
@@ -59,7 +62,7 @@ function fakeTx(
       },
     }),
   };
-  return { tx: tx as unknown as Tx, inserted, updates, conditions };
+  return { tx: tx as unknown as Tx, inserted, updates, conditions, locks };
 }
 
 const deal = {
@@ -114,7 +117,7 @@ it("records nothing without a seller or a positive base", async () => {
 });
 
 it("adds each role's incentive to its share and to the expected commission", async () => {
-  fake = fakeTx("2300000", null, [
+  fake = fakeTx("2300000", null, 0, [
     { id: "agent", name: "Agent", rate: "3", incentiveType: "fixed", incentiveAmount: "5000" },
     { id: "broker", name: "Broker", rate: "5", incentiveType: "percent", incentiveAmount: "0.5" },
   ]);
@@ -138,11 +141,11 @@ it("pays a target bonus on the win that reaches it this month", async () => {
     },
     { id: "broker", name: "Broker", rate: "5" },
   ];
-  fake = fakeTx("2300000", null, roles, [{ userId: "seller", wins: 2 }]);
+  fake = fakeTx("2300000", null, 0, roles, [{ userId: "seller", wins: 2 }]);
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ amount: "56000.00", incentive: "10000.00" });
 
-  fake = fakeTx("2300000", null, roles, [{ userId: "seller", wins: 3 }]);
+  fake = fakeTx("2300000", null, 0, roles, [{ userId: "seller", wins: 3 }]);
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ amount: "46000.00", incentive: "0.00" });
 });
@@ -151,6 +154,12 @@ it("pays on the units' listed price before the billed price", async () => {
   fake = fakeTx("5050000", "2300000");
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ baseAmount: "2300000.00", amount: "46000.00" });
+});
+
+it("uses the billed price when any unit has no listed price", async () => {
+  fake = fakeTx("5050000", "2300000", 1);
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.inserted[0]).toMatchObject({ baseAmount: "5050000.00" });
 });
 
 it("counts earlier wins in the sale's own win month, not when rows were saved", async () => {
@@ -165,11 +174,16 @@ it("counts earlier wins in the sale's own win month, not when rows were saved", 
     },
     { id: "broker", name: "Broker", rate: "5" },
   ];
-  fake = fakeTx("2300000", null, roles, []);
+  fake = fakeTx("2300000", null, 0, roles, []);
   await recordDealCommissions(fake.tx, deal);
   const { sql, params } = new PgDialect().sqlToQuery(fake.conditions.at(-1)!);
   expect(sql).toContain('"deals"."actual_close_date" >=');
   expect(sql).not.toContain("created_at");
   // From the 1st of October, before the sale's own date (or the same day with a lower id).
   expect(params).toEqual(expect.arrayContaining(["2026-10-01", "2026-10-15", "deal"]));
+});
+
+it("locks each person's commission count, in a fixed order, before counting", async () => {
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.locks).toEqual(["commission:broker", "commission:seller"]);
 });

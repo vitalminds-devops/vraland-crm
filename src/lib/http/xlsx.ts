@@ -5,10 +5,19 @@ import type { CsvCell } from "./csv";
 const moneyPattern = /^-?\d{1,3}(,\d{3})*\.\d{2}$/;
 const MAX_WIDTH = 60;
 
-const escapeXml = (value: string) =>
+// Excel's limit per cell; a longer one makes it "repair" the file.
+const MAX_CELL = 32_767;
+
+export const escapeXml = (value: string) =>
   value
-    // Characters XML 1.0 forbids would make Excel refuse the file.
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    // Characters XML 1.0 forbids (controls, U+FFFE/FFFF, half a surrogate pair) would make Excel
+    // refuse the file.
+    .replace(
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
+      "",
+    )
+    .slice(0, MAX_CELL)
+    .replace(/[\ud800-\udbff]$/, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

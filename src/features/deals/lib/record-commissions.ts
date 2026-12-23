@@ -30,6 +30,10 @@ type CommissionDeal = {
  * the expected commission to their total.
  */
 export async function recordDealCommissions(tx: DbTransaction, deal: CommissionDeal) {
+  // One sale at a time per person, so two wins at once can't both count the same earlier wins
+  // (and both earn, or both miss, a sales-target bonus). Held until the transaction ends.
+  for (const userId of [...new Set([deal.sellerUserId, deal.brokerUserId].filter(Boolean))].sort())
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`commission:${userId}`}))`);
   await tx.delete(dealCommissions).where(eq(dealCommissions.dealId, deal.dealId));
   const rows = await computeDealCommissions(tx, deal);
   if (!rows.length) return;
@@ -55,9 +59,12 @@ export async function computeDealCommissions(
   const brokerUserId = deal.brokerUserId === deal.sellerUserId ? null : deal.brokerUserId;
 
   // The base is the units' listed price in Properties (no parking, House improvement or
-  // discount); a deal without priced units falls back to its billed net price, then its value.
+  // discount); a deal with any unit unpriced falls back to its billed net price, then its value.
   const [listed] = await tx
-    .select({ price: sql<string | null>`sum(coalesce(${units.price}, ${unitTypes.price}))` })
+    .select({
+      price: sql<string | null>`sum(coalesce(${units.price}, ${unitTypes.price}))`,
+      unpriced: sql<number>`(count(*) filter (where coalesce(${units.price}, ${unitTypes.price}) is null))::int`,
+    })
     .from(deals)
     .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
     .leftJoin(unitTypes, eq(unitTypes.id, units.unitTypeId))
@@ -66,7 +73,9 @@ export async function computeDealCommissions(
     .select({ net: sql<string>`${bills.itemsTotal} - ${bills.reservationDiscount}` })
     .from(bills)
     .where(eq(bills.dealId, deal.dealId));
-  const base = Number(listed?.price ?? 0) || Number(bill?.net ?? deal.amount ?? 0);
+  // One unpriced unit would quietly shrink the base, so then the whole sale uses the bill.
+  const listedBase = Number(listed?.unpriced ?? 0) > 0 ? 0 : Number(listed?.price ?? 0);
+  const base = listedBase || Number(bill?.net ?? deal.amount ?? 0);
   if (!(base > 0)) return [];
 
   const userIds = brokerUserId ? [deal.sellerUserId, brokerUserId] : [deal.sellerUserId];

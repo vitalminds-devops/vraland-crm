@@ -1,10 +1,11 @@
 import "server-only";
 
 import { addDays, format, parseISO } from "date-fns";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   auditLogs,
+  billItems,
   billScheduleRows,
   bills,
   dealCommissions,
@@ -13,10 +14,8 @@ import {
   users,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
-import { scheduleStatuses } from "@/features/billing/lib/payment-schedule";
 import { dealScopeCondition } from "@/lib/permissions/scope";
-import { manilaDate } from "@/lib/utils/manila-time";
-import { commissionRelease } from "../lib/commission-release";
+import { combinedProgress, commissionRelease, scheduleProgress } from "../lib/commission-release";
 import type { ReportFilters } from "../schemas/report-filter.schema";
 import { reportContext } from "./report.queries";
 
@@ -59,6 +58,9 @@ export async function getCommissionReport(filters: ReportFilters) {
         lt(deals.actualCloseDate, format(addDays(parseISO(filters.to), 1), "yyyy-MM-dd")),
         organizationWide ? undefined : dealScopeCondition(context),
         filters.agent ? eq(dealCommissions.userId, filters.agent) : undefined,
+        filters.development
+          ? sql`(${deals.developmentId} = ${filters.development} or exists (select 1 from properties p where p.id = ${deals.propertyId} and p.development_id = ${filters.development}))`
+          : undefined,
       ),
     )
     .orderBy(asc(users.firstName), asc(users.lastName), asc(deals.actualCloseDate))
@@ -141,8 +143,9 @@ export async function listCommissionRecalculations() {
 }
 
 /**
- * How far each buyer has paid, by opportunity: the monthly payments fully paid on their bill's
- * schedule, and whether all of it is paid. Opportunities without a bill are left out.
+ * How far each buyer has paid, by opportunity: per unit line (parking and House improvement earn no
+ * commission), its own schedule against its own payments; a sale with several units by the unit
+ * that is furthest behind. A bill whose schedule isn't split by line is read whole.
  */
 export async function buyerProgress(organizationId: string, dealIds: readonly string[]) {
   const billRows = dealIds.length
@@ -152,13 +155,24 @@ export async function buyerProgress(organizationId: string, dealIds: readonly st
         .where(and(eq(bills.organizationId, organizationId), inArray(bills.dealId, dealIds)))
     : [];
   const billIds = billRows.map((bill) => bill.id);
-  const [scheduleRows, paidRows] = billIds.length
+  const [unitLines, scheduleRows, paidRows] = billIds.length
     ? await Promise.all([
+        db
+          .select({ id: billItems.id, billId: billItems.billId })
+          .from(billItems)
+          .where(
+            and(
+              inArray(billItems.billId, billIds),
+              isNotNull(billItems.unitId),
+              isNull(billItems.parkingSlotId),
+              eq(billItems.houseImprovement, false),
+            ),
+          ),
         db
           .select({
             billId: billScheduleRows.billId,
+            billItemId: billScheduleRows.billItemId,
             label: billScheduleRows.label,
-            dueOn: billScheduleRows.dueOn,
             amount: billScheduleRows.amount,
           })
           .from(billScheduleRows)
@@ -167,32 +181,35 @@ export async function buyerProgress(organizationId: string, dealIds: readonly st
         db
           .select({
             billId: payments.billId,
+            billItemId: payments.billItemId,
             paid: sql<string>`coalesce(sum(${payments.amount}), 0)`,
           })
           .from(payments)
           .where(and(inArray(payments.billId, billIds), isNull(payments.deletedAt)))
-          .groupBy(payments.billId),
+          .groupBy(payments.billId, payments.billItemId),
       ])
-    : [[], []];
-  const today = manilaDate();
-  const progressOf = new Map(
+    : [[], [], []];
+  const scheduleOf = Map.groupBy(scheduleRows, (row) => row.billItemId ?? `bill:${row.billId}`);
+  const paidOf = new Map<string, number>();
+  for (const row of paidRows) {
+    for (const key of [row.billItemId ?? "", `bill:${row.billId}`])
+      paidOf.set(key, (paidOf.get(key) ?? 0) + Number(row.paid));
+  }
+  const linesOf = Map.groupBy(unitLines, (line) => line.billId);
+  return new Map(
     billRows.map((bill) => {
-      // shortcut: a bill with several units is read as one schedule in position order; split it
-      // per unit if their payments ever need tracking apart.
-      const schedule = scheduleRows.filter((row) => row.billId === bill.id);
-      const paid = paidRows.find((row) => row.billId === bill.id)?.paid ?? "0";
-      const statuses = scheduleStatuses(schedule, paid, today);
-      return [
-        bill.dealId,
-        {
-          monthsPaid: schedule.filter(
-            (row, index) =>
-              row.label !== "Reservation" && row.label !== "Balance" && statuses[index] === "paid",
-          ).length,
-          fullyPaid: schedule.length > 0 && statuses.every((status) => status === "paid"),
-        },
-      ];
+      const lines = (linesOf.get(bill.id) ?? []).filter((line) => scheduleOf.has(line.id));
+      const progress = lines.length
+        ? combinedProgress(
+            lines.map((line) =>
+              scheduleProgress(scheduleOf.get(line.id) ?? [], paidOf.get(line.id) ?? 0),
+            ),
+          )
+        : scheduleProgress(
+            scheduleOf.get(`bill:${bill.id}`) ?? [],
+            paidOf.get(`bill:${bill.id}`) ?? 0,
+          );
+      return [bill.dealId, progress];
     }),
   );
-  return progressOf;
 }

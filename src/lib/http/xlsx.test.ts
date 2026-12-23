@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnName, sheetXml, xlsxBytes } from "./xlsx";
+import { columnName, escapeXml, sheetXml, xlsxBytes } from "./xlsx";
 
 describe("columnName", () => {
   it.each([
@@ -41,4 +41,16 @@ it("is a zip whose entries read back", () => {
   expect(bytes.subarray(0, 2).toString()).toBe("PK");
   // The sheet is the last entry, stored as written.
   expect(bytes.toString("utf8")).toContain("<sheetData>");
+});
+
+describe("escapeXml", () => {
+  it("drops characters Excel refuses and keeps whole emoji", () => {
+    expect(escapeXml("a\u0001b￿c\ud800d")).toBe("abcd");
+    expect(escapeXml("ok 😀")).toBe("ok 😀");
+  });
+
+  it("cuts a cell at Excel's 32,767 characters without splitting an emoji", () => {
+    expect(escapeXml("x".repeat(40_000))).toHaveLength(32_767);
+    expect(escapeXml(`${"x".repeat(32_766)}😀`)).toHaveLength(32_766);
+  });
 });

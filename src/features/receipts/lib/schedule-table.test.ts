@@ -1,13 +1,15 @@
 import PizZip from "pizzip";
 import { expect, it } from "vitest";
-import { appendScheduleTable, keepTogether } from "./schedule-table";
+import { appendScheduleTable, keepTogether, unbroken } from "./schedule-table";
 
 const docx = (body: string) => {
   const zip = new PizZip();
   zip.file("word/document.xml", `<w:document><w:body>${body}<w:sectPr/></w:body></w:document>`);
   return zip.generate({ type: "uint8array" });
 };
-const xmlOf = (file: Uint8Array) => new PizZip(file).file("word/document.xml")!.asText();
+// Non-breaking spaces read as plain ones, so the checks below read as the document does.
+const xmlOf = (file: Uint8Array) =>
+  new PizZip(file).file("word/document.xml")!.asText().replace(/\u00a0/g, " ");
 const table = {
   schedule: [
     {
@@ -106,4 +108,13 @@ it("adds a Status column and lines through the paid payments", () => {
   expect(paidRow).toContain("<w:strike/>");
   const unpaidRow = xml.slice(xml.indexOf("Monthly Downpayment"), xml.indexOf(">UNPAID<"));
   expect(unpaidRow).not.toContain("<w:strike/>");
+});
+
+it("keeps dates and names on one line: non-breaking hyphens and spaces", () => {
+  expect(unbroken("23-Dec-26")).toBe(
+    '<w:t xml:space="preserve">23</w:t><w:noBreakHyphen/><w:t xml:space="preserve">Dec</w:t><w:noBreakHyphen/><w:t xml:space="preserve">26</w:t>',
+  );
+  expect(unbroken("Monthly Downpayment & MCC")).toBe(
+    '<w:t xml:space="preserve">Monthly\u00a0Downpayment\u00a0&amp;\u00a0MCC</w:t>',
+  );
 });
