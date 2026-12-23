@@ -35,6 +35,7 @@ export const RECEIPT_FIELDS = [
   ["reference_no", "Invoice no."],
   ["payment_date", "Date paid"],
   ["payment_for", "What it pays for and the month paid, as RESERVATION FEE – JANUARY 2027"],
+  ["payment_for_due", "The same with the month of the payment it is for"],
   ["development", "Development"],
   ["location", "Development's city and province"],
   ["tower", "Tower"],
@@ -79,6 +80,33 @@ const monthYear = (date: string) =>
 const sentenceWords = (words: string) =>
   words.toLowerCase().replace(/\b(?!and\b)[a-z]/g, (letter) => letter.toUpperCase());
 
+/** "RESERVATION FEE – HOUSE IMPROVEMENT – JANUARY 2027": what a payment is for, and a month. */
+const paymentFor = (
+  input: { classification: string; houseImprovement?: boolean },
+  monthOf: string,
+) =>
+  [
+    receiptPurpose[input.classification] ?? input.classification,
+    input.houseImprovement ? "House improvement" : "",
+    monthYear(monthOf),
+  ]
+    .filter(Boolean)
+    .join(" – ")
+    .toUpperCase();
+
+/** Which month an AR names: the month it was paid in, or the month of the payment it is for. */
+export const receiptMonths = [
+  { id: "paid", label: "Month paid" },
+  { id: "due", label: "Month it's for" },
+] as const;
+
+/** The AR's fields with `payment_for` naming the month `?month=` asks for (paid by default). */
+export function withMonth(fields: Record<string, string>, month: string | null | undefined) {
+  return month === "due" && fields.payment_for_due
+    ? { ...fields, payment_for: fields.payment_for_due }
+    : fields;
+}
+
 /** The AR's fields, each a plain string; anything unknown stays empty on the document. */
 export function receiptFields(input: {
   today: string;
@@ -115,15 +143,10 @@ export function receiptFields(input: {
     branch: input.branch,
     reference_no: input.referenceNo,
     payment_date: longDate(input.paidOn),
-    // The month it was paid in, as RESERVATION FEE – JANUARY 2027.
-    payment_for: [
-      receiptPurpose[input.classification] ?? input.classification,
-      input.houseImprovement ? "House improvement" : "",
-      monthYear(input.paidOn),
-    ]
-      .filter(Boolean)
-      .join(" – ")
-      .toUpperCase(),
+    // With the month it was paid in, as RESERVATION FEE – JANUARY 2027; `payment_for_due` with the
+    // month of the schedule row it pays instead. `?month=due` prints that one (withMonth).
+    payment_for: paymentFor(input, input.paidOn),
+    payment_for_due: paymentFor(input, input.today),
     development: input.development?.name ?? "",
     location: [input.development?.city, input.development?.province].filter(Boolean).join(", "),
     tower: input.tower ?? "",

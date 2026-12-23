@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   bills,
@@ -16,6 +16,17 @@ import { commissionSplit } from "./commission-split";
 import { incentiveFor } from "./incentive";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+type CommissionRow = {
+  organizationId: string;
+  dealId: string;
+  userId: string;
+  roleName: string;
+  rate: string;
+  baseAmount: string;
+  amount: string;
+  incentive: string;
+};
 
 type CommissionDeal = {
   organizationId: string;
@@ -55,30 +66,48 @@ export async function computeDealCommissions(
   tx: Pick<DbTransaction, "select">,
   deal: CommissionDeal,
 ) {
-  if (!deal.sellerUserId) return [];
-  const brokerUserId = deal.brokerUserId === deal.sellerUserId ? null : deal.brokerUserId;
+  return (await computeDealsCommissions(tx, deal.organizationId, [deal])).get(deal.dealId) ?? [];
+}
+
+/**
+ * The same for many opportunities of one organization at once: what they all need is read in a
+ * few queries, however many there are, then each is worked out in memory.
+ */
+export async function computeDealsCommissions(
+  tx: Pick<DbTransaction, "select">,
+  organizationId: string,
+  sales: readonly Omit<CommissionDeal, "organizationId">[],
+) {
+  const result = new Map<string, CommissionRow[]>();
+  const sold = sales.filter((sale) => sale.sellerUserId);
+  if (!sold.length) return result;
+  const ids = sold.map((sale) => sale.dealId);
+  const brokerOf = (sale: (typeof sold)[number]) =>
+    sale.brokerUserId === sale.sellerUserId ? null : sale.brokerUserId;
+  const userIds = [...new Set(sold.flatMap((sale) => [sale.sellerUserId, brokerOf(sale)]))].filter(
+    (id): id is string => Boolean(id),
+  );
 
   // The base is the units' listed price in Properties (no parking, House improvement or
   // discount); a deal with any unit unpriced falls back to its billed net price, then its value.
-  const [listed] = await tx
+  const listedRows = await tx
     .select({
+      dealId: deals.id,
       price: sql<string | null>`sum(coalesce(${units.price}, ${unitTypes.price}))`,
       unpriced: sql<number>`(count(*) filter (where coalesce(${units.price}, ${unitTypes.price}) is null))::int`,
     })
     .from(deals)
     .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
     .leftJoin(unitTypes, eq(unitTypes.id, units.unitTypeId))
-    .where(eq(deals.id, deal.dealId));
-  const [bill] = await tx
-    .select({ net: sql<string>`${bills.itemsTotal} - ${bills.reservationDiscount}` })
+    .where(inArray(deals.id, ids))
+    .groupBy(deals.id);
+  const billRows = await tx
+    .select({
+      dealId: bills.dealId,
+      net: sql<string>`${bills.itemsTotal} - ${bills.reservationDiscount}`,
+    })
     .from(bills)
-    .where(eq(bills.dealId, deal.dealId));
-  // One unpriced unit would quietly shrink the base, so then the whole sale uses the bill.
-  const listedBase = Number(listed?.unpriced ?? 0) > 0 ? 0 : Number(listed?.price ?? 0);
-  const base = listedBase || Number(bill?.net ?? deal.amount ?? 0);
-  if (!(base > 0)) return [];
-
-  const userIds = brokerUserId ? [deal.sellerUserId, brokerUserId] : [deal.sellerUserId];
+    .where(inArray(bills.dealId, ids));
   const [held, roleRows, links] = await Promise.all([
     tx
       .select({ userId: userRoles.userId, roleId: userRoles.roleId })
@@ -94,7 +123,7 @@ export async function computeDealCommissions(
         incentiveTarget: roles.incentiveTarget,
       })
       .from(roles)
-      .where(eq(roles.organizationId, deal.organizationId)),
+      .where(eq(roles.organizationId, organizationId)),
     tx
       .select({
         roleId: commissionLinks.roleId,
@@ -103,78 +132,113 @@ export async function computeDealCommissions(
         parentRate: commissionLinks.parentRate,
       })
       .from(commissionLinks)
-      .where(eq(commissionLinks.organizationId, deal.organizationId)),
+      .where(eq(commissionLinks.organizationId, organizationId)),
   ]);
+  const listedOf = new Map(listedRows.map((row) => [row.dealId, row]));
+  const billOf = new Map(billRows.map((row) => [row.dealId, row.net]));
+  const roleOf = new Map(roleRows.map((role) => [role.id, role]));
+  const roleRates = new Map(
+    roleRows.map((role) => [role.id, role.rate === null ? null : Number(role.rate)]),
+  );
+  const splitLinks = links.map((link) => ({
+    ...link,
+    sellerRate: Number(link.sellerRate),
+    parentRate: Number(link.parentRate),
+  }));
   const rolesOf = (userId: string | null) =>
     held.filter((row) => row.userId === userId).map((row) => row.roleId);
-  const shares = commissionSplit({
-    base,
-    sellerRoleIds: rolesOf(deal.sellerUserId),
-    brokerRoleIds: rolesOf(brokerUserId),
-    roleRates: new Map(
-      roleRows.map((role) => [role.id, role.rate === null ? null : Number(role.rate)]),
-    ),
-    links: links.map((link) => ({
-      ...link,
-      sellerRate: Number(link.sellerRate),
-      parentRate: Number(link.parentRate),
-    })),
-  });
-  if (!shares.length) return [];
 
-  const roleOf = new Map(roleRows.map((role) => [role.id, role]));
-  const userOf = (share: (typeof shares)[number]) =>
-    share.recipient === "seller" ? deal.sellerUserId! : brokerUserId!;
-  // A target bonus counts the user's earlier wins in the month this sale was won: by win date, then
-  // id, so recalculating old sales in any order gives the same answer. Only read when one is set.
-  const priorWins = new Map<string, number>();
-  if (shares.some((share) => roleOf.get(share.roleId)?.incentiveType === "target")) {
-    const [own] = await tx
-      .select({ wonOn: deals.actualCloseDate })
+  const split = sold.map((sale) => {
+    const listed = listedOf.get(sale.dealId);
+    // One unpriced unit would quietly shrink the base, so then the whole sale uses the bill.
+    const listedBase = Number(listed?.unpriced ?? 0) > 0 ? 0 : Number(listed?.price ?? 0);
+    const base = listedBase || Number(billOf.get(sale.dealId) ?? sale.amount ?? 0);
+    const shares =
+      base > 0
+        ? commissionSplit({
+            base,
+            sellerRoleIds: rolesOf(sale.sellerUserId),
+            brokerRoleIds: rolesOf(brokerOf(sale)),
+            roleRates,
+            links: splitLinks,
+          })
+        : [];
+    return { sale, base, shares };
+  });
+
+  // A target bonus counts the person's earlier wins in the month the sale was won: by win date,
+  // then id, so recalculating old sales in any order gives the same answer. Only read when set.
+  const targeted = split.some(({ shares }) =>
+    shares.some((share) => roleOf.get(share.roleId)?.incentiveType === "target"),
+  );
+  const wonOnOf = new Map<string, string>();
+  let wins: { userId: string; dealId: string; wonOn: string | null }[] = [];
+  if (targeted) {
+    const own = await tx
+      .select({ id: deals.id, wonOn: deals.actualCloseDate })
       .from(deals)
-      .where(eq(deals.id, deal.dealId));
-    const wonOn = own?.wonOn ?? manilaToday();
-    const counts = await tx
-      .select({ userId: dealCommissions.userId, wins: sql<number>`count(*)::int` })
+      .where(inArray(deals.id, ids));
+    for (const row of own) wonOnOf.set(row.id, row.wonOn ?? manilaToday());
+    const earliest = [...wonOnOf.values(), manilaToday()].sort()[0];
+    wins = await tx
+      .select({
+        userId: dealCommissions.userId,
+        dealId: dealCommissions.dealId,
+        wonOn: deals.actualCloseDate,
+      })
       .from(dealCommissions)
       .innerJoin(deals, eq(deals.id, dealCommissions.dealId))
       .where(
         and(
-          eq(dealCommissions.organizationId, deal.organizationId),
+          eq(dealCommissions.organizationId, organizationId),
           inArray(dealCommissions.userId, userIds),
           eq(deals.status, "won"),
-          gte(deals.actualCloseDate, `${wonOn.slice(0, 7)}-01`),
-          or(
-            lt(deals.actualCloseDate, wonOn),
-            and(eq(deals.actualCloseDate, wonOn), lt(deals.id, deal.dealId)),
-          ),
+          gte(deals.actualCloseDate, `${earliest.slice(0, 7)}-01`),
         ),
-      )
-      .groupBy(dealCommissions.userId);
-    for (const row of counts) priorWins.set(row.userId, Number(row.wins));
+      );
   }
-  const rows = shares.map((share) => {
-    const role = roleOf.get(share.roleId);
-    const userId = userOf(share);
-    const incentive = incentiveFor(
-      {
-        type: role?.incentiveType ?? null,
-        amount: role?.incentiveAmount == null ? null : Number(role.incentiveAmount),
-        target: role?.incentiveTarget ?? null,
-      },
-      base,
-      (priorWins.get(userId) ?? 0) + 1,
+  /** Which win of its month this sale is for the person: 1 for the first. */
+  const winNumber = (userId: string, dealId: string) => {
+    const wonOn = wonOnOf.get(dealId) ?? manilaToday();
+    return (
+      wins.filter(
+        (win) =>
+          win.userId === userId &&
+          win.dealId !== dealId &&
+          win.wonOn !== null &&
+          win.wonOn.slice(0, 7) === wonOn.slice(0, 7) &&
+          (win.wonOn < wonOn || (win.wonOn === wonOn && win.dealId < dealId)),
+      ).length + 1
     );
-    return {
-      organizationId: deal.organizationId,
-      dealId: deal.dealId,
-      userId,
-      roleName: role?.name ?? "",
-      rate: share.rate.toFixed(2),
-      baseAmount: base.toFixed(2),
-      amount: (share.amount + incentive).toFixed(2),
-      incentive: incentive.toFixed(2),
-    };
-  });
-  return rows;
+  };
+
+  for (const { sale, base, shares } of split) {
+    result.set(
+      sale.dealId,
+      shares.map((share) => {
+        const role = roleOf.get(share.roleId);
+        const userId = share.recipient === "seller" ? sale.sellerUserId! : brokerOf(sale)!;
+        const incentive = incentiveFor(
+          {
+            type: role?.incentiveType ?? null,
+            amount: role?.incentiveAmount == null ? null : Number(role.incentiveAmount),
+            target: role?.incentiveTarget ?? null,
+          },
+          base,
+          role?.incentiveType === "target" ? winNumber(userId, sale.dealId) : 1,
+        );
+        return {
+          organizationId,
+          dealId: sale.dealId,
+          userId,
+          roleName: role?.name ?? "",
+          rate: share.rate.toFixed(2),
+          baseAmount: base.toFixed(2),
+          amount: (share.amount + incentive).toFixed(2),
+          incentive: incentive.toFixed(2),
+        };
+      }),
+    );
+  }
+  return result;
 }

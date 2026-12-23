@@ -31,7 +31,7 @@ import {
   contactScopeCondition,
   dealScopeCondition,
 } from "@/lib/permissions/scope";
-import { canManageBilling } from "@/lib/permissions/policy";
+import { canManageBilling, hasOrganizationWideAccess } from "@/lib/permissions/policy";
 import { resolveMoveRole } from "../lib/stage-transitions";
 import { dealFirstMonthPaid, dealReservationPaid } from "@/features/billing/lib/deal-payment";
 import { leadNotArchived } from "../lib/lead-not-archived";
@@ -546,7 +546,13 @@ export async function getDeal(id: string) {
         })
         .from(dealCommissions)
         .innerJoin(users, eq(dealCommissions.userId, users.id))
-        .where(eq(dealCommissions.dealId, id))
+        .where(
+          and(
+            eq(dealCommissions.dealId, id),
+            // Only the shares of people they may see: an agent their own, not the team lead's.
+            hasOrganizationWideAccess(context) ? undefined : scopedAgentCondition(context),
+          ),
+        )
         .orderBy(desc(dealCommissions.amount)),
     ]);
   return {

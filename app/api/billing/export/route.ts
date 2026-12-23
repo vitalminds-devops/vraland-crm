@@ -111,6 +111,8 @@ export async function GET(request: Request) {
     }));
   }
   const paidOf = new Map(bills.map((bill) => [bill.dealId, paidBy(bill.payments)]));
+  // Looked up by opportunity once, not searched for on every row.
+  const billOf = new Map(bills.map((bill) => [bill.dealId, bill]));
   const linesOf = (bill: (typeof bills)[number]) => {
     const improvement = new Set(
       bill.lines.filter((line) => line.houseImprovement).map((line) => line.id),
@@ -388,7 +390,7 @@ export async function GET(request: Request) {
       ],
       ...byContact(data.rows).map((row): CsvCell[] => {
         const owed = owedOf.get(row.dealId);
-        const sectioned = bills.find((bill) => bill.dealId === row.dealId)?.sections.length;
+        const sectioned = billOf.get(row.dealId)?.sections.length;
         return [
           row.dealCode,
           contactOf(row),

@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { dealCommissions, deals, users } from "@/db/schema";
-import { computeDealCommissions } from "@/features/deals/lib/record-commissions";
+import { computeDealsCommissions } from "@/features/deals/lib/record-commissions";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { hasOrganizationWideAccess } from "@/lib/permissions/policy";
 import { dealScopeCondition } from "@/lib/permissions/scope";
@@ -12,7 +12,6 @@ import { buyerProgress } from "./commission-report.queries";
 
 // shortcut: previews up to 500 won sales, each worked out on its own; narrow the dates for more.
 export const RECALCULATION_PREVIEW_LIMIT = 500;
-const AT_ONCE = 8;
 
 export type RecalculationFilters = {
   from: string;
@@ -88,9 +87,18 @@ export async function previewCommissionRecalculation(filters: RecalculationFilte
           .where(inArray(dealCommissions.dealId, ids))
       : [],
     buyerProgress(context.organizationId, ids),
-    computeInBatches(context.organizationId, shown),
+    computeDealsCommissions(
+      db,
+      context.organizationId,
+      shown.map((deal) => ({
+        dealId: deal.id,
+        amount: deal.amount,
+        sellerUserId: deal.agentUserId,
+        brokerUserId: deal.brokerUserId,
+      })),
+    ),
   ]);
-  const proposedUserIds = [...new Set(proposed.flat().map((row) => row.userId))];
+  const proposedUserIds = [...new Set([...proposed.values()].flat().map((row) => row.userId))];
   const nameRows = proposedUserIds.length
     ? await db
         .select({
@@ -102,7 +110,7 @@ export async function previewCommissionRecalculation(filters: RecalculationFilte
     : [];
   const nameOf = new Map(nameRows.map((row) => [row.id, row.name]));
 
-  const sales = shown.map((deal, index) => {
+  const sales = shown.map((deal) => {
     const now: Share[] = saved
       .filter((row) => row.dealId === deal.id)
       .map((row) => ({
@@ -114,7 +122,7 @@ export async function previewCommissionRecalculation(filters: RecalculationFilte
         amount: Number(row.amount),
         incentive: Number(row.incentive),
       }));
-    const next: Share[] = proposed[index].map((row) => ({
+    const next: Share[] = (proposed.get(deal.id) ?? []).map((row) => ({
       userId: row.userId,
       name: nameOf.get(row.userId) ?? "",
       roleName: row.roleName,
@@ -151,35 +159,6 @@ export async function previewCommissionRecalculation(filters: RecalculationFilte
     };
   });
   return { sales, more: won.length > RECALCULATION_PREVIEW_LIMIT };
-}
-
-/** Each sale's commission by today's rules, a few sales at a time so the pool isn't flooded. */
-async function computeInBatches(
-  organizationId: string,
-  sales: readonly {
-    id: string;
-    amount: string | null;
-    agentUserId: string | null;
-    brokerUserId: string | null;
-  }[],
-) {
-  const results: Awaited<ReturnType<typeof computeDealCommissions>>[] = [];
-  for (let at = 0; at < sales.length; at += AT_ONCE) {
-    results.push(
-      ...(await Promise.all(
-        sales.slice(at, at + AT_ONCE).map((deal) =>
-          computeDealCommissions(db, {
-            organizationId,
-            dealId: deal.id,
-            amount: deal.amount,
-            sellerUserId: deal.agentUserId,
-            brokerUserId: deal.brokerUserId,
-          }),
-        ),
-      )),
-    );
-  }
-  return results;
 }
 
 export type RecalculationPreview = Awaited<ReturnType<typeof previewCommissionRecalculation>>;

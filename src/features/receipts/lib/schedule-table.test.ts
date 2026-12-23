@@ -9,7 +9,10 @@ const docx = (body: string) => {
 };
 // Non-breaking spaces read as plain ones, so the checks below read as the document does.
 const xmlOf = (file: Uint8Array) =>
-  new PizZip(file).file("word/document.xml")!.asText().replace(/\u00a0/g, " ");
+  new PizZip(file)
+    .file("word/document.xml")!
+    .asText()
+    .replace(/\u00a0/g, " ");
 const table = {
   schedule: [
     {

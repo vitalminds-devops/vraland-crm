@@ -1,12 +1,13 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
-import { recordDealCommissions } from "./record-commissions";
+import { computeDealsCommissions, recordDealCommissions } from "./record-commissions";
 
 type Tx = Parameters<typeof recordDealCommissions>[0];
 
-// Selects in call order: the units' listed price, the bill, then (together) role holders, roles and commission links, then
-// (only with a target incentive) each user's earlier wins this month.
+// Selects in call order: the units' listed price, the bill, then (together) role holders, roles
+// and commission links, then (only with a target incentive) the sale's win date and the people's
+// won sales from that month on. `wins` are earlier wins this month, made into such rows.
 function fakeTx(
   billNet: string | null,
   listedPrice: string | null = null,
@@ -22,16 +23,22 @@ function fakeTx(
   const locks: unknown[] = [];
   const updates: Record<string, unknown>[] = [];
   const results = [
-    [{ price: listedPrice, unpriced: listedUnpriced }],
-    billNet === null ? [] : [{ net: billNet }],
+    [{ dealId: "deal", price: listedPrice, unpriced: listedUnpriced }],
+    billNet === null ? [] : [{ dealId: "deal", net: billNet }],
     [
       { userId: "seller", roleId: "agent" },
       { userId: "broker", roleId: "broker" },
     ],
     roleRows,
     [{ roleId: "agent", parentRoleId: "broker", sellerRate: "2", parentRate: "1" }],
-    [{ wonOn: "2026-10-15" }],
-    wins,
+    [{ id: "deal", wonOn: "2026-10-15" }],
+    wins.flatMap(({ userId, wins: count }) =>
+      Array.from({ length: count }, (_, n) => ({
+        userId,
+        dealId: `won-${n}`,
+        wonOn: "2026-10-02",
+      })),
+    ),
   ];
   let index = 0;
   const tx = {
@@ -62,7 +69,16 @@ function fakeTx(
       },
     }),
   };
-  return { tx: tx as unknown as Tx, inserted, updates, conditions, locks };
+  const setWins = (rows: Record<string, unknown>[]) => void (results[results.length - 1] = rows);
+  return {
+    tx: tx as unknown as Tx,
+    inserted,
+    updates,
+    conditions,
+    locks,
+    setWins,
+    selects: () => index,
+  };
 }
 
 const deal = {
@@ -162,28 +178,54 @@ it("uses the billed price when any unit has no listed price", async () => {
   expect(fake.inserted[0]).toMatchObject({ baseAmount: "5050000.00" });
 });
 
-it("counts earlier wins in the sale's own win month, not when rows were saved", async () => {
+it("counts only earlier wins of the sale's own month, by date then id", async () => {
   const roles = [
     {
       id: "agent",
       name: "Agent",
       rate: "3",
       incentiveType: "target",
-      incentiveAmount: "1",
-      incentiveTarget: 1,
+      incentiveAmount: "10000",
+      incentiveTarget: 2,
     },
     { id: "broker", name: "Broker", rate: "5" },
   ];
+  // Won Oct 15. Earlier in October: one win (counts). September, a later October day and the same
+  // day with a higher id don't count; the same day with a lower id does.
+  const earlier = [
+    { userId: "seller", dealId: "a", wonOn: "2026-10-03" },
+    { userId: "seller", dealId: "b", wonOn: "2026-09-30" },
+    { userId: "seller", dealId: "c", wonOn: "2026-10-20" },
+    { userId: "seller", dealId: "z", wonOn: "2026-10-15" },
+  ];
   fake = fakeTx("2300000", null, 0, roles, []);
+  // Replace the made-up wins with these exact rows.
+  fake.setWins(earlier);
   await recordDealCommissions(fake.tx, deal);
-  const { sql, params } = new PgDialect().sqlToQuery(fake.conditions.at(-1)!);
-  expect(sql).toContain('"deals"."actual_close_date" >=');
-  expect(sql).not.toContain("created_at");
-  // From the 1st of October, before the sale's own date (or the same day with a lower id).
-  expect(params).toEqual(expect.arrayContaining(["2026-10-01", "2026-10-15", "deal"]));
+  // One earlier win: this is the 2nd, the target, so the bonus is paid.
+  expect(fake.inserted[0]).toMatchObject({ incentive: "10000.00" });
+
+  fake = fakeTx("2300000", null, 0, roles, []);
+  fake.setWins([...earlier, { userId: "seller", dealId: "a2", wonOn: "2026-10-15" }]);
+  await recordDealCommissions(fake.tx, deal);
+  // "a2" sorts before "deal" on the same day, so this is the 3rd win: past the target.
+  expect(fake.inserted[0]).toMatchObject({ incentive: "0.00" });
 });
 
 it("locks each person's commission count, in a fixed order, before counting", async () => {
   await recordDealCommissions(fake.tx, deal);
   expect(fake.locks).toEqual(["commission:broker", "commission:seller"]);
+});
+
+it("works out many sales with the same few queries as one", async () => {
+  const { organizationId, ...first } = deal;
+  const result = await computeDealsCommissions(fake.tx, organizationId, [
+    first,
+    { ...first, dealId: "deal2", amount: "1000000" },
+  ]);
+  // Listed prices, bills, role holders, roles and links: five reads for any number of sales.
+  expect(fake.selects()).toBe(5);
+  expect(result.get("deal")?.[0]).toMatchObject({ baseAmount: "2300000.00" });
+  // No bill or listed price for the second: its own value.
+  expect(result.get("deal2")?.[0]).toMatchObject({ baseAmount: "1000000.00", amount: "20000.00" });
 });

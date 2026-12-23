@@ -12,7 +12,8 @@ import {
   getPaymentReceiptFile,
   getReceiptLines,
 } from "@/features/receipts/queries/payment-receipt.queries";
-import { receiptLineIds, redated } from "@/features/receipts/lib/receipt";
+import { receiptLineIds, redated, withMonth } from "@/features/receipts/lib/receipt";
+import { ReceiptMonthPicker } from "@/features/receipts/components/receipt-month-picker";
 import { SheetLinesPicker } from "@/features/billing/components/sheet-lines-picker";
 import { VoidReceiptButton } from "@/features/receipts/components/void-receipt-button";
 import { documentDate } from "@/lib/http/file-route";
@@ -30,10 +31,21 @@ export default async function ReceiptPreviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ doc?: string; from?: string; date?: string; line?: string | string[] }>;
+  searchParams: Promise<{
+    doc?: string;
+    from?: string;
+    date?: string;
+    line?: string | string[];
+    month?: string;
+  }>;
 }) {
   const context = await requirePagePermission("billing.view");
-  const [{ id }, { doc, from, date: picked, line }] = await Promise.all([params, searchParams]);
+  const [{ id }, { doc, from, date: picked, line, month: pickedMonth }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  // Which month the AR names: the month paid (default) or the month the payment is for.
+  const month = pickedMonth === "due" ? "due" : "paid";
   const loi = doc === "loi";
   const payment = from === "payment";
   // The payment's own line always, plus the asked lines that have a payment to merge.
@@ -62,9 +74,10 @@ export default async function ReceiptPreviewPage({
   const query = new URLSearchParams([
     ...lineIds.slice(1).map((lineId) => ["line", lineId]),
     ...(date ? [["date", date]] : []),
+    ...(!loi && month === "due" ? [["month", month]] : []),
   ]);
   const file = query.size ? `${path}?${query}` : path;
-  const fields = redated(record.fields, date);
+  const fields = withMonth(redated(record.fields, date), month);
 
   return (
     <PageContainer>
@@ -82,6 +95,7 @@ export default async function ReceiptPreviewPage({
             {merge && merge.lines.length > 1 && (
               <SheetLinesPicker options={merge.lines} value={lineIds} locked={merge.anchorLineId} />
             )}
+            {!loi && <ReceiptMonthPicker value={month} />}
             <UrlParamDate
               name="date"
               label="Date"

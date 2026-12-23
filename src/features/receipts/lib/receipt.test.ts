@@ -3,6 +3,7 @@ import {
   paymentReceiptHref,
   mergeReceiptInputs,
   receiptFields,
+  withMonth,
   receiptLineIds,
   receiptNumber,
   receiptSchedule,
@@ -82,6 +83,29 @@ it("prints the bank lines only for a bank transfer", () => {
 it("numbers an AR as AR-0024", () => {
   expect(receiptNumber(24)).toBe("AR-0024");
   expect(receiptNumber(12345)).toBe("AR-12345");
+});
+
+it("names the month paid by default, or the month the payment is for with month=due", () => {
+  const fields = receiptFields({
+    today: "2027-03-21", // the schedule row it pays: Month 3
+    buyerName: "Santos, Maria",
+    amount: "1000.00",
+    method: "cash",
+    bank: "",
+    branch: "",
+    referenceNo: "",
+    paidOn: "2027-02-25", // paid early
+    classification: "monthly",
+    development: null,
+    tower: null,
+    units: [],
+    parking: [],
+    receivedBy: "Ana Cruz",
+    receivedDesignation: "Billing",
+  });
+  expect(withMonth(fields, null).payment_for).toBe("MONTHLY AMORTIZATION – FEBRUARY 2027");
+  expect(withMonth(fields, "paid").payment_for).toBe("MONTHLY AMORTIZATION – FEBRUARY 2027");
+  expect(withMonth(fields, "due").payment_for).toBe("MONTHLY AMORTIZATION – MARCH 2027");
 });
 
 it("says what any payment is for and the month paid, and a House improvement line's", () => {

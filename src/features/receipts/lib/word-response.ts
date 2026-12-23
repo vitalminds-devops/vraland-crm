@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { fillCts } from "@/features/deals/lib/cts";
-import { redated } from "@/features/receipts/lib/receipt";
+import { redated, withMonth } from "@/features/receipts/lib/receipt";
 import { appendScheduleTable } from "@/features/receipts/lib/schedule-table";
 import { contentDisposition, documentDate, loadFileRecord } from "@/lib/http/file-route";
 import { logError } from "@/lib/logger";
@@ -28,7 +28,10 @@ export async function wordFileResponse(
   try {
     const template = await getDocumentStorage().get(record.storageKey);
     const params = new URL(request.url).searchParams;
-    const fields = redated(record.fields, documentDate(params.get("date")));
+    const fields = withMonth(
+      redated(record.fields, documentDate(params.get("date"))),
+      params.get("month"),
+    );
     const filled = new Uint8Array(
       fillCts(template, { ...fields, ...record.table }, { preview: params.has("preview") }),
     );

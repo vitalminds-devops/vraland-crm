@@ -14,7 +14,7 @@ import {
   users,
 } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
-import { dealScopeCondition } from "@/lib/permissions/scope";
+import { dealScopeCondition, scopedAgentCondition } from "@/lib/permissions/scope";
 import { combinedProgress, commissionRelease, scheduleProgress } from "../lib/commission-release";
 import type { ReportFilters } from "../schemas/report-filter.schema";
 import { reportContext } from "./report.queries";
@@ -24,7 +24,8 @@ export const COMMISSION_REPORT_LIMIT = 10_000;
 
 /**
  * Each person's commission on the sales won in the period, one record per sale, with what has been
- * released so far as the buyer pays. Someone without organization-wide access sees their own scope.
+ * released so far as the buyer pays. Someone without organization-wide access sees their own
+ * scope: sales they may see, and on them only the shares of people they may see.
  */
 export async function getCommissionReport(filters: ReportFilters) {
   const { context, organizationWide } = await reportContext();
@@ -57,6 +58,9 @@ export async function getCommissionReport(filters: ReportFilters) {
         gte(deals.actualCloseDate, filters.from),
         lt(deals.actualCloseDate, format(addDays(parseISO(filters.to), 1), "yyyy-MM-dd")),
         organizationWide ? undefined : dealScopeCondition(context),
+        // Only the shares of people they may see: an agent their own, a team lead their team's,
+        // never a team lead's share on the agent's sale.
+        organizationWide ? undefined : scopedAgentCondition(context),
         filters.agent ? eq(dealCommissions.userId, filters.agent) : undefined,
         filters.development
           ? sql`(${deals.developmentId} = ${filters.development} or exists (select 1 from properties p where p.id = ${deals.propertyId} and p.development_id = ${filters.development}))`

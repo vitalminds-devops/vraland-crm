@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- An AR can name the month paid or the month the payment is for: choose Month on the AR page. Templates can also use {payment_for_due}.
+
+### Changed
+
+- Without organization-wide access, the Commissions report and an opportunity show only the commission shares of people you may see: an agent their own, a team lead their team's.
+- Recalculate's preview and export read all the sales at once, so they load much faster for long date ranges.
+- The All bills export is quicker for many bills.
+
 ## [0.74.1] - 2026-12-23
 
 ### Changed
