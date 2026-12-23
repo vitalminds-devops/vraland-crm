@@ -467,6 +467,7 @@ export async function getAgentReport(filters: ReportFilters) {
               userId: deals.agentUserId,
               collected: sql<string>`coalesce(sum(${payments.amount}), 0)`,
               sales: sql<number>`(count(distinct ${deals.id}) filter (where ${payments.classification} = 'reservation'))::int`,
+              payments: sql<number>`count(*)::int`,
             })
             .from(payments)
             .innerJoin(bills, eq(bills.id, payments.billId))
@@ -545,6 +546,8 @@ export async function getAgentReport(filters: ReportFilters) {
         commission: earned.get(agent.id) ?? 0,
         /** Payments collected in the period on their opportunities. Null without View billing. */
         collected: canSeeBilling ? number(paid.get(agent.id)?.collected) : null,
+        /** How many payments were received in the period. Null without View billing. */
+        payments: canSeeBilling ? number(paid.get(agent.id)?.payments) : null,
         conversionRate: safeRate(deal?.closed ?? 0, lead?.leads ?? 0),
         activities: activityMetrics.get(agent.id)?.activities ?? 0,
       };

@@ -174,13 +174,14 @@ it("avoids hidden property filters on the agent report and shows its results", a
   expect(html).not.toContain('name="development"');
   expect(html).not.toContain("development=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   expect(html).toContain("Won / leads");
-  expect(html).toContain("Ranked by sales made, then amount collected.");
+  expect(html).toContain("Rank by");
+  expect(html).toContain(
+    'href="/reports/agents?from=2026-01-01&amp;to=2026-11-30&amp;agent=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&amp;rank=units"',
+  );
   expect(html).toContain("People included");
-  expect(html).toContain("5 units sold");
   expect(html).toContain('aria-label="Units sold by type"');
   expect(html).toContain("Studio");
   expect(html).toContain("2BR");
-  expect(html).toContain("0 units sold");
 });
 
 it("keeps the pipeline forecast ahead of the separately explained historical projection", async () => {
@@ -225,13 +226,12 @@ it("no longer exports the removed lead conversion report", async () => {
   expect(response.status).toBe(404);
 });
 
-it("shows report lists as rows, with bars where figures are compared", async () => {
+it("shows report lists as rows, ranked by the chosen figure", async () => {
   for (const kind of ["sales", "forecast", "agents"] as const)
     expect(await render(kind)).not.toContain("<table");
   const agents = await render("agents");
-  // Ranking uses paid reservations: Ana has 3, Leo 1.
-  expect(agents).toContain('aria-valuenow="100"');
-  expect(agents).toContain('aria-valuenow="33"');
+  // Ranked by sales value by default: Ana's ₱8,000,000 leads Leo's ₱4,000,000.
+  expect(agents.indexOf("Ana Santos")).toBeLessThan(agents.indexOf("Leo Reyes"));
   expect(agents).toContain(">Won / leads</dt>");
   expect(agents).toContain("20%");
   const forecast = await render("forecast");
@@ -245,16 +245,15 @@ it("shows report lists as rows, with bars where figures are compared", async () 
 it("uses sales value for viewers without billing access and hides payment metrics", async () => {
   fixture.canSeeBilling = false;
   const html = await render("agents");
-  expect(html).toContain("Ranked by sales value, then won opportunities.");
-  expect(html).toContain('aria-valuenow="50"');
-  expect(html).not.toContain(">Sales</dt>");
+  expect(html).not.toContain("rank=collected");
+  expect(html).not.toContain(">Payments</dt>");
   expect(html).not.toContain(">Collected</dt>");
   expect(html).not.toContain("₱465,000");
 });
 
 it("shows each agent's sales and amount collected beside their sales value", async () => {
   const html = await render("agents");
-  for (const label of ["Sales value", "Won", "Commission", "Sales", "Collected"])
+  for (const label of ["Units", "Sales value", "Collected", "Payments", "Activities", "Won"])
     expect(html).toContain(`>${label}</dt>`);
   // Totals: 4 sales and ₱465,000 collected across the two agents.
   expect(html).toContain("Reservations paid in this period.");

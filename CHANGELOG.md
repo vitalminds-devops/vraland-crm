@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Leaderboard results can be ranked by sales value, collected or units, and show each person's payment count.
+
+### Changed
+
+- Leaderboard results are a compact ranked table; click a row for the breakdown.
+
 ## [0.66.0] - 2026-12-23
 
 ### Added
