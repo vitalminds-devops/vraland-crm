@@ -3,10 +3,11 @@ import { recordDealCommissions } from "./record-commissions";
 
 type Tx = Parameters<typeof recordDealCommissions>[0];
 
-// Selects in call order: the bill, then (together) role holders, roles and commission links, then
+// Selects in call order: the units' listed price, the bill, then (together) role holders, roles and commission links, then
 // (only with a target incentive) each user's earlier wins this month.
 function fakeTx(
   billNet: string | null,
+  listedPrice: string | null = null,
   roleRows: Record<string, unknown>[] = [
     { id: "agent", name: "Agent", rate: "3" },
     { id: "broker", name: "Broker", rate: "5" },
@@ -16,6 +17,7 @@ function fakeTx(
   const inserted: Record<string, unknown>[] = [];
   const updates: Record<string, unknown>[] = [];
   const results = [
+    [{ price: listedPrice }],
     billNet === null ? [] : [{ net: billNet }],
     [
       { userId: "seller", roleId: "agent" },
@@ -33,6 +35,8 @@ function fakeTx(
       const query = {
         from: () => query,
         where: () => query,
+        innerJoin: () => query,
+        leftJoin: () => query,
         groupBy: () => query,
         then: (resolve: (rows: unknown[]) => unknown) => Promise.resolve(rows).then(resolve),
       };
@@ -103,7 +107,7 @@ it("records nothing without a seller or a positive base", async () => {
 });
 
 it("adds each role's incentive to its share and to the expected commission", async () => {
-  fake = fakeTx("2300000", [
+  fake = fakeTx("2300000", null, [
     { id: "agent", name: "Agent", rate: "3", incentiveType: "fixed", incentiveAmount: "5000" },
     { id: "broker", name: "Broker", rate: "5", incentiveType: "percent", incentiveAmount: "0.5" },
   ]);
@@ -127,11 +131,17 @@ it("pays a target bonus on the win that reaches it this month", async () => {
     },
     { id: "broker", name: "Broker", rate: "5" },
   ];
-  fake = fakeTx("2300000", roles, [{ userId: "seller", wins: 2 }]);
+  fake = fakeTx("2300000", null, roles, [{ userId: "seller", wins: 2 }]);
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ amount: "56000.00", incentive: "10000.00" });
 
-  fake = fakeTx("2300000", roles, [{ userId: "seller", wins: 3 }]);
+  fake = fakeTx("2300000", null, roles, [{ userId: "seller", wins: 3 }]);
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ amount: "46000.00", incentive: "0.00" });
+});
+
+it("pays on the units' listed price before the billed price", async () => {
+  fake = fakeTx("5050000", "2300000");
+  await recordDealCommissions(fake.tx, deal);
+  expect(fake.inserted[0]).toMatchObject({ baseAmount: "2300000.00", amount: "46000.00" });
 });

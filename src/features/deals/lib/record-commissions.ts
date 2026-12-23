@@ -1,7 +1,16 @@
 import "server-only";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bills, commissionLinks, dealCommissions, deals, roles, userRoles } from "@/db/schema";
+import {
+  bills,
+  commissionLinks,
+  dealCommissions,
+  deals,
+  roles,
+  unitTypes,
+  units,
+  userRoles,
+} from "@/db/schema";
 import { startOfManilaMonth } from "@/lib/utils/manila-time";
 import { commissionSplit } from "./commission-split";
 import { incentiveFor } from "./incentive";
@@ -26,11 +35,19 @@ export async function recordDealCommissions(
   if (!deal.sellerUserId) return;
   const brokerUserId = deal.brokerUserId === deal.sellerUserId ? null : deal.brokerUserId;
 
+  // The base is the units' listed price in Properties (no parking, House improvement or
+  // discount); a deal without priced units falls back to its billed net price, then its value.
+  const [listed] = await tx
+    .select({ price: sql<string | null>`sum(coalesce(${units.price}, ${unitTypes.price}))` })
+    .from(deals)
+    .innerJoin(units, sql`${units.id} = any(${deals.unitIds})`)
+    .leftJoin(unitTypes, eq(unitTypes.id, units.unitTypeId))
+    .where(eq(deals.id, deal.dealId));
   const [bill] = await tx
     .select({ net: sql<string>`${bills.itemsTotal} - ${bills.reservationDiscount}` })
     .from(bills)
     .where(eq(bills.dealId, deal.dealId));
-  const base = Number(bill?.net ?? deal.amount ?? 0);
+  const base = Number(listed?.price ?? 0) || Number(bill?.net ?? deal.amount ?? 0);
   if (!(base > 0)) return;
 
   const userIds = brokerUserId ? [deal.sellerUserId, brokerUserId] : [deal.sellerUserId];

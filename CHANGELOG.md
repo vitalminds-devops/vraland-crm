@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Commission is computed on the units' listed price in Properties, not the billed price. Use Recalculate all to update sales already won.
+
 ## [0.69.0] - 2026-12-23
 
 ### Added
