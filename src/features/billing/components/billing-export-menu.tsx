@@ -29,7 +29,7 @@ export function BillingExportMenu({ query }: { query: Record<string, string> }) 
           <a href={href()}>All bills</a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <a href={href({ view: "downpayment" })}>Downpayments (DP 1, DP 2 …)</a>
+          <a href={href({ view: "downpayment" })}>Downpayment only</a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {billLineKinds.map((kind) => (
