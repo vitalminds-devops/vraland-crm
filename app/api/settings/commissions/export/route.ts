@@ -1,5 +1,6 @@
 import { listEarnedCommissions } from "@/features/settings/queries/commission-export.queries";
-import { csvDate, csvMoney, csvPercent, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvPercent, limitNote } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -22,7 +23,7 @@ export async function GET() {
       String(b.wonOn ?? "").localeCompare(String(a.wonOn ?? "")) ||
       a.dealCode.localeCompare(b.dealCode),
   );
-  return csvResponse(
+  return xlsxResponse(
     [
       ["Opportunity", "Title", "Assigned to", "Role", "Won", "Rate (%)", "Base", "Commission"],
       ...sorted.map((row) => [
@@ -37,6 +38,6 @@ export async function GET() {
       ]),
       ...limitNote(rows.length, EXPORT_LIMIT),
     ],
-    `vra-commissions-${manilaDate()}.csv`,
+    `vra-commissions-${manilaDate()}.xlsx`,
   );
 }

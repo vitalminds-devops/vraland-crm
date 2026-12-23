@@ -210,16 +210,19 @@ it("labels report months", () => {
   expect(reportMonth("2026-11")).toBe("Nov 2026");
 });
 
-it("uses the same agent ratio label in the CSV", async () => {
+it("uses the same agent ratio label in the Excel export", async () => {
   const response = await GET(
     new Request("http://localhost/api/reports/agents/export?from=2026-01-01&to=2026-11-30"),
     { params: Promise.resolve({ report: "agents" }) },
   );
   expect(response.status).toBe(200);
-  const csv = await response.text();
-  expect(csv).toContain("Won / leads (%)");
-  expect(csv).toContain('"Units sold","Units sold by type"');
-  expect(csv).toContain("Studio: 3; 2BR: 2");
+  expect(response.headers.get("Content-Type")).toContain("spreadsheetml");
+  // The workbook is stored uncompressed, so its sheet text is readable as is.
+  const sheet = await response.text();
+  expect(sheet).toContain("Won / leads (%)");
+  expect(sheet).toContain(">Units sold</t>");
+  expect(sheet).toContain(">Units sold by type</t>");
+  expect(sheet).toContain("Studio: 3; 2BR: 2");
 });
 
 it("no longer exports the removed lead conversion report", async () => {

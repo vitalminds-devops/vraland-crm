@@ -4,7 +4,8 @@ import {
   paymentMethodLabels,
 } from "@/features/billing/schemas/billing.schema";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvDate, csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, limitNote } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
   });
 
   // Newest payment first, as the payments page lists them.
-  return csvResponse(
+  return xlsxResponse(
     [
       [
         "Contact",
@@ -60,6 +61,6 @@ export async function GET(request: Request) {
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-payments-${manilaDate()}.csv`,
+    `vra-payments-${manilaDate()}.xlsx`,
   );
 }

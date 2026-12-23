@@ -4,7 +4,8 @@ import {
   PROPERTY_EXPORT_LIMIT,
   exportPropertyUnits,
 } from "@/features/properties/queries/property.queries";
-import { csvMoney, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvMoney, limitNote } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
   });
 
   // A to Z by property, then floor and unit (the query's order).
-  return csvResponse(
+  return xlsxResponse(
     [
       [
         "Property code",
@@ -57,6 +58,6 @@ export async function GET(request: Request) {
       ]),
       ...limitNote(rows.length, PROPERTY_EXPORT_LIMIT),
     ],
-    `vra-properties-${manilaDate()}.csv`,
+    `vra-properties-${manilaDate()}.xlsx`,
   );
 }

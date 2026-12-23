@@ -14,14 +14,8 @@ import {
 import { COMMISSION_INSTALLMENTS } from "@/features/reports/lib/commission-release";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { reportMonth } from "@/features/reports/lib/report-metrics";
-import {
-  csvDate,
-  csvMoney,
-  csvPercent,
-  csvResponse,
-  limitNote,
-  type CsvCell,
-} from "@/lib/http/csv";
+import { csvDate, csvMoney, csvPercent, limitNote, type CsvCell } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { hasPermission } from "@/lib/permissions/policy";
 
 // shortcut: the sales export stops at 10,000 closed deals; page through it if a period ever holds more.
@@ -160,8 +154,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ repo
   const search = Object.fromEntries(new URL(request.url).searchParams);
   // Forecast looks ahead by default, like its page.
   const filters = parseReportFilters(search, new Date(), report === "forecast" ? "ahead" : "past");
-  return csvResponse(
+  return xlsxResponse(
     await exporter(filters),
-    `vra-${report}-report-${filters.from}-to-${filters.to}.csv`,
+    `vra-${report}-report-${filters.from}-to-${filters.to}.xlsx`,
   );
 }

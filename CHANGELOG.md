@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The Recalculate page can export its preview.
+
+### Changed
+
+- Exports download as Excel files (.xlsx) with bold, frozen headings and columns sized to fit, so amounts no longer show as ########, and amounts are numbers that add up. Contacts still export as CSV for importing.
+
+### Fixed
+
+- The Recalculate page's rows line up under their headings again.
+
 ## [0.70.0] - 2026-12-23
 
 ### Added

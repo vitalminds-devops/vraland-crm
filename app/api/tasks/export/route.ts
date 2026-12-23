@@ -5,7 +5,8 @@ import {
   taskPriorityLabel,
   taskTypeLabel,
 } from "@/features/tasks/lib/task-options";
-import { csvResponse, limitNote } from "@/lib/http/csv";
+import { limitNote } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate, manilaDateTime } from "@/lib/utils/manila-time";
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   });
 
   // Rows keep the page's own sort, so the file reads like the list it came from.
-  return csvResponse(
+  return xlsxResponse(
     [
       [
         "Task",
@@ -70,6 +71,6 @@ export async function GET(request: Request) {
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-tasks-${manilaDate()}.csv`,
+    `vra-tasks-${manilaDate()}.xlsx`,
   );
 }

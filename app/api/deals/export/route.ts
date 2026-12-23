@@ -1,6 +1,7 @@
 import { dealLabel, dealStatusLabel, dealTypeLabel } from "@/features/deals/lib/deal-label";
 import { listDeals } from "@/features/deals/queries/deal.queries";
-import { csvDate, csvMoney, csvPercent, csvResponse, limitNote } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvPercent, limitNote } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { hasPermission } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     .map((deal) => ({ deal, name: dealLabel(deal) }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.deal.code.localeCompare(b.deal.code));
 
-  return csvResponse(
+  return xlsxResponse(
     [
       [
         "Code",
@@ -57,6 +58,6 @@ export async function GET(request: Request) {
       ]),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-opportunities-${manilaDate()}.csv`,
+    `vra-opportunities-${manilaDate()}.xlsx`,
   );
 }

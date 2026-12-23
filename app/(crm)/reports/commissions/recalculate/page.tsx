@@ -1,7 +1,8 @@
 import { BackButton } from "@/components/common/back-button";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { RecalculationPicker } from "@/features/deals/components/recalculation-picker";
@@ -38,10 +39,25 @@ export default async function RecalculateCommissionsPage({
         title="Recalculate commissions"
         description="Redo picked sales with today's commission rules."
         actions={
-          <BackButton
-            fallbackHref={`/reports/commissions?from=${filters.from}&to=${filters.to}`}
-            label="Back to commissions"
-          />
+          <>
+            {preview && (
+              <a
+                href={`/api/reports/recalculation/export?${new URLSearchParams(
+                  Object.entries(params).flatMap(([key, value]) =>
+                    typeof value === "string" ? [[key, value]] : [],
+                  ),
+                )}`}
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                Export
+              </a>
+            )}
+            <BackButton
+              fallbackHref={`/reports/commissions?from=${filters.from}&to=${filters.to}`}
+              label="Back to commissions"
+            />
+          </>
         }
       />
       <form

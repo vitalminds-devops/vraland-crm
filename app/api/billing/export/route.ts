@@ -12,7 +12,8 @@ import {
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvDate, csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
+import { csvDate, csvMoney, limitNote, type CsvCell } from "@/lib/http/csv";
+import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -128,7 +129,7 @@ export async function GET(request: Request) {
     );
     // As many month columns as the longest schedule here.
     const months = Math.max(0, ...lines.map(({ line }) => line.owed.months.length));
-    return csvResponse(
+    return xlsxResponse(
       [
         [
           "Opportunity",
@@ -154,7 +155,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-${kind.replace("_", "-")}-${manilaDate()}.csv`,
+      `vra-billing-${kind.replace("_", "-")}-${manilaDate()}.xlsx`,
     );
   }
 
@@ -192,7 +193,7 @@ export async function GET(request: Request) {
       return !!owed && (dpOf.get(row.dealId) ?? 0) - owed.downpayment > 0;
     });
     const dpMonths = Math.max(0, ...withDp.map((row) => owedOf.get(row.dealId)!.months.length));
-    return csvResponse(
+    return xlsxResponse(
       [
         [
           "Opportunity",
@@ -227,7 +228,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-downpayments-${manilaDate()}.csv`,
+      `vra-billing-downpayments-${manilaDate()}.xlsx`,
     );
   }
   // The earliest payment still owed across the bill's units and parking, and what is left on it.
@@ -240,7 +241,7 @@ export async function GET(request: Request) {
       return [bill.dealId, owed[0] ?? null];
     }),
   );
-  return csvResponse(
+  return xlsxResponse(
     [
       [
         "Opportunity",
@@ -278,6 +279,6 @@ export async function GET(request: Request) {
       }),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-billing-${manilaDate()}.csv`,
+    `vra-billing-${manilaDate()}.xlsx`,
   );
 }

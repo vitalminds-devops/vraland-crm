@@ -247,7 +247,7 @@ function SaleRow({
           type="button"
           onClick={() => setOpen(!open)}
           aria-label={`${open ? "Hide" : "Show"} ${sale.dealCode} shares`}
-          className="col-start-3 row-start-1 sm:col-start-auto"
+          className="col-start-3 row-start-1 justify-self-end sm:col-start-7"
         >
           <ChevronRight
             aria-hidden="true"
