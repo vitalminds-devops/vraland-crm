@@ -41,9 +41,14 @@ export const dealDeleteSchema = z.object({ dealId: z.uuid() });
 export const commissionRecalculationSchema = z.object({ dealId: z.uuid() });
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
-/** Every won opportunity whose win date falls in the range, both ends included. */
+/** The sales picked on the Recalculate page, the dates they were found in, and why. */
 export const commissionBulkRecalculationSchema = z
-  .object({ from: isoDate, to: isoDate })
+  .object({
+    from: isoDate,
+    to: isoDate,
+    dealIds: z.array(z.uuid()).min(1, "Pick at least one sale.").max(500),
+    reason: z.string().trim().min(3, "Enter a reason.").max(300),
+  })
   .refine((range) => range.from <= range.to, {
     message: "The start date must be on or before the end date.",
     path: ["to"],

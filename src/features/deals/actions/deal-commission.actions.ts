@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { auditLogs, deals } from "@/db/schema";
@@ -56,12 +56,10 @@ export async function recalculateCommission(
   }
 }
 
-// shortcut: up to 2,000 won opportunities per run; narrow the dates if a range ever holds more.
-const BULK_LIMIT = 2_000;
-
 /**
- * Redoes the commission of every won opportunity won between two dates by today's Settings →
- * Commissions rules, one opportunity at a time so one failure doesn't undo the rest.
+ * Redoes the commission of the sales picked on the Recalculate page by today's Settings →
+ * Commissions rules, one sale at a time so one failure doesn't undo the rest. Only won sales won in
+ * the given dates are touched; the run is logged with its reason and each sale's before and after.
  */
 export async function recalculateCommissions(
   input: unknown,
@@ -69,27 +67,28 @@ export async function recalculateCommissions(
   const context = await requirePermission("settings.commissions");
   const parsed = commissionBulkRecalculationSchema.safeParse(input);
   if (!parsed.success) return validationFailureFromZod(parsed.error);
-  const { from, to } = parsed.data;
-  const won = await db
-    .select({ id: deals.id })
+  const { from, to, dealIds, reason } = parsed.data;
+  // Never trust the picked ids: each must be a won sale in the dates and in this person's scope.
+  const allowed = await db
+    .select({ id: deals.id, dealCode: deals.dealCode })
     .from(deals)
     .where(
       and(
         eq(deals.organizationId, context.organizationId),
+        inArray(deals.id, dealIds),
         eq(deals.status, "won"),
         isNull(deals.deletedAt),
         gte(deals.actualCloseDate, from),
         lte(deals.actualCloseDate, to),
         hasOrganizationWideAccess(context) ? undefined : dealScopeCondition(context),
       ),
-    )
-    .orderBy(asc(deals.actualCloseDate))
-    .limit(BULK_LIMIT);
-  let done = 0;
-  for (const { id } of won) {
+    );
+  const changes: { dealId: string; dealCode: string; before: number; after: number }[] = [];
+  for (const { id, dealCode } of allowed) {
     try {
-      await db.transaction((tx) => recalculateDealCommission(tx, context, id));
-      done += 1;
+      const outcome = await db.transaction((tx) => recalculateDealCommission(tx, context, id));
+      if (outcome.kind === "done")
+        changes.push({ dealId: id, dealCode, before: outcome.before, after: outcome.after });
     } catch (error) {
       logError("Commission recalculation failed", error, {
         operation: "deal_commission_recalculate_bulk",
@@ -97,28 +96,35 @@ export async function recalculateCommissions(
       });
     }
   }
-  // One entry for the run, so Reports → Commissions shows who recalculated which dates.
-  try {
-    await db.insert(auditLogs).values({
-      organizationId: context.organizationId,
-      actorUserId: context.userId,
-      action: "update",
-      entityType: "commission_recalculation",
-      newValues: { from, to, sales: won.length, recalculated: done },
-    });
-  } catch (error) {
-    logError("Commission recalculation log failed", error, {
-      operation: "deal_commission_recalculate_bulk",
-    });
+  if (changes.length) {
+    // One entry for the run, so Reports → Commissions shows who recalculated what, and why.
+    try {
+      await db.insert(auditLogs).values({
+        organizationId: context.organizationId,
+        actorUserId: context.userId,
+        action: "update",
+        entityType: "commission_recalculation",
+        newValues: {
+          from,
+          to,
+          reason,
+          sales: changes.length,
+          change: changes.reduce((sum, row) => sum + row.after - row.before, 0),
+          deals: changes,
+        },
+      });
+    } catch (error) {
+      logError("Commission recalculation log failed", error, {
+        operation: "deal_commission_recalculate_bulk",
+      });
+    }
   }
   revalidatePath("/reports/commissions");
   revalidatePath("/dashboard");
-  if (done < won.length)
-    return databaseFailure(`Recalculated ${done} of ${won.length}. Try again for the rest.`);
-  return success({
-    id: `${from}..${to}`,
-    message: won.length
-      ? `Recalculated ${won.length} ${won.length === 1 ? "sale" : "sales"}.`
-      : "No sales won in those dates.",
-  });
+  const count = (n: number) => `${n} ${n === 1 ? "sale" : "sales"}`;
+  if (changes.length < dealIds.length)
+    return databaseFailure(
+      `Recalculated ${count(changes.length)} of ${dealIds.length}. The rest were skipped or failed.`,
+    );
+  return success({ id: `${from}..${to}`, message: `Recalculated ${count(changes.length)}.` });
 }

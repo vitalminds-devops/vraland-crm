@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commissionRelease } from "./commission-release";
+import { commissionRelease, sharesChanged } from "./commission-release";
 
 describe("commissionRelease", () => {
   // The sample sheet: ₱2,300,000 at 3% is ₱69,000; 30 × ₱345, then ₱58,650 at turnover.
@@ -48,5 +48,18 @@ describe("commissionRelease", () => {
       fullyPaid: true,
     });
     expect(release.perInstallment * 30 + release.turnover).toBeCloseTo(1_000, 2);
+  });
+});
+
+describe("sharesChanged", () => {
+  const a = { userId: "a", amount: 100 };
+  const b = { userId: "b", amount: 50 };
+  it("ignores order and sub-centavo noise", () => {
+    expect(sharesChanged([a, b], [b, { userId: "a", amount: 100.001 }])).toBe(false);
+  });
+  it("sees a new amount, a new person or a dropped share", () => {
+    expect(sharesChanged([a], [{ userId: "a", amount: 90 }])).toBe(true);
+    expect(sharesChanged([a], [a, b])).toBe(true);
+    expect(sharesChanged([a, b], [a])).toBe(true);
   });
 });

@@ -40,3 +40,16 @@ export function commissionRelease(input: {
     pending: cents(input.commission + input.incentive - released),
   };
 }
+
+/** Whether a recalculation would change who is paid or how much, to the centavo. */
+export function sharesChanged(
+  now: readonly { userId: string; amount: number }[],
+  next: readonly { userId: string; amount: number }[],
+): boolean {
+  const key = (shares: readonly { userId: string; amount: number }[]) =>
+    shares
+      .map((share) => `${share.userId}:${share.amount.toFixed(2)}`)
+      .sort()
+      .join("|");
+  return key(now) !== key(next);
+}

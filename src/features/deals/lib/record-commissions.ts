@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   bills,
@@ -11,28 +11,47 @@ import {
   units,
   userRoles,
 } from "@/db/schema";
-import { startOfManilaMonth } from "@/lib/utils/manila-time";
+import { manilaToday } from "@/lib/utils/manila-time";
 import { commissionSplit } from "./commission-split";
 import { incentiveFor } from "./incentive";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+type CommissionDeal = {
+  organizationId: string;
+  dealId: string;
+  amount: string | null;
+  sellerUserId: string | null;
+  brokerUserId: string | null;
+};
+
 /**
  * Saves who earns what on a just-won opportunity, at today's Settings → Commissions rates, and sets
- * the expected commission to their total. Each share adds its role's incentive. The base is the billed net selling price, else the deal value.
+ * the expected commission to their total.
  */
-export async function recordDealCommissions(
-  tx: DbTransaction,
-  deal: {
-    organizationId: string;
-    dealId: string;
-    amount: string | null;
-    sellerUserId: string | null;
-    brokerUserId: string | null;
-  },
-) {
+export async function recordDealCommissions(tx: DbTransaction, deal: CommissionDeal) {
   await tx.delete(dealCommissions).where(eq(dealCommissions.dealId, deal.dealId));
-  if (!deal.sellerUserId) return;
+  const rows = await computeDealCommissions(tx, deal);
+  if (!rows.length) return;
+  await tx.insert(dealCommissions).values(rows);
+  await tx
+    .update(deals)
+    .set({
+      expectedCommission: rows.reduce((sum, row) => sum + Number(row.amount), 0).toFixed(2),
+    })
+    .where(and(eq(deals.id, deal.dealId), eq(deals.organizationId, deal.organizationId)));
+}
+
+/**
+ * Who would earn what on a won opportunity at today's Settings → Commissions rates, without saving
+ * it: the preview of Recalculate and what Won records. Each share adds its role's incentive. The
+ * base is the units' listed price, else the billed net selling price, else the deal value.
+ */
+export async function computeDealCommissions(
+  tx: Pick<DbTransaction, "select">,
+  deal: CommissionDeal,
+) {
+  if (!deal.sellerUserId) return [];
   const brokerUserId = deal.brokerUserId === deal.sellerUserId ? null : deal.brokerUserId;
 
   // The base is the units' listed price in Properties (no parking, House improvement or
@@ -48,7 +67,7 @@ export async function recordDealCommissions(
     .from(bills)
     .where(eq(bills.dealId, deal.dealId));
   const base = Number(listed?.price ?? 0) || Number(bill?.net ?? deal.amount ?? 0);
-  if (!(base > 0)) return;
+  if (!(base > 0)) return [];
 
   const userIds = brokerUserId ? [deal.sellerUserId, brokerUserId] : [deal.sellerUserId];
   const [held, roleRows, links] = await Promise.all([
@@ -92,22 +111,34 @@ export async function recordDealCommissions(
       parentRate: Number(link.parentRate),
     })),
   });
-  if (!shares.length) return;
+  if (!shares.length) return [];
 
   const roleOf = new Map(roleRows.map((role) => [role.id, role]));
   const userOf = (share: (typeof shares)[number]) =>
     share.recipient === "seller" ? deal.sellerUserId! : brokerUserId!;
-  // A target bonus counts the user's earlier wins this Manila month; only read when one is set.
+  // A target bonus counts the user's earlier wins in the month this sale was won: by win date, then
+  // id, so recalculating old sales in any order gives the same answer. Only read when one is set.
   const priorWins = new Map<string, number>();
   if (shares.some((share) => roleOf.get(share.roleId)?.incentiveType === "target")) {
+    const [own] = await tx
+      .select({ wonOn: deals.actualCloseDate })
+      .from(deals)
+      .where(eq(deals.id, deal.dealId));
+    const wonOn = own?.wonOn ?? manilaToday();
     const counts = await tx
       .select({ userId: dealCommissions.userId, wins: sql<number>`count(*)::int` })
       .from(dealCommissions)
+      .innerJoin(deals, eq(deals.id, dealCommissions.dealId))
       .where(
         and(
           eq(dealCommissions.organizationId, deal.organizationId),
           inArray(dealCommissions.userId, userIds),
-          gte(dealCommissions.createdAt, startOfManilaMonth()),
+          eq(deals.status, "won"),
+          gte(deals.actualCloseDate, `${wonOn.slice(0, 7)}-01`),
+          or(
+            lt(deals.actualCloseDate, wonOn),
+            and(eq(deals.actualCloseDate, wonOn), lt(deals.id, deal.dealId)),
+          ),
         ),
       )
       .groupBy(dealCommissions.userId);
@@ -136,11 +167,5 @@ export async function recordDealCommissions(
       incentive: incentive.toFixed(2),
     };
   });
-  await tx.insert(dealCommissions).values(rows);
-  await tx
-    .update(deals)
-    .set({
-      expectedCommission: rows.reduce((sum, row) => sum + Number(row.amount), 0).toFixed(2),
-    })
-    .where(and(eq(deals.id, deal.dealId), eq(deals.organizationId, deal.organizationId)));
+  return rows;
 }

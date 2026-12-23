@@ -71,5 +71,11 @@ export async function recalculateDealCommission(
     summary: `${deal.title}'s commission was recalculated.`,
     dealId,
   });
-  return { kind: "done" as const, paid: after.length > 0 };
+  return {
+    kind: "done" as const,
+    paid: after.length > 0,
+    title: deal.title,
+    before: before.reduce((sum, row) => sum + Number(row.amount), 0),
+    after: Number(total),
+  };
 }

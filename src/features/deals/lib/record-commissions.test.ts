@@ -1,3 +1,5 @@
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { recordDealCommissions } from "./record-commissions";
 
@@ -15,6 +17,7 @@ function fakeTx(
   wins: { userId: string; wins: number }[] = [],
 ) {
   const inserted: Record<string, unknown>[] = [];
+  const conditions: SQL[] = [];
   const updates: Record<string, unknown>[] = [];
   const results = [
     [{ price: listedPrice }],
@@ -25,6 +28,7 @@ function fakeTx(
     ],
     roleRows,
     [{ roleId: "agent", parentRoleId: "broker", sellerRate: "2", parentRate: "1" }],
+    [{ wonOn: "2026-10-15" }],
     wins,
   ];
   let index = 0;
@@ -34,7 +38,10 @@ function fakeTx(
       const rows = results[index++];
       const query = {
         from: () => query,
-        where: () => query,
+        where: (condition: SQL) => {
+          conditions.push(condition);
+          return query;
+        },
         innerJoin: () => query,
         leftJoin: () => query,
         groupBy: () => query,
@@ -52,7 +59,7 @@ function fakeTx(
       },
     }),
   };
-  return { tx: tx as unknown as Tx, inserted, updates };
+  return { tx: tx as unknown as Tx, inserted, updates, conditions };
 }
 
 const deal = {
@@ -144,4 +151,25 @@ it("pays on the units' listed price before the billed price", async () => {
   fake = fakeTx("5050000", "2300000");
   await recordDealCommissions(fake.tx, deal);
   expect(fake.inserted[0]).toMatchObject({ baseAmount: "2300000.00", amount: "46000.00" });
+});
+
+it("counts earlier wins in the sale's own win month, not when rows were saved", async () => {
+  const roles = [
+    {
+      id: "agent",
+      name: "Agent",
+      rate: "3",
+      incentiveType: "target",
+      incentiveAmount: "1",
+      incentiveTarget: 1,
+    },
+    { id: "broker", name: "Broker", rate: "5" },
+  ];
+  fake = fakeTx("2300000", null, roles, []);
+  await recordDealCommissions(fake.tx, deal);
+  const { sql, params } = new PgDialect().sqlToQuery(fake.conditions.at(-1)!);
+  expect(sql).toContain('"deals"."actual_close_date" >=');
+  expect(sql).not.toContain("created_at");
+  // From the 1st of October, before the sale's own date (or the same day with a lower id).
+  expect(params).toEqual(expect.arrayContaining(["2026-10-01", "2026-10-15", "deal"]));
 });

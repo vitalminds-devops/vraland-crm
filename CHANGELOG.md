@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Recalculating commissions is its own page: pick the win dates (and optionally a person or development), preview each sale's commission now and after, tick the ones to redo, and give a reason. The history shows the reason and each sale's before and after. Sales with commission already released are marked.
+
+### Fixed
+
+- A sales-target incentive counts the sales won in the same month as the sale, so recalculating old sales no longer shifts this month's bonus.
+
 ## [0.69.1] - 2026-12-23
 
 ### Changed

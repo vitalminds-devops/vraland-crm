@@ -4,11 +4,26 @@ import { RefreshCw } from "lucide-react";
 import { Timeline, TimelineVerb } from "@/components/common/timeline";
 import { Panel } from "@/components/ui/panel";
 
-/** Who ran Recalculate all, when, for which win dates and how many sales. */
+const peso = (value: number) =>
+  value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = (value: number) =>
+  Math.abs(value) < 0.005 ? "no change" : `${value > 0 ? "+" : "−"}${peso(Math.abs(value))}`;
+
+/** Who ran Recalculate, when, for which win dates and why, with each sale's before and after. */
 export function CommissionRecalculationHistory({
   entries,
 }: {
-  entries: readonly { id: number; at: Date; by: string; from: string; to: string; sales: number }[];
+  entries: readonly {
+    id: number;
+    at: Date;
+    by: string;
+    from: string;
+    to: string;
+    sales: number;
+    reason: string | null;
+    change: number;
+    deals: readonly { dealId: string; dealCode: string; before: number; after: number }[];
+  }[];
 }) {
   return (
     <Panel
@@ -33,9 +48,28 @@ export function CommissionRecalculationHistory({
             ),
             meta: (
               <>
-                by <span className="font-medium text-foreground">{entry.by}</span>
+                by <span className="font-medium text-foreground">{entry.by}</span> ·{" "}
+                {signed(entry.change)}
               </>
             ),
+            note: entry.reason,
+            children: entry.deals.length ? (
+              <details className="mt-1 text-xs">
+                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  Show sales
+                </summary>
+                <ul className="mt-1.5 grid gap-0.5 tabular-nums">
+                  {entry.deals.map((deal) => (
+                    <li key={deal.dealId} className="flex flex-wrap gap-x-2">
+                      <span className="font-medium">{deal.dealCode}</span>
+                      <span className="text-muted-foreground">
+                        {peso(deal.before)} → {peso(deal.after)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : undefined,
           }))}
         />
       ) : (

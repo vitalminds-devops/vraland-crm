@@ -60,15 +60,92 @@ export async function getCommissionReport(filters: ReportFilters) {
     .orderBy(asc(users.firstName), asc(users.lastName), asc(deals.actualCloseDate))
     .limit(COMMISSION_REPORT_LIMIT);
 
-  // How far each buyer has paid: their bill's schedule against what was paid on it.
   const dealIds = [...new Set(rows.map((row) => row.dealId))];
+  const progressOf = await buyerProgress(context.organizationId, dealIds);
+
+  const records = rows.map((row) => {
+    const incentive = Number(row.incentive);
+    const commission = Number(row.amount) - incentive;
+    const progress = progressOf.get(row.dealId) ?? { monthsPaid: 0, fullyPaid: false };
+    return {
+      ...row,
+      rate: Number(row.rate),
+      base: Number(row.base),
+      commission,
+      incentive,
+      ...commissionRelease({ commission, incentive, ...progress }),
+    };
+  });
+  const people = new Map<string, { userId: string; name: string; records: typeof records }>();
+  for (const record of records) {
+    const person = people.get(record.userId) ?? {
+      userId: record.userId,
+      name: record.name,
+      records: [],
+    };
+    person.records.push(record);
+    people.set(record.userId, person);
+  }
+  return { people: [...people.values()], total: rows.length };
+}
+
+export type CommissionReport = Awaited<ReturnType<typeof getCommissionReport>>;
+
+/** The latest Recalculate runs: who, when, which win dates, why, and each sale's before and after. */
+export async function listCommissionRecalculations() {
+  const context = await requirePermission("settings.commissions");
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      at: auditLogs.occurredAt,
+      values: auditLogs.newValues,
+      by: sql<
+        string | null
+      >`nullif(trim(concat_ws(' ', ${users.firstName}, ${users.lastName})), '')`,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(
+      and(
+        eq(auditLogs.organizationId, context.organizationId),
+        eq(auditLogs.entityType, "commission_recalculation"),
+      ),
+    )
+    .orderBy(desc(auditLogs.occurredAt))
+    .limit(20);
+  return rows.map((row) => {
+    const values = (row.values ?? {}) as {
+      from?: string;
+      to?: string;
+      sales?: number;
+      reason?: string;
+      change?: number;
+      deals?: { dealId: string; dealCode: string; before: number; after: number }[];
+    };
+    return {
+      id: row.id,
+      at: row.at,
+      by: row.by ?? "System",
+      from: values.from ?? "",
+      to: values.to ?? "",
+      sales: Number(values.sales ?? 0),
+      reason: values.reason ?? null,
+      change: Number(values.change ?? 0),
+      deals: values.deals ?? [],
+    };
+  });
+}
+
+/**
+ * How far each buyer has paid, by opportunity: the monthly payments fully paid on their bill's
+ * schedule, and whether all of it is paid. Opportunities without a bill are left out.
+ */
+export async function buyerProgress(organizationId: string, dealIds: readonly string[]) {
   const billRows = dealIds.length
     ? await db
         .select({ id: bills.id, dealId: bills.dealId })
         .from(bills)
-        .where(
-          and(eq(bills.organizationId, context.organizationId), inArray(bills.dealId, dealIds)),
-        )
+        .where(and(eq(bills.organizationId, organizationId), inArray(bills.dealId, dealIds)))
     : [];
   const billIds = billRows.map((bill) => bill.id);
   const [scheduleRows, paidRows] = billIds.length
@@ -113,66 +190,5 @@ export async function getCommissionReport(filters: ReportFilters) {
       ];
     }),
   );
-
-  const records = rows.map((row) => {
-    const incentive = Number(row.incentive);
-    const commission = Number(row.amount) - incentive;
-    const progress = progressOf.get(row.dealId) ?? { monthsPaid: 0, fullyPaid: false };
-    return {
-      ...row,
-      rate: Number(row.rate),
-      base: Number(row.base),
-      commission,
-      incentive,
-      ...commissionRelease({ commission, incentive, ...progress }),
-    };
-  });
-  const people = new Map<string, { userId: string; name: string; records: typeof records }>();
-  for (const record of records) {
-    const person = people.get(record.userId) ?? {
-      userId: record.userId,
-      name: record.name,
-      records: [],
-    };
-    person.records.push(record);
-    people.set(record.userId, person);
-  }
-  return { people: [...people.values()], total: rows.length };
-}
-
-export type CommissionReport = Awaited<ReturnType<typeof getCommissionReport>>;
-
-/** The latest Recalculate all runs: who, when, which win dates and how many sales. */
-export async function listCommissionRecalculations() {
-  const context = await requirePermission("settings.commissions");
-  const rows = await db
-    .select({
-      id: auditLogs.id,
-      at: auditLogs.occurredAt,
-      values: auditLogs.newValues,
-      by: sql<
-        string | null
-      >`nullif(trim(concat_ws(' ', ${users.firstName}, ${users.lastName})), '')`,
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
-    .where(
-      and(
-        eq(auditLogs.organizationId, context.organizationId),
-        eq(auditLogs.entityType, "commission_recalculation"),
-      ),
-    )
-    .orderBy(desc(auditLogs.occurredAt))
-    .limit(20);
-  return rows.map((row) => {
-    const values = (row.values ?? {}) as { from?: string; to?: string; sales?: number };
-    return {
-      id: row.id,
-      at: row.at,
-      by: row.by ?? "System",
-      from: values.from ?? "",
-      to: values.to ?? "",
-      sales: Number(values.sales ?? 0),
-    };
-  });
+  return progressOf;
 }

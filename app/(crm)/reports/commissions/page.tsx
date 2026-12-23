@@ -1,6 +1,8 @@
 import { CommissionReportTable } from "@/features/reports/components/commission-report-table";
 import { ReportShell } from "@/features/reports/components/report-shell";
-import { RecalculateCommissionsButton } from "@/features/deals/components/recalculate-commissions-button";
+import { RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { CommissionRecalculationHistory } from "@/features/reports/components/commission-recalculation-history";
 import {
   getCommissionReport,
@@ -37,7 +39,19 @@ export default async function CommissionReportPage({
       <CommissionReportTable
         people={data.people}
         action={
-          canRecalculate && <RecalculateCommissionsButton from={filters.from} to={filters.to} />
+          canRecalculate && (
+            <Link
+              href={`/reports/commissions/recalculate?from=${filters.from}&to=${filters.to}`}
+              className={buttonVariants({
+                variant: "secondary",
+                size: "sm",
+                className: "gap-1.5 print:hidden",
+              })}
+            >
+              <RefreshCw aria-hidden="true" className="size-3.5" />
+              Recalculate…
+            </Link>
+          )
         }
       />
       {canRecalculate && <CommissionRecalculationHistory entries={recalculations} />}
