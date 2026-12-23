@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+- A payment schedule with no monthly payment set now fills 30 even months from next month, and an item with no price says "Set a price first."
+
 ## [0.65.1] - 2026-12-23
 
 ### Changed
@@ -36,6 +42,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The bill's Documents tab drops its Open link; everything is uploaded and viewed right there.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Parking picked in Add or change unit is added to the bill, even when the opportunity already held it.
 
 ## [0.63.1] - 2026-12-22
@@ -61,6 +71,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Errors the server finds on contacts, properties, developments, marketing, tasks and account forms show on their fields, and the form moves to the first one.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Exports open cleanly in Excel: "·", "–" and "₱" no longer show as "Â·" and similar symbols.
 
 ## [0.62.5] - 2026-12-22
@@ -73,6 +87,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A contact's Overview tab now holds their details too; the separate Details tab is gone.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - A bill, unit or parking line with no reservation fee (0) takes monthly payments without a reservation first.
 - Record payment fills Monthly with the line's monthly payment from its schedule (MCC included), not only the quoted amount.
 - The CTS picker no longer writes "Parking · Parking …" for a line already named Parking.
@@ -90,6 +108,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Contacts' view switch reads All contacts and Team leads, with the chosen one highlighted.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - A contact living abroad (Australia, say) can move along the pipeline; the stage check no longer asks them for a barangay and reports the address as missing.
 
 ## [0.62.3] - 2026-12-22
@@ -98,6 +120,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Billing's Billed card says what it covers: active opportunities, their units and parking, and lost or cancelled ones apart, so it matches the pipeline.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Dashboard team sales counts each team lead under one role, their best-paid selling role, instead of a separate row per role combination (such as Administrator, Sales Administrator).
 - Someone holding two team lead roles (Broker and Master broker) is listed once in the Team lead picker.
 - A seller holding two paying roles earns the higher rate every time, and when several commission splits match, the one paying the seller most applies.
@@ -134,6 +160,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The AR's payment schedule is tidier: wider money columns so big MCC amounts don't collide, one font, a shaded header with a rule under it, and a ruled total.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Won no longer waits for a signed CTS on a bill line the CTS can't make (a unit of another development); the CTS page and the Won check follow one rule.
 - A parking CTS for a space set up as a unit on a Parking floor reads as Parking, without the unit type or its floor area.
 - The CTS page names parking lines as parking (Parking · Slot 106), including slots added as units on a Parking floor.
@@ -189,6 +219,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Transaction slips and signed CTS files are stored by one shared step.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - A contact's Documents page opened from a bill has Back to bill, not Back to contact.
 - A payment's AR and LOI show that payment's own amount, not other lines paid the same day.
 
@@ -196,17 +230,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - An AR or LOI for parking alone shows the slot on its Unit/s line, as Parking L1-05.
 
 ## [0.60.5] - 2026-12-17
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Add or change unit and Move to Opportunity open on the floor of the unit already picked.
 
 ## [0.60.4] - 2026-12-17
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A bill's monthly amortization includes the MCC when it is paid monthly.
 
@@ -243,11 +289,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A printed bill no longer shows the browser's date, title and web address.
 
 ## [0.59.3] - 2026-12-17
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A printed computation sheet no longer shows the browser's date, title and web address.
 - Manila City lists all its barangays in addresses, in number order.
@@ -260,11 +314,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Underlines on printed ARs, LOIs and contracts no longer break at commas.
 
 ## [0.59.1] - 2026-12-16
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A date picked for an AR also changes the payment date beside Bank and Branch, and an LOI's check date.
 
@@ -277,6 +339,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.58.3] - 2026-12-15
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - The computation sheet leaves out the empty "Less:" line, and the net price that repeats the selling price, when there is no discount.
 
@@ -300,6 +366,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Exporting a floor plan saves the floor again, instead of an image of a single black bar.
 
 ## [0.57.0] - 2026-12-15
@@ -316,6 +386,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - An opportunity for parking alone lists its parking instead of "No units selected.", titled Parking. A unit on a Parking floor no longer reads "Unit P1", and Value no longer shows Units ₱0.00.
 - A printed bill for parking alone no longer shows a Units ₱0.00 line above Parking.
 - The Billing list's column reads "Unit or parking", and a bill with nothing chosen says "Nothing selected" instead of "No unit".
@@ -328,12 +402,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A computation sheet shows only the details it has: parking alone leaves out Unit No., Unit type, Floor Area and the Unit price row instead of showing them blank or ₱0.00.
 - A bill for parking alone says Parking instead of Unit or Units & parking, its quoted terms list only parking, and Record payment asks for the parking. With units and parking it asks for a unit or parking.
 
 ## [0.55.14] - 2026-12-15
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A computation sheet with a unit and parking merged shows the parking slot in a Parking No. box beside Unit No.
 
@@ -348,6 +430,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Tabs no longer show a vertical scrollbar, and the focused tab shows a focus ring.
 
 - Change unit shows a line for each unit, House improvement and parking slot with their price, reservation fee and monthly amortization, as Move to Opportunity does. The fee and monthly totals now include House improvement.
@@ -356,6 +442,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.55.12] - 2026-12-14
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Saving an email or SMS template says the name is taken only when it is; any other failure says the template couldn't be saved, and is logged.
 - Pausing or deleting a campaign checks its status while holding it, so a campaign that completes or starts sending at the same moment is no longer set back to Paused or deleted. Either action now shows a plain message instead of failing when the database is unavailable.
@@ -375,6 +465,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - The dashboard shows a broker their team's tasks, as the Tasks page does, instead of only their own.
 - The dashboard's Pipeline panel counts a past year's wins, losses and value won within that year only, not the years after it.
 - The dashboard's "New contacts" counts every contact created in the period, including ones archived since (for example by lead expiry), so a past period no longer shrinks.
@@ -391,6 +485,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.55.10] - 2026-12-14
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Changing an opportunity's units keeps the units and parking that stay: their payments, payment schedule and own reservation fee and monthly amount are no longer lost. Taking off a unit with payments is refused until they are moved or removed, as in Edit bill.
 - Editing a contact no longer moves a won opportunity, or one holding units or parking, to the contact's preferred development.
@@ -412,6 +510,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - The spouse's name is in capitals in the generated CTS, like the buyer's.
 - The CTS payment schedule keeps monthly payments that pay only the MCC, as the computation sheet shows them, instead of moving their MCC onto the Balance.
 - The CTS price for a bill with several lines and a discount matches the bill to the centavo.
@@ -424,11 +526,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - "Back to …" buttons go to the page they name in one click, even after visiting other pages in between. Changing the lines on the computation sheet or the document on Generate CTS no longer adds extra Back steps.
 
 ## [0.55.7] - 2026-12-12
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Moving a lead to Opportunity with parking only no longer fails with "Add the unit first".
 
@@ -440,17 +550,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Moving to Reservation and to Won checks the reservation and monthly fees set on the bill, when every line sets them, instead of the quote's. A deal whose bill set a parking slot's fee to ₱0 no longer stays stuck in Opportunity.
 
 ## [0.55.5] - 2026-12-11
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Edit schedule saves ₱0 payments, so a line priced at ₱0 can be scheduled; it stopped at "Review the highlighted fields."
 
 ## [0.55.4] - 2026-12-11
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A bill saves when a line that had a payment schedule is changed to ₱0; it failed with "Couldn't save the bill."
 
@@ -465,12 +587,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - VAT is part of the price again, spread through every payment, Balance included, as on the sales team's sheet. The separate VAT column from 0.55.1 is gone.
 - The computation sheet's Downpayment and Balance percentages are of the price with VAT, so they add up to 100%.
 
 ## [0.55.1] - 2026-12-11
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - VAT is spread evenly over the monthly downpayment, like the MCC, instead of landing on the Balance: Set months, Edit bill and the computation sheet follow it, and the schedule and sheet show a VAT column.
 
@@ -494,11 +624,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Paperwork's AR and LOI lists lay out in columns again (AR no., Buyer, Paid for, Amount, download) instead of stacking in one narrow column, so names aren't cut short.
 
 ## [0.53.1] - 2026-12-11
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Edit bill: an empty Reservation or Monthly saves as 0 (it showed "Auto" and came back as a share of the quote), so a line's monthly can be set to zero.
 - A House improvement never takes a share of the units' quoted reservation fee or monthly amortization: it has its own, or none, in Billing, its Fit-out agreement and the payment rules.
@@ -532,6 +670,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A deleted opportunity's payments no longer open an AR or LOI by link.
 
 ## [0.51.0] - 2026-12-11
@@ -545,6 +687,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Agent leaderboard is now Leaderboard (it ranks everyone with results, not only agents): "Results", "People included", and the export's first column is Name. With View billing it ranks by sales made, then amount collected, and the export adds Sales and Collected.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Moving a payment to another unit can't move one that was removed at the same moment.
 - Paperwork updates as soon as a bill is saved or a payment is recorded, moved or removed, so its ARs and LOIs are current.
@@ -569,6 +715,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A payment can't be more than the whole bill still owes, even when its unit's own balance allows it.
 - Edit bill refuses to take a unit off the bill while it has payments; move or remove them first, so no payment is left on no unit.
 
@@ -579,6 +729,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Edit bill keeps Cancel and Save pinned to the bottom of the dialog while you scroll.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A team lead who is team lead on others' records can be archived again: whoever takes over is now recognised as able to be team lead.
 - A reservation AR still waiting to be recorded keeps its units reserved, so they can't go back on sale while its money is held.
@@ -608,6 +762,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Opportunity titles show the contact's name in capitals ("CRUZ, DANIEL — Fairfield Heights"). Run migration 0116 to update existing ones; a title typed by hand stays as it is.
 - ARs made before v0.46.0 show the buyer's and receiver's names in capitals. Run migration 0117.
 
@@ -615,11 +773,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A payment's AR is dated as the schedule row it pays (the reservation, Month 1, …), not the day it was recorded; without a saved schedule, the day it was paid.
 
 ## [0.48.2] - 2026-12-10
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Unit plans present cleanly: one wall where rooms meet (no doubled walls), living, dining, kitchen, foyer and hallway left open to each other, a door into every room (where one was placed, else one added onto a shared space) and the entrance at the foyer; small rooms no longer spill their labels over walls.
 
@@ -640,6 +806,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - The applicant's last, first and middle name on each bill are saved and shown in capitals, like contacts' names. Run migration 0115 to capitalize existing ones.
 
 ## [0.47.0] - 2026-12-10
@@ -650,6 +820,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Edit contact has TIN and PRC license no., which fill the bill's applicant details.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - An opportunity opened automatically (a lead when its contact is approved) lists its agent under Assigned to. Run migration 0111 to list them on existing ones.
 - Contacts' names, and their spouses', are saved in capitals everywhere, including the spouse's on the form and every name in a CSV import. Run migration 0112 to capitalize existing ones.
@@ -672,6 +846,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A printed computation sheet matches its preview: the same layout scaled to A4, with its shaded bands and boxes and the logo's own colours.
 
 ## [0.45.0] - 2026-12-10
@@ -689,6 +867,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A panel's buttons stay on the right when a long title wraps (e.g. Edit schedule on a House improvement line).
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Generate AR checks the units and parking are in the tower picked, and the tower in the development picked.
 - Closing a lead with a waiting AR now says to void the AR in Paperwork, since a lead has no bill to record it on.
@@ -717,6 +899,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - New bills no longer charge House improvement twice: unit lines suggest the unit's own price, and House improvement stays on its own line.
 - An AR is no longer refused when its parking (or another of its lines) has no reservation fee: it goes on the lines that have one.
 - While an AR waits, no payment can be typed in by hand (a Full payment used to count the AR's money twice): record the AR or void it first.
@@ -729,6 +915,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Voiding a payment that came from an AR voids all of that AR's payments and puts the AR back in Waiting ARs, so it can be recorded again. Run migration 0106 first.
 - Two Generate AR clicks for the same buyer at once no longer open two leads.
 - Two template uploads at once no longer leave an unused file in storage.
@@ -737,6 +927,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.42.0] - 2026-12-10
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Saving a bill says when an AR couldn't be recorded as a payment, and why; it stays in Waiting ARs.
 - An AR for several units and parking becomes one payment per line, shared by each line's reservation fee, all recorded together or not at all. Run migration 0104 first.
@@ -757,6 +951,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Quoted terms fit the bill page's side column without scrolling: each item shows its price, then its reservation and monthly amounts beneath.
 - An AR can no longer be recorded as two payments when two people save its bill at the same moment.
 - A reservation can't be recorded by hand while its AR is waiting; the bill lists waiting ARs with Record from AR instead.
@@ -773,6 +971,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.40.2] - 2026-12-09
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - The bill shows each line's own miscellaneous fee rate (as 7%), not the total fee over the whole price.
 
@@ -791,6 +993,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - New CTS fields for the payment terms: reservation date, equity, first and last due dates, loan takeout balance, tower and the unit's price.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - A CTS showed the reservation and monthly payments slightly low; they now match the bill, with the reservation in full.
 - Unit tiles in Move to Opportunity and Generate AR show the whole unit identifier; the section name beside it is shortened instead.
@@ -822,6 +1028,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Error pages carry the VRA look: the VRA mark, a clear title and a Try again button.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - The MCC % on the computation sheet and bill is worked from the unit price, before the discount (7%, not 7.05%).
 
@@ -869,11 +1079,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - Suggested payment schedules start Month 1 at the full monthly amount one month after Reservation. The reservation reduces the remaining balance, without reducing or skipping the first monthly installment.
 
 ## [0.33.1] - 2026-12-07
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Bill editing updates VAT through the same money input used for prices and fees, and calculates the live total with the shared per-line totals, including parking VAT.
 
@@ -891,6 +1109,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Report filters use compact action buttons and give date fields more room; the reporting period and Manila time note wrap on small screens.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Agent report totals add database counts as numbers instead of joining them as strings.
 
@@ -922,6 +1144,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - An opportunity with a parking slot opens again; it showed "Couldn't load this page".
 
 ## [0.30.0] - 2026-12-04
@@ -946,6 +1172,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The CTS notice addresses read one item per line, evenly spaced (new template).
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - The computation sheet shows the bill's own VAT rates (or No VAT) instead of always 12%.
 
@@ -979,6 +1209,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - The CTS payment schedule sits right under "…the following:", centred on the page, in Word and in the preview, print and PDF (the preview had ignored table placement).
 - The CTS payment schedule lists the same payments the bill shows: the saved schedule, or, until one is saved, the one suggested from the quoted reservation fee and monthly amortization. Before, an unsaved schedule showed only the balance.
 
@@ -1000,6 +1234,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - The CTS preview, print and PDF number sub-items as the contract does (3.03, 4.01), not 03.03 and 04.01.
 - Units of the same type can have different prices: a price set on a unit (Price & type) is no longer wiped when its unit type is saved. Units without their own price still follow the type's.
 - The CTS finds a unit's type and floor area wherever they are recorded: the unit's own area, its type's, the size it is drawn on its floor plan, or its type's drawing. A unit placed from a type on the floor plan but never linked to it now shows that type.
@@ -1020,6 +1258,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - A property's Give access to everyone now leaves out Sales and Accounting Administrators, as it does Administrators: they already see every property.
 
 ## [0.24.0] - 2026-12-03
@@ -1035,6 +1277,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.23.1] - 2026-12-03
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Take photo opens the camera on top of Move to Opportunity instead of behind it, and its message when the camera can't start has a Close button.
 
@@ -1194,6 +1440,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The bill page is simpler to read: the balance due, paid, total and monthly amortization sit in one strip at the top with Record payment as the main button, then the bill's items, payments, quoted terms and details each in their own plain panel. The printed statement is unchanged.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - On the bill page, a long address (or other long detail) wraps onto more lines instead of running into its label.
 
 ## [0.12.3] - 2026-12-01
@@ -1207,11 +1457,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Room names on the property's floor view are a small one-line tag (name and size), so they no longer cover the room.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - The unit window no longer opens with a focus box around its close button.
 
 ## [0.12.1] - 2026-12-01
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - The property's floor view now shows each room's size under its name, as the unit plan does, once zoomed in close enough to read room names.
 
 ## [0.12.0] - 2026-12-01
@@ -1228,6 +1486,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An agent under a broker is paid only by the commission rule linking their role to the broker's; with no such link, no commission is recorded. Only an independent agent earns their own role's rate.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - An agent with no separate broker who holds several roles earns the first role's rate that is above 0%, instead of no commission when another of their roles is at 0%.
 
 ## [0.10.0] - 2026-11-27
@@ -1271,6 +1533,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Agent on a contact or opportunity has one name in the code instead of five; tasks keep their Assignee. Nothing changes on screen or in CSV files.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - The sign-in page fits phones: the form scrolls with the page, "Remember me" stays a square checkbox, and its links stay on one line with finger-sized tap targets.
 
 ### Removed
@@ -1285,6 +1551,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.7.1] - 2026-11-26
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Billing totals and payment checks use the same bill-scoped payment sums, keeping payment IDs from being mistaken for bill IDs.
 - Missing reservation and first monthly payments are identified by a code instead of message wording, keeping pipeline hints and payment-recording guidance consistent when messages change.
 - Property links on the calendar, viewings, tasks and document pages opened a missing page; they now open the property.
@@ -1310,6 +1580,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On Settings → Roles and a user's Permissions, a dashboard panel can only be ticked when the role can open the module it shows: without it, the panel is greyed out with "Needs View sales pipeline" (or similar), and unticking a module unticks its panels.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Changing a unit type's price, or giving a reserved or sold unit another type (in unit details or on the Design page), no longer changes that unit's price; it keeps the price it was sold at.
 - Changing an opportunity's units no longer reprices a unit already on its bill after the unit is renamed or its bill line is relabelled.
 - A stale tab can no longer move a lead whose contact was archived meanwhile, or change units on an opportunity that went back to Leads; both now say what happened.
@@ -1361,6 +1635,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - In Design floor and Design unit, a picked piece has a Duplicate button (also Ctrl+D): the copy is the same size and sits right beside the original instead of overlapping it, and a copied parking slot or unit gets its own identifier.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - A development's page shows Edit only on the properties you can actually save, instead of opening an edit page that then refuses.
 - On Settings → Roles and a user's Permissions, Manage users, Delete and Restore users and Manage roles are listed under Settings instead of as separate "users" and "roles" groups at the bottom.
 - Broker-type roles (License Broker, Network Partner, Sales Executive, Sales Director, Consultant) can invite others to events on older databases too, as on new ones (migration 0075).
@@ -1394,6 +1672,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The dashboard's Won sales & forecast chart has its own legend, and a user's profile details in Settings are easier to read.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Sizes in Design unit and Design floor can be typed normally: typing 12 no longer jumps to 2 on the first digit. A size below the minimum or not a number settles when you leave the field.
 - Sections made from old odd and even side names (such as Sunrise) can be saved again.
 - A unit type can't be removed while units use it ("12 units use 2BR. Remove them in Design floor or give them another type first."), instead of leaving those units with no price or size and their floors unable to save.
@@ -1494,6 +1776,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Opportunities, contacts, properties and developments get short codes (OPP-000123, CON-000045, PROP-0007, DEV-0003). Existing codes are renumbered, oldest first.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Picking Full payment in Record payment now shows the filled-in balance in the amount box.
 - When changing an opportunity's units, a parking slot it once chose but another opportunity has since reserved no longer shows as available.
 - Paying an opportunity's reservation fee reserves its units and parking right away, even while the move to Reservation waits for approval, so no other opportunity can take them.
@@ -1518,6 +1804,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.4.5] - 2026-11-21
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - An opportunity can't be billed or paid for a unit or parking slot another opportunity already reserved.
 
 ## [0.4.4] - 2026-11-21
@@ -1526,6 +1816,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The sales pipeline says why a stage move is blocked and what to do next.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Leads stay out of Billing until they reach Opportunity, and cannot be billed or paid before then.
 - Monthly payments need the reservation fee paid first and must be at least the monthly amortization.
 - Contacts entered by a broker show that broker as the broker with no agent, instead of as the agent with no broker.
@@ -1533,6 +1827,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.4.3] - 2026-11-21
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Lead cards label the original creator as "Created by" to distinguish them from the assigned agent.
 
 ### Changed
@@ -1550,6 +1848,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Server builds install packages with the same npm version used in development.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - Form accent colors no longer override shared button hover colors, and contact form actions no longer cover Notes.
 - Calendar month navigation handles month-end dates, and keyboard navigation focuses day cells correctly.
 - Improved document replacement handling and contact name formatting.
@@ -1557,6 +1859,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.4.1] - 2026-11-20
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - The server build no longer fails while installing dependencies.
 
 ## [0.4.0] - 2026-11-20
@@ -1619,6 +1925,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The document type filter on Documents.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 - When a user is deactivated or archived, only an active agent or broker can take over their work, and records they only broker can only go to someone who can be a broker.
 - Handing over a user's work now also moves the opportunities they are a co-agent on, and every moved contact, opportunity, task and viewing appears in the audit log.
 - A contact, opportunity, task or viewing can no longer be assigned to a user at the same moment they are deactivated or archived.
@@ -1665,6 +1975,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
+
 - An opportunity with several units needs every unit's reservation fee before it moves to Reservation, and every unit's monthly amortization before it moves to Won. Billing shows these totals. A reservation fee entered on the opportunity itself still counts as the total.
 - Dates can be picked in the calendar inside dialogs, such as scheduling a viewing, a task's due date and certificate dates. Menus and tooltips inside dialogs respond again too. On short screens the calendar scrolls so its time controls and Done button stay reachable.
 - Date fields are named by their label alone ("Starts", "Due"), with the chosen date read as their description.
@@ -1702,6 +2016,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Stale test reports whose generator no longer exists, a finished design plan, and unused type definitions.
 
 ### Fixed
+
+- The Downpayments export lists only bills that have paid some downpayment.
+
+- The payment schedule's Save bar no longer covers Add payment and Reset at the bottom of the list.
 
 - Saving a contact no longer overwrites the amount or commission of a won sale.
 - Exports that reach their row limit now end with a note saying the file was cut off.

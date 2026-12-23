@@ -178,7 +178,7 @@ export async function GET(request: Request) {
   );
   const months = Math.max(0, ...[...owedOf.values()].map((owed) => owed.months.length));
 
-  // Downpayments: every bill with monthly downpayments, each month what is still owed, DP 1 on.
+  // Downpayments: bills that have paid some downpayment, each month what is still owed, DP 1 on.
   if (params.get("view") === "downpayment") {
     const dpOf = new Map(
       bills.map((bill) => [
@@ -186,9 +186,11 @@ export async function GET(request: Request) {
         linesOf(bill).reduce((sum, line) => sum + line.downpayment, 0),
       ]),
     );
-    const withDp = byContact(data.rows).filter(
-      (row) => (owedOf.get(row.dealId)?.months.length ?? 0) > 0,
-    );
+    // Only bills that have paid some downpayment (fully paid ones too).
+    const withDp = byContact(data.rows).filter((row) => {
+      const owed = owedOf.get(row.dealId);
+      return !!owed && (dpOf.get(row.dealId) ?? 0) - owed.downpayment > 0;
+    });
     const dpMonths = Math.max(0, ...withDp.map((row) => owedOf.get(row.dealId)!.months.length));
     return csvResponse(
       [

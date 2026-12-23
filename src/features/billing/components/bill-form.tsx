@@ -410,7 +410,7 @@ export function BillForm({
         className={cn(
           "flex justify-end gap-2",
           onCancel &&
-            "sticky bottom-0 z-10 -mx-5 -mb-5 border-t border-border/60 bg-card/95 px-5 py-3 backdrop-blur",
+            "sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-border/60 bg-card/95 px-5 py-3 backdrop-blur",
         )}
       >
         {onCancel && (

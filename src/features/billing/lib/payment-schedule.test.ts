@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addMonths,
+  evenMonthly,
   monthlyDates,
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
@@ -269,5 +270,18 @@ describe("scheduleBalances", () => {
       balance: 0,
       months: [0, 0],
     });
+  });
+});
+
+describe("evenMonthly", () => {
+  it("spreads what is left after the reservation, rounding up to the centavo", () => {
+    expect(evenMonthly(3_000_000, 0, 30)).toBe("1000.00");
+    expect(evenMonthly(100_000, 0, 3)).toBe("333.34");
+    expect(evenMonthly(200_000, 50_000, 30)).toBe("50.00");
+  });
+
+  it("is empty when nothing is left", () => {
+    expect(evenMonthly(0, 0, 30)).toBe("");
+    expect(evenMonthly(50_000, 50_000, 30)).toBe("");
   });
 });

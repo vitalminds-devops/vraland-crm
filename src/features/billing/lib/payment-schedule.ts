@@ -206,3 +206,9 @@ export function scheduleBalances(
     months,
   };
 }
+
+/** A monthly payment that spreads what is left after the reservation evenly; "" when nothing is left. */
+export function evenMonthly(totalCents: number, reservationCents: number, months: number): string {
+  const left = totalCents - reservationCents;
+  return left > 0 && months > 0 ? (Math.ceil(left / months) / 100).toFixed(2) : "";
+}
