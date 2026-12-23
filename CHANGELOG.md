@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-23
+
 ### Added
 
 - Reports has a Commissions tab: each person's commission per won sale, released over 30 installments as the buyer pays and the rest at turnover, with incentive, 10% tax and net. It can be exported to CSV.
