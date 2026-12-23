@@ -97,6 +97,7 @@ export function CommissionReportTable({
                       <li key={record.dealId} className="px-4 py-3 sm:px-5">
                         <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
                           <span className="font-medium">{record.dealCode}</span>
+                          {record.units && <span className="font-medium">Unit {record.units}</span>}
                           <span className="text-muted-foreground">
                             {record.title} · {record.roleName} · won {record.wonOn}
                           </span>

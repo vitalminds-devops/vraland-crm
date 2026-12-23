@@ -4,7 +4,7 @@ import {
   parseBillLineKind,
 } from "@/features/billing/lib/bill-line-kinds";
 import { billStatusBadge } from "@/features/billing/lib/format";
-import { scheduleBalances } from "@/features/billing/lib/payment-schedule";
+import { nextDue, scheduleBalances } from "@/features/billing/lib/payment-schedule";
 import {
   billStatuses,
   getDealBilling,
@@ -12,7 +12,7 @@ import {
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
 import { manilaDate } from "@/lib/utils/manila-time";
@@ -230,6 +230,16 @@ export async function GET(request: Request) {
       `vra-billing-downpayments-${manilaDate()}.csv`,
     );
   }
+  // The earliest payment still owed across the bill's units and parking, and what is left on it.
+  const nextDueOf = new Map(
+    bills.map((bill) => {
+      const owed = bill.sections
+        .map((section) => nextDue(section.schedule, section.paid))
+        .filter((due) => due !== null)
+        .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+      return [bill.dealId, owed[0] ?? null];
+    }),
+  );
   return csvResponse(
     [
       [
@@ -239,6 +249,8 @@ export async function GET(request: Request) {
         "Stage",
         "Status",
         "Assigned to",
+        "Next due",
+        "Next due amount",
         ...moneyHeadings(months),
       ],
       ...byContact(data.rows).map((row): CsvCell[] => {
@@ -251,6 +263,8 @@ export async function GET(request: Request) {
           row.stageName,
           billStatusBadge[row.status as BillStatus]?.label ?? row.status,
           teamLeadOf(row),
+          csvDate(nextDueOf.get(row.dealId)?.dueOn),
+          nextDueOf.get(row.dealId) ? money(nextDueOf.get(row.dealId)!.amount) : null,
           // Not billed yet: no money to show.
           ...(row.total === null
             ? moneyHeadings(months).map(() => null)

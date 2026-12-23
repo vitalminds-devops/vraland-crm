@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMonths,
   evenMonthly,
+  nextDue,
   monthlyDates,
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
@@ -283,5 +284,20 @@ describe("evenMonthly", () => {
   it("is empty when nothing is left", () => {
     expect(evenMonthly(0, 0, 30)).toBe("");
     expect(evenMonthly(50_000, 50_000, 30)).toBe("");
+  });
+});
+
+describe("nextDue", () => {
+  const rows = [
+    { dueOn: "2026-01-10", amount: "1000.00" },
+    { dueOn: "2026-02-10", amount: "500.00" },
+  ];
+  it("is the first row not fully paid, with what is left on it", () => {
+    expect(nextDue(rows, 0)).toEqual({ dueOn: "2026-01-10", amount: 1000 });
+    expect(nextDue(rows, "1200.00")).toEqual({ dueOn: "2026-02-10", amount: 300 });
+  });
+  it("is null once everything is paid", () => {
+    expect(nextDue(rows, 1500)).toBeNull();
+    expect(nextDue([], 0)).toBeNull();
   });
 });

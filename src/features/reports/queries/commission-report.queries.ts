@@ -41,6 +41,10 @@ export async function getCommissionReport(filters: ReportFilters) {
       dealId: deals.id,
       dealCode: deals.dealCode,
       title: deals.title,
+      // The units sold, by their identifiers (parking is not commissioned).
+      units: sql<
+        string | null
+      >`(select string_agg(u.code, ', ' order by u.code) from units u where u.id = any(${deals.unitIds}))`,
       wonOn: deals.actualCloseDate,
     })
     .from(dealCommissions)

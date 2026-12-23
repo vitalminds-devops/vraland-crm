@@ -212,3 +212,18 @@ export function evenMonthly(totalCents: number, reservationCents: number, months
   const left = totalCents - reservationCents;
   return left > 0 && months > 0 ? (Math.ceil(left / months) / 100).toFixed(2) : "";
 }
+
+/** The first payment not yet fully paid, with what is left on it; null once all is paid. */
+export function nextDue(
+  rows: readonly Pick<ScheduleRow, "dueOn" | "amount">[],
+  paid: string | number,
+): { dueOn: string; amount: number } | null {
+  let left = toCents(paid) ?? 0;
+  for (const row of rows) {
+    const due = toCents(row.amount) ?? 0;
+    const covered = Math.min(left, due);
+    left -= covered;
+    if (covered < due) return { dueOn: row.dueOn, amount: (due - covered) / 100 };
+  }
+  return null;
+}

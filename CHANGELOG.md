@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The All bills export has Next due and Next due amount columns: the earliest payment still owed on each bill.
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+- Reports → Commissions shows the unit on each sale, and the export has a Unit column.
+
 ## [0.69.2] - 2026-12-23
 
 ### Changed
@@ -23,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.69.0] - 2026-12-23
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Reports → Commissions has Recalculate all: redo every sale won between two dates with today's commission rules. A history shows who ran it, when and for which dates.
@@ -39,11 +52,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.68.0] - 2026-12-23
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Reports has a Commissions tab: each person's commission per won sale, released over 30 installments as the buyer pays and the rest at turnover, with incentive, 10% tax and net. It can be exported to CSV.
 
 ## [0.67.0] - 2026-12-23
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -54,6 +75,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Leaderboard results are a compact ranked table; click a row for the breakdown.
 
 ## [0.66.0] - 2026-12-23
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -82,10 +107,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.65.0] - 2026-12-22
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Billing's Export has Downpayments: every bill with monthly downpayments, its downpayment, paid and balance, then DP 1, DP 2 … with what is still owed each month.
 
 ## [0.64.0] - 2026-12-22
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - The bill has a History tab: every change to the bill, its schedule, payments, files and units, newest first, with who made it and what it touched.
@@ -117,6 +150,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Payment, opportunity, task, property, commission and report exports read like the billing export: clearer column order, readable dates, labels instead of codes, comma amounts and % signs.
 
 ## [0.63.0] - 2026-12-22
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - Billing exports split the balance into Reservation balance, Downpayment balance, Balance due and Total balance, from each line's schedule.
@@ -203,6 +240,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.62.0] - 2026-12-21
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Payments can be filtered by type (Reservation, Monthly, Full payment), and the export follows the filter.
 
@@ -236,6 +277,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Transaction slips moved from each payment to the bill's Documents tab, listed with what each paid.
 
 ## [0.61.0] - 2026-12-21
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - Every AR shows the payment schedule table before the buyer's signature, as the computation sheet lays it out, unless its template already has its own, with space after it and the buyer's name close below the signature line.
@@ -338,6 +383,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.60.0] - 2026-12-17
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - A bill has AR and LOI buttons beside Computation sheet. They open the latest one to view, print or download.
@@ -394,6 +443,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.59.0] - 2026-12-15
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - The AR, LOI and Contract to Sell can be printed or downloaded with a different date, picked beside Print.
@@ -422,6 +475,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.58.0] - 2026-12-15
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Each unit on the flat floor plan and in an exported floor plan shows its availability, and its owner's last name when you can see owners.
@@ -436,11 +493,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.57.0] - 2026-12-15
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Opening a reserved or sold unit or parking slot on the floor plan shows its owner's full name, for users with See unit owners.
 
 ## [0.56.0] - 2026-12-15
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -668,6 +733,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.55.0] - 2026-12-11
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - The computation sheet can merge any of a bill's units, parking and House improvements onto one sheet: tick them in the picker, or Merge all.
@@ -679,6 +748,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Money is formatted by the shared helpers everywhere: the opportunity page, Forecasting, Leaderboard and Sales performance no longer keep their own copies (no visible change).
 
 ## [0.54.0] - 2026-12-11
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -721,6 +794,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.52.0] - 2026-12-11
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Computation sheet: a unit with House improvement can be shown with it on one sheet ("Unit 508 + House improvement" in the Unit picker): both lines' prices and totals, and their schedules added row by row.
@@ -739,6 +816,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A deleted opportunity's payments no longer open an AR or LOI by link.
 
 ## [0.51.0] - 2026-12-11
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -762,6 +843,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Removed
 
 - Dashboard permissions "Show summary" and "Show recent activity", which no panel used. Run migration 0120.
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -876,6 +961,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.47.0] - 2026-12-10
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Edit schedule: Add MCC to Monthly or Balance. Balance puts a line's whole MCC on its Balance payment (one is added when needed); the schedule, computation sheet and CTS follow it. Run migration 0114 first.
@@ -892,6 +981,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Users' names are saved in capitals too, from Settings (adding or editing a user, agent accounts) and from their own profile. Run migration 0113 to capitalize existing ones.
 
 ## [0.46.0] - 2026-12-10
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -915,6 +1008,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A printed computation sheet matches its preview: the same layout scaled to A4, with its shaded bands and boxes and the logo's own colours.
 
 ## [0.45.0] - 2026-12-10
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -941,6 +1038,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.44.0] - 2026-12-10
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Unit types have VAT (%) and Miscellaneous fee (%) for the unit and its House improvement; new bills start each line with them. Run migration 0109 first.
@@ -950,6 +1051,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Edit bill shows each line as its own block: its kind (Unit, Parking, House improvement), full description, unit type and total, with price and payment terms side by side.
 
 ## [0.43.0] - 2026-12-10
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1007,6 +1112,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.41.0] - 2026-12-10
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Edit bill offers Add house improvement on a bill made before its units' types had one: it adds each missing House improvement line with the type's price and fees, to review and save.
@@ -1049,6 +1158,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.40.0] - 2026-12-09
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Each development can have a Fit-Out Agreement template beside its CTS (Paperwork › CTS › Templates). A House improvement line's contract is made from it. Run migration 0103 first.
@@ -1064,6 +1177,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Unit tiles in Move to Opportunity and Generate AR show the whole unit identifier; the section name beside it is shortened instead.
 
 ## [0.39.0] - 2026-12-09
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1112,6 +1229,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.37.0] - 2026-12-07
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Edit schedule shows a VAT column for units with VAT. Like MCC, VAT is added on top of each payment's price.
@@ -1129,11 +1250,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.35.0] - 2026-12-07
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Payment schedules can be built for a chosen number of months at the regular monthly amount, followed by the remaining Balance. Reservation stays separate, and the saved term appears on the computation sheet.
 
 ## [0.34.0] - 2026-12-07
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1159,6 +1288,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.33.0] - 2026-12-07
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - The unit designer's Rooms palette includes Master bedroom, Walk-in closet, Master T&B, Common T&B and an internal Hallway, matching the additional room categories in the three-bedroom unit plan. Master bedrooms count toward the unit's bedroom total.
@@ -1179,6 +1312,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Agent report totals add database counts as numbers instead of joining them as strings.
 
 ## [0.32.0] - 2026-12-07
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1214,11 +1351,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.30.0] - 2026-12-04
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Each unit and parking slot on a bill can have its own reservation fee and monthly amortization (Edit bill). Blank takes its share of the quoted terms. Needs `npm run db:migrate`.
 
 ## [0.29.0] - 2026-12-04
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1248,6 +1393,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A bill shows its VAT rate beside the VAT, as it does the miscellaneous fee's percent (VAT · 12%).
 
 ## [0.28.0] - 2026-12-04
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1279,6 +1428,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The CTS payment schedule lists the same payments the bill shows: the saved schedule, or, until one is saved, the one suggested from the quoted reservation fee and monthly amortization. Before, an unsaved schedule showed only the balance.
 
 ## [0.26.0] - 2026-12-04
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1312,6 +1465,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.25.0] - 2026-12-04
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - A married contact has a Spouse's name, asked for on the contact form when Civil status is Married and shown on the contact's page. Another status clears it. The CTS fills it in with {buyer_spouse}.
@@ -1327,6 +1484,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A property's Give access to everyone now leaves out Sales and Accounting Administrators, as it does Administrators: they already see every property.
 
 ## [0.24.0] - 2026-12-03
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1348,6 +1509,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.23.0] - 2026-12-03
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Move to Opportunity can take the buyer's ID with the camera: Take photo, beside Upload, opens a live view with an ID-card frame, and Capture keeps only what is inside it. The address is then read from it as from an upload.
@@ -1364,6 +1529,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.22.0] - 2026-12-03
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - For an address outside the Philippines, Province or state and City are now dropdowns listing that country's provinces or states and the chosen one's cities, on the contact form and in Move to Opportunity. Where a country or province has no list, the field stays typed.
@@ -1378,6 +1547,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.21.0] - 2026-12-03
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Addresses have a Country, Philippines by default, on the contact form and in Move to Opportunity. The Philippines keeps the province, city and barangay lists; any other country has typed Province or state, City and Postal code, and no barangay.
@@ -1388,6 +1561,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Generate CTS opens a preview of the filled-in contract, page by page as in Word, with Print / Save as PDF and Download Word. A page that runs a few lines long is set slightly smaller so the contract prints on the same number of pages as in Word.
 
 ## [0.20.0] - 2026-12-03
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1419,17 +1596,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.18.0] - 2026-12-02
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - A notification bell in the header lists payments due within 7 days or overdue (from each bill's payment schedule), your own tasks due soon or overdue, and your events in the next 7 days. Unread ones are counted on the bell; open one or Mark all read to clear them, and View all opens the full list. Run `db:migrate` first.
 
 ## [0.17.0] - 2026-12-02
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - A payment schedule's due dates can be set all at once: pick the first due date and Set all dates puts each payment a month after the one before.
 
 ## [0.16.0] - 2026-12-02
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1446,6 +1635,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Moving a lead to Opportunity no longer requires the client appointment form. It can be added under Other documents when there is one.
 
 ## [0.15.0] - 2026-12-02
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
@@ -1492,6 +1685,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.13.0] - 2026-12-01
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Each bill has a payment schedule: the reservation, then the monthly amortization each month until the total is paid, with due dates. Every payment shows Paid, Partly paid, Overdue or Upcoming. Billing managers can change any payment's name, due date or amount, add or remove payments, and save the schedule for that bill; it must add up to the bill total.
 
@@ -1536,10 +1733,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.12.0] - 2026-12-01
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Each room on a unit type's plan shows its size under its name (for example 2.9 × 4.7 m), and a unit's details list every room with its size.
 
 ## [0.11.0] - 2026-11-27
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - A won opportunity's Commission card has Recalculate, for users who manage commission rates: it replaces the commission with today's commission rules for the current agent and broker, and is logged.
@@ -1556,10 +1761,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.10.0] - 2026-11-27
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Each column of the sales pipeline has a search: find an opportunity in that stage by contact, code, unit, parking, property or agent. A full column's "See all in the list" keeps the search.
 
 ## [0.9.0] - 2026-11-27
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - Parking can have a monthly amortization, set on a parking type or on one slot. It adds to an opportunity's monthly amortization and to the monthly payment Billing expects, and quotes show the unit and parking parts apart. Run `npm run db:migrate` (migration 0086).
@@ -1632,6 +1845,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.7.0] - 2026-11-26
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - A unit's Price & type dialog shows "Billed at ₱X" when an open opportunity's bill holds a different price for it (for users who can see Billing).
 
@@ -1669,6 +1886,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A floor's or unit's size can no longer be set smaller than what's drawn on it, so a mistyped number (such as 6 on the way to 66) no longer squashes the whole design. Growing it is unchanged.
 
 ## [0.6.0] - 2026-11-25
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - An "Export opportunities" permission for the Opportunity list's CSV, like Export contacts. Every role that can view opportunities keeps it (migration 0077); without it, the Export button is hidden.
@@ -1743,6 +1964,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A unit type can't be removed while units use it ("12 units use 2BR. Remove them in Design floor or give them another type first."), instead of leaving those units with no price or size and their floors unable to save.
 
 ## [0.5.0] - 2026-11-25
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - Dashboard card for Available parking (free slots, of all the slots you can see).
@@ -1900,6 +2125,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.4.2] - 2026-11-20
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 - Calendar invitations with accept and decline responses, and separate calendar and viewing permissions.
 
@@ -1928,6 +2157,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The server build no longer fails while installing dependencies.
 
 ## [0.4.0] - 2026-11-20
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 - `deploy.sh` deploys the latest code on the server in one command.
@@ -2012,6 +2245,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.3.0] - 2026-11-16
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - New permission "Move opportunities back". Administrators can grant it to other roles in Settings.
@@ -2054,6 +2291,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.2.0] - 2026-11-13
 
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
+
 ### Added
 
 - Coding rules in `.claude/rules/` (architecture, server code, UI wording), and ESLint checks that keep UI components out of the database and `lib`/queries free of UI.
@@ -2091,6 +2332,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [0.1.0] - 2026-11-13
 
 Baseline before releases were tagged. It covers all work up to commit `0dc86b6`.
+
+### Changed
+
+- The billing Export menu groups its choices: one row per bill, or one row per line.
 
 ### Added
 
