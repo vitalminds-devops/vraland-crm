@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.65.1] - 2026-12-23
+
 ### Changed
 
 - Bill history shows what each change was, such as "Unit price 2,000 → 30,000", one per line.
