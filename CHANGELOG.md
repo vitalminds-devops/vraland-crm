@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-23
+
 ### Added
 
 - The All bills export has Next due and Next due amount columns: the earliest payment still owed on each bill.
