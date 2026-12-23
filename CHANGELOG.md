@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.74.1] - 2026-12-23
+
 ### Changed
 
 - Leaderboard: Won / leads is labelled "(period)", so it isn't read against the pipeline counts beside it.
