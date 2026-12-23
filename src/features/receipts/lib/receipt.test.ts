@@ -225,6 +225,21 @@ describe("receiptSchedule", () => {
     expect(paid("40000.00")).toEqual(["PAID", "PAID", "PAID"]);
   });
 
+  it("totals the remaining balance, a part-paid row's payment going to its price first", () => {
+    // Rows: 20,000 reservation, then 9,500 + 500 MCC twice.
+    const table = receiptSchedule({
+      rows,
+      misc: "1000.00",
+      miscOnBalance: false,
+      paid: "25000.00",
+    });
+    expect([table.schedule_total, table.schedule_misc_total, table.schedule_grand_total]).toEqual([
+      "14,000.00",
+      "1,000.00",
+      "15,000.00",
+    ]);
+  });
+
   it("is empty without a saved schedule", () => {
     expect(receiptSchedule({ rows: [], misc: "0", miscOnBalance: false })).toEqual({
       schedule: [],

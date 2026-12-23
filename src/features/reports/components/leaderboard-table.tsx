@@ -18,6 +18,7 @@ type Person = {
   payments: number | null;
   commission: number;
   conversionRate: number;
+  board: { leads: number; opportunities: number; won: number };
   activities: number;
 };
 
@@ -137,11 +138,14 @@ export function LeaderboardTable({
                     />
                   </summary>
                   <dl className="flex flex-wrap gap-y-3 border-t border-border/40 bg-muted/20 px-4 py-3 sm:px-5 lg:pl-[4.25rem] [&>div]:pr-6 [&>div+div]:border-l [&>div+div]:border-border/50 [&>div+div]:pl-6 max-sm:[&>div]:w-1/2 max-sm:[&>div]:border-l-0 max-sm:[&>div]:pl-0">
-                    <Detail label="Active leads" value={person.activeLeads.toLocaleString()} />
-                    <Detail label="Opportunities" value={person.deals.toLocaleString()} />
-                    <Detail label="Won" value={person.closedDeals.toLocaleString()} />
+                    {/* As on the pipeline board now, stage by stage. */}
+                    <Detail label="Leads" value={person.board.leads.toLocaleString()} />
+                    <Detail
+                      label="Opportunity"
+                      value={person.board.opportunities.toLocaleString()}
+                    />
+                    <Detail label="Won" value={person.board.won.toLocaleString()} />
                     <Detail label="Won / leads" value={`${person.conversionRate}%`} />
-                    <Detail label="Activities" value={person.activities.toLocaleString()} />
                     <Detail label="Commission ₱" value={whole(person.commission)} />
                     {person.soldUnitsByType.length > 0 && (
                       <Detail

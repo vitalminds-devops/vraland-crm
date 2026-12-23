@@ -6,8 +6,9 @@ const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // Column widths in twips (6.5in in all): No., payment, due date, amount, MCC, total, status.
-// 11 pt text; money columns fit "1,530,000.00" in bold without touching their neighbour.
-const widths = [400, 2560, 1100, 1500, 1100, 1500, 1200];
+// 11 pt text that never wraps: the payment fits "Monthly Downpayment", the date "21-Nov-26",
+// and the money columns "4,592,000.00" in bold.
+const widths = [400, 2200, 1160, 1650, 1250, 1650, 1050];
 // No. centred, payment left, the date and the money right, the status centred.
 const align = ["center", "left", "right", "right", "right", "right", "center"] as const;
 
@@ -19,7 +20,7 @@ const cell = (text: string, index: number, { bold, fill, line, strike }: RowStyl
     line
       ? `<w:tcBorders><w:${line} w:val="single" w:sz="6" w:space="0" w:color="7F7F7F"/></w:tcBorders>`
       : ""
-  }${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="10" w:after="10" w:line="228" w:lineRule="auto"/><w:jc w:val="${
+  }${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:noWrap/><w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:before="10" w:after="10" w:line="228" w:lineRule="auto"/><w:jc w:val="${
     align[index]
   }"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${
     bold ? "<w:b/>" : ""
@@ -95,14 +96,14 @@ export function appendScheduleTable(
   const zip = new PizZip(docx);
   const xml = zip.file("word/document.xml")?.asText();
   if (!xml) return docx;
-  const months = typeof table.schedule_months === "string" ? table.schedule_months : "";
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   const body = `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths
     .map((width) => `<w:gridCol w:w="${width}"/>`)
     .join("")}</w:tblGrid>${tableRow(
     [
       "",
-      months ? `${months} MONTHS DOWNPAYMENT` : "PAYMENT",
+      // The months show in the row numbers; a long heading would wrap.
+      "PAYMENT",
       "DUE DATE",
       "AMOUNT",
       "MCC",
@@ -120,7 +121,7 @@ export function appendScheduleTable(
     .join("")}${tableRow(
     [
       "",
-      "TOTAL",
+      "REMAINING BALANCE",
       "",
       text(table.schedule_total),
       text(table.schedule_misc_total),

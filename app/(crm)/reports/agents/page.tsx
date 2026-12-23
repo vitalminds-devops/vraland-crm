@@ -55,53 +55,20 @@ export default async function AgentReportPage({
         aria-label="Leaderboard summary"
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
+        {/* Everything here is for the period chosen above; the people count is in Results. */}
         <dl
-          className={`-mt-px -ml-px grid grid-cols-2 ${data.canSeeBilling ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+          className={`-mt-px -ml-px grid grid-cols-2 ${data.canSeeBilling ? "lg:grid-cols-6" : "lg:grid-cols-4"}`}
         >
-          <SummaryMetric
-            label="People included"
-            value={data.agents.length.toLocaleString()}
-            detail={`${totals.activeLeads.toLocaleString()} active leads created in this period.`}
-          />
-          <SummaryMetric
-            label="Won opportunities"
-            value={totals.closedDeals.toLocaleString()}
-            detail="Won in the selected period."
-          />
-          <SummaryMetric
-            label="Units sold"
-            value={totals.soldUnits.toLocaleString()}
-            detail="Units in sale opportunities won in this period."
-          />
-          <SummaryMetric
-            label="Sales value"
-            value={money(totals.salesValue)}
-            detail="Won opportunity values, not payments collected."
-          />
+          <SummaryMetric label="Won" value={totals.closedDeals.toLocaleString()} />
+          <SummaryMetric label="Units sold" value={totals.soldUnits.toLocaleString()} />
+          <SummaryMetric label="Sales value" value={money(totals.salesValue)} />
           {data.canSeeBilling && (
             <>
-              <SummaryMetric
-                label="Sales"
-                value={totals.sales.toLocaleString()}
-                detail="Reservations paid in this period."
-              />
-              <SummaryMetric
-                label="Collected"
-                value={money(totals.collected)}
-                detail="Payments received in this period."
-              />
+              <SummaryMetric label="Reservations paid" value={totals.sales.toLocaleString()} />
+              <SummaryMetric label="Collected" value={money(totals.collected)} />
             </>
           )}
-          <SummaryMetric
-            label="Commissions"
-            value={money(totals.commission)}
-            detail="Earned on opportunities won in this period."
-          />
-          <SummaryMetric
-            label="Activities"
-            value={totals.activities.toLocaleString()}
-            detail="Logged in period."
-          />
+          <SummaryMetric label="Commissions" value={money(totals.commission)} />
         </dl>
       </section>
 
@@ -126,14 +93,13 @@ export default async function AgentReportPage({
   );
 }
 
-function SummaryMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+function SummaryMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-t border-l border-border px-4 py-3.5 sm:px-5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-base font-semibold tracking-tight tabular-nums sm:text-xl">
         {value}
       </dd>
-      <dd className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</dd>
     </div>
   );
 }

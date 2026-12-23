@@ -19,7 +19,7 @@ import {
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
 import { formatContactName } from "@/features/contacts/lib/helpers";
-import { csvDate, csvMoney, limitNote, type CsvCell } from "@/lib/http/csv";
+import { csvDate, csvMoney, csvResponse, limitNote, type CsvCell } from "@/lib/http/csv";
 import { xlsxResponse } from "@/lib/http/xlsx";
 import { getAuthorizationContext } from "@/lib/permissions/authorization";
 import { canViewBilling } from "@/lib/permissions/policy";
@@ -72,6 +72,11 @@ export async function GET(request: Request) {
   if (!canViewBilling(context)) return new Response("Forbidden", { status: 403 });
 
   const params = new URL(request.url).searchParams;
+  // Excel by default; `?format=csv` for a plain CSV.
+  const send = (rows: CsvCell[][], name: string) =>
+    params.get("format") === "csv"
+      ? csvResponse(rows, `${name}.csv`)
+      : xlsxResponse(rows, `${name}.xlsx`);
   const status = params.get("status");
   const kind = parseBillLineKind(params.get("kind"));
   const data = await listBilling({
@@ -150,7 +155,7 @@ export async function GET(request: Request) {
     );
     // As many month columns as the longest schedule here.
     const months = Math.max(0, ...lines.map(({ line }) => line.owed.months.length));
-    return xlsxResponse(
+    return send(
       [
         [
           "Opportunity",
@@ -176,7 +181,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-${kind.replace("_", "-")}-${asOf}.xlsx`,
+      `vra-billing-${kind.replace("_", "-")}-${asOf}`,
     );
   }
 
@@ -205,8 +210,16 @@ export async function GET(request: Request) {
   if (params.get("view") === "aging") {
     const agingOf = new Map(
       bills.map((bill) => {
-        const sum = { notDue: 0, late: [] as number[] };
+        const sum = { notDue: 0, late: [] as number[], noSchedule: 0 };
+        // A bill made before lines has no sections; it owes its total less what was paid.
+        if (!bill.sections.length)
+          sum.noSchedule = Math.max(0, Number(bill.total ?? 0) - paidBy(bill.payments));
         for (const section of bill.sections) {
+          // A line without a schedule can't be aged: what it owes goes under No schedule.
+          if (!section.schedule.length) {
+            sum.noSchedule += Math.max(0, Number(section.total) - Number(section.paid));
+            continue;
+          }
           const aging = scheduleAging(section.schedule, section.paid, asOf);
           sum.notDue += aging.notDue;
           aging.late.forEach((owed, index) => (sum.late[index] = (sum.late[index] ?? 0) + owed));
@@ -215,7 +228,7 @@ export async function GET(request: Request) {
       }),
     );
     const billedRows = byContact(data.rows).filter((row) => agingOf.has(row.dealId));
-    const figures = billedRows.map((row) => {
+    const allFigures = billedRows.map((row) => {
       const aging = agingOf.get(row.dealId)!;
       const overdue = aging.late.reduce((sum, owed) => sum + owed, 0);
       return {
@@ -224,16 +237,23 @@ export async function GET(request: Request) {
         paid: paidOf.get(row.dealId) ?? Number(row.paid ?? 0),
         aging,
         overdue,
-        balance: overdue + aging.notDue,
+        balance: overdue + aging.notDue + aging.noSchedule,
       };
     });
+    // `?late=1`: only bills with something overdue.
+    const figures =
+      params.get("late") === "1" ? allFigures.filter((figure) => figure.overdue > 0) : allFigures;
+    // The No schedule column shows only when some bill needs it.
+    const anyNoSchedule = figures.some((figure) => figure.aging.noSchedule > 0);
+    // Nothing owed reads as an empty cell, so what is owed stands out; the totals row keeps 0.00.
+    const owedCell = (value: number) => (value > 0.004 ? money(value) : null);
     // As many 30-day columns as the most overdue payment in the file needs.
     const steps = Math.max(0, ...figures.map((figure) => figure.aging.late.length));
     const lateIn = (figure: (typeof figures)[number], index: number) =>
       figure.aging.late[index] ?? 0;
     const sum = (pick: (figure: (typeof figures)[number]) => number) =>
       figures.reduce((total, figure) => total + pick(figure), 0);
-    return xlsxResponse(
+    return send(
       [
         [
           "Opportunity",
@@ -246,6 +266,7 @@ export async function GET(request: Request) {
           "Paid",
           "Not yet due",
           ...Array.from({ length: steps }, (_, index) => agingLabel(index)),
+          ...(anyNoSchedule ? ["No schedule"] : []),
           "Total overdue",
           "Total balance",
         ],
@@ -258,10 +279,11 @@ export async function GET(request: Request) {
           teamLeadOf(row),
           money(total),
           money(paid),
-          money(aging.notDue),
-          ...Array.from({ length: steps }, (_, index) => money(aging.late[index] ?? 0)),
-          money(overdue),
-          money(balance),
+          owedCell(aging.notDue),
+          ...Array.from({ length: steps }, (_, index) => owedCell(aging.late[index] ?? 0)),
+          ...(anyNoSchedule ? [owedCell(aging.noSchedule)] : []),
+          owedCell(overdue),
+          owedCell(balance),
         ]),
         [
           "Total",
@@ -274,12 +296,13 @@ export async function GET(request: Request) {
           money(sum((f) => f.paid)),
           money(sum((f) => f.aging.notDue)),
           ...Array.from({ length: steps }, (_, index) => money(sum((f) => lateIn(f, index)))),
+          ...(anyNoSchedule ? [money(sum((f) => f.aging.noSchedule))] : []),
           money(sum((f) => f.overdue)),
           money(sum((f) => f.balance)),
         ],
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-aging-${asOf}.xlsx`,
+      `vra-billing-aging${params.get("late") === "1" ? "-late" : ""}-${asOf}`,
     );
   }
 
@@ -297,7 +320,7 @@ export async function GET(request: Request) {
       paidADownpaymentMonth(owedOf.get(row.dealId)?.months ?? []),
     );
     const dpMonths = Math.max(0, ...withDp.map((row) => owedOf.get(row.dealId)!.months.length));
-    return xlsxResponse(
+    return send(
       [
         [
           "Opportunity",
@@ -332,7 +355,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-downpayments-${asOf}.xlsx`,
+      `vra-billing-downpayments-${asOf}`,
     );
   }
   // The earliest payment still owed across the bill's units and parking, and what is left on it.
@@ -345,7 +368,7 @@ export async function GET(request: Request) {
       return [bill.dealId, owed[0] ?? null];
     }),
   );
-  return xlsxResponse(
+  return send(
     [
       [
         "Opportunity",
@@ -383,6 +406,6 @@ export async function GET(request: Request) {
       }),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-billing-${asOf}.xlsx`,
+    `vra-billing-${asOf}`,
   );
 }

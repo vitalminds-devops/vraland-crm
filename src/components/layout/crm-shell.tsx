@@ -24,6 +24,7 @@ import {
   Users,
   UsersRound,
   X,
+  ChevronsUpDown,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -283,6 +284,13 @@ export function CrmShell({ children, navigation, user, notifications }: ShellPro
                   </p>
                   <p className="mt-0.5 truncate text-[11px] text-sidebar-muted">{user.role}</p>
                 </div>
+              )}
+              {/* Says the card opens a menu. */}
+              {(!collapsed || mobileOpen) && (
+                <ChevronsUpDown
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-sidebar-muted transition-colors group-hover:text-sidebar-foreground"
+                />
               )}
             </button>
           </DropdownMenuTrigger>

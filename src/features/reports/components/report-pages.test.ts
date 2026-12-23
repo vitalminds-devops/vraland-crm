@@ -119,6 +119,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             activities: 45,
             deals: 8,
             conversionRate: 20,
+            board: { leads: 6, opportunities: 3, won: 2 },
             sales: 3,
             collected: 450000,
             commission: 240000,
@@ -134,6 +135,7 @@ vi.mock("@/features/reports/queries/report.queries", () => ({
             activities: 21,
             deals: 5,
             conversionRate: 10,
+            board: { leads: 4, opportunities: 2, won: 1 },
             sales: 1,
             collected: 15000,
             commission: 60000,
@@ -182,7 +184,11 @@ it("avoids hidden property filters on the agent report and shows its results", a
   expect(html).toContain(
     'href="/reports/agents?from=2026-01-01&amp;to=2026-11-30&amp;agent=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&amp;rank=units"',
   );
-  expect(html).toContain("People included");
+  // The summary doesn't repeat Results' people count or list activities.
+  expect(html).not.toContain("People included");
+  expect(html).not.toContain(">Activities</dt>");
+  // The breakdown counts cards as the pipeline board shows them now.
+  for (const label of ["Leads", "Opportunity", "Won"]) expect(html).toContain(`>${label}</dt>`);
   expect(html).toContain("Units by type");
   expect(html).toContain("Studio");
   expect(html).toContain("2BR");
@@ -260,10 +266,10 @@ it("uses sales value for viewers without billing access and hides payment metric
 
 it("shows each agent's sales and amount collected beside their sales value", async () => {
   const html = await render("agents");
-  for (const label of ["Units", "Sales value", "Collected", "Payments", "Activities", "Won"])
+  for (const label of ["Units", "Sales value", "Collected", "Payments", "Won"])
     expect(html).toContain(`>${label}</dt>`);
   // Totals: 4 sales and ₱465,000 collected across the two agents.
-  expect(html).toContain("Reservations paid in this period.");
+  expect(html).toContain("Reservations paid");
   expect(html).toContain("₱465,000");
   // Commissions: ₱300,000 earned across the two.
   expect(html).toContain("₱300,000");

@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Aging export can list only bills that are late.
+
+### Changed
+
+- An AR's schedule table ends with the remaining balance (what is still to pay) instead of the whole schedule, and its cells no longer wrap.
+- Billing Export is a clearer dialog: Balances as of, a choice per bill or per item with a short note on each, and Excel or CSV.
+- The Leaderboard breakdown counts each person's Leads, Opportunity and Won as the pipeline board shows them now, and no longer lists activities.
+- The Leaderboard summary drops People included and Activities and the repeated "in this period" lines; everything there is for the chosen period.
+- The account card at the foot of the sidebar shows an arrow, so it's clear it opens a menu.
+
+### Fixed
+
+- Aging export: bills without a payment schedule show what they owe under No schedule instead of 0.00, and cells where nothing is owed are left empty so late amounts stand out.
+
 ## [0.73.0] - 2026-12-23
 
 ### Added

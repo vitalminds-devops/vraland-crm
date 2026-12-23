@@ -53,9 +53,9 @@ export const RECEIPT_TABLE_FIELDS = [
     "Computation rows: {#schedule}{no} {label} {due} {amount} {misc} {total} {status}{/schedule}",
   ],
   ["schedule_months", "How many monthly payments, as in 145 MONTHS DOWNPAYMENT"],
-  ["schedule_total", "Computation total before miscellaneous charges"],
-  ["schedule_misc_total", "Miscellaneous charges in the computation"],
-  ["schedule_grand_total", "Everything the computation pays"],
+  ["schedule_total", "Remaining balance before miscellaneous charges"],
+  ["schedule_misc_total", "Miscellaneous charges still to pay"],
+  ["schedule_grand_total", "Remaining balance: everything still to pay"],
 ] as const;
 
 /** "2026-12-07" → "December 7, 2026". */
@@ -162,14 +162,19 @@ export function receiptSchedule(input: {
     miscOnBalance: input.miscOnBalance,
   }).rows;
   const names = sheetRowNames(parts);
+  // What is still owed on each row once the payments cover the earliest first; on a part-paid
+  // row the payment goes to its price before its MCC.
   let left = Math.round(Number(input.paid ?? 0) * 100);
-  const paidRow = parts.map((part) => {
+  const owed = parts.map((part) => {
     const covered = Math.min(left, part.total);
     left -= covered;
-    return part.total > 0 && covered >= part.total;
+    const price = Math.max(0, part.price - covered);
+    return { price, misc: part.total - covered - price, total: part.total - covered };
   });
+  const paidRow = parts.map((part, index) => part.total > 0 && owed[index].total <= 0);
+  // The totals are the remaining balance: what is left to pay, not the whole schedule.
   const sum = (key: "price" | "misc" | "total") =>
-    parts.length ? amount(parts.reduce((all, part) => all + part[key], 0) / 100) : "";
+    parts.length ? amount(owed.reduce((all, row) => all + row[key], 0) / 100) : "";
   return {
     // Numbered, named and dated as the computation sheet writes them.
     schedule: parts.map((part, index) => ({
