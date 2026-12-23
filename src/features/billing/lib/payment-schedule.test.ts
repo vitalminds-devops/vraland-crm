@@ -3,6 +3,10 @@ import {
   addMonths,
   evenMonthly,
   nextDue,
+  parseAsOf,
+  scheduleAging,
+  agingLabel,
+  paidADownpaymentMonth,
   monthlyDates,
   defaultSchedule,
   MAX_SCHEDULE_ROWS,
@@ -299,5 +303,60 @@ describe("nextDue", () => {
   it("is null once everything is paid", () => {
     expect(nextDue(rows, 1500)).toBeNull();
     expect(nextDue([], 0)).toBeNull();
+  });
+});
+
+describe("paidADownpaymentMonth", () => {
+  it("needs a whole month paid, not part of one", () => {
+    expect(paidADownpaymentMonth([0, 500, 500])).toBe(true);
+    expect(paidADownpaymentMonth([0, 0, 0])).toBe(true);
+    expect(paidADownpaymentMonth([200, 500, 500])).toBe(false);
+    expect(paidADownpaymentMonth([])).toBe(false);
+  });
+});
+
+describe("scheduleAging", () => {
+  const rows = [
+    { dueOn: "2026-08-01", amount: "100.00" }, // 144 days late on Dec 23
+    { dueOn: "2026-10-01", amount: "100.00" }, // 83
+    { dueOn: "2026-11-01", amount: "100.00" }, // 52
+    { dueOn: "2026-12-01", amount: "100.00" }, // 22
+    { dueOn: "2026-12-23", amount: "100.00" }, // due today: not late yet
+    { dueOn: "2027-01-01", amount: "100.00" },
+  ];
+
+  it("sorts what is owed into 30-day steps, as far as the oldest", () => {
+    // 144 days is the 5th step (121–150).
+    expect(scheduleAging(rows, 0, "2026-12-23")).toEqual({
+      notDue: 200,
+      late: [100, 100, 100, 0, 100],
+    });
+  });
+
+  it("lets payments cover the earliest first, part of a payment staying in its step", () => {
+    expect(scheduleAging(rows, "150.00", "2026-12-23")).toEqual({
+      notDue: 200,
+      late: [100, 100, 50],
+    });
+  });
+
+  it("puts the 30th day in 1–30 and the 31st in 31–60", () => {
+    const one = (dueOn: string) => scheduleAging([{ dueOn, amount: "1.00" }], 0, "2026-12-31");
+    expect(one("2026-12-01").late).toEqual([1]);
+    expect(one("2026-11-30").late).toEqual([0, 1]);
+  });
+
+  it("labels each step", () => {
+    expect([0, 1, 3].map(agingLabel)).toEqual(["1–30 days", "31–60 days", "91–120 days"]);
+  });
+});
+
+describe("parseAsOf", () => {
+  it("keeps a real past date and falls back to today otherwise", () => {
+    expect(parseAsOf("2026-11-30", "2026-12-23")).toBe("2026-11-30");
+    expect(parseAsOf("2027-01-05", "2026-12-23")).toBe("2026-12-23");
+    expect(parseAsOf("2026-02-30", "2026-12-23")).toBe("2026-12-23");
+    expect(parseAsOf("yesterday", "2026-12-23")).toBe("2026-12-23");
+    expect(parseAsOf(null, "2026-12-23")).toBe("2026-12-23");
   });
 });

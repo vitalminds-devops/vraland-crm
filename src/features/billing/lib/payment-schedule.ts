@@ -227,3 +227,51 @@ export function nextDue(
   }
   return null;
 }
+
+/** Whether at least one monthly downpayment is fully paid, given what is left on each month. */
+export function paidADownpaymentMonth(monthsLeft: readonly number[]): boolean {
+  return monthsLeft.some((left) => left <= 0);
+}
+
+/** "1–30 days", "31–60 days", …: the label of the `index`-th 30-day overdue column. */
+export const agingLabel = (index: number) => `${index * 30 + 1}–${(index + 1) * 30} days`;
+
+/**
+ * What is still owed on a schedule on `today` (both ISO dates): what is not due yet, and what is
+ * overdue in 30-day steps (`late[0]` is 1–30 days, `late[1]` 31–60, …, as far as the oldest).
+ * Paid amounts cover the earliest payments first, as on the bill.
+ */
+export function scheduleAging(
+  rows: readonly Pick<ScheduleRow, "dueOn" | "amount">[],
+  paid: string | number,
+  today: string,
+): { notDue: number; late: number[] } {
+  const aging = { notDue: 0, late: [] as number[] };
+  let left = toCents(paid) ?? 0;
+  const dayOf = (iso: string) =>
+    Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  for (const row of rows) {
+    const due = toCents(row.amount) ?? 0;
+    const covered = Math.min(left, due);
+    left -= covered;
+    const owed = due - covered;
+    if (owed <= 0) continue;
+    const daysLate = Math.round((dayOf(today) - dayOf(row.dueOn)) / 86_400_000);
+    if (daysLate <= 0) {
+      aging.notDue += owed / 100;
+      continue;
+    }
+    const step = Math.floor((daysLate - 1) / 30);
+    while (aging.late.length <= step) aging.late.push(0);
+    aging.late[step] += owed / 100;
+  }
+  return aging;
+}
+
+/** The `?asOf=` date of an export: a real ISO date up to today, else today. */
+export function parseAsOf(value: string | null | undefined, today: string): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return today;
+  const day = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) return today;
+  return value > today ? today : value;
+}

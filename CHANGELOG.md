@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Billing Export has Aging: each bill's unpaid amounts by days overdue on its schedule (not yet due, then 1–30, 31–60, 61–90 days and on in 30-day steps, as far as the most overdue payment), with a totals row at the bottom.
+- Billing Export asks for an As of date (today by default): every billing export counts only payments made by then, and Aging counts overdue days to it.
+
+### Fixed
+
+- The Downpayment only export lists only bills with at least one downpayment month fully paid; a reservation or part of a month is no longer enough.
+
 ## [0.71.0] - 2026-12-23
 
 ### Added

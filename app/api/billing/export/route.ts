@@ -4,7 +4,14 @@ import {
   parseBillLineKind,
 } from "@/features/billing/lib/bill-line-kinds";
 import { billStatusBadge } from "@/features/billing/lib/format";
-import { nextDue, scheduleBalances } from "@/features/billing/lib/payment-schedule";
+import {
+  nextDue,
+  parseAsOf,
+  agingLabel,
+  paidADownpaymentMonth,
+  scheduleAging,
+  scheduleBalances,
+} from "@/features/billing/lib/payment-schedule";
 import {
   billStatuses,
   getDealBilling,
@@ -85,6 +92,20 @@ export async function GET(request: Request) {
     );
     for (const bill of batch) if (bill) bills.push(bill);
   }
+  // As of a chosen day (today by default): only payments made by then count, and overdue days
+  // are counted to it, so a month-end aging can be run later.
+  const asOf = parseAsOf(params.get("asOf"), manilaDate());
+  const paidBy = (payments: (typeof bills)[number]["payments"]) =>
+    payments
+      .filter((payment) => payment.paidOn <= asOf)
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+  for (const bill of bills) {
+    bill.sections = bill.sections.map((section) => ({
+      ...section,
+      paid: paidBy(bill.payments.filter((payment) => payment.billItemId === section.id)).toFixed(2),
+    }));
+  }
+  const paidOf = new Map(bills.map((bill) => [bill.dealId, paidBy(bill.payments)]));
   const linesOf = (bill: (typeof bills)[number]) => {
     const improvement = new Set(
       bill.lines.filter((line) => line.houseImprovement).map((line) => line.id),
@@ -155,7 +176,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-${kind.replace("_", "-")}-${manilaDate()}.xlsx`,
+      `vra-billing-${kind.replace("_", "-")}-${asOf}.xlsx`,
     );
   }
 
@@ -179,7 +200,90 @@ export async function GET(request: Request) {
   );
   const months = Math.max(0, ...[...owedOf.values()].map((owed) => owed.months.length));
 
-  // Downpayments: bills that have paid some downpayment, each month what is still owed, DP 1 on.
+  // Aging: every billed bill, what is still owed by days overdue on its schedule in 30-day steps, with a
+  // totals row at the bottom.
+  if (params.get("view") === "aging") {
+    const agingOf = new Map(
+      bills.map((bill) => {
+        const sum = { notDue: 0, late: [] as number[] };
+        for (const section of bill.sections) {
+          const aging = scheduleAging(section.schedule, section.paid, asOf);
+          sum.notDue += aging.notDue;
+          aging.late.forEach((owed, index) => (sum.late[index] = (sum.late[index] ?? 0) + owed));
+        }
+        return [bill.dealId, sum];
+      }),
+    );
+    const billedRows = byContact(data.rows).filter((row) => agingOf.has(row.dealId));
+    const figures = billedRows.map((row) => {
+      const aging = agingOf.get(row.dealId)!;
+      const overdue = aging.late.reduce((sum, owed) => sum + owed, 0);
+      return {
+        row,
+        total: Number(row.total ?? 0),
+        paid: paidOf.get(row.dealId) ?? Number(row.paid ?? 0),
+        aging,
+        overdue,
+        balance: overdue + aging.notDue,
+      };
+    });
+    // As many 30-day columns as the most overdue payment in the file needs.
+    const steps = Math.max(0, ...figures.map((figure) => figure.aging.late.length));
+    const lateIn = (figure: (typeof figures)[number], index: number) =>
+      figure.aging.late[index] ?? 0;
+    const sum = (pick: (figure: (typeof figures)[number]) => number) =>
+      figures.reduce((total, figure) => total + pick(figure), 0);
+    return xlsxResponse(
+      [
+        [
+          "Opportunity",
+          "Contact",
+          "Units & parking",
+          "Stage",
+          "Status",
+          "Assigned to",
+          "Total",
+          "Paid",
+          "Not yet due",
+          ...Array.from({ length: steps }, (_, index) => agingLabel(index)),
+          "Total overdue",
+          "Total balance",
+        ],
+        ...figures.map(({ row, total, paid, aging, overdue, balance }): CsvCell[] => [
+          row.dealCode,
+          contactOf(row),
+          row.unitLabel ?? [row.unitCode, row.developmentName].filter(Boolean).join(" · "),
+          row.stageName,
+          billStatusBadge[row.status as BillStatus]?.label ?? row.status,
+          teamLeadOf(row),
+          money(total),
+          money(paid),
+          money(aging.notDue),
+          ...Array.from({ length: steps }, (_, index) => money(aging.late[index] ?? 0)),
+          money(overdue),
+          money(balance),
+        ]),
+        [
+          "Total",
+          `${figures.length} ${figures.length === 1 ? "bill" : "bills"}`,
+          null,
+          null,
+          null,
+          null,
+          money(sum((f) => f.total)),
+          money(sum((f) => f.paid)),
+          money(sum((f) => f.aging.notDue)),
+          ...Array.from({ length: steps }, (_, index) => money(sum((f) => lateIn(f, index)))),
+          money(sum((f) => f.overdue)),
+          money(sum((f) => f.balance)),
+        ],
+        ...limitNote(data.rows.length, EXPORT_LIMIT),
+      ],
+      `vra-billing-aging-${asOf}.xlsx`,
+    );
+  }
+
+  // Downpayments: bills with a downpayment month paid, each month what is still owed, DP 1 on.
   if (params.get("view") === "downpayment") {
     const dpOf = new Map(
       bills.map((bill) => [
@@ -187,11 +291,11 @@ export async function GET(request: Request) {
         linesOf(bill).reduce((sum, line) => sum + line.downpayment, 0),
       ]),
     );
-    // Only bills that have paid some downpayment (fully paid ones too).
-    const withDp = byContact(data.rows).filter((row) => {
-      const owed = owedOf.get(row.dealId);
-      return !!owed && (dpOf.get(row.dealId) ?? 0) - owed.downpayment > 0;
-    });
+    // Only bills with at least one downpayment month fully paid (fully paid ones too); the
+    // reservation, or part of a month, isn't enough.
+    const withDp = byContact(data.rows).filter((row) =>
+      paidADownpaymentMonth(owedOf.get(row.dealId)?.months ?? []),
+    );
     const dpMonths = Math.max(0, ...withDp.map((row) => owedOf.get(row.dealId)!.months.length));
     return xlsxResponse(
       [
@@ -228,7 +332,7 @@ export async function GET(request: Request) {
         }),
         ...limitNote(data.rows.length, EXPORT_LIMIT),
       ],
-      `vra-billing-downpayments-${manilaDate()}.xlsx`,
+      `vra-billing-downpayments-${asOf}.xlsx`,
     );
   }
   // The earliest payment still owed across the bill's units and parking, and what is left on it.
@@ -271,7 +375,7 @@ export async function GET(request: Request) {
             ? moneyHeadings(months).map(() => null)
             : moneyCells(
                 Number(row.total),
-                Number(row.paid),
+                paidOf.get(row.dealId) ?? Number(row.paid),
                 sectioned && owed ? owed : null,
                 months,
               )),
@@ -279,6 +383,6 @@ export async function GET(request: Request) {
       }),
       ...limitNote(data.rows.length, EXPORT_LIMIT),
     ],
-    `vra-billing-${manilaDate()}.xlsx`,
+    `vra-billing-${asOf}.xlsx`,
   );
 }
