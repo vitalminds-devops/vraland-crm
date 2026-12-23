@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-23
+
 ### Added
 
 - Aging export can list only bills that are late.
