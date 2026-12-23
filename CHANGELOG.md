@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-23
+
 ### Added
 
 - Billing Export has Aging: each bill's unpaid amounts by days overdue on its schedule (not yet due, then 1–30, 31–60, 61–90 days and on in 30-day steps, as far as the most overdue payment), with a totals row at the bottom.
