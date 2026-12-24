@@ -101,6 +101,17 @@
   --chart-6: #4a90c9;
   --chart-7: #1e1655;
   --chart-8: #7fb2d9;
+  /* A second series beside the brand ramp (a line over columns): a warm hue that never blends in. */
+  --chart-accent: #d97706;
+  /* Distinct hues for telling people apart on a chart; the brand ramp is too alike for that. */
+  --series-1: #443086;
+  --series-2: #0d9488;
+  --series-3: #d97706;
+  --series-4: #db2777;
+  --series-5: #2c74b3;
+  --series-6: #65a30d;
+  --series-7: #ea580c;
+  --series-8: #7c3aed;
 }
 
 @theme inline {
@@ -186,6 +197,15 @@
   --chart-6: #5b8fc4;
   --chart-7: #d9cdf5;
   --chart-8: #b6dcf7;
+  --chart-accent: #fbbf24;
+  --series-1: #b8a6ec;
+  --series-2: #2dd4bf;
+  --series-3: #fbbf24;
+  --series-4: #f472b6;
+  --series-5: #7fb6e3;
+  --series-6: #a3e635;
+  --series-7: #fb923c;
+  --series-8: #c4b5fd;
 }
 
 body {

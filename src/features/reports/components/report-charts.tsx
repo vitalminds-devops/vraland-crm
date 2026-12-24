@@ -89,9 +89,9 @@ export function SalesTrendChart({
             dataKey="deals"
             name="Sales"
             type="monotone"
-            stroke="var(--chart-3)"
-            strokeWidth={2}
-            dot={{ r: 3 }}
+            stroke="var(--chart-accent)"
+            strokeWidth={2.5}
+            dot={{ r: 3, fill: "var(--chart-accent)" }}
             isAnimationActive={false}
           />
         </ComposedChart>

@@ -49,7 +49,7 @@ export default async function ChartsReportPage({
       id: agent.id,
       name: agent.name,
       value: value(agent),
-      color: `var(--chart-${(index % 8) + 1})`,
+      color: `var(--series-${(index % 8) + 1})`,
     }));
   const query = new URLSearchParams(
     Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
@@ -100,7 +100,7 @@ export default async function ChartsReportPage({
             }))}
             series={[
               { name: "Units", color: "var(--chart-1)" },
-              { name: "Parking", color: "var(--chart-4)" },
+              { name: "Parking", color: "var(--chart-accent)" },
             ]}
           />
         </ChartPanel>
