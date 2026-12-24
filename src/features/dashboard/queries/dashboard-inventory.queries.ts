@@ -10,10 +10,18 @@ import {
   grantedUnitsCondition,
 } from "@/lib/permissions/property-access";
 
+import { soldStatuses, type SoldCount } from "../lib/sold-count";
 import type { DashboardScope } from "./dashboard-scope.queries";
 
-/** Properties, floors, units and parking. Sold includes reserved: a paid reservation is a sale. */
-export async function inventoryRows({ context, propertyScope }: DashboardScope) {
+/** Properties, floors, units and parking. Sold includes reserved unless `soldCount` is Won only. */
+export async function inventoryRows(
+  { context, propertyScope }: DashboardScope,
+  soldCount: SoldCount = "all",
+) {
+  const statuses = sql.join(
+    soldStatuses(soldCount).map((status) => sql`${status}`),
+    sql`, `,
+  );
   const typeName = sql<string>`coalesce(${unitTypes.name}, 'No type')`;
   const [unitAvailabilityRows, parkingAvailabilityRows, propertyUnitRows, soldByTypeRows] =
     await Promise.all([
@@ -22,7 +30,7 @@ export async function inventoryRows({ context, propertyScope }: DashboardScope) 
         .select({
           total: count(),
           available: sql<number>`(count(*) filter (where ${units.status} = 'available'))::int`,
-          sold: sql<number>`(count(*) filter (where ${units.status} in ('deposit_paid', 'sold')))::int`,
+          sold: sql<number>`(count(*) filter (where ${units.status} in (${statuses})))::int`,
         })
         .from(units)
         .innerJoin(properties, eq(units.propertyId, properties.id))
@@ -43,7 +51,7 @@ export async function inventoryRows({ context, propertyScope }: DashboardScope) 
         .select({
           total: count(),
           available: sql<number>`(count(*) filter (where ${parkingSlots.status} = 'available'))::int`,
-          sold: sql<number>`(count(*) filter (where ${parkingSlots.status} in ('deposit_paid', 'sold')))::int`,
+          sold: sql<number>`(count(*) filter (where ${parkingSlots.status} in (${statuses})))::int`,
         })
         .from(parkingSlots)
         .innerJoin(properties, eq(parkingSlots.propertyId, properties.id))
@@ -65,7 +73,7 @@ export async function inventoryRows({ context, propertyScope }: DashboardScope) 
           title: properties.title,
           status: properties.status,
           units: sql<number>`count(${units.id})::int`,
-          sold: sql<number>`(count(${units.id}) filter (where ${units.status} in ('deposit_paid', 'sold')))::int`,
+          sold: sql<number>`(count(${units.id}) filter (where ${units.status} in (${statuses})))::int`,
           // Every property in access, though only the first 8 are loaded.
           total: sql<number>`(count(*) over ())::int`,
         })
@@ -97,7 +105,7 @@ export async function inventoryRows({ context, propertyScope }: DashboardScope) 
       db
         .select({
           name: typeName,
-          sold: sql<number>`(count(*) filter (where ${units.status} in ('deposit_paid', 'sold')))::int`,
+          sold: sql<number>`(count(*) filter (where ${units.status} in (${statuses})))::int`,
           total: count(),
         })
         .from(units)
@@ -116,7 +124,7 @@ export async function inventoryRows({ context, propertyScope }: DashboardScope) 
           ),
         )
         .groupBy(typeName)
-        .orderBy(desc(sql`count(*) filter (where ${units.status} in ('deposit_paid', 'sold'))`), typeName)
+        .orderBy(desc(sql`count(*) filter (where ${units.status} in (${statuses}))`), typeName)
         .limit(12),
     ]);
   return {

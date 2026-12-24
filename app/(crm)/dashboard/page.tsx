@@ -19,6 +19,7 @@ import { requirePagePermission } from "@/lib/permissions/authorization";
 import type { DataScope } from "@/lib/permissions/catalog";
 import { cn } from "@/lib/utils/cn";
 import { UrlParamSelect } from "@/components/common/url-param-select";
+import { soldCount, soldCounts } from "@/features/dashboard/lib/sold-count";
 import { dashboardPeriod, dashboardPeriods, periodStart } from "@/features/dashboard/lib/period";
 
 /** A list panel, built as data so its position in the row can decide its span. */
@@ -51,12 +52,14 @@ function scopePhrase(organizationWide: boolean, scope: DataScope) {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string | string[] }>;
+  searchParams: Promise<{ period?: string | string[]; sold?: string | string[] }>;
 }) {
   await requirePagePermission("dashboard.view");
   const now = new Date();
-  const period = dashboardPeriod((await searchParams).period, now);
-  const data = await getDashboardData(period);
+  const params = await searchParams;
+  const period = dashboardPeriod(params.period, now);
+  const sold = soldCount(params.sold);
+  const data = await getDashboardData(period, sold);
   const { sections } = data;
   const where = scopePhrase(data.organizationWide, data.scope);
 
@@ -175,12 +178,15 @@ export default async function DashboardPage({
       key: "inventory",
       title: "Properties",
       action: (
-        <Link
-          href="/properties"
-          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          Properties →
-        </Link>
+        <div className="flex items-center gap-3">
+          <UrlParamSelect name="sold" label="Count as sold" options={soldCounts} value={sold} />
+          <Link
+            href="/properties"
+            className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Properties →
+          </Link>
+        </div>
       ),
       body: (
         <InventoryPanel

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard Properties has a Count as sold choice: Reserved + sold (default) or Won only.
+
 ### Fixed
 
 - Dashboard Properties counts reserved units and parking as sold, since a paid reservation is a sale.

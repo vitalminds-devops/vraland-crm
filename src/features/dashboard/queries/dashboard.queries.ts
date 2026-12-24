@@ -22,8 +22,12 @@ import { sellerRows } from "./dashboard-sellers.queries";
 import { sellerSales } from "../lib/seller-sales";
 import { roleSales } from "../lib/team-sales";
 import type { DashboardPeriod } from "../lib/period";
+import type { SoldCount } from "../lib/sold-count";
 
-export async function getDashboardData(period: DashboardPeriod = "month") {
+export async function getDashboardData(
+  period: DashboardPeriod = "month",
+  soldCount: SoldCount = "all",
+) {
   const context = await requirePermission("dashboard.view");
   await ensurePipelineStages(context.organizationId);
   const scope = dashboardScope(context, period);
@@ -33,7 +37,7 @@ export async function getDashboardData(period: DashboardPeriod = "month") {
     peopleRows(scope),
     salesRows(scope),
     workRows(scope),
-    inventoryRows(scope),
+    inventoryRows(scope, soldCount),
     // Amounts collected are billing data, read only for those who see the payment figures.
     sections.kpis.collected ? teamRows(scope) : null,
     sections.kpis.collected ? sellerRows(scope) : null,

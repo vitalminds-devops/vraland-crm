@@ -1,7 +1,14 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Select } from "@/components/ui/toolbar-helpers";
+
+/** The address's other choices kept, this one set. */
+const withParam = (params: URLSearchParams, name: string, value: string) => {
+  const next = new URLSearchParams(params);
+  next.set(name, value);
+  return next;
+};
 
 /** A header menu that picks one thing by a URL parameter, such as which unit a contract is for. */
 export function UrlParamSelect({
@@ -19,12 +26,13 @@ export function UrlParamSelect({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   return (
     <Select
       aria-label={label}
       value={value}
       onChange={(event) =>
-        router.replace(`${pathname}?${new URLSearchParams({ [name]: event.target.value })}`, {
+        router.replace(`${pathname}?${withParam(params, name, event.target.value)}`, {
           scroll: false,
         })
       }
