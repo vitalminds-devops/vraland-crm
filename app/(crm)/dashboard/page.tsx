@@ -176,7 +176,12 @@ export default async function DashboardPage({
       group: "trend",
       wide: true,
       title: "Sales by month",
-      action: soldSwitch("monthly", monthly),
+      action: (
+        <div className="flex items-center gap-3">
+          {soldSwitch("monthly", monthly)}
+          <Note>Sale value, not payments</Note>
+        </div>
+      ),
       body: (
         <SalesByMonth
           data={data.revenueSeries}

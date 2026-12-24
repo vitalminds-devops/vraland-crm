@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - Dashboard: Count as sold is set on each card again (Properties, Sales by role, Sales by month), not once for the whole page.
+- Dashboard Sales by month keeps its "Sale value, not payments" note.
 
 ## [0.76.0] - 2026-12-24
 
