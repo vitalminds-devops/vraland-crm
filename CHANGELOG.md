@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Someone without organization-wide access no longer sees an opportunity's full Expected commission before it is won, or when none of the shares are theirs: it shows —.
 - A reservation paid in parts counts as one sale, in the month it was first paid: dashboard Sales by role and the Leaderboard's Sales. The Leaderboard no longer counts a reservation that was lost or cancelled.
 
 ## [0.77.0] - 2026-12-24
