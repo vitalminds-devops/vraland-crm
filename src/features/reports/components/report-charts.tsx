@@ -238,13 +238,18 @@ export function PeopleChart({
   rows,
   currency,
   label,
+  count = false,
 }: {
   /** `color` keeps a person's colour the same on every chart. */
   rows: readonly { id: string; name: string; value: number; color: string }[];
   currency: string;
   /** What the bars are, for the tooltip and screen readers: "Sales value". */
   label: string;
+  /** Plain numbers (units, parking) instead of money. */
+  count?: boolean;
 }) {
+  const format = (value: number) =>
+    count ? value.toLocaleString() : (formatMoneyShort(value, currency) ?? "");
   const data = rows
     .filter((row) => row.value > 0)
     .sort((a, b) => b.value - a.value)
@@ -257,7 +262,8 @@ export function PeopleChart({
           <CartesianGrid horizontal={false} stroke="var(--border)" />
           <XAxis
             type="number"
-            tickFormatter={(value) => formatMoneyShort(Number(value), currency) ?? ""}
+            tickFormatter={(value) => format(Number(value))}
+            allowDecimals={false}
             tickLine={false}
             axisLine={false}
             tick={axisTick}
@@ -271,7 +277,9 @@ export function PeopleChart({
             tick={axisTick}
           />
           <Tooltip
-            formatter={(value) => formatAmount(Number(value), currency) ?? ""}
+            formatter={(value) =>
+              count ? Number(value).toLocaleString() : (formatAmount(Number(value), currency) ?? "")
+            }
             contentStyle={tooltipStyle}
             cursor={{ fill: "var(--muted)" }}
           />

@@ -426,6 +426,8 @@ export async function getAgentReport(filters: ReportFilters) {
         deals: sql<number>`count(*) filter (where ${deals.createdAt} >= ${manilaMidnight(filters.from)} and ${deals.createdAt} < ${manilaMidnight(endExclusive(filters.to))})`,
         closed: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)})`,
         sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
+        // Parking on the sales won: the slot list, or the older count for opportunities without one.
+        parking: sql<string>`coalesce(sum(greatest(cardinality(${deals.parkingSlotIds}), ${deals.parkingSlotCount})) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
       })
       .from(deals)
       .where(
@@ -486,6 +488,7 @@ export async function getAgentReport(filters: ReportFilters) {
             collected: sql<string>`coalesce(sum(${payments.amount}), 0)`,
             sales: sql<number>`(count(distinct ${deals.id}) filter (where ${payments.classification} = 'reservation'))::int`,
             payments: sql<number>`count(*)::int`,
+            monthly: sql<string>`coalesce(sum(${payments.amount}) filter (where ${payments.classification} = 'monthly'), 0)`,
           })
           .from(payments)
           .innerJoin(bills, eq(bills.id, payments.billId))
@@ -580,6 +583,7 @@ export async function getAgentReport(filters: ReportFilters) {
         closedDeals: number(deal?.closed),
         soldUnits: soldUnitsByType.reduce((total, item) => total + item.count, 0),
         soldUnitsByType,
+        soldParking: number(deal?.parking),
         salesValue: number(deal?.sales),
         /** Reservations paid in the period: the sales made. Null without View billing. */
         sales: canSeeBilling ? number(paid.get(agent.id)?.sales) : null,
@@ -589,6 +593,8 @@ export async function getAgentReport(filters: ReportFilters) {
         collected: canSeeBilling ? number(paid.get(agent.id)?.collected) : null,
         /** How many payments were received in the period. Null without View billing. */
         payments: canSeeBilling ? number(paid.get(agent.id)?.payments) : null,
+        /** Monthly payments collected in the period. Null without View billing. */
+        monthlyPaid: canSeeBilling ? number(paid.get(agent.id)?.monthly) : null,
         conversionRate: safeRate(deal?.closed ?? 0, lead?.leads ?? 0),
         /** Their cards on the pipeline board now: in Leads, Opportunity and the won stage. */
         board: {

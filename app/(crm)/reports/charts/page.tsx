@@ -86,6 +86,46 @@ export default async function ChartsReportPage({
             label="Commission"
           />
         </ChartPanel>
+        <ChartPanel title="Units sold" href={`/reports/agents?${query}`}>
+          <PeopleChart
+            rows={people.agents.map((agent, index) => ({
+              id: agent.id,
+              name: agent.name,
+              value: agent.soldUnits,
+              color: colorOf(index),
+            }))}
+            currency={sales.currency}
+            label="Units sold"
+            count
+          />
+        </ChartPanel>
+        <ChartPanel title="Parking sold" href={`/reports/agents?${query}`}>
+          <PeopleChart
+            rows={people.agents.map((agent, index) => ({
+              id: agent.id,
+              name: agent.name,
+              value: agent.soldParking,
+              color: colorOf(index),
+            }))}
+            currency={sales.currency}
+            label="Parking sold"
+            count
+          />
+        </ChartPanel>
+        {people.canSeeBilling && (
+          <ChartPanel title="Paid monthly" href={`/reports/agents?${query}`}>
+            <PeopleChart
+              rows={people.agents.map((agent, index) => ({
+                id: agent.id,
+                name: agent.name,
+                value: agent.monthlyPaid ?? 0,
+                color: colorOf(index),
+              }))}
+              currency={sales.currency}
+              label="Paid monthly"
+            />
+          </ChartPanel>
+        )}
         <ChartPanel
           title="Projection · next six months"
           href="/reports/forecast"
@@ -108,7 +148,7 @@ export default async function ChartsReportPage({
   );
 }
 
-/** Each person's colour, by their place in the list, so they match on both charts. */
+/** Each person's colour, by their place in the list, so they match on every chart. */
 const colorOf = (index: number) => `var(--chart-${(index % 8) + 1})`;
 
 function ChartPanel({
