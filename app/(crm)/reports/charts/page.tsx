@@ -7,7 +7,10 @@ import {
 } from "@/features/reports/components/report-charts";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { fillTrend } from "@/features/reports/lib/report-metrics";
+import { RankBars } from "@/features/reports/components/rank-bars";
+import { formatMoneyShort } from "@/lib/utils/money";
 import {
+  getAgentReport,
   getForecastReport,
   getReportOptions,
   getSalesReport,
@@ -30,11 +33,13 @@ export default async function ChartsReportPage({
     new Date(),
     "ahead",
   );
-  const [sales, forecast, options] = await Promise.all([
+  const [sales, forecast, people, options] = await Promise.all([
     getSalesReport(filters, 0),
     getForecastReport(ahead),
+    getAgentReport(filters),
     getReportOptions(),
   ]);
+  const money = (value: number) => formatMoneyShort(value, sales.currency) ?? "";
   const query = new URLSearchParams(
     Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
@@ -42,7 +47,7 @@ export default async function ChartsReportPage({
   return (
     <ReportShell
       title="Charts"
-      description="Every report chart in one place."
+      description="Sales, leaderboard, commissions and forecast at a glance."
       active="/reports/charts"
       filters={filters}
       options={options}
@@ -58,6 +63,28 @@ export default async function ChartsReportPage({
           <SalesTrendChart
             data={fillTrend(sales.trend, filters.from, filters.to)}
             currency={sales.currency}
+          />
+        </ChartPanel>
+        <ChartPanel title="Leaderboard · sales value" href={`/reports/agents?${query}`}>
+          <RankBars
+            rows={people.agents.map((agent) => ({
+              id: agent.id,
+              name: agent.name,
+              value: agent.salesValue,
+            }))}
+            format={money}
+            empty="No sales in this period."
+          />
+        </ChartPanel>
+        <ChartPanel title="Commissions" href={`/reports/commissions?${query}`}>
+          <RankBars
+            rows={people.agents.map((agent) => ({
+              id: agent.id,
+              name: agent.name,
+              value: agent.commission,
+            }))}
+            format={money}
+            empty="No commissions in this period."
           />
         </ChartPanel>
         <ChartPanel title="Pipeline by expected close month" href="/reports/forecast">
