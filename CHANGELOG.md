@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- On a won opportunity, someone without organization-wide access sees Expected commission as the total of the shares they may see, not everyone's.
 - Under Reserved + sold, a reserved sale that was later lost or cancelled no longer counts as sold: dashboard Sales by role and Sales by month, Reports Sales, Forecast, Leaderboard and Charts.
 
 ## [0.76.1] - 2026-12-24

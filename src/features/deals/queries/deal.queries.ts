@@ -557,8 +557,15 @@ export async function getDeal(id: string) {
         )
         .orderBy(desc(dealCommissions.amount)),
     ]);
+  // Without organization-wide access, the recorded total would show others' shares: show the sum
+  // of the shares they may see instead.
+  const ownCommission =
+    !hasOrganizationWideAccess(context) && commissionRows.length
+      ? commissionRows.reduce((sum, row) => sum + Number(row.amount), 0).toFixed(2)
+      : null;
   return {
     ...record,
+    deal: ownCommission ? { ...record.deal, expectedCommission: ownCommission } : record.deal,
     valueSplit: await dealValueSplit(id),
     contacts: contactRows,
     agents: agentRows,
