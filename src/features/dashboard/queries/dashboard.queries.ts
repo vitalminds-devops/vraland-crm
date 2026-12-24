@@ -15,6 +15,7 @@ import { ensurePipelineStages } from "@/features/deals/lib/ensure-pipeline-stage
 import { dashboardScope } from "./dashboard-scope.queries";
 import { peopleRows } from "./dashboard-people.queries";
 import { salesRows } from "./dashboard-sales.queries";
+import { reservedSalesRows } from "./dashboard-reserved.queries";
 import { workRows } from "./dashboard-work.queries";
 import { inventoryRows } from "./dashboard-inventory.queries";
 import { teamRows } from "./dashboard-team.queries";
@@ -28,15 +29,17 @@ export async function getDashboardData(
   period: DashboardPeriod = "month",
   soldCount: SoldCount = "all",
   salesCount: SoldCount = "all",
+  closedCount: SoldCount = "all",
 ) {
   const context = await requirePermission("dashboard.view");
   await ensurePipelineStages(context.organizationId);
   const scope = dashboardScope(context, period);
   const { now, organizationWide, canViewTasks, canViewCalendar } = scope;
   const sections = dashboardSections((key) => context.permissions.has(key));
-  const [people, sales, work, inventory, team, sellers] = await Promise.all([
+  const [people, sales, reserved, work, inventory, team, sellers] = await Promise.all([
     peopleRows(scope),
     salesRows(scope),
+    closedCount === "all" ? reservedSalesRows(scope) : null,
     workRows(scope),
     inventoryRows(scope, soldCount),
     // Amounts collected are billing data, read only for those who see the payment figures.
@@ -102,7 +105,13 @@ export async function getDashboardData(
         : 0,
     },
     revenueSeries: revenueSeries(closedSalesRows, forecastRows, now),
-    pipeline: pipelineSummary(stageRows, closedRows[0], now, period),
+    pipeline: pipelineSummary(
+      stageRows,
+      // Sold counted from the paid reservation replaces Won; Lost stays as closed.
+      closedRows[0] && reserved ? { ...closedRows[0], ...reserved } : closedRows[0],
+      now,
+      period,
+    ),
     priorities,
     /** More tasks and viewings are due than the agenda shows. */
     moreAgenda: agenda.length > AGENDA_LIMIT,
