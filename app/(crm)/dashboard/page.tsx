@@ -68,6 +68,8 @@ export default async function DashboardPage({
   searchParams: Promise<{
     period?: string | string[];
     sold?: string | string[];
+    sales?: string | string[];
+    monthly?: string | string[];
   }>;
 }) {
   await requirePagePermission("dashboard.view");
@@ -75,14 +77,20 @@ export default async function DashboardPage({
   const params = await searchParams;
   const period = dashboardPeriod(params.period, now);
   const sold = soldCount(params.sold);
-  const data = await getDashboardData(period, sold);
-  // One Count as sold switch for every sales figure, keeping the period.
-  const soldSwitch = soldCounts.map((option) => ({
-    href: `/dashboard?${new URLSearchParams({ period: String(period), sold: option.id })}`,
-    label: option.label,
-    active: option.id === sold,
-  }));
-  const saleLabel = sold === "all" ? "Sold" : "Won";
+  const sales = soldCount(params.sales);
+  const monthly = soldCount(params.monthly);
+  const data = await getDashboardData(period, { sold, sales, monthly });
+  // Each card's own Count as sold switch; its links keep the period and the other cards' choices.
+  const soldSwitch = (name: "sold" | "sales" | "monthly", value: string) => (
+    <SegmentedLinks
+      label="Count as sold"
+      options={soldCounts.map((option) => ({
+        href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, monthly, [name]: option.id })}`,
+        label: option.label,
+        active: option.id === value,
+      }))}
+    />
+  );
   const { sections } = data;
   const where = scopePhrase(data.organizationWide, data.scope);
 
@@ -168,9 +176,13 @@ export default async function DashboardPage({
       group: "trend",
       wide: true,
       title: "Sales by month",
-      action: <Note>Sale value, not payments</Note>,
+      action: soldSwitch("monthly", monthly),
       body: (
-        <SalesByMonth data={data.revenueSeries} currency={data.currency} saleLabel={saleLabel} />
+        <SalesByMonth
+          data={data.revenueSeries}
+          currency={data.currency}
+          saleLabel={monthly === "all" ? "Sold" : "Won"}
+        />
       ),
     },
     data.sellers != null && {
@@ -185,7 +197,12 @@ export default async function DashboardPage({
       key: "team",
       group: "sales",
       title: "Sales by role",
-      action: <Note>{monthName}</Note>,
+      action: (
+        <div className="flex items-center gap-3">
+          {soldSwitch("sales", sales)}
+          <Note>{monthName}</Note>
+        </div>
+      ),
       scrollLabel: "Sales by role",
       body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
     },
@@ -200,7 +217,12 @@ export default async function DashboardPage({
       key: "inventory",
       group: "pipeline",
       title: "Properties",
-      action: <PanelLink href="/properties">Properties</PanelLink>,
+      action: (
+        <div className="flex items-center gap-3">
+          {soldSwitch("sold", sold)}
+          <PanelLink href="/properties">Properties</PanelLink>
+        </div>
+      ),
       body: (
         <InventoryPanel
           kpis={sections.kpis.properties ? data.kpis : null}
@@ -241,15 +263,12 @@ export default async function DashboardPage({
         title="Dashboard"
         description={where.charAt(0).toUpperCase() + where.slice(1)}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentedLinks label="Count as sold" options={soldSwitch} />
-            <UrlParamSelect
-              name="period"
-              label="Period"
-              options={dashboardPeriods(now)}
-              value={String(period)}
-            />
-          </div>
+          <UrlParamSelect
+            name="period"
+            label="Period"
+            options={dashboardPeriods(now)}
+            value={String(period)}
+          />
         }
       />
 
