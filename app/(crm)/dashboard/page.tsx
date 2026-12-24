@@ -23,12 +23,22 @@ import { SegmentedLinks } from "@/components/common/segmented-links";
 import { soldCount, soldCounts } from "@/features/dashboard/lib/sold-count";
 import { dashboardPeriod, dashboardPeriods, periodStart } from "@/features/dashboard/lib/period";
 
-/** A list panel, built as data so its position in the row can decide its span. */
 /** One figure in the key figures strip. */
 type Figure = Omit<ComponentProps<typeof StatCard>, "icon"> & { key: string };
 
+/** The dashboard's rows, in reading order, each under a small heading. */
+const GROUPS = [
+  { key: "work", label: "To do" },
+  { key: "sales", label: "Sales" },
+  { key: "pipeline", label: "Pipeline and properties" },
+] as const;
+
+/** A panel, built as data so its group and its place in the row can decide its span. */
 type ListPanel = {
   key: string;
+  group: (typeof GROUPS)[number]["key"];
+  /** Takes the whole row, as a chart does. */
+  wide?: boolean;
   title: string;
   description?: string;
   /** Set on lists that can run long; leaves short panels unconstrained. */
@@ -56,8 +66,6 @@ export default async function DashboardPage({
   searchParams: Promise<{
     period?: string | string[];
     sold?: string | string[];
-    sales?: string | string[];
-    monthly?: string | string[];
   }>;
 }) {
   await requirePagePermission("dashboard.view");
@@ -65,16 +73,14 @@ export default async function DashboardPage({
   const params = await searchParams;
   const period = dashboardPeriod(params.period, now);
   const sold = soldCount(params.sold);
-  const sales = soldCount(params.sales);
-  const monthly = soldCount(params.monthly);
-  const data = await getDashboardData(period, sold, sales, monthly);
-  // A Count as sold switch's choices, each keeping the dashboard's other choices.
-  const soldSwitch = (name: "sold" | "sales" | "monthly", value: string) =>
-    soldCounts.map((option) => ({
-      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, monthly, [name]: option.id })}`,
-      label: option.label,
-      active: option.id === value,
-    }));
+  const data = await getDashboardData(period, sold);
+  // One Count as sold switch for every sales figure, keeping the period.
+  const soldSwitch = soldCounts.map((option) => ({
+    href: `/dashboard?${new URLSearchParams({ period: String(period), sold: option.id })}`,
+    label: option.label,
+    active: option.id === sold,
+  }));
+  const saleLabel = sold === "all" ? "Sold" : "Won";
   const { sections } = data;
   const where = scopePhrase(data.organizationWide, data.scope);
 
@@ -155,17 +161,57 @@ export default async function DashboardPage({
   const showPriorities = sections.tasks || sections.viewings;
   // Each entry is `false` when its permission is missing, which the filter drops.
   const listCandidates: (ListPanel | false)[] = [
+    sections.revenue && {
+      key: "revenue",
+      group: "sales",
+      wide: true,
+      title: "Sales by month",
+      action: <Note>Sale value, not payments</Note>,
+      body: (
+        <SalesByMonth data={data.revenueSeries} currency={data.currency} saleLabel={saleLabel} />
+      ),
+    },
+    data.sellers != null && {
+      key: "sellers",
+      group: "sales",
+      title: "Sales by person",
+      action: <Note>{monthName}</Note>,
+      scrollLabel: "Sales by person",
+      body: <SalesByPerson rows={data.sellers} currency={data.currency} />,
+    },
+    data.team != null && {
+      key: "team",
+      group: "sales",
+      title: "Sales by role",
+      action: <Note>{monthName}</Note>,
+      scrollLabel: "Sales by role",
+      body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
+    },
+    sections.pipeline && {
+      key: "pipeline",
+      group: "pipeline",
+      title: "Pipeline",
+      action: <PanelLink href="/pipeline">View pipeline</PanelLink>,
+      body: <PipelinePanel data={data.pipeline} currency={data.currency} />,
+    },
+    showInventory && {
+      key: "inventory",
+      group: "pipeline",
+      title: "Properties",
+      action: <PanelLink href="/properties">Properties</PanelLink>,
+      body: (
+        <InventoryPanel
+          kpis={sections.kpis.properties ? data.kpis : null}
+          soldByType={data.soldByType}
+          properties={sections.inventory ? data.propertyUnits : null}
+        />
+      ),
+    },
     (showPriorities || sections.taskLoad) && {
       key: "thisWeek",
+      group: "work",
       title: "This week",
-      action: data.canOpenCalendar && (
-        <Link
-          href="/calendar"
-          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          Calendar →
-        </Link>
-      ),
+      action: data.canOpenCalendar && <PanelLink href="/calendar">Calendar</PanelLink>,
       body: (
         <ThisWeek
           items={showPriorities ? data.priorities : null}
@@ -175,73 +221,17 @@ export default async function DashboardPage({
         />
       ),
     },
-    // Beside This week: what is open and what closed.
-    sections.pipeline && {
-      key: "pipeline",
-      title: "Pipeline",
-      action: (
-        <Link
-          href="/pipeline"
-          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          View pipeline →
-        </Link>
-      ),
-      body: <PipelinePanel data={data.pipeline} currency={data.currency} />,
-    },
-    showInventory && {
-      key: "inventory",
-      title: "Properties",
-      action: (
-        <div className="flex items-center gap-3">
-          <SegmentedLinks label="Count as sold" options={soldSwitch("sold", sold)} />
-          <Link
-            href="/properties"
-            className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            Properties →
-          </Link>
-        </div>
-      ),
-      body: (
-        <InventoryPanel
-          kpis={sections.kpis.properties ? data.kpis : null}
-          soldByType={data.soldByType}
-          properties={sections.inventory ? data.propertyUnits : null}
-        />
-      ),
-    },
-    data.team != null && {
-      key: "team",
-      title: "Sales by role",
-      action: (
-        <div className="flex items-center gap-3">
-          <SegmentedLinks label="Count as sales" options={soldSwitch("sales", sales)} />
-          <span className="text-[12.5px] text-muted-foreground">{monthName}</span>
-        </div>
-      ),
-      scrollLabel: "Sales by role",
-      body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
-    },
-    data.sellers != null && {
-      key: "sellers",
-      title: "Sales by person",
-      action: <span className="text-[12.5px] text-muted-foreground">{monthName}</span>,
-      scrollLabel: "Sales by person",
-      body: <SalesByPerson rows={data.sellers} currency={data.currency} />,
-    },
     sections.closings && {
       key: "leads",
+      group: "work",
       title: "Leads expiring",
-      action: (
-        <span className="text-[12.5px] text-muted-foreground">{LEAD_EXPIRY_DAYS}-day hold</span>
-      ),
+      action: <Note>{LEAD_EXPIRY_DAYS}-day hold</Note>,
       body: <LeadExpiryList items={data.leads} />,
     },
   ];
   const listPanels = listCandidates.filter((panel): panel is ListPanel => Boolean(panel));
 
-  const panelCount = Number(sections.revenue) + figureCount + listPanels.length;
+  const panelCount = figureCount + listPanels.length;
 
   return (
     <PageContainer>
@@ -249,12 +239,15 @@ export default async function DashboardPage({
         title="Dashboard"
         description={where.charAt(0).toUpperCase() + where.slice(1)}
         actions={
-          <UrlParamSelect
-            name="period"
-            label="Period"
-            options={dashboardPeriods(now)}
-            value={String(period)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedLinks label="Count as sold" options={soldSwitch} />
+            <UrlParamSelect
+              name="period"
+              label="Period"
+              options={dashboardPeriods(now)}
+              value={String(period)}
+            />
+          </div>
         }
       />
 
@@ -278,47 +271,36 @@ export default async function DashboardPage({
             </StatStrip>
           )}
 
-          {listPanels.length > 0 && (
-            <div className={cn("grid gap-4 sm:gap-5", listPanels.length > 1 && "xl:grid-cols-2")}>
-              {listPanels.map((panel, index) => (
-                <Section
-                  key={panel.key}
-                  title={panel.title}
-                  description={panel.description}
-                  scrollLabel={panel.scrollLabel}
-                  action={panel.action}
-                  className={cn(
-                    listPanels.length > 1 &&
-                      listPanels.length % 2 === 1 &&
-                      index === listPanels.length - 1 &&
-                      "xl:col-span-2",
-                  )}
-                >
-                  {panel.body}
-                </Section>
-              ))}
-            </div>
-          )}
-
-          {sections.revenue && (
-            <Section
-              title="Sales by month"
-              action={
-                <div className="flex items-center gap-3">
-                  <SegmentedLinks label="Count as sold" options={soldSwitch("monthly", monthly)} />
-                  <span className="text-[12.5px] text-muted-foreground">
-                    Sale value, not payments
-                  </span>
+          {GROUPS.map((group) => {
+            const panels = listPanels.filter((panel) => panel.group === group.key);
+            if (!panels.length) return null;
+            const halves = panels.filter((panel) => !panel.wide);
+            return (
+              <section key={group.key} aria-label={group.label} className="space-y-3">
+                <h2 className="text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">
+                  {group.label}
+                </h2>
+                <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
+                  {panels.map((panel) => (
+                    <Section
+                      key={panel.key}
+                      title={panel.title}
+                      description={panel.description}
+                      scrollLabel={panel.scrollLabel}
+                      action={panel.action}
+                      className={cn(
+                        // A chart, or a half left alone in its row, takes the whole row.
+                        (panel.wide || (halves.length % 2 === 1 && panel === halves.at(-1))) &&
+                          "xl:col-span-2",
+                      )}
+                    >
+                      {panel.body}
+                    </Section>
+                  ))}
                 </div>
-              }
-            >
-              <SalesByMonth
-                data={data.revenueSeries}
-                currency={data.currency}
-                saleLabel={monthly === "all" ? "Sold" : "Won"}
-              />
-            </Section>
-          )}
+              </section>
+            );
+          })}
         </div>
       )}
     </PageContainer>
@@ -366,5 +348,22 @@ function Section({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** A muted note on the right of a panel's title, such as the month it counts. */
+function Note({ children }: { children: ReactNode }) {
+  return <span className="text-[12.5px] whitespace-nowrap text-muted-foreground">{children}</span>;
+}
+
+/** The link on the right of a panel's title to the full page. */
+function PanelLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-sm text-[13px] whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {children} →
+    </Link>
   );
 }

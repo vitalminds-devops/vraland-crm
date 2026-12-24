@@ -7,11 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Dashboard Properties has a Count as sold switch: Reserved + sold (default) or Won only.
-- Dashboard Sales by role has the same switch; by default a sale is a reservation paid in the period, as on the Leaderboard.
-- Dashboard Sales by month has the same switch: by default each sale counts in the month its reservation was paid.
+- Dashboard has one Count as sold switch beside the period: Reserved + sold (default) or Won only. It sets Properties, Sales by role and Sales by month; by default a sale counts when its reservation is paid.
 - Dashboard Sales by month shows a Paid bar beside each month's sales: what those buyers have paid so far.
 - Reports → Sales has the Reserved + sold | Won only switch; by default a sale counts on the day its reservation was paid. The export follows it.
+
+### Changed
+
+- Dashboard is grouped into To do, Sales, and Pipeline and properties, with the sales chart leading Sales.
 
 ### Fixed
 
