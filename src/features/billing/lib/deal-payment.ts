@@ -14,13 +14,20 @@ export const billPaid = (classification?: string) =>
     }), 0)`;
 
 /**
- * The day an opportunity's reservation was first paid: a sale counts from then, once, however many
- * parts the reservation is paid in. For a query that has "deals" in it.
+ * The day an opportunity was first paid, whatever the payment was recorded as (reservation, full
+ * payment or monthly): a sale counts from then, once, however many parts it is paid in, so it
+ * never depends on the biller picking the right kind. For a query that has "deals" in it.
  */
 export const dealReservedOn = sql<string | null>`(select min(p."paid_on") from "payments" p
     inner join "bills" b on b."id" = p."bill_id"
-    where b."deal_id" = "deals"."id" and p."deleted_at" is null
-      and p."classification" = 'reservation')`;
+    where b."deal_id" = "deals"."id" and p."deleted_at" is null)`;
+
+/**
+ * The day a sale counts from: its first payment, else (an older sale with no payment recorded)
+ * the day it was won.
+ */
+export const dealSoldOn = sql<string | null>`coalesce(${dealReservedOn},
+    case when "deals"."status" = 'won' then "deals"."actual_close_date" end)`;
 
 /**
  * What a sale is worth: its bills' totals (unit price less the reservation discount, plus VAT and

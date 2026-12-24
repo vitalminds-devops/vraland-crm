@@ -81,10 +81,10 @@ it("keeps training organization-, owner-, currency- and filter-scoped and exclud
   expect(query.sql).toContain('"deals"."actual_close_date" <');
 });
 
-it("learns from sales counted from the paid reservation by default", async () => {
+it("learns from sales counted from their first payment by default", async () => {
   await getForecastReport({ from: "2026-01-01", to: "2026-11-09" });
   const query = new PgDialect().sqlToQuery(fixture.conditions.at(-1) as SQL);
-  expect(query.sql).toContain(`p."classification" = 'reservation'`);
+  expect(query.sql).toContain('select min(p."paid_on") from "payments" p');
   expect(query.params).not.toContain("won");
 });
 

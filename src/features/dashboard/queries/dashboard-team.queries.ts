@@ -4,7 +4,7 @@ import { and, count, eq, gte, inArray, isNull, lt, sql, sum, notInArray } from "
 
 import { db } from "@/db";
 import { bills, deals, payments, users } from "@/db/schema";
-import { dealReservedOn } from "@/features/billing/lib/deal-payment";
+import { dealSoldOn } from "@/features/billing/lib/deal-payment";
 import { manilaDate } from "@/lib/utils/manila-time";
 
 import type { SoldCount } from "../lib/sold-count";
@@ -38,7 +38,7 @@ export async function teamRows(
             ),
           )
           .groupBy(deals.brokerUserId)
-      : // A sale counts once, in the period its reservation was first paid, as on the Leaderboard.
+      : // A sale counts once, in the period it was first paid, as on the Leaderboard.
         db
           .select({ userId: deals.brokerUserId, sales: count() })
           .from(deals)
@@ -47,8 +47,8 @@ export async function teamRows(
               eq(deals.organizationId, context.organizationId),
               // A reservation that fell through (lost or cancelled) is no sale.
               notInArray(deals.status, ["lost", "cancelled"]),
-              gte(dealReservedOn, from),
-              lt(dealReservedOn, until),
+              gte(dealSoldOn, from),
+              lt(dealSoldOn, until),
               isNull(deals.deletedAt),
               dealAccess,
               inOrganizationCurrency,

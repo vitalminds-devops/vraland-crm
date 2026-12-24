@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Under Reserved + sold, a sale counts from its first payment of any kind (reservation, full payment or monthly), so it counts however the payment was recorded; an older won sale with no payment counts from its win. Dashboard Sales by month now includes these, as the reports do.
 - Someone without organization-wide access no longer sees an opportunity's full Expected commission before it is won, or when none of the shares are theirs: it shows —.
 - A reservation paid in parts counts as one sale, in the month it was first paid: dashboard Sales by role and the Leaderboard's Sales. The Leaderboard no longer counts a reservation that was lost or cancelled.
 

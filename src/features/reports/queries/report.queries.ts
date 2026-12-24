@@ -20,7 +20,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "@/db";
-import { dealReservedOn, dealSaleValue } from "@/features/billing/lib/deal-payment";
+import { dealReservedOn, dealSaleValue, dealSoldOn } from "@/features/billing/lib/deal-payment";
 import { activeLead } from "@/features/contacts/lib/contact-stage-sql";
 import {
   activities,
@@ -163,13 +163,7 @@ const soldStatus = (filters: Pick<ReportFilters, "sold">) =>
   filters.sold ? eq(deals.status, "won") : notInArray(deals.status, ["lost", "cancelled"]);
 
 const saleDateFor = (filters: Pick<ReportFilters, "sold">) =>
-  filters.sold
-    ? sql<string | null>`${deals.actualCloseDate}`
-    : sql<string | null>`coalesce((select min(p."paid_on") from "payments" p
-        inner join "bills" b on b."id" = p."bill_id"
-        where b."deal_id" = "deals"."id" and p."deleted_at" is null
-          and p."classification" = 'reservation'),
-        case when "deals"."status" = 'won' then "deals"."actual_close_date" end)`;
+  filters.sold ? sql<string | null>`${deals.actualCloseDate}` : dealSoldOn;
 
 /** `closedLimit` caps the closed-deal list: the page shows the latest 25, an export takes them all. */
 export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {

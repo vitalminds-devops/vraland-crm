@@ -3,12 +3,12 @@ import "server-only";
 import { and, asc, eq, isNull, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { dealPaid, dealSaleValue } from "@/features/billing/lib/deal-payment";
-import { bills, deals, payments } from "@/db/schema";
+import { dealPaid, dealSaleValue, dealSoldOn } from "@/features/billing/lib/deal-payment";
+import { deals } from "@/db/schema";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
 
-/** Each opportunity with a paid reservation: its value and the day its first one was paid. */
+/** Each sale (not lost or cancelled): its value, what is paid, and the day it counts from. */
 const reservedSales = ({
   context,
   dealAccess,
@@ -18,24 +18,20 @@ const reservedSales = ({
     .select({
       amount: sql<string>`${dealSaleValue}`.as("amount"),
       paid: sql<string>`${dealPaid}`.as("paid"),
-      reservedOn: sql<string>`min(${payments.paidOn})`.as("reserved_on"),
+      reservedOn: sql<string | null>`${dealSoldOn}`.as("reserved_on"),
     })
-    .from(payments)
-    .innerJoin(bills, eq(bills.id, payments.billId))
-    .innerJoin(deals, eq(deals.id, bills.dealId))
+    .from(deals)
     .where(
       and(
-        eq(payments.organizationId, context.organizationId),
-        isNull(payments.deletedAt),
-        eq(payments.classification, "reservation"),
-        // A reservation that fell through (lost or cancelled) is no sale.
+        eq(deals.organizationId, context.organizationId),
+        // A sale that fell through (lost or cancelled) is no sale.
         notInArray(deals.status, ["lost", "cancelled"]),
         isNull(deals.deletedAt),
+        sql`${dealSoldOn} is not null`,
         dealAccess,
         inOrganizationCurrency,
       ),
     )
-    .groupBy(deals.id)
     .as("reserved");
 
 /** Sale value by the month its reservation was paid, every month. */
