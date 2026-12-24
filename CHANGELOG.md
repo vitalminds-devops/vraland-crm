@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-24
+
 ### Added
 
 - Reports → Commissions has the Count as sold switch. By default it also lists the commission expected on sales reserved in the period, worked out at today's rates and marked "expected, not recorded yet"; Won only shows recorded commissions alone.
