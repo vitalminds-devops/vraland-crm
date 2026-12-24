@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ListRow, RowList } from "@/components/common/list-row";
 import { SalesTrendChart } from "@/features/reports/components/report-charts";
 import { ReportShell } from "@/features/reports/components/report-shell";
-import { monthKeys } from "@/features/reports/lib/report-metrics";
+import { fillTrend } from "@/features/reports/lib/report-metrics";
 import { getReportOptions, getSalesReport } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -46,16 +46,7 @@ export default async function SalesReportPage({
     };
   });
 
-  const trend = data.trend.length
-    ? monthKeys(filters.from, filters.to).map(
-        (month) =>
-          data.trend.find((row) => row.month === month) ?? {
-            month,
-            deals: 0,
-            value: 0,
-          },
-      )
-    : [];
+  const trend = fillTrend(data.trend, filters.from, filters.to);
 
   return (
     <ReportShell

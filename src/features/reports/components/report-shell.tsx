@@ -14,6 +14,7 @@ import styles from "./report-print.module.css";
 
 type Options = Awaited<ReturnType<typeof import("../queries/report.queries").getReportOptions>>;
 const tabs = [
+  { href: "/reports/charts", label: "Charts" },
   { href: "/reports/sales", label: "Sales" },
   { href: "/reports/forecast", label: "Forecast" },
   { href: "/reports/agents", label: "Leaderboard" },
@@ -37,6 +38,7 @@ export function ReportShell({
   children,
   toolbar,
   extendedFilters = false,
+  exportable = true,
 }: {
   title: string;
   description: string;
@@ -46,6 +48,8 @@ export function ReportShell({
   children: ReactNode;
   toolbar?: ReactNode;
   extendedFilters?: boolean;
+  /** False on a page with nothing to export, such as Charts. */
+  exportable?: boolean;
 }) {
   const query = new URLSearchParams({ from: filters.from, to: filters.to });
   for (const key of filterKeys) {
@@ -65,13 +69,15 @@ export function ReportShell({
         description={description}
         actions={
           <>
-            <a
-              href={`/api/reports/${active.split("/").pop()}/export?${query.toString()}`}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              <Download aria-hidden="true" className="mr-2 h-4 w-4" />
-              Export
-            </a>
+            {exportable && (
+              <a
+                href={`/api/reports/${active.split("/").pop()}/export?${query.toString()}`}
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                Export
+              </a>
+            )}
             <PrintButton />
           </>
         }

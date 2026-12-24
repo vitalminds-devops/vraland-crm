@@ -15,3 +15,13 @@ export function monthKeys(from: string, to: string): string[] {
   if (start > end) return [];
   return eachMonthOfInterval({ start, end }).map((month) => format(month, "yyyy-MM"));
 }
+
+type TrendPoint = { month: string; deals: number; value: number };
+
+/** Every month of the range, an empty one as zero; nothing when no month had a sale. */
+export function fillTrend(trend: readonly TrendPoint[], from: string, to: string): TrendPoint[] {
+  if (!trend.length) return [];
+  return monthKeys(from, to).map(
+    (month) => trend.find((row) => row.month === month) ?? { month, deals: 0, value: 0 },
+  );
+}
