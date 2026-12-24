@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Dashboard Properties has a Count as sold switch: Reserved + sold (default) or Won only.
+- Dashboard Sales by role has the same switch; by default a sale is a reservation paid in the period, as on the Leaderboard.
 
 ### Fixed
 

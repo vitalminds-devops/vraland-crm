@@ -53,14 +53,26 @@ function scopePhrase(organizationWide: boolean, scope: DataScope) {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string | string[]; sold?: string | string[] }>;
+  searchParams: Promise<{
+    period?: string | string[];
+    sold?: string | string[];
+    sales?: string | string[];
+  }>;
 }) {
   await requirePagePermission("dashboard.view");
   const now = new Date();
   const params = await searchParams;
   const period = dashboardPeriod(params.period, now);
   const sold = soldCount(params.sold);
-  const data = await getDashboardData(period, sold);
+  const sales = soldCount(params.sales);
+  const data = await getDashboardData(period, sold, sales);
+  // A Count as sold switch's choices, each keeping the dashboard's other choices.
+  const soldSwitch = (name: "sold" | "sales", value: string) =>
+    soldCounts.map((option) => ({
+      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, [name]: option.id })}`,
+      label: option.label,
+      active: option.id === value,
+    }));
   const { sections } = data;
   const where = scopePhrase(data.organizationWide, data.scope);
 
@@ -180,14 +192,7 @@ export default async function DashboardPage({
       title: "Properties",
       action: (
         <div className="flex items-center gap-3">
-          <SegmentedLinks
-            label="Count as sold"
-            options={soldCounts.map((option) => ({
-              href: `/dashboard?${new URLSearchParams({ period: String(period), sold: option.id })}`,
-              label: option.label,
-              active: option.id === sold,
-            }))}
-          />
+          <SegmentedLinks label="Count as sold" options={soldSwitch("sold", sold)} />
           <Link
             href="/properties"
             className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -207,7 +212,12 @@ export default async function DashboardPage({
     data.team != null && {
       key: "team",
       title: "Sales by role",
-      action: <span className="text-[12.5px] text-muted-foreground">{monthName}</span>,
+      action: (
+        <div className="flex items-center gap-3">
+          <SegmentedLinks label="Count as sales" options={soldSwitch("sales", sales)} />
+          <span className="text-[12.5px] text-muted-foreground">{monthName}</span>
+        </div>
+      ),
       scrollLabel: "Sales by role",
       body: <TeamSalesPanel rows={data.team} currency={data.currency} />,
     },

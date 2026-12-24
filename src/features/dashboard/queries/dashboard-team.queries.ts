@@ -6,38 +6,59 @@ import { db } from "@/db";
 import { bills, deals, payments, users } from "@/db/schema";
 import { manilaDate } from "@/lib/utils/manila-time";
 
+import type { SoldCount } from "../lib/sold-count";
 import type { DashboardScope } from "./dashboard-scope.queries";
 
 /**
- * Sales won and payments collected in the period per team lead (broker or network partner), with
+ * Sales (paid reservations, or Won only) and payments collected in the period per team lead (broker or network partner), with
  * their roles, on the opportunities in the viewer's access.
  */
-export async function teamRows({
-  context,
-  periodFrom,
-  nextPeriodFrom,
-  dealAccess,
-  inOrganizationCurrency,
-}: DashboardScope) {
+export async function teamRows(
+  { context, periodFrom, nextPeriodFrom, dealAccess, inOrganizationCurrency }: DashboardScope,
+  soldCount: SoldCount = "all",
+) {
   const from = manilaDate(periodFrom);
   const until = manilaDate(nextPeriodFrom);
   const [wonRows, collectedRows] = await Promise.all([
-    db
-      .select({ userId: deals.brokerUserId, sales: count() })
-      .from(deals)
-      .where(
-        and(
-          eq(deals.organizationId, context.organizationId),
-          eq(deals.status, "won"),
-          gte(deals.actualCloseDate, from),
-          lt(deals.actualCloseDate, until),
-          isNull(deals.deletedAt),
-          // A sale stays a sale when its contact is archived later.
-          dealAccess,
-          inOrganizationCurrency,
-        ),
-      )
-      .groupBy(deals.brokerUserId),
+    soldCount === "won"
+      ? db
+          .select({ userId: deals.brokerUserId, sales: count() })
+          .from(deals)
+          .where(
+            and(
+              eq(deals.organizationId, context.organizationId),
+              eq(deals.status, "won"),
+              gte(deals.actualCloseDate, from),
+              lt(deals.actualCloseDate, until),
+              isNull(deals.deletedAt),
+              // A sale stays a sale when its contact is archived later.
+              dealAccess,
+              inOrganizationCurrency,
+            ),
+          )
+          .groupBy(deals.brokerUserId)
+      : // A sale is an opportunity whose reservation was paid in the period, as on the Leaderboard.
+        db
+          .select({
+            userId: deals.brokerUserId,
+            sales: sql<number>`count(distinct ${deals.id})::int`,
+          })
+          .from(payments)
+          .innerJoin(bills, eq(bills.id, payments.billId))
+          .innerJoin(deals, eq(deals.id, bills.dealId))
+          .where(
+            and(
+              eq(payments.organizationId, context.organizationId),
+              isNull(payments.deletedAt),
+              eq(payments.classification, "reservation"),
+              gte(payments.paidOn, from),
+              lt(payments.paidOn, until),
+              isNull(deals.deletedAt),
+              dealAccess,
+              inOrganizationCurrency,
+            ),
+          )
+          .groupBy(deals.brokerUserId),
     db
       .select({ userId: deals.brokerUserId, collected: sum(payments.amount) })
       .from(payments)
