@@ -20,7 +20,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "@/db";
-import { dealSaleValue } from "@/features/billing/lib/deal-payment";
+import { dealReservedOn, dealSaleValue } from "@/features/billing/lib/deal-payment";
 import { activeLead } from "@/features/contacts/lib/contact-stage-sql";
 import {
   activities,
@@ -502,7 +502,8 @@ export async function getAgentReport(filters: ReportFilters) {
           .select({
             userId: deals.agentUserId,
             collected: sql<string>`coalesce(sum(${payments.amount}), 0)`,
-            sales: sql<number>`(count(distinct ${deals.id}) filter (where ${payments.classification} = 'reservation'))::int`,
+            // Each sale once, in the period its reservation was first paid; not if it fell through.
+            sales: sql<number>`(count(distinct ${deals.id}) filter (where ${dealReservedOn} >= ${filters.from} and ${dealReservedOn} < ${endExclusive(filters.to)} and ${deals.status} not in ('lost', 'cancelled')))::int`,
             payments: sql<number>`count(*)::int`,
             monthly: sql<string>`coalesce(sum(${payments.amount}) filter (where ${payments.classification} = 'monthly'), 0)`,
           })

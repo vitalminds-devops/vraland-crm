@@ -14,6 +14,15 @@ export const billPaid = (classification?: string) =>
     }), 0)`;
 
 /**
+ * The day an opportunity's reservation was first paid: a sale counts from then, once, however many
+ * parts the reservation is paid in. For a query that has "deals" in it.
+ */
+export const dealReservedOn = sql<string | null>`(select min(p."paid_on") from "payments" p
+    inner join "bills" b on b."id" = p."bill_id"
+    where b."deal_id" = "deals"."id" and p."deleted_at" is null
+      and p."classification" = 'reservation')`;
+
+/**
  * What a sale is worth: its bills' totals (unit price less the reservation discount, plus VAT and
  * miscellaneous fees), the same as Expected, else the opportunity's Value when it has no bill. For a
  * query that has "deals" in it.

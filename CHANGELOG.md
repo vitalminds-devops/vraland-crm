@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Property access: choose the person by typing part of their name or email, instead of scrolling a list of everyone.
 - The billing export reads all bills at once, so it stays quick with many bills.
 
+### Fixed
+
+- A reservation paid in parts counts as one sale, in the month it was first paid: dashboard Sales by role and the Leaderboard's Sales. The Leaderboard no longer counts a reservation that was lost or cancelled.
+
 ## [0.77.0] - 2026-12-24
 
 ### Added

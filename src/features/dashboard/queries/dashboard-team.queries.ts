@@ -4,6 +4,7 @@ import { and, count, eq, gte, inArray, isNull, lt, sql, sum, notInArray } from "
 
 import { db } from "@/db";
 import { bills, deals, payments, users } from "@/db/schema";
+import { dealReservedOn } from "@/features/billing/lib/deal-payment";
 import { manilaDate } from "@/lib/utils/manila-time";
 
 import type { SoldCount } from "../lib/sold-count";
@@ -37,24 +38,17 @@ export async function teamRows(
             ),
           )
           .groupBy(deals.brokerUserId)
-      : // A sale is an opportunity whose reservation was paid in the period, as on the Leaderboard.
+      : // A sale counts once, in the period its reservation was first paid, as on the Leaderboard.
         db
-          .select({
-            userId: deals.brokerUserId,
-            sales: sql<number>`count(distinct ${deals.id})::int`,
-          })
-          .from(payments)
-          .innerJoin(bills, eq(bills.id, payments.billId))
-          .innerJoin(deals, eq(deals.id, bills.dealId))
+          .select({ userId: deals.brokerUserId, sales: count() })
+          .from(deals)
           .where(
             and(
-              eq(payments.organizationId, context.organizationId),
-              isNull(payments.deletedAt),
-              eq(payments.classification, "reservation"),
+              eq(deals.organizationId, context.organizationId),
               // A reservation that fell through (lost or cancelled) is no sale.
               notInArray(deals.status, ["lost", "cancelled"]),
-              gte(payments.paidOn, from),
-              lt(payments.paidOn, until),
+              gte(dealReservedOn, from),
+              lt(dealReservedOn, until),
               isNull(deals.deletedAt),
               dealAccess,
               inOrganizationCurrency,
