@@ -169,7 +169,7 @@ it.each(["sales", "forecast"] as const)(
     const html = await render(kind);
     expect(html).toContain('name="development"');
     expect(html).toContain('name="propertyType"');
-    expect(html).toContain("Apply filters");
+    expect(html).toContain("More filters (2)");
     expect(html).toContain("development=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
     expect(html).toContain('aria-current="page"');
   },
@@ -199,7 +199,7 @@ it("keeps the pipeline forecast ahead of the separately explained historical pro
   expect(html.indexOf("Pipeline by expected close month")).toBeLessThan(
     html.indexOf("Historical sales projection"),
   );
-  expect(html).toContain("separate from the selected pipeline period");
+  expect(html).toContain("Next six months, whatever the dates");
   expect(html).toContain("Oct 2026");
   expect(html).toContain("₱9,250,000.00");
   expect(html).not.toContain("Agent, source");
@@ -207,7 +207,6 @@ it("keeps the pipeline forecast ahead of the separately explained historical pro
 
 it("explains sales timing and the limited on-screen list", async () => {
   const html = await render("sales");
-  expect(html).toContain("Sales values are not payments collected");
   expect(html).toContain("Showing 1 of 28 sales");
   expect(html).toContain("up to 10,000 rows");
 });
@@ -252,7 +251,7 @@ it("shows report lists as rows, ranked by the chosen figure", async () => {
   expect(forecast).toContain("Between ₱3,500,000.00 and ₱6,500,000.00");
   const sales = await render("sales");
   expect(sales).toContain('href="/deals/deal"');
-  expect(sales).toContain("Assigned to: Ana Santos");
+  expect(sales).toContain("Agent: Ana Santos");
 });
 
 it("uses sales value for viewers without billing access and hides payment metrics", async () => {

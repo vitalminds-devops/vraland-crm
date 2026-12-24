@@ -1,11 +1,12 @@
-import { Download } from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { LinkTabs } from "@/components/common/link-tabs";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { PrintButton } from "@/components/common/print-button";
-import { Button, ButtonLink, buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { ReportFilters } from "../schemas/report-filter.schema";
@@ -13,8 +14,8 @@ import styles from "./report-print.module.css";
 
 type Options = Awaited<ReturnType<typeof import("../queries/report.queries").getReportOptions>>;
 const tabs = [
-  { href: "/reports/sales", label: "Sales performance" },
-  { href: "/reports/forecast", label: "Forecasting" },
+  { href: "/reports/sales", label: "Sales" },
+  { href: "/reports/forecast", label: "Forecast" },
   { href: "/reports/agents", label: "Leaderboard" },
   { href: "/reports/commissions", label: "Commissions" },
 ];
@@ -22,6 +23,11 @@ const tabs = [
 /** The filters every report understands, in a stable order. */
 const filterKeys = ["agent", "development", "propertyType"] as const;
 
+/**
+ * Every report's frame: one Reports header, the report tabs, then one row of filters. Dates and
+ * Agent are always there; Development and Property type wait under More filters, and only on the
+ * reports that use them. `toolbar` holds a report's own switch, on the right of the row.
+ */
 export function ReportShell({
   title,
   description,
@@ -29,6 +35,7 @@ export function ReportShell({
   filters,
   options,
   children,
+  toolbar,
   extendedFilters = false,
 }: {
   title: string;
@@ -37,6 +44,7 @@ export function ReportShell({
   filters: ReportFilters;
   options: Options;
   children: ReactNode;
+  toolbar?: ReactNode;
   extendedFilters?: boolean;
 }) {
   const query = new URLSearchParams({ from: filters.from, to: filters.to });
@@ -47,11 +55,13 @@ export function ReportShell({
   }
   if (filters.sold) query.set("sold", filters.sold);
   const withFilters = (href: string) => `${href}?${query.toString()}`;
+  const more = extendedFilters ? [filters.development, filters.propertyType].filter(Boolean) : [];
+  const filtered = Boolean(filters.agent) || more.length > 0;
 
   return (
     <PageContainer className={styles.report}>
       <PageHeader
-        title={title}
+        title="Reports"
         description={description}
         actions={
           <>
@@ -69,46 +79,37 @@ export function ReportShell({
       {/* On paper the app's top bar is gone, so the report names itself. */}
       <header className="hidden print:block">
         <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {filters.from} to {filters.to}
+        </p>
       </header>
-      <nav aria-label="Report sections" className="mt-2 print:hidden">
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 sm:flex sm:flex-wrap">
-          {tabs.map((tab) => {
-            const current = tab.href === active;
-            return (
-              <Link
-                key={tab.href}
-                href={withFilters(tab.href)}
-                aria-current={current ? "page" : undefined}
-                className={`inline-flex items-center justify-center rounded-lg px-3 py-2 text-center text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none ${
-                  current
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <div className="mt-2 print:hidden">
+        <LinkTabs
+          label="Reports"
+          tabs={tabs.map((tab) => ({
+            href: withFilters(tab.href),
+            label: tab.label,
+            active: tab.href === active,
+          }))}
+        />
+      </div>
 
       <form
         method="get"
         aria-label="Report filters"
-        className={`mt-5 grid items-end gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 print:hidden ${extendedFilters ? "xl:grid-cols-3" : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}
+        className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-border/60 bg-card p-3 sm:p-4 print:hidden"
       >
-        <Field label="Start date">
-          <DatePicker name="from" defaultValue={filters.from} className={control} />
+        <Field label="From">
+          <DatePicker name="from" defaultValue={filters.from} className={`${control} w-40`} />
         </Field>
-        <Field label="End date">
-          <DatePicker name="to" defaultValue={filters.to} className={control} />
+        <Field label="To">
+          <DatePicker name="to" defaultValue={filters.to} className={`${control} w-40`} />
         </Field>
-        <Field label="Assigned to">
+        <Field label="Agent">
           <NativeSelect
             name="agent"
             defaultValue={filters.agent ?? ""}
-            className={`${control} pr-9`}
+            className={`${control} w-48 pr-9`}
           >
             <NativeSelectOption value="">Everyone</NativeSelectOption>
             {options.agents.map((option) => (
@@ -119,50 +120,63 @@ export function ReportShell({
           </NativeSelect>
         </Field>
         {extendedFilters && (
-          <>
-            <Field label="Development">
-              <NativeSelect
-                name="development"
-                defaultValue={filters.development ?? ""}
-                className={`${control} pr-9`}
-              >
-                <NativeSelectOption value="">All developments</NativeSelectOption>
-                {options.developments.map((option) => (
-                  <NativeSelectOption key={option.id} value={option.id}>
-                    {option.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field label="Property type">
-              <NativeSelect
-                name="propertyType"
-                defaultValue={filters.propertyType ?? ""}
-                className={`${control} pr-9`}
-              >
-                <NativeSelectOption value="">All types</NativeSelectOption>
-                {options.propertyTypes.map((option) => (
-                  <NativeSelectOption key={option} value={option}>
-                    {label(option)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-          </>
+          <details className="group relative" open={more.length > 0 || undefined}>
+            <summary
+              className={buttonVariants({
+                variant: "secondary",
+                className: "h-10 cursor-pointer list-none gap-2 [&::-webkit-details-marker]:hidden",
+              })}
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              {`More filters${more.length ? ` (${more.length})` : ""}`}
+            </summary>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Field label="Development">
+                <NativeSelect
+                  name="development"
+                  defaultValue={filters.development ?? ""}
+                  className={`${control} w-48 pr-9`}
+                >
+                  <NativeSelectOption value="">All</NativeSelectOption>
+                  {options.developments.map((option) => (
+                    <NativeSelectOption key={option.id} value={option.id}>
+                      {option.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="Property type">
+                <NativeSelect
+                  name="propertyType"
+                  defaultValue={filters.propertyType ?? ""}
+                  className={`${control} w-44 pr-9`}
+                >
+                  <NativeSelectOption value="">All</NativeSelectOption>
+                  {options.propertyTypes.map((option) => (
+                    <NativeSelectOption key={option} value={option}>
+                      {label(option)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+            </div>
+          </details>
         )}
         {filters.sold && <input type="hidden" name="sold" value={filters.sold} />}
-        <div className="flex items-center gap-2 sm:justify-end">
-          <Button
-            type="submit"
-            variant="primary"
-            className="h-10 flex-1 whitespace-nowrap sm:flex-none"
-          >
-            Apply filters
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="primary" className="h-10">
+            Apply
           </Button>
-          <ButtonLink href={active} variant="secondary" className="h-10 flex-1 sm:flex-none">
-            Reset
-          </ButtonLink>
+          {filtered && (
+            <Link
+              href={`${active}?${new URLSearchParams({ from: filters.from, to: filters.to })}`}
+              className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Clear filters
+            </Link>
+          )}
         </div>
+        {toolbar && <div className="ml-auto self-center">{toolbar}</div>}
       </form>
       <div className="mt-5">{children}</div>
     </PageContainer>
@@ -171,14 +185,14 @@ export function ReportShell({
 
 function Field({ label: title, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+    <label className="grid min-w-0 gap-1 text-[12.5px] text-muted-foreground">
       <span>{title}</span>
       {children}
     </label>
   );
 }
 const control =
-  "h-10 min-w-0 rounded-md border border-border/60 bg-background px-3 text-sm text-foreground outline-none transition-all hover:border-border focus-visible:ring-2 focus-visible:ring-primary/25";
+  "h-10 min-w-0 max-w-full rounded-md border border-border/60 bg-background px-3 text-sm text-foreground outline-none transition-all hover:border-border focus-visible:ring-2 focus-visible:ring-primary/25";
 const label = (value: string) =>
   value.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
 

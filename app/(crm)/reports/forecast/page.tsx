@@ -18,8 +18,8 @@ export default async function ForecastReportPage({
   const money = currency(data.currency);
   return (
     <ReportShell
-      title="Sales forecasting"
-      description="Expected sales from open opportunities and projections based on past sales."
+      title="Forecast"
+      description="What open opportunities should bring in, and a projection from past sales."
       active="/reports/forecast"
       filters={filters}
       options={options}
@@ -36,7 +36,7 @@ export default async function ForecastReportPage({
               {money(data.summary.weighted)}
             </dd>
             <dd className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              Opportunity value × probability of closing.
+              Value × close chance.
             </dd>
           </div>
           <div className="border-r border-border p-4 sm:p-5">
@@ -44,9 +44,7 @@ export default async function ForecastReportPage({
             <dd className="mt-2 break-words text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
               {money(data.summary.gross)}
             </dd>
-            <dd className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              Full value of those open opportunities.
-            </dd>
+            <dd className="mt-1.5 text-xs leading-5 text-muted-foreground">Full value, open.</dd>
           </div>
           <div className="p-4 sm:p-5">
             <dt className="text-xs text-muted-foreground">Expected opportunities</dt>
@@ -54,7 +52,7 @@ export default async function ForecastReportPage({
               {data.summary.deals.toLocaleString()}
             </dd>
             <dd className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              Open opportunities expected to close in this period.
+              Expected to close in the period.
             </dd>
           </div>
         </dl>
@@ -135,9 +133,8 @@ export default async function ForecastReportPage({
           <div className="min-w-0 max-w-2xl">
             <h2 className="text-sm font-semibold">Historical sales projection</h2>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Based on {data.arima.observations} completed months of won sales through{" "}
-              {reportMonth(data.arima.trainedThrough)}. Agent, development and property type filters
-              apply. This six-month projection is separate from the selected pipeline period.
+              From {data.arima.observations} months of won sales through{" "}
+              {reportMonth(data.arima.trainedThrough)}. Next six months, whatever the dates.
             </p>
           </div>
           {data.arima.forecast.length > 0 && (
@@ -206,8 +203,7 @@ export default async function ForecastReportPage({
           </>
         ) : (
           <p className="px-4 py-8 text-sm leading-6 text-muted-foreground sm:px-5">
-            At least six completed months of sales history, including recorded sales, are needed to
-            fit an ARIMA forecast. Add actual close dates and amounts to won deals.
+            Needs at least six months of won sales.
           </p>
         )}
       </section>

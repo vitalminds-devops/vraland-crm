@@ -59,20 +59,14 @@ export default async function SalesReportPage({
 
   return (
     <ReportShell
-      title="Sales performance"
-      description={
-        won
-          ? "Won opportunity values by close date."
-          : "Sale values by the day the reservation was paid."
-      }
+      title="Sales"
+      description={won ? "Won sales by close date." : "Sales by the day the reservation was paid."}
       active="/reports/sales"
       filters={filters}
       options={options}
       extendedFilters
+      toolbar={<SegmentedLinks label="Count as sold" options={soldSwitch} />}
     >
-      <div className="mb-4 flex justify-end">
-        <SegmentedLinks label="Count as sold" options={soldSwitch} />
-      </div>
       <StatStrip>
         <StatCard
           label={won ? "Won opportunities" : "Sales"}
@@ -99,11 +93,6 @@ export default async function SalesReportPage({
           icon={CalendarClock}
         />
       </StatStrip>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Sales values are not payments collected. The date range applies to{" "}
-        {won ? "won sales" : "sales"}; open pipeline and upcoming closings reflect current
-        opportunities.
-      </p>
 
       <section className="mt-6 rounded-xl border border-border/50 bg-card p-5 shadow-xs dark:shadow-none">
         <h2 className="mb-5 font-semibold">Monthly {sale.toLowerCase()} sales</h2>
@@ -129,7 +118,7 @@ export default async function SalesReportPage({
                   label={`Open ${deal.title}`}
                   title={deal.title}
                   meta={[
-                    `Assigned to: ${deal.agentName}`,
+                    `Agent: ${deal.agentName}`,
                     deal.propertyTitle ?? "No property",
                     `${won ? "Closed" : "Sold"} ${closeDate(deal.actualCloseDate)}`,
                   ]}

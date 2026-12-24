@@ -31,7 +31,7 @@ export default async function CommissionReportPage({
   return (
     <ReportShell
       title="Commissions"
-      description="Each person's commission on sales won in the period, and what is released."
+      description="Each person's commission on sales won in the period."
       active="/reports/commissions"
       filters={filters}
       options={options}

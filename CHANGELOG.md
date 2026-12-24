@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reports is simpler: one header with tabs (Sales, Forecast, Leaderboard, Commissions) and one row of filters. Development and Property type sit under More filters, Clear filters resets them, and Sales' Count as sold switch sits in that row. "Assigned to" now reads Agent, on screen and in exports.
 - Dashboard is grouped into To do, Sales, and Pipeline and properties, with Sales by month at the bottom.
 
 ### Fixed

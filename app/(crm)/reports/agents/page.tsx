@@ -46,7 +46,7 @@ export default async function AgentReportPage({
   return (
     <ReportShell
       title="Leaderboard"
-      description="Compare sales results and activity in the selected period."
+      description="Who sold the most in the period."
       active="/reports/agents"
       filters={filters}
       options={options}
