@@ -129,7 +129,7 @@ export async function getDashboardData(
     /** Null without the payment figures. */
     team: team ? roleSales(team.wonRows, team.collectedRows, team.peopleRows) : null,
     /** Each person's sales and amount collected; null without the payment figures. */
-    sellers: sellers ? sellerSales(sellers.rows, sellers.names) : null,
+    sellers: sellers ? sellerSales(sellers.saleRows, sellers.collectedRows, sellers.names) : null,
     sections,
     organizationWide,
     scope: resolveDataScope(context),
