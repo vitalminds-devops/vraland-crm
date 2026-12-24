@@ -6,8 +6,7 @@ import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { NativeSelectOption } from "@/components/ui/native-select";
-import { Select } from "@/components/ui/toolbar-helpers";
+import { PersonSearchPicker } from "./person-search-picker";
 import { notify } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -339,23 +338,9 @@ export function PropertyAccessEditor({
           }
         >
           {!selectedUser ? (
-            <label className="flex flex-wrap items-center gap-3 p-4">
-              <span className="text-[13px] font-medium">Person</span>
-              <Select
-                value=""
-                onChange={(event) => selectUser(event.target.value || null)}
-                className="w-full sm:w-72"
-                aria-label="Person"
-              >
-                <NativeSelectOption value="">Choose a person</NativeSelectOption>
-                {users.map((user) => (
-                  <NativeSelectOption key={user.id} value={user.id}>
-                    {user.firstName} {user.lastName}
-                    {grantedIds.has(user.id) ? " · has access" : ""}
-                  </NativeSelectOption>
-                ))}
-              </Select>
-            </label>
+            <div className="p-4">
+              <PersonSearchPicker people={users} marked={grantedIds} onPick={selectUser} />
+            </div>
           ) : !floors.length ? (
             <p className="p-4 text-center text-[13px] text-muted-foreground">No floors yet.</p>
           ) : scope === "everything" ? (
