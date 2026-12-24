@@ -35,30 +35,6 @@ const reservedSales = ({
     .groupBy(deals.id)
     .as("reserved");
 
-/**
- * Sales counted from the paid reservation: each opportunity once, on the day its first
- * reservation payment was made, for this period, the one before and all time.
- */
-export async function reservedSalesRows(scope: DashboardScope) {
-  const { periodFrom, nextPeriodFrom, previousPeriodFrom } = scope;
-  const reserved = reservedSales(scope);
-  const between = (from: Date, to: Date) =>
-    sql`${reserved.reservedOn} >= ${manilaDate(from)} and ${reserved.reservedOn} < ${manilaDate(to)}`;
-  const thisPeriod = between(periodFrom, nextPeriodFrom);
-  const lastPeriod = between(previousPeriodFrom, periodFrom);
-  const [row] = await db
-    .select({
-      wonMonth: sql<number>`(count(*) filter (where ${thisPeriod}))::int`,
-      valueMonth: sql<string>`coalesce(sum(${reserved.amount}) filter (where ${thisPeriod}), 0)`,
-      wonLast: sql<number>`(count(*) filter (where ${lastPeriod}))::int`,
-      valueLast: sql<string>`coalesce(sum(${reserved.amount}) filter (where ${lastPeriod}), 0)`,
-      wonAll: sql<number>`count(*)::int`,
-      valueAll: sql<string>`coalesce(sum(${reserved.amount}), 0)`,
-    })
-    .from(reserved);
-  return row;
-}
-
 /** Sale value by the month its reservation was paid, for the last six months. */
 export async function reservedMonthlyRows(scope: DashboardScope) {
   const reserved = reservedSales(scope);

@@ -13,12 +13,9 @@ import type { DashboardData } from "../queries/dashboard.queries";
 export function PipelinePanel({
   data,
   currency,
-  wonLabel = "Won",
 }: {
   data: DashboardData["pipeline"];
   currency: string;
-  /** "Sold" when a paid reservation counts as the sale. */
-  wonLabel?: string;
 }) {
   const [period, setPeriod] = useState(0);
   const openTotal = data.open.reduce((sum, stage) => sum + stage.value, 0);
@@ -102,7 +99,7 @@ export function PipelinePanel({
         </div>
         <dl className="mt-4 grid grid-cols-3 divide-x divide-border/60 border-y border-border/60">
           {[
-            { label: wonLabel, value: closed.won.toLocaleString(), won: true },
+            { label: "Won", value: closed.won.toLocaleString(), won: true },
             { label: "Lost", value: closed.lost.toLocaleString() },
             { label: "Win rate", value: winRate === null ? "—" : `${Math.round(winRate)}%` },
           ].map((figure) => (
@@ -122,7 +119,7 @@ export function PipelinePanel({
           ))}
         </dl>
         <p className="mt-3 text-[13px] text-muted-foreground">
-          Value {wonLabel.toLowerCase()}{" "}
+          Value won{" "}
           <span className="font-semibold text-foreground tabular-nums">
             {formatMoneyShort(closed.value, currency) ?? "₱0"}
           </span>

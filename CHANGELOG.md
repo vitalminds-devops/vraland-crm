@@ -9,7 +9,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Dashboard Properties has a Count as sold switch: Reserved + sold (default) or Won only.
 - Dashboard Sales by role has the same switch; by default a sale is a reservation paid in the period, as on the Leaderboard.
-- Dashboard Pipeline has the same switch: by default its Closed figures show Sold, counted from the paid reservation, instead of Won.
 - Dashboard Sales by month has the same switch: by default each sale counts in the month its reservation was paid.
 
 ### Fixed

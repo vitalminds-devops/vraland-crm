@@ -57,7 +57,6 @@ export default async function DashboardPage({
     period?: string | string[];
     sold?: string | string[];
     sales?: string | string[];
-    closed?: string | string[];
     monthly?: string | string[];
   }>;
 }) {
@@ -67,13 +66,12 @@ export default async function DashboardPage({
   const period = dashboardPeriod(params.period, now);
   const sold = soldCount(params.sold);
   const sales = soldCount(params.sales);
-  const closed = soldCount(params.closed);
   const monthly = soldCount(params.monthly);
-  const data = await getDashboardData(period, sold, sales, closed, monthly);
+  const data = await getDashboardData(period, sold, sales, monthly);
   // A Count as sold switch's choices, each keeping the dashboard's other choices.
-  const soldSwitch = (name: "sold" | "sales" | "closed" | "monthly", value: string) =>
+  const soldSwitch = (name: "sold" | "sales" | "monthly", value: string) =>
     soldCounts.map((option) => ({
-      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, closed, monthly, [name]: option.id })}`,
+      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, monthly, [name]: option.id })}`,
       label: option.label,
       active: option.id === value,
     }));
@@ -182,23 +180,14 @@ export default async function DashboardPage({
       key: "pipeline",
       title: "Pipeline",
       action: (
-        <div className="flex items-center gap-3">
-          <SegmentedLinks label="Count as sold" options={soldSwitch("closed", closed)} />
-          <Link
-            href="/pipeline"
-            className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            View pipeline →
-          </Link>
-        </div>
+        <Link
+          href="/pipeline"
+          className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          View pipeline →
+        </Link>
       ),
-      body: (
-        <PipelinePanel
-          data={data.pipeline}
-          currency={data.currency}
-          wonLabel={closed === "all" ? "Sold" : "Won"}
-        />
-      ),
+      body: <PipelinePanel data={data.pipeline} currency={data.currency} />,
     },
     showInventory && {
       key: "inventory",
