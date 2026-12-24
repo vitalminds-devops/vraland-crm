@@ -58,6 +58,7 @@ export default async function DashboardPage({
     sold?: string | string[];
     sales?: string | string[];
     closed?: string | string[];
+    monthly?: string | string[];
   }>;
 }) {
   await requirePagePermission("dashboard.view");
@@ -67,11 +68,12 @@ export default async function DashboardPage({
   const sold = soldCount(params.sold);
   const sales = soldCount(params.sales);
   const closed = soldCount(params.closed);
-  const data = await getDashboardData(period, sold, sales, closed);
+  const monthly = soldCount(params.monthly);
+  const data = await getDashboardData(period, sold, sales, closed, monthly);
   // A Count as sold switch's choices, each keeping the dashboard's other choices.
-  const soldSwitch = (name: "sold" | "sales" | "closed", value: string) =>
+  const soldSwitch = (name: "sold" | "sales" | "closed" | "monthly", value: string) =>
     soldCounts.map((option) => ({
-      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, closed, [name]: option.id })}`,
+      href: `/dashboard?${new URLSearchParams({ period: String(period), sold, sales, closed, monthly, [name]: option.id })}`,
       label: option.label,
       active: option.id === value,
     }));
@@ -313,9 +315,12 @@ export default async function DashboardPage({
             <Section
               title="Sales by month"
               action={
-                <span className="text-[12.5px] text-muted-foreground">
-                  Sale value, not payments
-                </span>
+                <div className="flex items-center gap-3">
+                  <SegmentedLinks label="Count as sold" options={soldSwitch("monthly", monthly)} />
+                  <span className="text-[12.5px] text-muted-foreground">
+                    Sale value, not payments
+                  </span>
+                </div>
               }
             >
               <SalesByMonth data={data.revenueSeries} currency={data.currency} />

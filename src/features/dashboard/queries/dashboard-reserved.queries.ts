@@ -1,26 +1,20 @@
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bills, deals, payments } from "@/db/schema";
-import { manilaDate } from "@/lib/utils/manila-time";
+import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
 
-/**
- * Sales counted from the paid reservation: each opportunity once, on the day its first
- * reservation payment was made, for this period, the one before and all time.
- */
-export async function reservedSalesRows({
+/** Each opportunity with a paid reservation: its value and the day its first one was paid. */
+const reservedSales = ({
   context,
-  periodFrom,
-  nextPeriodFrom,
-  previousPeriodFrom,
   dealAccess,
   inOrganizationCurrency,
-}: DashboardScope) {
-  const reserved = db
+}: Pick<DashboardScope, "context" | "dealAccess" | "inOrganizationCurrency">) =>
+  db
     .select({
       amount: deals.amount,
       reservedOn: sql<string>`min(${payments.paidOn})`.as("reserved_on"),
@@ -40,6 +34,14 @@ export async function reservedSalesRows({
     )
     .groupBy(deals.id)
     .as("reserved");
+
+/**
+ * Sales counted from the paid reservation: each opportunity once, on the day its first
+ * reservation payment was made, for this period, the one before and all time.
+ */
+export async function reservedSalesRows(scope: DashboardScope) {
+  const { periodFrom, nextPeriodFrom, previousPeriodFrom } = scope;
+  const reserved = reservedSales(scope);
   const between = (from: Date, to: Date) =>
     sql`${reserved.reservedOn} >= ${manilaDate(from)} and ${reserved.reservedOn} < ${manilaDate(to)}`;
   const thisPeriod = between(periodFrom, nextPeriodFrom);
@@ -55,4 +57,16 @@ export async function reservedSalesRows({
     })
     .from(reserved);
   return row;
+}
+
+/** Sale value by the month its reservation was paid, for the last six months. */
+export async function reservedMonthlyRows(scope: DashboardScope) {
+  const reserved = reservedSales(scope);
+  const month = sql<string>`date_trunc('month', ${reserved.reservedOn}::timestamp)::date`;
+  return db
+    .select({ month, value: sql<string>`coalesce(sum(${reserved.amount}), 0)` })
+    .from(reserved)
+    .where(gte(reserved.reservedOn, manilaDate(startOfManilaMonth(scope.now, -5))))
+    .groupBy(month)
+    .orderBy(asc(month));
 }
