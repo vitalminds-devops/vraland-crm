@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Reports → Forecast has the Count as sold switch: by default its six-month projection learns from sales counted from the paid reservation, not Won only.
 - Search boxes on archived developments, archived documents, archived users, pending approvals and the Recalculate sales list (by code, title or person).
 - Reports opens on a new Charts tab with every report chart in one place: sales by month, the leaderboard, commissions, units and parking sold per person, monthly payments collected per person (with View billing), and the six-month projection. Each chart has its own form: sales by month as columns with a line for the number of sales, the leaderboard as bars, commissions as a donut of each person's share, units and parking as paired columns, and monthly payments as coloured columns. Each person keeps their colour on every chart.
 - Dashboard has one Count as sold switch beside the period: Reserved + sold (default) or Won only. It sets Properties, Sales by role and Sales by month; by default a sale counts when its reservation is paid.

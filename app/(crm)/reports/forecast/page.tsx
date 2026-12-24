@@ -3,6 +3,8 @@ import { ChartNoAxesCombined, ChevronDown } from "lucide-react";
 import { ArimaForecastChart, ForecastChart } from "@/features/reports/components/report-charts";
 import { ListRow, RowList } from "@/components/common/list-row";
 import { ReportShell } from "@/features/reports/components/report-shell";
+import { SegmentedLinks } from "@/components/common/segmented-links";
+import { soldCounts } from "@/features/dashboard/lib/sold-count";
 import { getForecastReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
 import { requirePagePermission } from "@/lib/permissions/authorization";
@@ -24,6 +26,25 @@ export default async function ForecastReportPage({
       filters={filters}
       options={options}
       extendedFilters
+      toolbar={
+        <SegmentedLinks
+          label="Count as sold"
+          options={soldCounts.map((option) => {
+            const query = new URLSearchParams(
+              Object.entries(filters).filter((entry): entry is [string, string] =>
+                Boolean(entry[1]),
+              ),
+            );
+            if (option.id === "won") query.set("sold", "won");
+            else query.delete("sold");
+            return {
+              href: `/reports/forecast?${query}`,
+              label: option.label,
+              active: option.id === (filters.sold ?? "all"),
+            };
+          })}
+        />
+      }
     >
       <section
         aria-label="Pipeline forecast summary"
@@ -133,8 +154,8 @@ export default async function ForecastReportPage({
           <div className="min-w-0 max-w-2xl">
             <h2 className="text-sm font-semibold">Historical sales projection</h2>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              From {data.arima.observations} months of won sales through{" "}
-              {reportMonth(data.arima.trainedThrough)}. Next six months, whatever the dates.
+              From {data.arima.observations} months of {filters.sold ? "won sales" : "sales"}{" "}
+              through {reportMonth(data.arima.trainedThrough)}. Next six months, whatever the dates.
             </p>
           </div>
           {data.arima.forecast.length > 0 && (
@@ -203,7 +224,7 @@ export default async function ForecastReportPage({
           </>
         ) : (
           <p className="px-4 py-8 text-sm leading-6 text-muted-foreground sm:px-5">
-            Needs at least six months of won sales.
+            Needs at least six months of sales.
           </p>
         )}
       </section>

@@ -152,6 +152,19 @@ const dealInDevelopment = (developmentId: string) =>
 
 const dealScopeFor = (context: AuthorizationContext) => dealScopeCondition(context);
 
+/**
+ * A sale's date: the day its first reservation was paid (else its win), or with Won only its win
+ * alone. Written with table names: drizzle leaves them out of single-table selects.
+ */
+const saleDateFor = (filters: Pick<ReportFilters, "sold">) =>
+  filters.sold
+    ? sql<string | null>`${deals.actualCloseDate}`
+    : sql<string | null>`coalesce((select min(p."paid_on") from "payments" p
+        inner join "bills" b on b."id" = p."bill_id"
+        where b."deal_id" = "deals"."id" and p."deleted_at" is null
+          and p."classification" = 'reservation'),
+        case when "deals"."status" = 'won' then "deals"."actual_close_date" end)`;
+
 /** `closedLimit` caps the closed-deal list: the page shows the latest 25, an export takes them all. */
 export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
   const { context, currency, organizationWide } = await reportContext();
@@ -174,15 +187,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
   // Same rule as the dashboard: an archived client takes its open opportunities out of the
   // counts, but a sale stays a sale whatever became of the contact.
   const base = and(scoped, leadNotArchived);
-  // The sale's date: the day its first reservation was paid (else its win), or its win alone.
-  // Written with table names: drizzle leaves them out of single-table selects.
-  const saleDate = filters.sold
-    ? sql<string | null>`${deals.actualCloseDate}`
-    : sql<string | null>`coalesce((select min(p."paid_on") from "payments" p
-        inner join "bills" b on b."id" = p."bill_id"
-        where b."deal_id" = "deals"."id" and p."deleted_at" is null
-          and p."classification" = 'reservation'),
-        case when "deals"."status" = 'won' then "deals"."actual_close_date" end)`;
+  const saleDate = saleDateFor(filters);
   const closed = and(
     scoped,
     filters.sold ? eq(deals.status, "won") : undefined,
@@ -290,7 +295,9 @@ export async function getForecastReport(filters: ReportFilters) {
     lt(deals.expectedCloseDate, endExclusive(filters.to)),
   );
   const month = sql<string>`to_char(${deals.expectedCloseDate}, 'YYYY-MM')`;
-  const salesMonth = sql<string>`to_char(${deals.actualCloseDate}, 'YYYY-MM')`;
+  // Past sales by the same rule as the Sales report, so the projection counts reservations too.
+  const saleDate = saleDateFor(filters);
+  const salesMonth = sql<string>`to_char(${saleDate}, 'YYYY-MM')`;
   const weighted = sql<string>`coalesce(sum(coalesce(${deals.amount}, 0) * (${deals.probability} / 100.0)), 0)`;
   const [summaryRows, monthRows, stageRows, historyRows] = await Promise.all([
     db
@@ -321,9 +328,9 @@ export async function getForecastReport(filters: ReportFilters) {
       .where(
         and(
           common,
-          eq(deals.status, "won"),
-          gte(deals.actualCloseDate, format(addMonths(cutoff, -36), "yyyy-MM-dd")),
-          lt(deals.actualCloseDate, cutoffDate),
+          filters.sold ? eq(deals.status, "won") : undefined,
+          gte(saleDate, format(addMonths(cutoff, -36), "yyyy-MM-dd")),
+          lt(saleDate, cutoffDate),
         ),
       )
       .groupBy(salesMonth)

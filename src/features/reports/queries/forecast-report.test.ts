@@ -64,6 +64,7 @@ it("keeps training organization-, owner-, currency- and filter-scoped and exclud
     to: "2026-11-09",
     development: "development-1",
     propertyType: "condominium",
+    sold: "won",
   });
   const query = new PgDialect().sqlToQuery(fixture.conditions.at(-1) as SQL);
   expect(query.params).toEqual(
@@ -78,6 +79,13 @@ it("keeps training organization-, owner-, currency- and filter-scoped and exclud
     ]),
   );
   expect(query.sql).toContain('"deals"."actual_close_date" <');
+});
+
+it("learns from sales counted from the paid reservation by default", async () => {
+  await getForecastReport({ from: "2026-01-01", to: "2026-11-09" });
+  const query = new PgDialect().sqlToQuery(fixture.conditions.at(-1) as SQL);
+  expect(query.sql).toContain(`p."classification" = 'reservation'`);
+  expect(query.params).not.toContain("won");
 });
 
 it("returns a usable empty state instead of invented projections when history is insufficient", async () => {
