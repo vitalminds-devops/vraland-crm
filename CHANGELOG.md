@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Dashboard is grouped into To do, Sales, and Pipeline and properties, with the sales chart leading Sales.
+- Dashboard is grouped into To do, Sales, and Pipeline and properties, with Sales by month at the bottom.
 
 ### Fixed
 

@@ -31,6 +31,8 @@ const GROUPS = [
   { key: "work", label: "To do" },
   { key: "sales", label: "Sales" },
   { key: "pipeline", label: "Pipeline and properties" },
+  // The sales chart closes the page, under its own title.
+  { key: "trend", label: "" },
 ] as const;
 
 /** A panel, built as data so its group and its place in the row can decide its span. */
@@ -163,7 +165,7 @@ export default async function DashboardPage({
   const listCandidates: (ListPanel | false)[] = [
     sections.revenue && {
       key: "revenue",
-      group: "sales",
+      group: "trend",
       wide: true,
       title: "Sales by month",
       action: <Note>Sale value, not payments</Note>,
@@ -276,10 +278,12 @@ export default async function DashboardPage({
             if (!panels.length) return null;
             const halves = panels.filter((panel) => !panel.wide);
             return (
-              <section key={group.key} aria-label={group.label} className="space-y-3">
-                <h2 className="text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">
-                  {group.label}
-                </h2>
+              <section key={group.key} aria-label={group.label || undefined} className="space-y-3">
+                {group.label && (
+                  <h2 className="text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">
+                    {group.label}
+                  </h2>
+                )}
                 <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
                   {panels.map((panel) => (
                     <Section
