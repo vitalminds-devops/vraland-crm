@@ -231,3 +231,58 @@ function ChartEmpty() {
     </div>
   );
 }
+
+/** The top ten people by one amount as a bar chart, largest at the top; nobody with nothing. */
+export function PeopleChart({
+  rows,
+  currency,
+  label,
+}: {
+  rows: readonly { id: string; name: string; value: number }[];
+  currency: string;
+  /** What the bars are, for the tooltip and screen readers: "Sales value". */
+  label: string;
+}) {
+  const data = rows
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 10);
+  if (!data.length) return <ChartEmpty />;
+  return (
+    <div style={{ height: 48 + data.length * 34 }} role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
+          <CartesianGrid horizontal={false} stroke="var(--border)" />
+          <XAxis
+            type="number"
+            tickFormatter={(value) => formatMoneyShort(Number(value), currency) ?? ""}
+            tickLine={false}
+            axisLine={false}
+            tick={axisTick}
+          />
+          <YAxis
+            type="category"
+            dataKey="name"
+            tickLine={false}
+            axisLine={false}
+            width={110}
+            tick={axisTick}
+          />
+          <Tooltip
+            formatter={(value) => formatAmount(Number(value), currency) ?? ""}
+            contentStyle={tooltipStyle}
+            cursor={{ fill: "var(--muted)" }}
+          />
+          <Bar
+            dataKey="value"
+            name={label}
+            fill="var(--primary)"
+            radius={[0, 4, 4, 0]}
+            barSize={18}
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

@@ -2,13 +2,11 @@ import type { ReactNode } from "react";
 
 import {
   ArimaForecastChart,
-  ForecastChart,
+  PeopleChart,
   SalesTrendChart,
 } from "@/features/reports/components/report-charts";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { fillTrend } from "@/features/reports/lib/report-metrics";
-import { RankBars } from "@/features/reports/components/rank-bars";
-import { formatMoneyShort } from "@/lib/utils/money";
 import {
   getAgentReport,
   getForecastReport,
@@ -39,7 +37,6 @@ export default async function ChartsReportPage({
     getAgentReport(filters),
     getReportOptions(),
   ]);
-  const money = (value: number) => formatMoneyShort(value, sales.currency) ?? "";
   const query = new URLSearchParams(
     Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
@@ -47,7 +44,7 @@ export default async function ChartsReportPage({
   return (
     <ReportShell
       title="Charts"
-      description="Sales, leaderboard, commissions and forecast at a glance."
+      description="Sales, leaderboard, commissions and forecast as charts."
       active="/reports/charts"
       filters={filters}
       options={options}
@@ -66,31 +63,32 @@ export default async function ChartsReportPage({
           />
         </ChartPanel>
         <ChartPanel title="Leaderboard · sales value" href={`/reports/agents?${query}`}>
-          <RankBars
+          <PeopleChart
             rows={people.agents.map((agent) => ({
               id: agent.id,
               name: agent.name,
               value: agent.salesValue,
             }))}
-            format={money}
-            empty="No sales in this period."
+            currency={sales.currency}
+            label="Sales value"
           />
         </ChartPanel>
         <ChartPanel title="Commissions" href={`/reports/commissions?${query}`}>
-          <RankBars
+          <PeopleChart
             rows={people.agents.map((agent) => ({
               id: agent.id,
               name: agent.name,
               value: agent.commission,
             }))}
-            format={money}
-            empty="No commissions in this period."
+            currency={sales.currency}
+            label="Commission"
           />
         </ChartPanel>
-        <ChartPanel title="Pipeline by expected close month" href="/reports/forecast">
-          <ForecastChart data={forecast.monthly} currency={forecast.currency} />
-        </ChartPanel>
-        <ChartPanel title="Projection · next six months" href="/reports/forecast">
+        <ChartPanel
+          title="Projection · next six months"
+          href="/reports/forecast"
+          className="xl:col-span-2"
+        >
           {forecast.arima.forecast.length ? (
             <ArimaForecastChart
               history={forecast.arima.history}
