@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- An AR prints on one legal (8.5 × 13 in) sheet with narrower margins, so the signatures no longer spill onto a second page.
 - Searches find a person by full name, either way round ("Juan Cruz" or "Cruz Juan"): contacts, billing, payments, receipts and the audit log.
 - The pipeline list and the CTS list can be searched by the contact's name.
 - Search boxes on billing, payments, documents, properties, the pipeline list and the archives apply once you stop typing, without pressing Enter.

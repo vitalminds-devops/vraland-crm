@@ -12,8 +12,14 @@ const FRAME_ID = "cts-preview";
  * Print styles inside the frame: pages edge to edge at the Word file's own page size (its margins
  * are the pages' padding), with the grey backdrop and shadows dropped.
  */
-const printCss = (width: string, height: string) => `
-  body { margin: 0; }
+const printCss = (width: string, height: string, compact: boolean) => `
+  body { margin: 0; }${
+    compact
+      ? `
+  /* An AR prints on one legal (long) sheet: the page that size, with narrower margins. */
+  .docx-wrapper > section.docx { width: ${width} !important; min-height: ${height} !important; padding: 0.45in 0.6in !important; }`
+      : ""
+  }
   /* Word underlines straight through a comma's tail; the browser broke the line around it. */
   section.docx * { text-decoration-skip-ink: none; }
   /* A paragraph's own size is the browser's 16px, not its text's: as each line's minimum it made
@@ -31,14 +37,14 @@ const printCss = (width: string, height: string) => `
  * The browser sets text a little wider than Word, so a full page can run a few lines over and
  * print onto an extra sheet. Shrink just those pages' text until each fits, keeping line width.
  */
-function fitPages(doc: Document) {
+function fitPages(doc: Document, smallest = 85) {
   for (const page of doc.querySelectorAll<HTMLElement>("section.docx")) {
     const body = page.querySelector<HTMLElement>(":scope > article");
     if (!body) continue;
     const style = getComputedStyle(page);
     const height = parseFloat(style.minHeight);
     const width = page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    for (let scale = 99; page.offsetHeight > height + 0.5 && scale >= 85; scale--) {
+    for (let scale = 99; page.offsetHeight > height + 0.5 && scale >= smallest; scale--) {
       body.style.zoom = String(scale / 100);
       body.style.width = `${(width * 100) / scale}px`;
     }
@@ -127,10 +133,14 @@ export function CtsPreview({ src, kind = "cts" }: { src: string; kind?: keyof ty
           sheet.textContent = ownLevelFormats(sheet.textContent ?? "");
         const page = doc.querySelector<HTMLElement>("section.docx");
         const style = doc.createElement("style");
-        style.textContent = printCss(page?.style.width || "8.5in", page?.style.minHeight || "11in");
+        // An AR fits one legal sheet (8.5 × 13 in, the long bond paper), shrinking its text if need be.
+        const compact = kind === "ar";
+        style.textContent = compact
+          ? printCss("8.5in", "13in", true)
+          : printCss(page?.style.width || "8.5in", page?.style.minHeight || "11in", false);
         doc.head.append(style);
         // After the styles, which change line heights: fit what they leave too long.
-        fitPages(doc);
+        fitPages(doc, compact ? 70 : 85);
         // Shrink the pages to fit a phone; printing resets it.
         const fit = Math.min(1, frame.clientWidth / ((page?.offsetWidth ?? 816) + 32));
         doc.documentElement.style.zoom = String(fit);
@@ -143,7 +153,7 @@ export function CtsPreview({ src, kind = "cts" }: { src: string; kind?: keyof ty
     return () => {
       live = false;
     };
-  }, [src]);
+  }, [src, kind]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/40">
