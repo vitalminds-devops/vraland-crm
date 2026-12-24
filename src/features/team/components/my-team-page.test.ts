@@ -5,6 +5,7 @@ import MyTeamPage from "../../../../app/(crm)/my-team/page";
 vi.mock("@/lib/permissions/authorization", () => ({ getAuthorizationContext: async () => ({}) }));
 vi.mock("@/lib/permissions/policy", () => ({ canViewTeam: () => true }));
 vi.mock("@/components/common/page-header", () => ({ PageHeader: () => null }));
+vi.mock("@/components/common/list-toolbar", () => ({ ListToolbar: () => null }));
 vi.mock("@/features/team/queries/team.queries", () => ({
   listMyTeam: async () => [
     {
@@ -37,7 +38,7 @@ vi.mock("@/features/team/queries/team.queries", () => ({
 }));
 
 it("shows each team member as a card with their role, contact details and work", async () => {
-  const html = renderToStaticMarkup(await MyTeamPage());
+  const html = renderToStaticMarkup(await MyTeamPage({ searchParams: Promise.resolve({}) }));
   expect(html).not.toContain("<table");
   expect(html).toContain("2 people");
   expect(html).toContain("Ana Cruz");

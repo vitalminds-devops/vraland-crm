@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Search boxes on My team (name, email, phone or role), a user's documents and Notifications.
+
 ### Changed
 
 - Export bills shows Per bill and Per item side by side, and its Export button stays in view while scrolling.

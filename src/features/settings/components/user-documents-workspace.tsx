@@ -3,6 +3,7 @@
 import { Download, Eye, FileText, Plus, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
+import { ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import {
@@ -199,10 +200,16 @@ export function UserDocumentsWorkspace({
       </Button>
     );
   const today = manilaToday();
-  const certificates = documents.filter(
+  const [query, setQuery] = useState("");
+  // Search the file names; both lists follow it.
+  const term = query.trim().toLowerCase();
+  const matching = term
+    ? documents.filter((document) => document.name.toLowerCase().includes(term))
+    : documents;
+  const certificates = matching.filter(
     (document) => document.documentType === "accreditation_certificate",
   );
-  const otherDocuments = documents.filter(
+  const otherDocuments = matching.filter(
     (document) => document.documentType !== "accreditation_certificate",
   );
 
@@ -283,6 +290,14 @@ export function UserDocumentsWorkspace({
 
   return (
     <div className="grid gap-5">
+      {documents.length > 5 && (
+        <ToolbarSearch
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Search documents"
+          aria-label="Search documents"
+        />
+      )}
       <Section
         title="Certificates"
         description="Accreditation certificates and validity dates."

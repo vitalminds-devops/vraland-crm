@@ -4,6 +4,7 @@ import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard, StatStrip } from "@/components/common/stat-card";
 import { ListCard } from "@/components/common/list-card";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { DotBadge, type DotBadgeTone } from "@/components/ui/dot-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { manilaDateTime } from "@/lib/utils/manila-time";
@@ -21,7 +22,11 @@ const statusTone: Record<string, DotBadgeTone> = {
 };
 
 /** A Broker's own team: everyone who reports to them. */
-export default async function MyTeamPage() {
+export default async function MyTeamPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string }>;
+}) {
   const context = await getAuthorizationContext();
   if (!context) redirect("/login");
   if (!canViewTeam(context)) redirect("/forbidden");
@@ -29,6 +34,18 @@ export default async function MyTeamPage() {
   const active = team.filter((member) => member.status === "active").length;
   const leads = team.reduce((sum, member) => sum + member.leads, 0);
   const open = team.reduce((sum, member) => sum + member.openOpportunities, 0);
+  // A team is a few dozen people at most, so the search filters the loaded list by name, email,
+  // phone or role. shortcut: in memory; move it into listMyTeam if teams grow into the hundreds.
+  const search = (await searchParams).search?.trim() ?? "";
+  const term = search.toLowerCase();
+  const shown = term
+    ? team.filter((member) =>
+        [member.firstName, member.lastName, member.email, member.phone, member.roleNames]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      )
+    : team;
 
   return (
     <PageContainer>
@@ -63,11 +80,18 @@ export default async function MyTeamPage() {
 
       {team.length ? (
         <div className="mt-6 flex flex-col gap-3">
+          <ListToolbar
+            search={{ value: search, label: "Search my team", placeholder: "Search my team" }}
+          />
           <p className="px-1 text-[12.5px] text-muted-foreground tabular-nums">
-            {team.length} {team.length === 1 ? "person" : "people"}
+            {term ? `${shown.length} of ${team.length}` : team.length}{" "}
+            {team.length === 1 ? "person" : "people"}
           </p>
+          {term && !shown.length && (
+            <p className="py-6 text-center text-[13px] text-muted-foreground">No one matches.</p>
+          )}
           <ul className="space-y-3">
-            {team.map((member) => (
+            {shown.map((member) => (
               <ListCard
                 key={member.id}
                 leading={
