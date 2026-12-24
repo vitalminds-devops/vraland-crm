@@ -3,6 +3,7 @@
 import { formatAmount, formatMoneyShort } from "@/lib/utils/money";
 import {
   Bar,
+  Cell,
   Area,
   ComposedChart,
   BarChart,
@@ -238,7 +239,8 @@ export function PeopleChart({
   currency,
   label,
 }: {
-  rows: readonly { id: string; name: string; value: number }[];
+  /** `color` keeps a person's colour the same on every chart. */
+  rows: readonly { id: string; name: string; value: number; color: string }[];
   currency: string;
   /** What the bars are, for the tooltip and screen readers: "Sales value". */
   label: string;
@@ -276,11 +278,14 @@ export function PeopleChart({
           <Bar
             dataKey="value"
             name={label}
-            fill="var(--primary)"
             radius={[0, 4, 4, 0]}
             barSize={18}
             isAnimationActive={false}
-          />
+          >
+            {data.map((row) => (
+              <Cell key={row.id} fill={row.color} />
+            ))}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

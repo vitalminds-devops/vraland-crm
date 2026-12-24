@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Reports opens on a new Charts tab with every report chart in one place: sales by month, the leaderboard, commissions and the six-month projection.
+- Reports opens on a new Charts tab with every report chart in one place: sales by month, the leaderboard, commissions and the six-month projection. Each person has their own colour, the same on both people charts.
 - Dashboard has one Count as sold switch beside the period: Reserved + sold (default) or Won only. It sets Properties, Sales by role and Sales by month; by default a sale counts when its reservation is paid.
 - Dashboard Sales by month shows a Paid bar beside each month's sales: what those buyers have paid so far.
 - Reports → Sales has the Reserved + sold | Won only switch; by default a sale counts on the day its reservation was paid. The export follows it.

@@ -64,10 +64,11 @@ export default async function ChartsReportPage({
         </ChartPanel>
         <ChartPanel title="Leaderboard · sales value" href={`/reports/agents?${query}`}>
           <PeopleChart
-            rows={people.agents.map((agent) => ({
+            rows={people.agents.map((agent, index) => ({
               id: agent.id,
               name: agent.name,
               value: agent.salesValue,
+              color: colorOf(index),
             }))}
             currency={sales.currency}
             label="Sales value"
@@ -75,10 +76,11 @@ export default async function ChartsReportPage({
         </ChartPanel>
         <ChartPanel title="Commissions" href={`/reports/commissions?${query}`}>
           <PeopleChart
-            rows={people.agents.map((agent) => ({
+            rows={people.agents.map((agent, index) => ({
               id: agent.id,
               name: agent.name,
               value: agent.commission,
+              color: colorOf(index),
             }))}
             currency={sales.currency}
             label="Commission"
@@ -105,6 +107,9 @@ export default async function ChartsReportPage({
     </ReportShell>
   );
 }
+
+/** Each person's colour, by their place in the list, so they match on both charts. */
+const colorOf = (index: number) => `var(--chart-${(index % 8) + 1})`;
 
 function ChartPanel({
   title,
