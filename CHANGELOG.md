@@ -5,9 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Fixed
-
-- A sale's value is now its bill total (unit price less the reservation discount, plus VAT and fees), the same amount Expected uses, else the opportunity's Value when it has no bill: dashboard Sales by month, Reports Sales, Forecast, the Leaderboard and Charts. Sold and Expected now differ only by bills with no reservation paid yet.
+## [0.77.0] - 2026-12-24
 
 ### Added
 
@@ -16,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - Export bills shows Per bill and Per item side by side, and its Export button stays in view while scrolling.
+
+### Fixed
+
+- A sale's value is now its bill total (unit price less the reservation discount, plus VAT and fees), the same amount Expected uses, else the opportunity's Value when it has no bill: dashboard Sales by month, Reports Sales, Forecast, the Leaderboard and Charts. Sold and Expected now differ only by bills with no reservation paid yet.
 
 ## [0.76.3] - 2026-12-24
 
