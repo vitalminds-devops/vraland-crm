@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils/cn";
 import { formatMoneyShort } from "@/lib/utils/money";
 import { chartTop } from "../lib/dashboard-shaping";
 
-/** The series' month this is, from revenueSeries: 5 before, then this one, then 5 after. */
-const CURRENT = 5;
+/** revenueSeries ends with this month and the 5 after it. */
+const AHEAD = 5;
 
 /**
  * Won sale value for the months behind, and the probability-weighted forecast for the months
@@ -13,15 +13,21 @@ export function SalesByMonth({
   data,
   currency,
   saleLabel = "Won",
+  totals,
 }: {
   data: { month: string; closedSales: number; paid: number; forecast: number }[];
   currency: string;
   /** "Sold" when the sale counts from the paid reservation. */
   saleLabel?: string;
+  /** All-time sold and paid; the chart itself may draw fewer months. */
+  totals?: { sold: number; paid: number };
 }) {
   const money = (value: number) => formatMoneyShort(value, currency) ?? "";
-  const won = data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.closedSales, 0);
-  const paid = data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.paid, 0);
+  const CURRENT = data.length - AHEAD - 1;
+  const won =
+    totals?.sold ?? data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.closedSales, 0);
+  const paid =
+    totals?.paid ?? data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.paid, 0);
   const ahead = data.slice(CURRENT).reduce((sum, point) => sum + point.forecast, 0);
   const top = chartTop(
     Math.max(
@@ -39,7 +45,7 @@ export function SalesByMonth({
     <div className="space-y-5">
       <dl className="flex flex-wrap gap-x-12 gap-y-3">
         <div>
-          <dt className="text-[12.5px] text-muted-foreground">{saleLabel} · last 6 months</dt>
+          <dt className="text-[12.5px] text-muted-foreground">{saleLabel} · all time</dt>
           <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
             {money(won)}
           </dd>

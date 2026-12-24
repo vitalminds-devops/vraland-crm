@@ -19,7 +19,7 @@ it("totals won behind and forecast ahead, and marks this month", () => {
     }),
   );
   const text = html.replace(/<[^>]+>/g, " ");
-  expect(text).toContain("Won · last 6 months");
+  expect(text).toContain("Won · all time");
   expect(text).toContain("₱100.1M");
   expect(text).toContain("₱2M");
   expect(html).toContain('aria-label="Nov 26: won ₱100.1M"');

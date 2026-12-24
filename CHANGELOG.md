@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Dashboard Sales by month shows every month since the first sale, not only the last six (the chart draws up to two years; the totals count every month), with the forecast for the next six after it.
+
 ## [0.76.2] - 2026-12-24
 
 ### Fixed

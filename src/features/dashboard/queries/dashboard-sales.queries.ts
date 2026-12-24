@@ -77,7 +77,6 @@ export async function salesRows({
         and(
           eq(deals.organizationId, context.organizationId),
           eq(deals.status, "won"),
-          gte(deals.actualCloseDate, manilaDate(startOfManilaMonth(now, -5))),
           isNull(deals.deletedAt),
           // A sale stays a sale when its contact is archived later, as in the Pipeline panel.
           dealAccess,

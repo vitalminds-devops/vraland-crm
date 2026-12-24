@@ -185,6 +185,7 @@ export default async function DashboardPage({
       body: (
         <SalesByMonth
           data={data.revenueSeries}
+          totals={data.revenueTotals}
           currency={data.currency}
           saleLabel={monthly === "all" ? "Sold" : "Won"}
         />

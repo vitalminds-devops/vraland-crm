@@ -3,6 +3,17 @@ import { format, parseISO } from "date-fns";
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 import { periodName, type DashboardPeriod } from "./period";
 
+/** The most months Sales by month draws before this one. */
+const MAX_MONTHS_BACK = 23;
+
+/** Sold and paid over every month, for the totals above the chart however far back it draws. */
+export function revenueTotals(closed: readonly { value: unknown; paid?: unknown }[]) {
+  return {
+    sold: closed.reduce((sum, row) => sum + Number(row.value ?? 0), 0),
+    paid: closed.reduce((sum, row) => sum + Number(row.paid ?? 0), 0),
+  };
+}
+
 /** The most tasks and viewings This week lists. */
 export const AGENDA_LIMIT = 8;
 
@@ -22,7 +33,10 @@ export function rankPriorities<T extends { dueAt: Date | null; priority: string 
     .slice(0, limit);
 }
 
-/** Closed sales and forecast for the 5 months before this one, this month and the 5 after. */
+/**
+ * Closed sales and forecast month by month: from the first month with a sale (at least the 5
+ * months before this one, at most 23), through this month, to the 5 after.
+ */
 export function revenueSeries(
   closed: { month: string; value: unknown; paid?: unknown }[],
   forecast: { month: string; value: unknown }[],
@@ -33,8 +47,17 @@ export function revenueSeries(
   const closedByMonth = byMonth(closed);
   const forecastByMonth = byMonth(forecast);
   const paidByMonth = byMonth(closed.map((row) => ({ month: row.month, value: row.paid })));
-  return Array.from({ length: 11 }, (_, index) => {
-    const key = manilaDate(startOfManilaMonth(now, index - 5)).slice(0, 7);
+  const thisMonth = manilaDate(startOfManilaMonth(now, 0)).slice(0, 7);
+  const first = [...closedByMonth.keys()].filter((key) => key <= thisMonth).sort()[0];
+  // Months back to the first sale: whole years and months between the two keys.
+  const back = first
+    ? (Number(thisMonth.slice(0, 4)) - Number(first.slice(0, 4))) * 12 +
+      (Number(thisMonth.slice(5)) - Number(first.slice(5)))
+    : 0;
+  // Bars stay readable: at most two years back; the all-time totals still count every month.
+  const before = Math.min(MAX_MONTHS_BACK, Math.max(5, back));
+  return Array.from({ length: before + 6 }, (_, index) => {
+    const key = manilaDate(startOfManilaMonth(now, index - before)).slice(0, 7);
     return {
       month: format(parseISO(`${key}-01`), "MMM yy"),
       closedSales: closedByMonth.get(key) ?? 0,

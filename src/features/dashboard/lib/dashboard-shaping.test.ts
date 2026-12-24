@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { chartTop, rankPriorities, revenueSeries } from "./dashboard-shaping";
+import { chartTop, rankPriorities, revenueSeries, revenueTotals } from "./dashboard-shaping";
 
 const now = new Date("2026-11-10T04:00:00Z");
 const at = (iso: string | null) => (iso ? new Date(iso) : null);
@@ -59,4 +59,16 @@ it("rounds the money axis up to a tidy top", () => {
   expect(chartTop(4_200_000)).toBe(5_000_000);
   expect(chartTop(3_000_000)).toBe(3_000_000);
   expect(chartTop(0)).toBe(1);
+});
+
+it("reaches back to the first sale, at most two years, and keeps five months ahead", () => {
+  const series = revenueSeries([{ month: "2024-01-01", value: "100" }], [], now);
+  // 23 months before this one, this month, then 5 ahead.
+  expect(series).toHaveLength(29);
+  expect(series.at(-6)?.month).toBe("Nov 26");
+  const totals = revenueTotals([
+    { value: "100", paid: "10" },
+    { value: "50", paid: null },
+  ]);
+  expect(totals).toEqual({ sold: 150, paid: 10 });
 });

@@ -7,6 +7,7 @@ import {
   pipelineSummary,
   rankPriorities,
   revenueSeries,
+  revenueTotals,
 } from "../lib/dashboard-shaping";
 import { leadDaysLeft, leadExpiresOn } from "@/features/deals/lib/lead-expiry";
 import { dashboardSections } from "@/lib/permissions/view-access";
@@ -107,6 +108,7 @@ export async function getDashboardData(
         : 0,
     },
     revenueSeries: revenueSeries(reservedMonthly ?? closedSalesRows, forecastRows, now),
+    revenueTotals: revenueTotals(reservedMonthly ?? closedSalesRows),
     pipeline: pipelineSummary(stageRows, closedRows[0], now, period),
     priorities,
     /** More tasks and viewings are due than the agenda shows. */
