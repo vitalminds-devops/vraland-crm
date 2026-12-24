@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { dealContactMatches } from "@/lib/utils/name-search";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -266,6 +267,7 @@ export async function listDeals(input: {
           ilike(deals.title, `%${input.search}%`),
           ilike(deals.dealCode, `%${input.search}%`),
           ilike(developments.name, `%${input.search}%`),
+          dealContactMatches(`%${input.search}%`),
         )
       : undefined,
     scope(context),

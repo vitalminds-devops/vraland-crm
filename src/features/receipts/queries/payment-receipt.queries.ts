@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { dealContactMatches } from "@/lib/utils/name-search";
 
 import { db } from "@/db";
 import {
@@ -353,7 +354,7 @@ export async function listPaymentReceipts(input: {
               and dc.contact_id = ${input.contactId})`
           : undefined,
         term
-          ? sql`(${buyer} ilike ${`%${term}%`} or ${billItems.unitLabel} ilike ${`%${term}%`}
+          ? sql`(${dealContactMatches(`%${term}%`)} or ${billItems.unitLabel} ilike ${`%${term}%`}
               or ${number} ilike ${`%${term}%`})`
           : undefined,
       ),

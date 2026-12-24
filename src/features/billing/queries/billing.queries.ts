@@ -13,6 +13,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { nameMatches } from "@/lib/utils/name-search";
 import { z } from "zod";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
@@ -453,8 +454,7 @@ export async function listBilling(input: {
     base,
     term
       ? or(
-          ilike(contacts.firstName, term),
-          ilike(contacts.lastName, term),
+          nameMatches(contacts.firstName, contacts.lastName, term),
           ilike(contacts.contactCode, term),
           ilike(deals.dealCode, term),
           ilike(deals.title, term),
@@ -462,8 +462,7 @@ export async function listBilling(input: {
           ilike(units.identifier, term),
           ilike(developments.name, term),
           ilike(bills.itemsLabel, term),
-          ilike(brokerUser.firstName, term),
-          ilike(brokerUser.lastName, term),
+          nameMatches(brokerUser.firstName, brokerUser.lastName, term),
         )
       : undefined,
   );
@@ -855,10 +854,8 @@ export async function listPayments(input: {
           ilike(payments.referenceNo, term),
           ilike(deals.dealCode, term),
           ilike(bills.itemsLabel, term),
-          ilike(contacts.firstName, term),
-          ilike(contacts.lastName, term),
-          ilike(brokerUser.firstName, term),
-          ilike(brokerUser.lastName, term),
+          nameMatches(contacts.firstName, contacts.lastName, term),
+          nameMatches(brokerUser.firstName, brokerUser.lastName, term),
         )
       : undefined,
   );

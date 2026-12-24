@@ -13,6 +13,7 @@ import {
   isNull,
   or,
 } from "drizzle-orm";
+import { nameMatches } from "@/lib/utils/name-search";
 import { db } from "@/db";
 import {
   contactNotes,
@@ -69,8 +70,7 @@ export async function listContacts(input: {
   const brokerUser = alias(users, "broker_user");
   const search = input.search
     ? or(
-        ilike(contacts.firstName, `%${input.search}%`),
-        ilike(contacts.lastName, `%${input.search}%`),
+        nameMatches(contacts.firstName, contacts.lastName, `%${input.search}%`),
         ilike(contacts.email, `%${input.search}%`),
         ilike(contacts.contactCode, `%${input.search}%`),
         ilike(contacts.mobilePhone1, `%${input.search}%`),
@@ -172,8 +172,7 @@ export async function listArchivedContacts(input: {
   const scope = contactScopeCondition(context);
   const search = input.search
     ? or(
-        ilike(contacts.firstName, `%${input.search}%`),
-        ilike(contacts.lastName, `%${input.search}%`),
+        nameMatches(contacts.firstName, contacts.lastName, `%${input.search}%`),
         ilike(contacts.email, `%${input.search}%`),
         ilike(contacts.contactCode, `%${input.search}%`),
         ilike(contacts.mobilePhone1, `%${input.search}%`),

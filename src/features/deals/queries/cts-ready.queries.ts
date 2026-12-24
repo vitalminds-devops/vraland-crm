@@ -1,5 +1,6 @@
 import "server-only";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { dealContactMatches } from "@/lib/utils/name-search";
 import { db } from "@/db";
 import { deals, developments, pipelineStages } from "@/db/schema";
 import { requirePermission } from "@/lib/permissions/authorization";
@@ -34,7 +35,11 @@ export async function listCtsReady(input: { search?: string }) {
         ctsAvailable,
         dealHasBill,
         search
-          ? or(ilike(deals.title, `%${search}%`), ilike(deals.dealCode, `%${search}%`))
+          ? or(
+              ilike(deals.title, `%${search}%`),
+              ilike(deals.dealCode, `%${search}%`),
+              dealContactMatches(`%${search}%`),
+            )
           : undefined,
       ),
     )

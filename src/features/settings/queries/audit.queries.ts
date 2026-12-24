@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { nameMatches } from "@/lib/utils/name-search";
 
 import { db } from "@/db";
 import { auditLogs, users } from "@/db/schema";
@@ -75,8 +76,7 @@ export async function listAuditLogs(filters: AuditLogFilters) {
         .from(users)
         .where(
           or(
-            ilike(users.firstName, `%${search}%`),
-            ilike(users.lastName, `%${search}%`),
+            nameMatches(users.firstName, users.lastName, `%${search}%`),
             ilike(users.email, `%${search}%`),
           ),
         )

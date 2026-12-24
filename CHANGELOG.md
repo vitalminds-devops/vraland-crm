@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Searches find a person by full name, either way round ("Juan Cruz" or "Cruz Juan"): contacts, billing, payments, receipts and the audit log.
+- The pipeline list and the CTS list can be searched by the contact's name.
+- Search boxes on billing, payments, documents, properties, the pipeline list and the archives apply once you stop typing, without pressing Enter.
 - Dashboard Sales by person counts both sales won and reservations paid in the period, shows each apart, and adds what those sales are expected to bring in.
 - Dashboard Properties counts reserved units and parking as sold, since a paid reservation is a sale.
 
