@@ -95,7 +95,7 @@ export function BillingExportMenu({ query }: { query: Record<string, string> }) 
         <Download aria-hidden="true" className="size-4" />
         Export
       </Button>
-      <Modal open={open} onOpenChange={setOpen} title="Export bills" className="max-w-md">
+      <Modal open={open} onOpenChange={setOpen} title="Export bills" className="max-w-3xl">
         <div className="mt-4 grid gap-4">
           <label className="grid gap-1.5 text-sm font-medium">
             Balances as of
@@ -105,25 +105,28 @@ export function BillingExportMenu({ query }: { query: Record<string, string> }) 
               onChange={(event) => setAsOf(event.target.value)}
             />
           </label>
-          <fieldset className="grid gap-2">
-            <legend className={cn(groupLabel, "mb-2")}>Per bill</legend>
-            {perBill.map(option)}
-            {picked.id === "aging" && (
-              <label className="ml-10 flex items-center gap-2 text-[13px]">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={lateOnly}
-                  onChange={(event) => setLateOnly(event.target.checked)}
-                />
-                Only bills that are late
-              </label>
-            )}
-          </fieldset>
-          <fieldset className="grid gap-2">
-            <legend className={cn(groupLabel, "mb-2")}>Per item</legend>
-            {perItem.map(option)}
-          </fieldset>
+          {/* The two kinds side by side, so the whole choice fits without scrolling. */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <fieldset className="grid content-start gap-2">
+              <legend className={cn(groupLabel, "mb-2")}>Per bill</legend>
+              {perBill.map(option)}
+              {picked.id === "aging" && (
+                <label className="ml-10 flex items-center gap-2 text-[13px]">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={lateOnly}
+                    onChange={(event) => setLateOnly(event.target.checked)}
+                  />
+                  Only bills that are late
+                </label>
+              )}
+            </fieldset>
+            <fieldset className="grid content-start gap-2">
+              <legend className={cn(groupLabel, "mb-2")}>Per item</legend>
+              {perItem.map(option)}
+            </fieldset>
+          </div>
           <div className="grid gap-1.5">
             <span className={groupLabel} id="billing-export-format">
               Format
@@ -150,7 +153,7 @@ export function BillingExportMenu({ query }: { query: Record<string, string> }) 
               ))}
             </div>
           </div>
-          <div className="-mx-5 -mb-5 mt-1 flex justify-end gap-2 border-t border-border/60 px-5 py-3">
+          <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 mt-1 flex justify-end gap-2 border-t border-border/60 bg-card/95 px-5 py-3 backdrop-blur">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Export bills shows Per bill and Per item side by side, and its Export button stays in view while scrolling.
+
 ## [0.76.3] - 2026-12-24
 
 ### Changed
