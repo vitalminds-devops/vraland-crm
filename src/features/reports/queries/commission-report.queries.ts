@@ -13,6 +13,7 @@ import {
   payments,
   users,
 } from "@/db/schema";
+import { computeDealsCommissions } from "@/features/deals/lib/record-commissions";
 import { requirePermission } from "@/lib/permissions/authorization";
 import { dealScopeCondition, scopedAgentCondition } from "@/lib/permissions/scope";
 import { combinedProgress, commissionRelease, scheduleProgress } from "../lib/commission-release";
@@ -70,10 +71,24 @@ export async function getCommissionReport(filters: ReportFilters) {
     .orderBy(asc(users.firstName), asc(users.lastName), asc(deals.actualCloseDate))
     .limit(COMMISSION_REPORT_LIMIT);
 
-  const dealIds = [...new Set(rows.map((row) => row.dealId))];
+  // By default the sales reserved in the period but not won yet count too, at what today's rates
+  // would pay: worked out, not recorded until Won.
+  const expected = filters.sold
+    ? []
+    : await reservedShares(
+        filters,
+        context,
+        organizationWide,
+        COMMISSION_REPORT_LIMIT - rows.length,
+      );
+  const all = [
+    ...rows.map((row) => ({ ...row, reserved: false })),
+    ...expected.map((row) => ({ ...row, reserved: true })),
+  ];
+  const dealIds = [...new Set(all.map((row) => row.dealId))];
   const progressOf = await buyerProgress(context.organizationId, dealIds);
 
-  const records = rows.map((row) => {
+  const records = all.map((row) => {
     const incentive = Number(row.incentive);
     const commission = Number(row.amount) - incentive;
     const progress = progressOf.get(row.dealId) ?? { monthsPaid: 0, fullyPaid: false };
@@ -96,7 +111,98 @@ export async function getCommissionReport(filters: ReportFilters) {
     person.records.push(record);
     people.set(record.userId, person);
   }
-  return { people: [...people.values()], total: rows.length };
+  return { people: [...people.values()], total: all.length };
+}
+
+/**
+ * The commission shares on sales whose reservation was first paid in the period and that are not
+ * won yet, at today's rates, shaped like recorded rows. `wonOn` holds the reservation day.
+ */
+async function reservedShares(
+  filters: ReportFilters,
+  context: Awaited<ReturnType<typeof reportContext>>["context"],
+  organizationWide: boolean,
+  limit: number,
+) {
+  if (limit <= 0) return [];
+  const reservedOn = sql<string>`(select min(p."paid_on") from "payments" p
+    inner join "bills" b on b."id" = p."bill_id"
+    where b."deal_id" = "deals"."id" and p."deleted_at" is null
+      and p."classification" = 'reservation')`;
+  const open = await db
+    .select({
+      id: deals.id,
+      dealCode: deals.dealCode,
+      title: deals.title,
+      amount: deals.amount,
+      agentUserId: deals.agentUserId,
+      brokerUserId: deals.brokerUserId,
+      reservedOn,
+      units: sql<
+        string | null
+      >`(select string_agg(u.code, ', ' order by u.code) from units u where u.id = any("deals"."unit_ids"))`,
+    })
+    .from(deals)
+    .where(
+      and(
+        eq(deals.organizationId, context.organizationId),
+        eq(deals.status, "open"),
+        isNull(deals.deletedAt),
+        gte(reservedOn, filters.from),
+        lt(reservedOn, format(addDays(parseISO(filters.to), 1), "yyyy-MM-dd")),
+        organizationWide ? undefined : dealScopeCondition(context),
+        filters.development
+          ? sql`("deals"."development_id" = ${filters.development} or exists (select 1 from properties p where p.id = "deals"."property_id" and p.development_id = ${filters.development}))`
+          : undefined,
+      ),
+    )
+    .limit(limit);
+  if (!open.length) return [];
+  const shares = await computeDealsCommissions(
+    db,
+    context.organizationId,
+    open.map((deal) => ({
+      dealId: deal.id,
+      amount: deal.amount,
+      sellerUserId: deal.agentUserId,
+      brokerUserId: deal.brokerUserId,
+    })),
+  );
+  const userIds = [...new Set([...shares.values()].flat().map((share) => share.userId))];
+  if (!userIds.length) return [];
+  // Names, and only the people the viewer may see, as on recorded rows.
+  const people = await db
+    .select({
+      id: users.id,
+      name: sql<string>`concat_ws(' ', ${users.firstName}, ${users.lastName})`,
+    })
+    .from(users)
+    .where(
+      and(
+        inArray(users.id, userIds),
+        organizationWide ? undefined : scopedAgentCondition(context),
+        filters.agent ? eq(users.id, filters.agent) : undefined,
+      ),
+    );
+  const nameOf = new Map(people.map((person) => [person.id, person.name]));
+  return open.flatMap((deal) =>
+    (shares.get(deal.id) ?? [])
+      .filter((share) => nameOf.has(share.userId))
+      .map((share) => ({
+        userId: share.userId,
+        name: nameOf.get(share.userId)!,
+        roleName: share.roleName,
+        rate: share.rate,
+        base: share.baseAmount,
+        amount: share.amount,
+        incentive: share.incentive,
+        dealId: deal.id,
+        dealCode: deal.dealCode,
+        title: deal.title,
+        units: deal.units,
+        wonOn: deal.reservedOn,
+      })),
+  );
 }
 
 export type CommissionReport = Awaited<ReturnType<typeof getCommissionReport>>;

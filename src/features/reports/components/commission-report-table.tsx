@@ -99,7 +99,10 @@ export function CommissionReportTable({
                           <span className="font-medium">{record.dealCode}</span>
                           {record.units && <span className="font-medium">Unit {record.units}</span>}
                           <span className="text-muted-foreground">
-                            {record.title} · {record.roleName} · won {record.wonOn}
+                            {record.title} · {record.roleName} ·{" "}
+                            {record.reserved
+                              ? `reserved ${record.wonOn} · expected, not recorded yet`
+                              : `won ${record.wonOn}`}
                           </span>
                         </p>
                         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums sm:grid-cols-4 lg:grid-cols-8">

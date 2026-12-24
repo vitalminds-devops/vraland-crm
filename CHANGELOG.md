@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Reports → Commissions has the Count as sold switch. By default it also lists the commission expected on sales reserved in the period, worked out at today's rates and marked "expected, not recorded yet"; Won only shows recorded commissions alone.
 - Reports → Leaderboard has the Count as sold switch: by default Sold, units, parking and sales value count from the paid reservation, the same as its Sales column; Won only counts wins alone.
 - Reports → Forecast has the Count as sold switch: by default its six-month projection learns from sales counted from the paid reservation, not Won only.
 - Search boxes on archived developments, archived documents, archived users, pending approvals and the Recalculate sales list (by code, title or person).
