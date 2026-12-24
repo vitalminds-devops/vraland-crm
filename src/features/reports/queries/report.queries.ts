@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "@/db";
+import { dealSaleValue } from "@/features/billing/lib/deal-payment";
 import { activeLead } from "@/features/contacts/lib/contact-stage-sql";
 import {
   activities,
@@ -204,8 +205,8 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
     db
       .select({
         count: count(),
-        value: sum(deals.amount),
-        average: sql<string>`coalesce(avg(${deals.amount}), 0)`,
+        value: sql<string>`coalesce(sum(${dealSaleValue}), 0)`,
+        average: sql<string>`coalesce(avg(${dealSaleValue}), 0)`,
       })
       .from(deals)
       .where(closed),
@@ -226,7 +227,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
         ),
       ),
     db
-      .select({ month, count: count(), value: sum(deals.amount) })
+      .select({ month, count: count(), value: sql<string>`coalesce(sum(${dealSaleValue}), 0)` })
       .from(deals)
       .where(closed)
       .groupBy(month)
@@ -235,7 +236,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
       .select({
         id: deals.id,
         title: deals.title,
-        amount: deals.amount,
+        amount: dealSaleValue,
         actualCloseDate: saleDate,
         agentFirstName: users.firstName,
         agentLastName: users.lastName,
@@ -328,7 +329,7 @@ export async function getForecastReport(filters: ReportFilters) {
       .groupBy(pipelineStages.id)
       .orderBy(desc(weighted)),
     db
-      .select({ month: salesMonth, value: sum(deals.amount) })
+      .select({ month: salesMonth, value: sql<string>`coalesce(sum(${dealSaleValue}), 0)` })
       .from(deals)
       .where(
         and(
@@ -440,7 +441,7 @@ export async function getAgentReport(filters: ReportFilters) {
         userId: deals.agentUserId,
         deals: sql<number>`count(*) filter (where ${deals.createdAt} >= ${manilaMidnight(filters.from)} and ${deals.createdAt} < ${manilaMidnight(endExclusive(filters.to))})`,
         closed: sql<number>`count(*) filter (where ${soldInPeriod})`,
-        sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${soldInPeriod}), 0)`,
+        sales: sql<string>`coalesce(sum(${dealSaleValue}) filter (where ${soldInPeriod}), 0)`,
         // Parking on the sales won: the slot list, or the older count for opportunities without one.
         parking: sql<string>`coalesce(sum(greatest(cardinality(${deals.parkingSlotIds}), ${deals.parkingSlotCount})) filter (where ${soldInPeriod}), 0)`,
       })

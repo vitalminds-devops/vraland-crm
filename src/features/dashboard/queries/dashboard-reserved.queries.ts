@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, eq, isNull, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { dealPaid } from "@/features/billing/lib/deal-payment";
+import { dealPaid, dealSaleValue } from "@/features/billing/lib/deal-payment";
 import { bills, deals, payments } from "@/db/schema";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
@@ -16,7 +16,7 @@ const reservedSales = ({
 }: Pick<DashboardScope, "context" | "dealAccess" | "inOrganizationCurrency">) =>
   db
     .select({
-      amount: deals.amount,
+      amount: sql<string>`${dealSaleValue}`.as("amount"),
       paid: sql<string>`${dealPaid}`.as("paid"),
       reservedOn: sql<string>`min(${payments.paidOn})`.as("reserved_on"),
     })

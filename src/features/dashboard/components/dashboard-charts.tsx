@@ -49,6 +49,7 @@ export function SalesByMonth({
           <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
             {money(won)}
           </dd>
+          <dd className="text-[12px] text-muted-foreground">Bill totals, as Expected</dd>
         </div>
         <div>
           <dt className="text-[12.5px] text-muted-foreground">Paid on those sales</dt>

@@ -4,7 +4,7 @@ import { and, asc, count, eq, gte, inArray, isNull, lt, notInArray, sql, sum } f
 
 import { db } from "@/db";
 import { bills, deals, payments, pipelineStages, users } from "@/db/schema";
-import { billPaid, billTotal, dealPaid } from "@/features/billing/lib/deal-payment";
+import { billPaid, billTotal, dealPaid, dealSaleValue } from "@/features/billing/lib/deal-payment";
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
@@ -69,7 +69,7 @@ export async function salesRows({
     db
       .select({
         month: monthExpression,
-        value: sum(deals.amount),
+        value: sql<string>`coalesce(sum(${dealSaleValue}), 0)`,
         paid: sql<string>`coalesce(sum(${dealPaid}), 0)`,
       })
       .from(deals)

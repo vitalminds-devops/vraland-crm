@@ -13,6 +13,15 @@ export const billPaid = (classification?: string) =>
       classification ? sql` and p."classification" = ${classification}` : sql``
     }), 0)`;
 
+/**
+ * What a sale is worth: its bills' totals (unit price less the reservation discount, plus VAT and
+ * miscellaneous fees), the same as Expected, else the opportunity's Value when it has no bill. For a
+ * query that has "deals" in it.
+ */
+export const dealSaleValue = sql<string>`coalesce((select sum(b."unit_price" - b."reservation_discount"
+    + b."vat_amount" + b."miscellaneous_fee") from "bills" b where b."deal_id" = "deals"."id"),
+    "deals"."amount")`;
+
 /** Paid so far on the opportunity's bills, for a query that has "deals" in it. */
 export const dealPaid = sql<string>`coalesce((select sum(p."amount") from "payments" p
     inner join "bills" b on b."id" = p."bill_id"
