@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.76.1] - 2026-12-24
+
 ### Changed
 
 - Dashboard: Count as sold is set on each card again (Properties, Sales by role, Sales by month), not once for the whole page.
