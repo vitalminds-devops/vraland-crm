@@ -376,6 +376,9 @@ export async function getForecastReport(filters: ReportFilters) {
 }
 
 export async function getAgentReport(filters: ReportFilters) {
+  // Sold in the period by the Sales report's rule: from the paid reservation, or Won only.
+  const saleDate = saleDateFor(filters);
+  const soldInPeriod = sql`${filters.sold ? sql`${deals.status} = 'won' and ` : sql``}${saleDate} >= ${filters.from} and ${saleDate} < ${endExclusive(filters.to)}`;
   const { context, currency, organizationWide } = await reportContext();
   // The same data scope as the sales report, so a team lead sees their team in both.
   const userScope = organizationWide ? undefined : scopedAgentCondition(context);
@@ -431,10 +434,10 @@ export async function getAgentReport(filters: ReportFilters) {
       .select({
         userId: deals.agentUserId,
         deals: sql<number>`count(*) filter (where ${deals.createdAt} >= ${manilaMidnight(filters.from)} and ${deals.createdAt} < ${manilaMidnight(endExclusive(filters.to))})`,
-        closed: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)})`,
-        sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
+        closed: sql<number>`count(*) filter (where ${soldInPeriod})`,
+        sales: sql<string>`coalesce(sum(${deals.amount}) filter (where ${soldInPeriod}), 0)`,
         // Parking on the sales won: the slot list, or the older count for opportunities without one.
-        parking: sql<string>`coalesce(sum(greatest(cardinality(${deals.parkingSlotIds}), ${deals.parkingSlotCount})) filter (where ${deals.status} = 'won' and ${deals.actualCloseDate} >= ${filters.from} and ${deals.actualCloseDate} < ${endExclusive(filters.to)}), 0)`,
+        parking: sql<string>`coalesce(sum(greatest(cardinality(${deals.parkingSlotIds}), ${deals.parkingSlotCount})) filter (where ${soldInPeriod}), 0)`,
       })
       .from(deals)
       .where(
@@ -476,10 +479,10 @@ export async function getAgentReport(filters: ReportFilters) {
           eq(deals.organizationId, context.organizationId),
           eq(properties.organizationId, context.organizationId),
           isNull(deals.deletedAt),
-          eq(deals.status, "won"),
+          filters.sold ? eq(deals.status, "won") : undefined,
           eq(deals.dealType, "sale"),
-          gte(deals.actualCloseDate, filters.from),
-          lt(deals.actualCloseDate, endExclusive(filters.to)),
+          gte(saleDate, filters.from),
+          lt(saleDate, endExclusive(filters.to)),
           organizationWide ? undefined : dealScopeFor(context),
           filters.agent ? eq(deals.agentUserId, filters.agent) : undefined,
         ),

@@ -108,6 +108,7 @@ it("totals sold units by type and applies the report period, agent and access sc
     from: "2026-01-01",
     to: "2026-12-07",
     agent: "ana",
+    sold: "won",
   });
   expect(agents[0].soldUnits).toBe(6);
   expect(agents[0].soldUnitsByType).toEqual([

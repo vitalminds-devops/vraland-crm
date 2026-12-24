@@ -2,6 +2,8 @@ import { formatWholeMoney } from "@/lib/utils/money";
 
 import { LeaderboardTable } from "@/features/reports/components/leaderboard-table";
 import { ReportShell } from "@/features/reports/components/report-shell";
+import { SegmentedLinks } from "@/components/common/segmented-links";
+import { soldCounts } from "@/features/dashboard/lib/sold-count";
 import { parseLeaderboardRank, rankLeaderboard } from "@/features/reports/lib/leaderboard";
 import { getAgentReport, getReportOptions } from "@/features/reports/queries/report.queries";
 import { parseReportFilters } from "@/features/reports/schemas/report-filter.schema";
@@ -50,6 +52,26 @@ export default async function AgentReportPage({
       active="/reports/agents"
       filters={filters}
       options={options}
+      toolbar={
+        <SegmentedLinks
+          label="Count as sold"
+          options={soldCounts.map((option) => {
+            const query = new URLSearchParams(
+              Object.entries(params).flatMap(([key, value]) =>
+                typeof value === "string" && ["from", "to", "agent", "rank"].includes(key)
+                  ? [[key, value]]
+                  : [],
+              ),
+            );
+            if (option.id === "won") query.set("sold", "won");
+            return {
+              href: `/reports/agents?${query}`,
+              label: option.label,
+              active: option.id === (filters.sold ?? "all"),
+            };
+          })}
+        />
+      }
     >
       <section
         aria-label="Leaderboard summary"
@@ -59,7 +81,10 @@ export default async function AgentReportPage({
         <dl
           className={`-mt-px -ml-px grid grid-cols-2 ${data.canSeeBilling ? "lg:grid-cols-6" : "lg:grid-cols-4"}`}
         >
-          <SummaryMetric label="Won" value={totals.closedDeals.toLocaleString()} />
+          <SummaryMetric
+            label={filters.sold ? "Won" : "Sold"}
+            value={totals.closedDeals.toLocaleString()}
+          />
           <SummaryMetric label="Units sold" value={totals.soldUnits.toLocaleString()} />
           <SummaryMetric label="Sales value" value={money(totals.salesValue)} />
           {data.canSeeBilling && (
@@ -80,7 +105,7 @@ export default async function AgentReportPage({
           const query = new URLSearchParams(
             Object.entries(params).flatMap(([key, value]) =>
               // Only this report's filters: it hides the property ones.
-              typeof value === "string" && ["from", "to", "agent"].includes(key)
+              typeof value === "string" && ["from", "to", "agent", "sold"].includes(key)
                 ? [[key, value]]
                 : [],
             ),
