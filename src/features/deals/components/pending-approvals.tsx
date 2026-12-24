@@ -5,6 +5,7 @@ import { approveStageChange, rejectStageChange } from "@/features/deals/actions/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { notify } from "@/components/ui/toast";
+import { ToolbarSearch } from "@/components/ui/toolbar-helpers";
 
 type Approval = {
   id: string;
@@ -20,6 +21,23 @@ type Approval = {
 export function PendingApprovals({ items }: { items: Approval[] }) {
   const [pending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  // Search by opportunity, who asked, or the stages.
+  const term = query.trim().toLowerCase();
+  const shown = term
+    ? items.filter((item) =>
+        [
+          item.dealTitle,
+          item.requesterFirstName,
+          item.requesterLastName,
+          item.fromStageName,
+          item.toStageName,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      )
+    : items;
 
   function decide(action: "approve" | "reject", approval: Approval, note: string) {
     setBusyId(approval.id);
@@ -48,9 +66,20 @@ export function PendingApprovals({ items }: { items: Approval[] }) {
     );
 
   return (
-    <div>
+    <div className="space-y-3">
+      {items.length > 5 && (
+        <ToolbarSearch
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Search approvals"
+          aria-label="Search approvals"
+        />
+      )}
+      {term && !shown.length && (
+        <p className="py-6 text-center text-[13px] text-muted-foreground">No approvals match.</p>
+      )}
       <ul className="flex flex-col divide-y divide-border/60">
-        {items.map((approval) => (
+        {shown.map((approval) => (
           <li key={approval.id} className="flex flex-col gap-2 py-3 first:pt-0">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <Link

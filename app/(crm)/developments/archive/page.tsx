@@ -1,6 +1,7 @@
 import { Archive, Building2 } from "lucide-react";
 import { BackButton } from "@/components/common/back-button";
 import { ListCard } from "@/components/common/list-card";
+import { ListToolbar } from "@/components/common/list-toolbar";
 import { PageContainer } from "@/components/common/page-container";
 import { PageHeader } from "@/components/common/page-header";
 import { ButtonLink } from "@/components/ui/button";
@@ -14,12 +15,16 @@ export const metadata = { title: "Archived developments" };
 export default async function ArchivedDevelopmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; search?: string }>;
 }) {
   await requirePagePermission("developments.delete");
   const q = await searchParams;
   const page = Math.max(1, Math.floor(Number(q.page) || 1));
-  const data = await listDevelopments({ page, archived: true });
+  const search = q.search?.trim() || undefined;
+  const data = await listDevelopments({ page, archived: true, search });
+  // Paging keeps the search.
+  const pageHref = (to: number) =>
+    `?${new URLSearchParams({ page: String(to), ...(search ? { search } : {}) })}`;
 
   return (
     <PageContainer>
@@ -28,6 +33,13 @@ export default async function ArchivedDevelopmentsPage({
         actions={<BackButton fallbackHref="/developments" label="Back to developments" />}
       />
       <div className="mt-6 flex flex-col gap-6">
+        <ListToolbar
+          search={{
+            value: search,
+            label: "Search archived developments",
+            placeholder: "Search archived developments",
+          }}
+        />
         {data.rows.length === 0 ? (
           <div className="rounded-xl border border-border/60 bg-card py-16">
             <EmptyState icon={Archive} title="No archived developments" />
@@ -52,12 +64,12 @@ export default async function ArchivedDevelopmentsPage({
         {data.pages > 1 && (
           <footer className="flex justify-end gap-2 text-xs">
             {page > 1 && (
-              <ButtonLink href={`?page=${page - 1}`} variant="secondary" size="sm">
+              <ButtonLink href={pageHref(page - 1)} variant="secondary" size="sm">
                 Previous
               </ButtonLink>
             )}
             {page < data.pages && (
-              <ButtonLink href={`?page=${page + 1}`} variant="secondary" size="sm">
+              <ButtonLink href={pageHref(page + 1)} variant="secondary" size="sm">
                 Next
               </ButtonLink>
             )}

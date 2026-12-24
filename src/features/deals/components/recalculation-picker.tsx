@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
+import { ToolbarSearch } from "@/components/ui/toolbar-helpers";
 import { notify } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import type { RecalculationPreview } from "@/features/reports/queries/commission-recalculation.queries";
@@ -41,6 +42,17 @@ export function RecalculationPicker({
   );
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
+  const [query, setQuery] = useState("");
+  // Search by code, title or anyone with a share, now or after.
+  const term = query.trim().toLowerCase();
+  const shown = term
+    ? sales.filter((sale) =>
+        [sale.dealCode, sale.title, ...sale.now.map((s) => s.name), ...sale.next.map((s) => s.name)]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      )
+    : sales;
   const [pending, start] = useTransition();
   const chosen = sales.filter((sale) => picked.has(sale.dealId));
   const change = chosen.reduce((sum, sale) => sum + sale.nextTotal - sale.nowTotal, 0);
@@ -69,7 +81,7 @@ export function RecalculationPicker({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => pick(sales.map((s) => s.dealId))}
+              onClick={() => pick(shown.map((s) => s.dealId))}
             >
               Select all
             </Button>
@@ -77,7 +89,7 @@ export function RecalculationPicker({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => pick(sales.filter((s) => s.changed).map((s) => s.dealId))}
+              onClick={() => pick(shown.filter((s) => s.changed).map((s) => s.dealId))}
             >
               Select changed
             </Button>
@@ -101,8 +113,21 @@ export function RecalculationPicker({
           <span>Change ₱</span>
           <span />
         </div>
+        <div className="border-b border-border/60 px-4 py-3 sm:px-5">
+          <ToolbarSearch
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search sales or people"
+            aria-label="Search sales or people"
+          />
+        </div>
         <ul className="divide-y divide-border/40">
-          {sales.map((sale) => (
+          {term && !shown.length && (
+            <li className="px-4 py-6 text-center text-[13px] text-muted-foreground">
+              No sales match.
+            </li>
+          )}
+          {shown.map((sale) => (
             <SaleRow
               key={sale.dealId}
               sale={sale}
