@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard Properties counts reserved units and parking as sold, since a paid reservation is a sale.
+
 ## [0.75.0] - 2026-12-23
 
 ### Added
