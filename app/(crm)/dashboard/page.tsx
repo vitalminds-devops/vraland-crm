@@ -312,7 +312,11 @@ export default async function DashboardPage({
                 </div>
               }
             >
-              <SalesByMonth data={data.revenueSeries} currency={data.currency} />
+              <SalesByMonth
+                data={data.revenueSeries}
+                currency={data.currency}
+                saleLabel={monthly === "all" ? "Sold" : "Won"}
+              />
             </Section>
           )}
         </div>

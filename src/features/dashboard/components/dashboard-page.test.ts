@@ -54,9 +54,9 @@ const fixture = vi.hoisted(() => ({
     ],
     activities: [],
     revenueSeries: [
-      { month: "Oct 26", closedSales: 4200000, forecast: 0 },
-      { month: "Nov 26", closedSales: 3100000, forecast: 2700000 },
-      { month: "Dec 26", closedSales: 0, forecast: 5400000 },
+      { month: "Oct 26", closedSales: 4200000, paid: 0, forecast: 0 },
+      { month: "Nov 26", closedSales: 3100000, paid: 0, forecast: 2700000 },
+      { month: "Dec 26", closedSales: 0, paid: 0, forecast: 5400000 },
     ],
     pipeline: {
       open: [

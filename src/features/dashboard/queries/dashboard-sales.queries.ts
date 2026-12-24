@@ -4,12 +4,12 @@ import { and, asc, count, eq, gte, inArray, isNull, lt, notInArray, sql, sum } f
 
 import { db } from "@/db";
 import { bills, deals, payments, pipelineStages, users } from "@/db/schema";
-import { billPaid, billTotal } from "@/features/billing/lib/deal-payment";
+import { billPaid, billTotal, dealPaid } from "@/features/billing/lib/deal-payment";
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 
 import type { DashboardScope } from "./dashboard-scope.queries";
 
-type MonthlyAmount = { month: string; value: string };
+type MonthlyAmount = { month: string; value: string; paid?: string };
 
 /** When an open deal entered its current stage: its latest move there, else when it was opened. */
 const enteredLeads = sql<Date>`coalesce(
@@ -67,7 +67,11 @@ export async function salesRows({
         ),
       ),
     db
-      .select({ month: monthExpression, value: sum(deals.amount) })
+      .select({
+        month: monthExpression,
+        value: sum(deals.amount),
+        paid: sql<string>`coalesce(sum(${dealPaid}), 0)`,
+      })
       .from(deals)
       .where(
         and(

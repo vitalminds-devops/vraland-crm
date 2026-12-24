@@ -43,15 +43,15 @@ it("keeps at most the limit and treats unknown priorities as least urgent", () =
 
 it("lines up 11 months around this one, filling gaps with zero", () => {
   const series = revenueSeries(
-    [{ month: "2026-10-01", value: "1500000" }],
+    [{ month: "2026-10-01", value: "1500000", paid: "300000" }],
     [{ month: "2027-01-01", value: 2000000 }],
     now,
   );
   expect(series).toHaveLength(11);
   expect(series[0].month).toBe("Jun 26");
-  expect(series[5]).toEqual({ month: "Nov 26", closedSales: 0, forecast: 0 });
-  expect(series[4]).toEqual({ month: "Oct 26", closedSales: 1500000, forecast: 0 });
-  expect(series[7]).toEqual({ month: "Jan 27", closedSales: 0, forecast: 2000000 });
+  expect(series[5]).toEqual({ month: "Nov 26", closedSales: 0, paid: 0, forecast: 0 });
+  expect(series[4]).toEqual({ month: "Oct 26", closedSales: 1500000, paid: 300000, forecast: 0 });
+  expect(series[7]).toEqual({ month: "Jan 27", closedSales: 0, paid: 0, forecast: 2000000 });
 });
 
 it("rounds the money axis up to a tidy top", () => {

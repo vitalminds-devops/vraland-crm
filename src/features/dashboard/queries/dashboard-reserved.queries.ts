@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { dealPaid } from "@/features/billing/lib/deal-payment";
 import { bills, deals, payments } from "@/db/schema";
 import { manilaDate, startOfManilaMonth } from "@/lib/utils/manila-time";
 
@@ -17,6 +18,7 @@ const reservedSales = ({
   db
     .select({
       amount: deals.amount,
+      paid: sql<string>`${dealPaid}`.as("paid"),
       reservedOn: sql<string>`min(${payments.paidOn})`.as("reserved_on"),
     })
     .from(payments)
@@ -40,7 +42,11 @@ export async function reservedMonthlyRows(scope: DashboardScope) {
   const reserved = reservedSales(scope);
   const month = sql<string>`date_trunc('month', ${reserved.reservedOn}::timestamp)::date`;
   return db
-    .select({ month, value: sql<string>`coalesce(sum(${reserved.amount}), 0)` })
+    .select({
+      month,
+      value: sql<string>`coalesce(sum(${reserved.amount}), 0)`,
+      paid: sql<string>`coalesce(sum(${reserved.paid}), 0)`,
+    })
     .from(reserved)
     .where(gte(reserved.reservedOn, manilaDate(startOfManilaMonth(scope.now, -5))))
     .groupBy(month)

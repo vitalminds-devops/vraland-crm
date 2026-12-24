@@ -24,7 +24,7 @@ export function rankPriorities<T extends { dueAt: Date | null; priority: string 
 
 /** Closed sales and forecast for the 5 months before this one, this month and the 5 after. */
 export function revenueSeries(
-  closed: { month: string; value: unknown }[],
+  closed: { month: string; value: unknown; paid?: unknown }[],
   forecast: { month: string; value: unknown }[],
   now: Date,
 ) {
@@ -32,11 +32,14 @@ export function revenueSeries(
     new Map(rows.map((row) => [String(row.month).slice(0, 7), Number(row.value ?? 0)]));
   const closedByMonth = byMonth(closed);
   const forecastByMonth = byMonth(forecast);
+  const paidByMonth = byMonth(closed.map((row) => ({ month: row.month, value: row.paid })));
   return Array.from({ length: 11 }, (_, index) => {
     const key = manilaDate(startOfManilaMonth(now, index - 5)).slice(0, 7);
     return {
       month: format(parseISO(`${key}-01`), "MMM yy"),
       closedSales: closedByMonth.get(key) ?? 0,
+      // Paid so far on the sales of that month.
+      paid: paidByMonth.get(key) ?? 0,
       forecast: forecastByMonth.get(key) ?? 0,
     };
   });

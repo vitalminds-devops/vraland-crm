@@ -12,12 +12,16 @@ const CURRENT = 5;
 export function SalesByMonth({
   data,
   currency,
+  saleLabel = "Won",
 }: {
-  data: { month: string; closedSales: number; forecast: number }[];
+  data: { month: string; closedSales: number; paid: number; forecast: number }[];
   currency: string;
+  /** "Sold" when the sale counts from the paid reservation. */
+  saleLabel?: string;
 }) {
   const money = (value: number) => formatMoneyShort(value, currency) ?? "";
   const won = data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.closedSales, 0);
+  const paid = data.slice(0, CURRENT + 1).reduce((sum, point) => sum + point.paid, 0);
   const ahead = data.slice(CURRENT).reduce((sum, point) => sum + point.forecast, 0);
   const top = chartTop(
     Math.max(
@@ -35,9 +39,15 @@ export function SalesByMonth({
     <div className="space-y-5">
       <dl className="flex flex-wrap gap-x-12 gap-y-3">
         <div>
-          <dt className="text-[12.5px] text-muted-foreground">Won · last 6 months</dt>
+          <dt className="text-[12.5px] text-muted-foreground">{saleLabel} · last 6 months</dt>
           <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
             {money(won)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[12.5px] text-muted-foreground">Paid on those sales</dt>
+          <dd className="mt-0.5 text-[18px] leading-tight font-semibold tabular-nums">
+            {money(paid)}
           </dd>
         </div>
         <div>
@@ -91,8 +101,10 @@ export function SalesByMonth({
               const past = index <= CURRENT;
               const forecast = index >= CURRENT ? point.forecast : 0;
               const wonValue = past ? point.closedSales : 0;
+              const paidValue = past ? point.paid : 0;
               const label = [
-                wonValue > 0 && `won ${money(wonValue)}`,
+                wonValue > 0 && `${saleLabel.toLowerCase()} ${money(wonValue)}`,
+                paidValue > 0 && `paid ${money(paidValue)}`,
                 forecast > 0 && `forecast ${money(forecast)}`,
               ]
                 .filter(Boolean)
@@ -102,36 +114,45 @@ export function SalesByMonth({
                   key={point.month}
                   aria-label={`${point.month}: ${label || "none"}`}
                   className={cn(
-                    "relative flex h-full flex-1 flex-col justify-end",
+                    "relative flex h-full flex-1 items-end gap-0.5",
                     // The line between this month and the ones ahead marks today.
                     index === CURRENT &&
                       "after:absolute after:-top-2 after:-right-1 after:bottom-0 after:w-px after:bg-foreground/40 @min-[36rem]:after:-right-1.5",
                   )}
                 >
-                  {wonValue + forecast > 0 && (
-                    <span className="mb-1 hidden text-center text-[11px] font-semibold tabular-nums @min-[36rem]:block">
-                      {money(wonValue + forecast).replace(/^[^\d]+/, "")}
-                    </span>
-                  )}
-                  {forecast > 0 && (
+                  <div className="flex h-full flex-1 flex-col justify-end">
+                    {wonValue + forecast > 0 && (
+                      <span className="mb-1 hidden text-center text-[11px] font-semibold tabular-nums @min-[36rem]:block">
+                        {money(wonValue + forecast).replace(/^[^\d]+/, "")}
+                      </span>
+                    )}
+                    {forecast > 0 && (
+                      <span
+                        className="block rounded-t-sm border border-b-0 border-dashed border-primary/70 bg-primary/5"
+                        style={{ height: height(forecast) }}
+                      />
+                    )}
+                    {wonValue > 0 && (
+                      <span
+                        className={cn("block bg-primary", !forecast && "rounded-t-sm")}
+                        style={{ height: height(wonValue) }}
+                      />
+                    )}
+                    {/* A baseline keeps empty months visible: solid behind, dashed ahead. */}
+                    {wonValue + forecast === 0 && (
+                      <span
+                        className={cn(
+                          "block h-0.5",
+                          past ? "bg-border" : "border-t border-dashed border-muted-foreground/50",
+                        )}
+                      />
+                    )}
+                  </div>
+                  {/* Beside the sale: what its buyers have paid so far. */}
+                  {paidValue > 0 && (
                     <span
-                      className="block rounded-t-sm border border-b-0 border-dashed border-primary/70 bg-primary/5"
-                      style={{ height: height(forecast) }}
-                    />
-                  )}
-                  {wonValue > 0 && (
-                    <span
-                      className={cn("block bg-primary", !forecast && "rounded-t-sm")}
-                      style={{ height: height(wonValue) }}
-                    />
-                  )}
-                  {/* A baseline keeps empty months visible: solid behind, dashed ahead. */}
-                  {wonValue + forecast === 0 && (
-                    <span
-                      className={cn(
-                        "block h-0.5",
-                        past ? "bg-border" : "border-t border-dashed border-muted-foreground/50",
-                      )}
+                      className="block w-1/3 rounded-t-sm bg-emerald-500/80"
+                      style={{ height: height(paidValue) }}
                     />
                   )}
                 </li>
@@ -162,7 +183,10 @@ export function SalesByMonth({
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-3 rounded-sm bg-primary" /> Won
+          <span aria-hidden="true" className="size-3 rounded-sm bg-primary" /> {saleLabel}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3 rounded-sm bg-emerald-500/80" /> Paid so far
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span

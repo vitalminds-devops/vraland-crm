@@ -13,6 +13,11 @@ export const billPaid = (classification?: string) =>
       classification ? sql` and p."classification" = ${classification}` : sql``
     }), 0)`;
 
+/** Paid so far on the opportunity's bills, for a query that has "deals" in it. */
+export const dealPaid = sql<string>`coalesce((select sum(p."amount") from "payments" p
+    inner join "bills" b on b."id" = p."bill_id"
+    where b."deal_id" = "deals"."id" and p."deleted_at" is null), 0)`;
+
 /**
  * Whether the opportunity's bill has live payments of this classification adding up to `due`
  * (at least one centavo), a full payment, or is paid in full: a settled bill takes no more
