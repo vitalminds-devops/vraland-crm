@@ -27,7 +27,7 @@ const exporters: Record<string, (filters: ReportFilters) => Promise<CsvCell[][]>
     const data = await getSalesReport(filters, EXPORT_LIMIT);
     return [
       // Newest win first (the query's order), as on the report.
-      ["Opportunity", "Property", "Assigned to", "Won", "Amount"],
+      ["Opportunity", "Property", "Assigned to", filters.sold ? "Won" : "Sold", "Amount"],
       ...data.closedDeals.map((deal) => [
         deal.title,
         deal.propertyTitle,

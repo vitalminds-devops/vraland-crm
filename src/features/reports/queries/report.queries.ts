@@ -174,13 +174,22 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
   // Same rule as the dashboard: an archived client takes its open opportunities out of the
   // counts, but a sale stays a sale whatever became of the contact.
   const base = and(scoped, leadNotArchived);
+  // The sale's date: the day its first reservation was paid (else its win), or its win alone.
+  // Written with table names: drizzle leaves them out of single-table selects.
+  const saleDate = filters.sold
+    ? sql<string | null>`${deals.actualCloseDate}`
+    : sql<string | null>`coalesce((select min(p."paid_on") from "payments" p
+        inner join "bills" b on b."id" = p."bill_id"
+        where b."deal_id" = "deals"."id" and p."deleted_at" is null
+          and p."classification" = 'reservation'),
+        case when "deals"."status" = 'won' then "deals"."actual_close_date" end)`;
   const closed = and(
     scoped,
-    eq(deals.status, "won"),
-    gte(deals.actualCloseDate, filters.from),
-    lt(deals.actualCloseDate, endExclusive(filters.to)),
+    filters.sold ? eq(deals.status, "won") : undefined,
+    gte(saleDate, filters.from),
+    lt(saleDate, endExclusive(filters.to)),
   );
-  const month = sql<string>`date_trunc('month', ${deals.actualCloseDate}::timestamp)::date`;
+  const month = sql<string>`date_trunc('month', ${saleDate}::timestamp)::date`;
   const [summaryRows, pipelineRows, expectedRows, trendRows, closedRows] = await Promise.all([
     db
       .select({
@@ -217,7 +226,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
         id: deals.id,
         title: deals.title,
         amount: deals.amount,
-        actualCloseDate: deals.actualCloseDate,
+        actualCloseDate: saleDate,
         agentFirstName: users.firstName,
         agentLastName: users.lastName,
         propertyTitle: properties.title,
@@ -226,7 +235,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
       .leftJoin(users, eq(deals.agentUserId, users.id))
       .leftJoin(properties, eq(deals.propertyId, properties.id))
       .where(closed)
-      .orderBy(desc(deals.actualCloseDate), desc(deals.createdAt))
+      .orderBy(desc(saleDate), desc(deals.createdAt))
       .limit(closedLimit),
   ]);
   const summary = summaryRows[0];

@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dashboard Sales by role has the same switch; by default a sale is a reservation paid in the period, as on the Leaderboard.
 - Dashboard Sales by month has the same switch: by default each sale counts in the month its reservation was paid.
 - Dashboard Sales by month shows a Paid bar beside each month's sales: what those buyers have paid so far.
+- Reports → Sales has the Reserved + sold | Won only switch; by default a sale counts on the day its reservation was paid. The export follows it.
 
 ### Fixed
 

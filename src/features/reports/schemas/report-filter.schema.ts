@@ -16,6 +16,8 @@ const reportFilterSchema = z.object({
   agent: optionalId,
   development: optionalId,
   propertyType: z.string().trim().max(50).optional().catch(undefined),
+  // What counts as a sale: "won" for Won only; anything else counts paid reservations too.
+  sold: z.enum(["won"]).optional().catch(undefined),
 });
 
 export type ReportFilters = z.infer<typeof reportFilterSchema> & { from: string; to: string };

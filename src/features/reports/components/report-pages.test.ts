@@ -208,7 +208,7 @@ it("keeps the pipeline forecast ahead of the separately explained historical pro
 it("explains sales timing and the limited on-screen list", async () => {
   const html = await render("sales");
   expect(html).toContain("Sales values are not payments collected");
-  expect(html).toContain("Showing 1 of 28 won opportunities");
+  expect(html).toContain("Showing 1 of 28 sales");
   expect(html).toContain("up to 10,000 rows");
 });
 

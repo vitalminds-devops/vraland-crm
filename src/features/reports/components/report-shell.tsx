@@ -45,6 +45,7 @@ export function ReportShell({
     const value = filters[key];
     if (value) query.set(key, value);
   }
+  if (filters.sold) query.set("sold", filters.sold);
   const withFilters = (href: string) => `${href}?${query.toString()}`;
 
   return (
@@ -149,6 +150,7 @@ export function ReportShell({
             </Field>
           </>
         )}
+        {filters.sold && <input type="hidden" name="sold" value={filters.sold} />}
         <div className="flex items-center gap-2 sm:justify-end">
           <Button
             type="submit"
