@@ -13,6 +13,7 @@ import {
   isNull,
   lt,
   notExists,
+  notInArray,
   or,
   sql,
   sum,
@@ -156,6 +157,10 @@ const dealScopeFor = (context: AuthorizationContext) => dealScopeCondition(conte
  * A sale's date: the day its first reservation was paid (else its win), or with Won only its win
  * alone. Written with table names: drizzle leaves them out of single-table selects.
  */
+/** Which opportunities count as sold: Won only, or any not lost or cancelled (a fallen-through reservation is no sale). */
+const soldStatus = (filters: Pick<ReportFilters, "sold">) =>
+  filters.sold ? eq(deals.status, "won") : notInArray(deals.status, ["lost", "cancelled"]);
+
 const saleDateFor = (filters: Pick<ReportFilters, "sold">) =>
   filters.sold
     ? sql<string | null>`${deals.actualCloseDate}`
@@ -190,7 +195,7 @@ export async function getSalesReport(filters: ReportFilters, closedLimit = 25) {
   const saleDate = saleDateFor(filters);
   const closed = and(
     scoped,
-    filters.sold ? eq(deals.status, "won") : undefined,
+    soldStatus(filters),
     gte(saleDate, filters.from),
     lt(saleDate, endExclusive(filters.to)),
   );
@@ -328,7 +333,7 @@ export async function getForecastReport(filters: ReportFilters) {
       .where(
         and(
           common,
-          filters.sold ? eq(deals.status, "won") : undefined,
+          soldStatus(filters),
           gte(saleDate, format(addMonths(cutoff, -36), "yyyy-MM-dd")),
           lt(saleDate, cutoffDate),
         ),
@@ -378,7 +383,7 @@ export async function getForecastReport(filters: ReportFilters) {
 export async function getAgentReport(filters: ReportFilters) {
   // Sold in the period by the Sales report's rule: from the paid reservation, or Won only.
   const saleDate = saleDateFor(filters);
-  const soldInPeriod = sql`${filters.sold ? sql`${deals.status} = 'won' and ` : sql``}${saleDate} >= ${filters.from} and ${saleDate} < ${endExclusive(filters.to)}`;
+  const soldInPeriod = sql`${filters.sold ? sql`${deals.status} = 'won'` : sql`${deals.status} not in ('lost', 'cancelled')`} and ${saleDate} >= ${filters.from} and ${saleDate} < ${endExclusive(filters.to)}`;
   const { context, currency, organizationWide } = await reportContext();
   // The same data scope as the sales report, so a team lead sees their team in both.
   const userScope = organizationWide ? undefined : scopedAgentCondition(context);
@@ -479,7 +484,7 @@ export async function getAgentReport(filters: ReportFilters) {
           eq(deals.organizationId, context.organizationId),
           eq(properties.organizationId, context.organizationId),
           isNull(deals.deletedAt),
-          filters.sold ? eq(deals.status, "won") : undefined,
+          soldStatus(filters),
           eq(deals.dealType, "sale"),
           gte(saleDate, filters.from),
           lt(saleDate, endExclusive(filters.to)),

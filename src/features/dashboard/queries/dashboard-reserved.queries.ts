@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, sql, notInArray } from "drizzle-orm";
 
 import { db } from "@/db";
 import { dealPaid } from "@/features/billing/lib/deal-payment";
@@ -29,6 +29,8 @@ const reservedSales = ({
         eq(payments.organizationId, context.organizationId),
         isNull(payments.deletedAt),
         eq(payments.classification, "reservation"),
+        // A reservation that fell through (lost or cancelled) is no sale.
+        notInArray(deals.status, ["lost", "cancelled"]),
         isNull(deals.deletedAt),
         dealAccess,
         inOrganizationCurrency,

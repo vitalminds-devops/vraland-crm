@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, gte, inArray, isNull, lt, sql, sum } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, lt, sql, sum, notInArray } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bills, deals, payments, users } from "@/db/schema";
@@ -51,6 +51,8 @@ export async function teamRows(
               eq(payments.organizationId, context.organizationId),
               isNull(payments.deletedAt),
               eq(payments.classification, "reservation"),
+              // A reservation that fell through (lost or cancelled) is no sale.
+              notInArray(deals.status, ["lost", "cancelled"]),
               gte(payments.paidOn, from),
               lt(payments.paidOn, until),
               isNull(deals.deletedAt),
