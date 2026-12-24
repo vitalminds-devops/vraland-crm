@@ -68,7 +68,7 @@ vi.mock("@/features/billing/queries/billing.queries", () => ({
   listBilling: async () => ({
     rows: [row("a", "500000.00", "0"), row("b", "2000.00", "0"), row("c", "2000.00", "0")],
   }),
-  getDealBilling: async (dealId: string) => bills[dealId],
+  getDealsBilling: async (dealIds: string[]) => dealIds.map((dealId) => bills[dealId]).filter(Boolean),
 }));
 
 const { GET } = await import("../../../../app/api/billing/export/route");

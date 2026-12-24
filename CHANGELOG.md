@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The billing export reads all bills at once, so it stays quick with many bills.
+
 ## [0.77.0] - 2026-12-24
 
 ### Added

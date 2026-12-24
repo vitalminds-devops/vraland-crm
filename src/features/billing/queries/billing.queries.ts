@@ -519,6 +519,111 @@ export async function listBilling(input: {
   };
 }
 
+type ScheduleRow = { billItemId: string | null; label: string; dueOn: string; amount: string };
+type SectionPayment = {
+  billItemId: string | null;
+  amount: string;
+  paidOn: string;
+  classification: string;
+};
+
+/**
+ * A bill's lines with their terms, and each line's section: its schedule (saved, else made from
+ * the quoted terms counted from the reservation), payments and balance. Shared by the bill page
+ * and the export, so both read a bill the same way.
+ */
+function billSections(
+  row: DealRow,
+  listed: BillLine[],
+  savedSchedule: readonly ScheduleRow[],
+  paymentRows: readonly SectionPayment[],
+) {
+  // Until staff save one, the schedule is made from the quoted terms, counted from the reservation.
+  const startOn =
+    paymentRows.find((payment) => payment.classification === "reservation")?.paidOn ??
+    paymentRows[0]?.paidOn ??
+    manilaToday();
+  const asRow = (scheduled: (typeof savedSchedule)[number]) => ({
+    label: scheduled.label,
+    dueOn: scheduled.dueOn,
+    amount: scheduled.amount,
+  });
+  // A whole-bill schedule saved before each line had its own: each line's part of it.
+  const shared = savedSchedule.filter((scheduled) => !scheduled.billItemId).map(asRow);
+  const parts = lineTotals(listed, row.reservationDiscount);
+  const totals = parts.map((line) => line.total);
+  const whole = totals.reduce((sum, total) => sum + total, 0);
+  // Each line's terms as they apply: its own, else its share of the quoted ones. Edit bill shows
+  // them filled in, so saving keeps them as the line's own.
+  const billLines = listed.map((line, index) => ({
+    ...line,
+    // A House improvement has its own terms (else 0); the quote's are the units' and parking's.
+    reservationFee:
+      line.reservationFee ??
+      (line.houseImprovement ? null : shareAmount(row.reservationFee, totals[index], whole)),
+    monthlyAmortization:
+      line.monthlyAmortization ??
+      (line.houseImprovement ? null : shareAmount(row.monthlyAmortization, totals[index], whole)),
+  }));
+  // Each unit and parking slot is billed on its own: its schedule, payments and balance.
+  const lineSections = billLines.flatMap((line, index) => {
+    if (!line.id) return [];
+    const total = totals[index];
+    const { reservationFee = null, monthlyAmortization = null } = line;
+    const suggested = shared.length
+      ? shareSchedule(shared, total, whole)
+      : defaultSchedule({
+          total: toAmount(total / 100),
+          reservationFee,
+          monthlyAmortization,
+          startOn,
+        });
+    const own = savedSchedule.filter((scheduled) => scheduled.billItemId === line.id).map(asRow);
+    const paid = paymentRows
+      .filter((payment) => payment.billItemId === line.id)
+      .reduce((sum, payment) => sum + toCents(payment.amount), 0);
+    return [
+      {
+        id: line.id,
+        label: line.unitLabel,
+        parking: Boolean(line.parking),
+        total: toAmount(total / 100),
+        paid: toAmount(paid / 100),
+        /** Its share of the bill's discount and of the quoted fees. */
+        discount: toAmount(parts[index].discount / 100),
+        /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
+        misc: toAmount(parts[index].misc / 100),
+        miscOnBalance: Boolean(line.miscOnBalance),
+        reservationFee,
+        monthlyAmortization,
+        schedule: own.length ? own : suggested,
+        suggested,
+        saved: own.length > 0,
+      },
+    ];
+  });
+  // A House improvement with no monthly payments pays its Balance with its unit's Balance, not a
+  // month after the reservation; a schedule staff saved is kept as they set it.
+  const lineOf = new Map(billLines.map((line) => [line.id, line]));
+  const sections = lineSections.map((section) => {
+    const line = lineOf.get(section.id);
+    if (!line?.houseImprovement || !line.unitId) return section;
+    const unit = lineSections.find((other) => {
+      const otherLine = lineOf.get(other.id);
+      return (
+        otherLine !== undefined &&
+        otherLine.unitId === line.unitId &&
+        !otherLine.houseImprovement &&
+        !otherLine.parking
+      );
+    });
+    if (!unit) return section;
+    const suggested = withUnitBalanceDate(section.suggested, unit.schedule);
+    return { ...section, suggested, schedule: section.saved ? section.schedule : suggested };
+  });
+  return { billLines, sections };
+}
+
 /** One opportunity's billing information and payment history; null when out of scope. */
 export async function getDealBilling(dealId: string) {
   const context = await billingContext();
@@ -655,90 +760,12 @@ export async function getDealBilling(dealId: string) {
     paymentQuery,
     waitingQuery,
   ]);
-  // Until staff save one, the schedule is made from the quoted terms, counted from the reservation.
-  const startOn =
-    paymentRows.find((payment) => payment.classification === "reservation")?.paidOn ??
-    paymentRows[0]?.paidOn ??
-    manilaToday();
-  const listed = lines.get(row.dealId) ?? [];
-  const asRow = (scheduled: (typeof savedSchedule)[number]) => ({
-    label: scheduled.label,
-    dueOn: scheduled.dueOn,
-    amount: scheduled.amount,
-  });
-  // A whole-bill schedule saved before each line had its own: each line's part of it.
-  const shared = savedSchedule.filter((scheduled) => !scheduled.billItemId).map(asRow);
-  const parts = lineTotals(listed, row.reservationDiscount);
-  const totals = parts.map((line) => line.total);
-  const whole = totals.reduce((sum, total) => sum + total, 0);
-  // Each line's terms as they apply: its own, else its share of the quoted ones. Edit bill shows
-  // them filled in, so saving keeps them as the line's own.
-  const billLines = listed.map((line, index) => ({
-    ...line,
-    // A House improvement has its own terms (else 0); the quote's are the units' and parking's.
-    reservationFee:
-      line.reservationFee ??
-      (line.houseImprovement ? null : shareAmount(row.reservationFee, totals[index], whole)),
-    monthlyAmortization:
-      line.monthlyAmortization ??
-      (line.houseImprovement ? null : shareAmount(row.monthlyAmortization, totals[index], whole)),
-  }));
-  // Each unit and parking slot is billed on its own: its schedule, payments and balance.
-  const lineSections = billLines.flatMap((line, index) => {
-    if (!line.id) return [];
-    const total = totals[index];
-    const { reservationFee = null, monthlyAmortization = null } = line;
-    const suggested = shared.length
-      ? shareSchedule(shared, total, whole)
-      : defaultSchedule({
-          total: toAmount(total / 100),
-          reservationFee,
-          monthlyAmortization,
-          startOn,
-        });
-    const own = savedSchedule.filter((scheduled) => scheduled.billItemId === line.id).map(asRow);
-    const paid = paymentRows
-      .filter((payment) => payment.billItemId === line.id)
-      .reduce((sum, payment) => sum + toCents(payment.amount), 0);
-    return [
-      {
-        id: line.id,
-        label: line.unitLabel,
-        parking: Boolean(line.parking),
-        total: toAmount(total / 100),
-        paid: toAmount(paid / 100),
-        /** Its share of the bill's discount and of the quoted fees. */
-        discount: toAmount(parts[index].discount / 100),
-        /** Its miscellaneous charges (MCC), spread over its payments after the reservation. */
-        misc: toAmount(parts[index].misc / 100),
-        miscOnBalance: Boolean(line.miscOnBalance),
-        reservationFee,
-        monthlyAmortization,
-        schedule: own.length ? own : suggested,
-        suggested,
-        saved: own.length > 0,
-      },
-    ];
-  });
-  // A House improvement with no monthly payments pays its Balance with its unit's Balance, not a
-  // month after the reservation; a schedule staff saved is kept as they set it.
-  const lineOf = new Map(billLines.map((line) => [line.id, line]));
-  const sections = lineSections.map((section) => {
-    const line = lineOf.get(section.id);
-    if (!line?.houseImprovement || !line.unitId) return section;
-    const unit = lineSections.find((other) => {
-      const otherLine = lineOf.get(other.id);
-      return (
-        otherLine !== undefined &&
-        otherLine.unitId === line.unitId &&
-        !otherLine.houseImprovement &&
-        !otherLine.parking
-      );
-    });
-    if (!unit) return section;
-    const suggested = withUnitBalanceDate(section.suggested, unit.schedule);
-    return { ...section, suggested, schedule: section.saved ? section.schedule : suggested };
-  });
+  const { billLines, sections } = billSections(
+    row,
+    lines.get(row.dealId) ?? [],
+    savedSchedule,
+    paymentRows,
+  );
   // A bill made before its units' types had a House improvement can add those lines.
   const billedUnitIds = [
     ...new Set(billLines.flatMap((line) => (row.billId && line.unitId ? [line.unitId] : []))),
@@ -780,6 +807,58 @@ export async function getDealBilling(dealId: string) {
     applicantDetails,
     applicantAsOf: manilaDate(savedRows[0]?.createdAt ?? new Date()),
   };
+}
+
+/**
+ * Many opportunities' bills at once, for the export: the same sections and payments as the bill
+ * page, read in a few queries however many bills there are. Only those in the user's scope.
+ */
+export async function getDealsBilling(dealIds: readonly string[]) {
+  const context = await billingContext();
+  if (!dealIds.length) return [];
+  const rows = await dealRows().where(and(dealScope(context), inArray(deals.id, [...dealIds])));
+  const billIds = rows.flatMap((row) => (row.billId ? [row.billId] : []));
+  const [lines, scheduleRows, paymentRows] = await Promise.all([
+    billLinesFor(context.organizationId, rows),
+    billIds.length
+      ? db
+          .select({
+            billId: billScheduleRows.billId,
+            billItemId: billScheduleRows.billItemId,
+            label: billScheduleRows.label,
+            dueOn: billScheduleRows.dueOn,
+            amount: billScheduleRows.amount,
+          })
+          .from(billScheduleRows)
+          .where(inArray(billScheduleRows.billId, billIds))
+          .orderBy(asc(billScheduleRows.position))
+      : [],
+    billIds.length
+      ? db
+          .select({
+            billId: payments.billId,
+            billItemId: payments.billItemId,
+            amount: payments.amount,
+            paidOn: payments.paidOn,
+            classification: payments.classification,
+          })
+          .from(payments)
+          .where(and(inArray(payments.billId, billIds), isNull(payments.deletedAt)))
+          .orderBy(asc(payments.paidOn), asc(payments.createdAt))
+      : [],
+  ]);
+  const scheduleOf = Map.groupBy(scheduleRows, (scheduled) => scheduled.billId);
+  const paymentsOf = Map.groupBy(paymentRows, (payment) => payment.billId);
+  return rows.map((row) => {
+    const own = row.billId ? (paymentsOf.get(row.billId) ?? []) : [];
+    const { billLines, sections } = billSections(
+      row,
+      lines.get(row.dealId) ?? [],
+      row.billId ? (scheduleOf.get(row.billId) ?? []) : [],
+      own,
+    );
+    return { ...row, lines: billLines, sections, payments: own };
+  });
 }
 
 /** Deals whose bills and payments the user reaches through their data access. */

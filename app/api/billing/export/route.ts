@@ -14,7 +14,7 @@ import {
 } from "@/features/billing/lib/payment-schedule";
 import {
   billStatuses,
-  getDealBilling,
+  getDealsBilling,
   listBilling,
   type BillStatus,
 } from "@/features/billing/queries/billing.queries";
@@ -27,9 +27,6 @@ import { manilaDate } from "@/lib/utils/manila-time";
 
 // shortcut: one page of 10,000 opportunities; the file ends with a note when cut off.
 const EXPORT_LIMIT = 10_000;
-// shortcut: each bill's schedule is read with the bill page's own query, a few at a time; a bulk
-// query would be faster if exports ever reach thousands of bills.
-const AT_ONCE = 8;
 
 type Owed = { reservation: number; downpayment: number; balance: number; months: number[] };
 const money = (value: number) => csvMoney(value);
@@ -90,13 +87,7 @@ export async function GET(request: Request) {
 
   // Each billed opportunity, read as its bill page reads it: lines, schedules and payments.
   const billed = data.rows.filter((row) => row.billId);
-  const bills: NonNullable<Awaited<ReturnType<typeof getDealBilling>>>[] = [];
-  for (let at = 0; at < billed.length; at += AT_ONCE) {
-    const batch = await Promise.all(
-      billed.slice(at, at + AT_ONCE).map((row) => getDealBilling(row.dealId)),
-    );
-    for (const bill of batch) if (bill) bills.push(bill);
-  }
+  const bills = await getDealsBilling(billed.map((row) => row.dealId));
   // As of a chosen day (today by default): only payments made by then count, and overdue days
   // are counted to it, so a month-end aging can be run later.
   const asOf = parseAsOf(params.get("asOf"), manilaDate());
