@@ -19,6 +19,7 @@ import { requirePagePermission } from "@/lib/permissions/authorization";
 import type { DataScope } from "@/lib/permissions/catalog";
 import { cn } from "@/lib/utils/cn";
 import { UrlParamSelect } from "@/components/common/url-param-select";
+import { SegmentedLinks } from "@/components/common/segmented-links";
 import { soldCount, soldCounts } from "@/features/dashboard/lib/sold-count";
 import { dashboardPeriod, dashboardPeriods, periodStart } from "@/features/dashboard/lib/period";
 
@@ -179,7 +180,14 @@ export default async function DashboardPage({
       title: "Properties",
       action: (
         <div className="flex items-center gap-3">
-          <UrlParamSelect name="sold" label="Count as sold" options={soldCounts} value={sold} />
+          <SegmentedLinks
+            label="Count as sold"
+            options={soldCounts.map((option) => ({
+              href: `/dashboard?${new URLSearchParams({ period: String(period), sold: option.id })}`,
+              label: option.label,
+              active: option.id === sold,
+            }))}
+          />
           <Link
             href="/properties"
             className="rounded-sm text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

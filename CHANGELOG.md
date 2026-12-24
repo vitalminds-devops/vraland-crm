@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Dashboard Properties has a Count as sold choice: Reserved + sold (default) or Won only.
+- Dashboard Properties has a Count as sold switch: Reserved + sold (default) or Won only.
 
 ### Fixed
 
