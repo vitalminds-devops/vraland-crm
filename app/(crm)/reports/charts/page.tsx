@@ -5,6 +5,11 @@ import {
   PeopleChart,
   SalesTrendChart,
 } from "@/features/reports/components/report-charts";
+import {
+  PairedColumns,
+  PeopleColumns,
+  ShareDonut,
+} from "@/features/reports/components/people-charts";
 import { ReportShell } from "@/features/reports/components/report-shell";
 import { fillTrend } from "@/features/reports/lib/report-metrics";
 import {
@@ -37,6 +42,15 @@ export default async function ChartsReportPage({
     getAgentReport(filters),
     getReportOptions(),
   ]);
+  // Each person with one amount, in their own colour (by place in the list, so it matches on
+  // every chart).
+  const points = (value: (agent: (typeof people.agents)[number]) => number) =>
+    people.agents.map((agent, index) => ({
+      id: agent.id,
+      name: agent.name,
+      value: value(agent),
+      color: `var(--chart-${(index % 8) + 1})`,
+    }));
   const query = new URLSearchParams(
     Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
@@ -64,63 +78,36 @@ export default async function ChartsReportPage({
         </ChartPanel>
         <ChartPanel title="Leaderboard · sales value" href={`/reports/agents?${query}`}>
           <PeopleChart
-            rows={people.agents.map((agent, index) => ({
-              id: agent.id,
-              name: agent.name,
-              value: agent.salesValue,
-              color: colorOf(index),
-            }))}
+            rows={points((agent) => agent.salesValue)}
             currency={sales.currency}
             label="Sales value"
           />
         </ChartPanel>
-        <ChartPanel title="Commissions" href={`/reports/commissions?${query}`}>
-          <PeopleChart
-            rows={people.agents.map((agent, index) => ({
-              id: agent.id,
-              name: agent.name,
-              value: agent.commission,
-              color: colorOf(index),
-            }))}
+        <ChartPanel title="Commissions · share" href={`/reports/commissions?${query}`}>
+          <ShareDonut
+            rows={points((agent) => agent.commission)}
             currency={sales.currency}
             label="Commission"
           />
         </ChartPanel>
-        <ChartPanel title="Units sold" href={`/reports/agents?${query}`}>
-          <PeopleChart
-            rows={people.agents.map((agent, index) => ({
+        <ChartPanel title="Units and parking sold" href={`/reports/agents?${query}`}>
+          <PairedColumns
+            rows={people.agents.map((agent) => ({
               id: agent.id,
               name: agent.name,
-              value: agent.soldUnits,
-              color: colorOf(index),
+              first: agent.soldUnits,
+              second: agent.soldParking,
             }))}
-            currency={sales.currency}
-            label="Units sold"
-            count
-          />
-        </ChartPanel>
-        <ChartPanel title="Parking sold" href={`/reports/agents?${query}`}>
-          <PeopleChart
-            rows={people.agents.map((agent, index) => ({
-              id: agent.id,
-              name: agent.name,
-              value: agent.soldParking,
-              color: colorOf(index),
-            }))}
-            currency={sales.currency}
-            label="Parking sold"
-            count
+            series={[
+              { name: "Units", color: "var(--chart-1)" },
+              { name: "Parking", color: "var(--chart-4)" },
+            ]}
           />
         </ChartPanel>
         {people.canSeeBilling && (
           <ChartPanel title="Paid monthly" href={`/reports/agents?${query}`}>
-            <PeopleChart
-              rows={people.agents.map((agent, index) => ({
-                id: agent.id,
-                name: agent.name,
-                value: agent.monthlyPaid ?? 0,
-                color: colorOf(index),
-              }))}
+            <PeopleColumns
+              rows={points((agent) => agent.monthlyPaid ?? 0)}
               currency={sales.currency}
               label="Paid monthly"
             />
@@ -147,9 +134,6 @@ export default async function ChartsReportPage({
     </ReportShell>
   );
 }
-
-/** Each person's colour, by their place in the list, so they match on every chart. */
-const colorOf = (index: number) => `var(--chart-${(index % 8) + 1})`;
 
 function ChartPanel({
   title,

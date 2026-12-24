@@ -35,9 +35,9 @@ export function SalesTrendChart({
 }) {
   if (!data.length) return <ChartEmpty />;
   return (
-    <div className="h-72" role="img" aria-label="Won sales by month">
+    <div className="h-72" role="img" aria-label="Sales by month">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data}>
+        <ComposedChart data={data}>
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis
             dataKey="month"
@@ -48,26 +48,53 @@ export function SalesTrendChart({
             minTickGap={24}
           />
           <YAxis
+            yAxisId="value"
             tickFormatter={(value) => formatMoneyShort(Number(value), currency) ?? ""}
             tickLine={false}
             axisLine={false}
             width={70}
             tick={axisTick}
           />
+          {/* How many sales, on its own scale on the right. */}
+          <YAxis
+            yAxisId="count"
+            orientation="right"
+            allowDecimals={false}
+            tickLine={false}
+            axisLine={false}
+            width={32}
+            tick={axisTick}
+          />
           <Tooltip
-            formatter={(value) => formatAmount(Number(value), currency) ?? ""}
+            formatter={(value, name) =>
+              name === "Sales"
+                ? Number(value).toLocaleString()
+                : (formatAmount(Number(value), currency) ?? "")
+            }
             labelFormatter={(label) => reportMonth(String(label))}
             contentStyle={tooltipStyle}
           />
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
           {/* Drawn at once, so a printout never catches a bar half grown. */}
           <Bar
+            yAxisId="value"
             dataKey="value"
-            name="Won sales"
-            fill="var(--primary)"
+            name="Sale value"
+            fill="var(--chart-1)"
             radius={[4, 4, 0, 0]}
             isAnimationActive={false}
           />
-        </BarChart>
+          <Line
+            yAxisId="count"
+            dataKey="deals"
+            name="Sales"
+            type="monotone"
+            stroke="var(--chart-3)"
+            strokeWidth={2}
+            dot={{ r: 3 }}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
