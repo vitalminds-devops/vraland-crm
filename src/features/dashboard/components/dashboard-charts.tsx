@@ -149,11 +149,17 @@ export function SalesByMonth({
                     )}
                   </div>
                   {/* Beside the sale: what its buyers have paid so far. */}
+                  {/* Its amount on top: next to a sale's full value the bar itself can be a sliver. */}
                   {paidValue > 0 && (
-                    <span
-                      className="block w-1/3 rounded-t-sm bg-emerald-500/80"
-                      style={{ height: height(paidValue) }}
-                    />
+                    <span className="flex w-1/3 flex-col items-center justify-end">
+                      <span className="mb-0.5 hidden text-[10px] font-semibold whitespace-nowrap text-emerald-700 tabular-nums @min-[36rem]:block dark:text-emerald-400">
+                        {money(paidValue).replace(/^[^\d]+/, "")}
+                      </span>
+                      <span
+                        className="block w-full min-h-1 rounded-t-sm bg-emerald-500/80"
+                        style={{ height: height(paidValue) }}
+                      />
+                    </span>
                   )}
                 </li>
               );
